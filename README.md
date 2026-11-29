@@ -2,24 +2,24 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./media/xs-ui-dark.png">
-    <img alt="xs-ui" src="./media/xs-ui-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="./media/3x-ui-dark.png">
+    <img alt="3x-ui" src="./media/3x-ui-light.png">
   </picture>
 </p>
 
 <p align="center">
-  <a href="https://github.com/yangxiaobai118/xs-ui/releases"><img src="https://img.shields.io/github/v/release/yangxiaobai118/xs-ui" alt="Release"></a>
-  <a href="https://github.com/yangxiaobai118/xs-ui/actions"><img src="https://img.shields.io/github/actions/workflow/status/yangxiaobai118/xs-ui/release.yml.svg" alt="Build"></a>
-  <a href="#"><img src="https://img.shields.io/github/go-mod/go-version/yangxiaobai118/xs-ui.svg" alt="GO Version"></a>
-  <a href="https://github.com/yangxiaobai118/xs-ui/releases/latest"><img src="https://img.shields.io/github/downloads/yangxiaobai118/xs-ui/total.svg" alt="Downloads"></a>
+  <a href="https://github.com/MHSanaei/3x-ui/releases"><img src="https://img.shields.io/github/v/release/mhsanaei/3x-ui" alt="Release"></a>
+  <a href="https://github.com/MHSanaei/3x-ui/actions"><img src="https://img.shields.io/github/actions/workflow/status/mhsanaei/3x-ui/release.yml.svg" alt="Build"></a>
+  <a href="#"><img src="https://img.shields.io/github/go-mod/go-version/mhsanaei/3x-ui.svg" alt="GO Version"></a>
+  <a href="https://github.com/MHSanaei/3x-ui/releases/latest"><img src="https://img.shields.io/github/downloads/mhsanaei/3x-ui/total.svg" alt="Downloads"></a>
   <a href="https://www.gnu.org/licenses/gpl-3.0.en.html"><img src="https://img.shields.io/badge/license-GPL%20V3-blue.svg?longCache=true" alt="License"></a>
-  <a href="https://pkg.go.dev/github.com/yangxiaobai118/xs-ui/v3"><img src="https://pkg.go.dev/badge/github.com/yangxiaobai118/xs-ui/v3.svg" alt="Go Reference"></a>
+  <a href="https://pkg.go.dev/github.com/mhsanaei/3x-ui/v3"><img src="https://pkg.go.dev/badge/github.com/mhsanaei/3x-ui/v3.svg" alt="Go Reference"></a>
   <a href="https://docs.sanaei.dev"><img src="https://img.shields.io/badge/docs-docs.sanaei.dev-22d3ee" alt="Documentation"></a>
 </p>
 
-**XS-UI** is an advanced, open-source web control panel for managing [Xray-core](https://github.com/XTLS/Xray-core) servers. It provides a clean, multi-language interface for deploying, configuring, and monitoring a wide range of proxy and VPN protocols — from a single VPS to multi-node deployments.
+**3X-UI** is an advanced, open-source web control panel for managing [Xray-core](https://github.com/XTLS/Xray-core) servers. It provides a clean, multi-language interface for deploying, configuring, and monitoring a wide range of proxy and VPN protocols — from a single VPS to multi-node deployments.
 
-Built as an enhanced fork of the original XS-UI project, XS-UI adds broader protocol support, improved stability, per-client traffic accounting, and many quality-of-life features.
+Built as an enhanced fork of the original X-UI project, 3X-UI adds broader protocol support, improved stability, per-client traffic accounting, and many quality-of-life features.
 
 > [!IMPORTANT]
 > This project is intended for personal use only. Please do not use it for illegal purposes or in a production environment.
@@ -27,24 +27,6 @@ Built as an enhanced fork of the original XS-UI project, XS-UI adds broader prot
 ## Features
 
 - **Multi-protocol inbounds** — VLESS, VMess, Trojan, Shadowsocks, WireGuard, AmneziaWG, TUIC v5, Hysteria2, MTProto, HTTP, SOCKS (Mixed), Dokodemo-door / Tunnel, and TUN.
-- **sing-box sidecar core** — every sing-box protocol (AnyTLS, Hysteria2, TUIC v5, ShadowTLS, Naive, Snell, SOCKS/HTTP, TUN, Cloudflared, and more) from one page; config.json is generated and validated before the core restarts.
-- **nginx 443 SNI front** — nginx owns :443 and routes by SNI to the panel, the subscription server or an inbound; the managed files are tested with nginx -t and rolled back on failure.
-
-### Putting nginx on :443
-
-1. Issue or select a certificate in **Panel Settings → Certificate**; the 443 front reuses it.
-2. Install nginx on the host (`apt install nginx` / `dnf install nginx`).
-3. Open the **Nginx** page, enable the front, set the panel and subscription domains plus the internal TLS port, then **Apply and reload**. The page validates with `nginx -t` and restores the previous files on failure.
-4. Bind the panel to loopback (`webListen = 127.0.0.1`) and restart the panel so :443 is the only public entry.
-5. TCP inbounds that declare a front domain are routed automatically. QUIC protocols (Hysteria2, TUIC) keep their own UDP port — nginx's stream module only multiplexes TCP.
-
-The **Sing-box** page installs the core on demand (`Install`), renders `config.json` from the inbounds and restarts the sidecar only when the content changed; the panel reinstalls the process on boot and keeps it alive.
-
-### Subscriptions and sing-box clients
-
-Give a sing-box client a **Subscription ID**; the raw subscription (`/sub/<id>`) then serves its links together with the Xray clients of the same id, and the subscription page folds in the sing-box counters. The JSON and Clash outputs stay Xray/mihomo-shaped, so sing-box-only protocols (AnyTLS, naive, Snell, ShadowTLS) appear in the raw output and the per-inbound **Links** action.
-
-Sing-box traffic on the page is read from the bundled `clash_api` (`127.0.0.1:9090`, override with `XSUI_SINGBOX_STATS_LISTEN`) and reflects the currently active connections. Official sing-box releases do not ship the v2ray stats API, so per-user accounting needs a core built with `-tags with_v2ray_api`.
 - **Modern transports & security** — TCP (Raw), mKCP, WebSocket, gRPC, HTTPUpgrade, and XHTTP, secured with TLS, XTLS, and REALITY.
 - **AmneziaWG built in** — DPI-resistant WireGuard runs inside the panel on a userspace network stack, with no kernel module, DKMS, or extra packages to install.
 - **Native TUIC v5 server** — In-process Go QUIC server with Xray routing and per-client traffic accounting; BBR and New Reno are available server-side. CUBIC is preserved in the client profile but currently falls back to New Reno on the server.
@@ -57,7 +39,7 @@ Sing-box traffic on the page is read from the bundled `clash_api` (`127.0.0.1:90
 - **Built-in subscription server** — raw, JSON, and Clash output, auto-selected from the client's User-Agent, plus [custom page templates](docs/custom-subscription-templates.md).
 - **Telegram and Discord bots** for remote monitoring and management.
 - **RESTful API** with scoped, optionally expiring tokens and an in-panel API reference.
-- **Installable panel (PWA)** — pin XS-UI to a desktop or phone home screen.
+- **Installable panel (PWA)** — pin 3X-UI to a desktop or phone home screen.
 - **Flexible storage** — SQLite (default) or PostgreSQL.
 - **14 UI languages** with dark and light themes.
 - **Fail2ban integration** for enforcing per-client IP limits.
@@ -92,22 +74,22 @@ Sing-box traffic on the page is read from the bundled `clash_api` (`127.0.0.1:90
 ## Quick Start
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/xs-ui/xs-ui/install.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.sh)
 ```
 
-To install a specific version, append its tag (e.g. `v1.0.0`):
+To install a specific version, append its tag (e.g. `v3.7.0`):
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/xs-ui/xs-ui/install.sh) v1.0.0
+bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.sh) v3.7.0
 ```
 
 To install the rolling **dev** build (latest per-commit pre-release from `main`, not a stable release), pass `dev-latest`:
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/xs-ui/xs-ui/install.sh) dev-latest
+bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.sh) dev-latest
 ```
 
-During installation a random username, password, and access path are generated. After installation, run `xs-ui` to open the management menu, where you can start/stop the service, view or reset your login credentials, manage SSL certificates, and more.
+During installation a random username, password, and access path are generated. After installation, run `x-ui` to open the management menu, where you can start/stop the service, view or reset your login credentials, manage SSL certificates, and more.
 
 Every release asset is published with a `.sha256` sum next to it. Both `install.sh` and the updater verify the archive against that sum and abort on a mismatch.
 
@@ -116,9 +98,9 @@ For full documentation — installation, configuration, operations, and the comp
 ### Unattended install
 
 The installer also runs **non-interactively** for cloud-init.
-Set `XSUI_NONINTERACTIVE=1` (or pipe with no TTY) and it installs end-to-end with
+Set `XUI_NONINTERACTIVE=1` (or pipe with no TTY) and it installs end-to-end with
 zero prompts, generating random credentials and writing them to
-`/etc/xs-ui/install-result.env`. See [`deploy/`](deploy/) for:
+`/etc/x-ui/install-result.env`. See [`deploy/`](deploy/) for:
 
 - [Cloud-init user-data](deploy/cloud-init/) — unattended install on any cloud (Hetzner/AWS/DO/Vultr/GCP/Azure/Oracle)
 - [Hetzner Cloud notes](deploy/marketplace/hetzner/) — cloud-init deployment on Hetzner
@@ -131,31 +113,31 @@ zero prompts, generating random credentials and writing them to
 
 ## Database Options
 
-XS-UI supports two backends, chosen during the install:
+3X-UI supports two backends, chosen during the install:
 
-- **SQLite** (default) — a single file at `/etc/xs-ui/xs-ui.db`. Zero setup, ideal for small and medium deployments.
+- **SQLite** (default) — a single file at `/etc/x-ui/x-ui.db`. Zero setup, ideal for small and medium deployments.
 - **PostgreSQL** — recommended for high client counts or multi-node setups. The installer can install PostgreSQL locally for you, or accept a DSN to an existing server.
 
-At runtime the backend is selected via environment variables (the installer writes these to `/etc/default/xs-ui` for you):
+At runtime the backend is selected via environment variables (the installer writes these to `/etc/default/x-ui` for you):
 
 ```
-XSUI_DB_TYPE=postgres
-XSUI_DB_DSN=postgres://xsui:password@127.0.0.1:5432/xsui?sslmode=disable
+XUI_DB_TYPE=postgres
+XUI_DB_DSN=postgres://xui:password@127.0.0.1:5432/xui?sslmode=disable
 ```
 
 ### Migrating an existing SQLite install to PostgreSQL
 
 ```bash
-xs-ui migrate-db --dsn "postgres://xsui:password@127.0.0.1:5432/xsui?sslmode=disable"
-# then set XSUI_DB_TYPE and XSUI_DB_DSN in /etc/default/xs-ui and restart:
-systemctl restart xs-ui
+x-ui migrate-db --dsn "postgres://xui:password@127.0.0.1:5432/xui?sslmode=disable"
+# then set XUI_DB_TYPE and XUI_DB_DSN in /etc/default/x-ui and restart:
+systemctl restart x-ui
 ```
 
 The source SQLite file is left untouched; remove it manually once you have verified the new backend.
 
 ### Docker
 
-The default `docker compose up -d` keeps using SQLite. To run with the bundled PostgreSQL service, uncomment the two `XSUI_DB_*` env lines in `docker-compose.yml` and start with the profile:
+The default `docker compose up -d` keeps using SQLite. To run with the bundled PostgreSQL service, uncomment the two `XUI_DB_*` env lines in `docker-compose.yml` and start with the profile:
 
 ```bash
 docker compose --profile postgres up -d
@@ -164,32 +146,32 @@ docker compose --profile postgres up -d
 The image bundles Fail2ban (enabled by default) to enforce per-client **IP limits**. Fail2ban bans offenders with `iptables`, which requires the `NET_ADMIN` capability. `docker-compose.yml` already grants it via `cap_add`; if you start the container with `docker run` instead, add the capabilities yourself, otherwise bans are logged but never applied:
 
 ```bash
-docker run -d --cap-add=NET_ADMIN --cap-add=NET_RAW ... ghcr.io/yangxiaobai118/xs-ui
+docker run -d --cap-add=NET_ADMIN --cap-add=NET_RAW ... ghcr.io/mhsanaei/3x-ui
 ```
 
 ## Environment Variables
 
 | Variable | Description | Default |
 | --- | --- | --- |
-| `XSUI_DB_TYPE` | Database backend: `sqlite` or `postgres` | `sqlite` |
-| `XSUI_DB_DSN` | PostgreSQL connection string (when `XSUI_DB_TYPE=postgres`) | — |
-| `XSUI_DB_FOLDER` | Directory for the SQLite database file | `/etc/xs-ui` |
-| `XSUI_DB_MAX_OPEN_CONNS` | Maximum open connections (PostgreSQL pool) | — |
-| `XSUI_DB_MAX_IDLE_CONNS` | Maximum idle connections (PostgreSQL pool) | — |
-| `XSUI_INIT_WEB_BASE_PATH` | The initial URI path for the web panel | `/` |
-| `XSUI_ENABLE_FAIL2BAN` | Enable Fail2ban-based IP-limit enforcement | `true` |
-| `XSUI_LOG_LEVEL` | Log verbosity (`debug`, `info`, `warning`, `error`) | `info` |
-| `XSUI_DEBUG` | Enable debug mode | `false` |
-| `XSUI_TUNNEL_HEALTH_MONITOR` | Enable the tunnel health monitor (probes a URL and restarts xray after repeated failures; a restart drops all clients) | `false` |
-| `XSUI_TUNNEL_HEALTH_PROXY` | Proxy the probe is sent through; point it at a local xray inbound so the probe tests the tunnel (e.g. `socks5://127.0.0.1:1080`). Empty means the probe only checks host connectivity | — |
-| `XSUI_TUNNEL_HEALTH_URL` | URL probed for tunnel health | `https://www.cloudflare.com/cdn-cgi/trace` |
-| `XSUI_TUNNEL_HEALTH_INTERVAL` | Interval between probes | `30s` |
-| `XSUI_TUNNEL_HEALTH_TIMEOUT` | Per-probe timeout | `10s` |
-| `XSUI_TUNNEL_HEALTH_FAILURES` | Consecutive failures before a restart is triggered | `3` |
-| `XSUI_TUNNEL_HEALTH_COOLDOWN` | Minimum delay between consecutive restarts | `5m` |
-| `NODE_TOKEN_ENCRYPTION` | Encryption at rest for node API tokens: `off`, `migration`, or `required` (note: no `XSUI_` prefix) | `off` |
-| `XSUI_NODE_TOKEN_KEY_FILE` | JSON keyring (mode `0600`) holding the active key id and its base64 32-byte keys | `/etc/xs-ui/node_token_key.json` |
-| `XSUI_NODE_TOKEN_KEY` | A single base64 32-byte key, used only when the key file cannot be loaded | — |
+| `XUI_DB_TYPE` | Database backend: `sqlite` or `postgres` | `sqlite` |
+| `XUI_DB_DSN` | PostgreSQL connection string (when `XUI_DB_TYPE=postgres`) | — |
+| `XUI_DB_FOLDER` | Directory for the SQLite database file | `/etc/x-ui` |
+| `XUI_DB_MAX_OPEN_CONNS` | Maximum open connections (PostgreSQL pool) | — |
+| `XUI_DB_MAX_IDLE_CONNS` | Maximum idle connections (PostgreSQL pool) | — |
+| `XUI_INIT_WEB_BASE_PATH` | The initial URI path for the web panel | `/` |
+| `XUI_ENABLE_FAIL2BAN` | Enable Fail2ban-based IP-limit enforcement | `true` |
+| `XUI_LOG_LEVEL` | Log verbosity (`debug`, `info`, `warning`, `error`) | `info` |
+| `XUI_DEBUG` | Enable debug mode | `false` |
+| `XUI_TUNNEL_HEALTH_MONITOR` | Enable the tunnel health monitor (probes a URL and restarts xray after repeated failures; a restart drops all clients) | `false` |
+| `XUI_TUNNEL_HEALTH_PROXY` | Proxy the probe is sent through; point it at a local xray inbound so the probe tests the tunnel (e.g. `socks5://127.0.0.1:1080`). Empty means the probe only checks host connectivity | — |
+| `XUI_TUNNEL_HEALTH_URL` | URL probed for tunnel health | `https://www.cloudflare.com/cdn-cgi/trace` |
+| `XUI_TUNNEL_HEALTH_INTERVAL` | Interval between probes | `30s` |
+| `XUI_TUNNEL_HEALTH_TIMEOUT` | Per-probe timeout | `10s` |
+| `XUI_TUNNEL_HEALTH_FAILURES` | Consecutive failures before a restart is triggered | `3` |
+| `XUI_TUNNEL_HEALTH_COOLDOWN` | Minimum delay between consecutive restarts | `5m` |
+| `NODE_TOKEN_ENCRYPTION` | Encryption at rest for node API tokens: `off`, `migration`, or `required` (note: no `XUI_` prefix) | `off` |
+| `XUI_NODE_TOKEN_KEY_FILE` | JSON keyring (mode `0600`) holding the active key id and its base64 32-byte keys | `/etc/x-ui/node_token_key.json` |
+| `XUI_NODE_TOKEN_KEY` | A single base64 32-byte key, used only when the key file cannot be loaded | — |
 
 The complete list is on the [environment variables reference](https://docs.sanaei.dev/docs/reference/env-vars).
 
@@ -214,11 +196,11 @@ Contributions are welcome. Please read the [Contributing Guide](/CONTRIBUTING.md
 
 ## Community Tools
 
-Tools and integrations built by the community around xs-ui.
+Tools and integrations built by the community around 3x-ui.
 
-- [terraform-provider-xs-ui](https://github.com/batonogov/terraform-provider-threexsui) (License: **MIT**): _Manage inbounds, clients, panel settings, and Xray configuration as code with Terraform / OpenTofu._
-- [XS-UI Manager](https://github.com/yukh975/XS-UI-Manager) (License: **MIT**): _Native Android client for xs-ui — dashboard, inbounds, clients with QR sharing, nodes and multi-panel management. Available on F-Droid._
-- [xs-ui-exporter](https://github.com/nike38rus/xs-ui-exporter) (License: **MIT**): _Lightweight Prometheus exporter and Grafana dashboard for xs-ui and Xray Core — real-time traffic throughput, active clients, open sockets, balancers, and latency health._
+- [terraform-provider-3x-ui](https://github.com/batonogov/terraform-provider-threexui) (License: **MIT**): _Manage inbounds, clients, panel settings, and Xray configuration as code with Terraform / OpenTofu._
+- [3X-UI Manager](https://github.com/yukh975/3X-UI-Manager) (License: **MIT**): _Native Android client for 3x-ui — dashboard, inbounds, clients with QR sharing, nodes and multi-panel management. Available on F-Droid._
+- [3x-ui-exporter](https://github.com/nike38rus/3x-ui-exporter) (License: **MIT**): _Lightweight Prometheus exporter and Grafana dashboard for 3x-ui and Xray Core — real-time traffic throughput, active clients, open sockets, balancers, and latency health._
 
 ## Support project
 
@@ -235,16 +217,16 @@ Tools and integrations built by the community around xs-ui.
 
 ## Star History
 
-<a href="https://www.star-history.com/?repos=yangxiaobai118%2Fxs-ui&type=date&legend=top-left">
+<a href="https://www.star-history.com/?repos=mhsanaei%2F3x-ui&type=date&legend=top-left">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=yangxiaobai118/xs-ui&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=yangxiaobai118/xs-ui&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=yangxiaobai118/xs-ui&type=date&legend=top-left" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=mhsanaei/3x-ui&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=mhsanaei/3x-ui&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=mhsanaei/3x-ui&type=date&legend=top-left" />
  </picture>
 </a>
 
 <p align="center">
- <a href="https://www.star-history.com/yangxiaobai118/xs-ui">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/badge?repo=yangxiaobai118/xs-ui&type=rank&theme=dark" /><source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/badge?repo=yangxiaobai118/xs-ui&type=rank" /><img alt="Star History Rank" src="https://api.star-history.com/badge?repo=yangxiaobai118/xs-ui&type=rank" /></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/badge?repo=yangxiaobai118/xs-ui&type=trending&theme=dark" /><source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/badge?repo=yangxiaobai118/xs-ui&type=trending" /><img alt="GitHub Trending Repository of the Day" src="https://api.star-history.com/badge?repo=yangxiaobai118/xs-ui&type=trending" /></picture>
+ <a href="https://www.star-history.com/mhsanaei/3x-ui">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/badge?repo=MHSanaei/3x-ui&type=rank&theme=dark" /><source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/badge?repo=MHSanaei/3x-ui&type=rank" /><img alt="Star History Rank" src="https://api.star-history.com/badge?repo=MHSanaei/3x-ui&type=rank" /></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/badge?repo=MHSanaei/3x-ui&type=trending&theme=dark" /><source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/badge?repo=MHSanaei/3x-ui&type=trending" /><img alt="GitHub Trending Repository of the Day" src="https://api.star-history.com/badge?repo=MHSanaei/3x-ui&type=trending" /></picture>
  </a>
 </p>
