@@ -282,11 +282,27 @@ export default function SingboxPage() {
     },
   ];
 
+  const coreAction = async (action: 'restart' | 'stop') => {
+    const msg = await HttpUtil.post(`/panel/api/ops/cores/sing-box/${action}`);
+    if (msg?.success) message.success(t('pages.ops.actionDone'));
+    else message.error(msg?.msg ?? t('pages.ops.actionFailed'));
+    await loadStatus();
+  };
+
   return (
     <ConfigProvider theme={antdThemeConfig}>
       <Layout style={{ minHeight: '100vh' }}>
         <AppSidebar />
         <Layout.Content style={{ padding: 16 }}>
+          <Space style={{ marginBottom: 12 }} wrap>
+            <Tag color={status?.running ? 'green' : 'red'}>{status?.running ? 'Running' : 'Stopped'}</Tag>
+            <Button size="small" onClick={() => void coreAction('restart')}>
+              {t('pages.ops.restart')}
+            </Button>
+            <Button size="small" danger onClick={() => void coreAction('stop')}>
+              {t('pages.ops.stop')}
+            </Button>
+          </Space>
           <Card
             title={t('menu.singbox')}
             extra={

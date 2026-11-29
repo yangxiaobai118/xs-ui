@@ -2790,7 +2790,8 @@
       "tabSnapshots": "快照",
       "tabAudit": "审计",
       "tabAlerts": "告警",
-      "tabTopology": "拓扑"
+      "tabTopology": "拓扑",
+      "stop": "停止"
     }
   },
   "tgbot": {

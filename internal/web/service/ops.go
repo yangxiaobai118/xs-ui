@@ -126,6 +126,23 @@ func (s *OpsService) RestartCore(name string) error {
 	}
 }
 
+func (s *OpsService) StopCore(name string) error {
+	switch name {
+	case "xray":
+		return s.serverService.StopXrayService()
+	case "sing-box":
+		return singbox.GetManager().Stop()
+	case "nginx":
+		output, err := exec.Command("systemctl", "stop", "nginx").CombinedOutput()
+		if err != nil {
+			return fmt.Errorf("stop nginx: %s", strings.TrimSpace(string(output)))
+		}
+		return nil
+	default:
+		return fmt.Errorf("core %q cannot be stopped from the panel", name)
+	}
+}
+
 func (s *OpsService) Ports() []OpsPort {
 	db := database.GetDB()
 	var inbounds []model.Inbound

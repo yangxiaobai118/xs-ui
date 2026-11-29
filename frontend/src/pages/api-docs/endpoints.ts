@@ -3504,6 +3504,14 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'POST',
+        path: '/panel/api/ops/cores/:name/stop',
+        summary: 'Stop one core: xray, sing-box or nginx.',
+        params: [
+          { name: 'name', in: 'path', type: 'string', desc: 'Core name.' },
+        ],
+      },
+      {
+        method: 'POST',
         path: '/panel/api/ops/cores/:name/restart',
         summary:
           'Restart one core: xray, sing-box or nginx.',

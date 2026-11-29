@@ -22,6 +22,7 @@ func NewOpsController(g *gin.RouterGroup) *OpsController {
 func (a *OpsController) initRouter(g *gin.RouterGroup) {
 	g.GET("/cores", a.cores)
 	g.POST("/cores/:name/restart", a.restartCore)
+	g.POST("/cores/:name/stop", a.stopCore)
 
 	g.GET("/ports", a.ports)
 	g.GET("/certs", a.certs)
@@ -48,6 +49,10 @@ func (a *OpsController) cores(c *gin.Context) {
 
 func (a *OpsController) restartCore(c *gin.Context) {
 	jsonMsg(c, "restart "+c.Param("name"), a.svc.RestartCore(c.Param("name")))
+}
+
+func (a *OpsController) stopCore(c *gin.Context) {
+	jsonMsg(c, "stop "+c.Param("name"), a.svc.StopCore(c.Param("name")))
 }
 
 func (a *OpsController) ports(c *gin.Context) {
