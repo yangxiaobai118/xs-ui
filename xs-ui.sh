@@ -692,12 +692,24 @@ restart() {
     else
         systemctl restart xs-ui
     fi
-    sleep 2
-    check_status
-    if [[ $? == 0 ]]; then
-        LOGI "xs-ui and xray Restarted successfully"
-    else
-        LOGE "Panel restart failed, Probably because it takes longer than two seconds to start, Please check the log information later"
+    local waited=0
+    while (( waited < 10 )); do
+        if check_status; then
+            LOGI "xs-ui and xray Restarted successfully"
+            break
+        fi
+        sleep 1
+        waited=$((waited + 1))
+    done
+    if (( waited >= 10 )); then
+        LOGE "Panel restart failed: the service is not running 10 seconds after the restart."
+        echo -e "${yellow}Last service log lines:${plain}"
+        if [[ $release == "alpine" ]]; then
+            rc-service xs-ui status 2>&1 | tail -n 20
+        else
+            journalctl -xeu xs-ui.service -n 40 --no-pager 2>&1 | tail -n 40
+        fi
+        echo -e "${yellow}If the log says the port is still held by the previous process, run: xs-ui restart${plain}"
     fi
     if [[ $# == 0 ]]; then
         before_show_menu
