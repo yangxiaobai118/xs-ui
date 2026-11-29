@@ -140,13 +140,13 @@ At runtime the backend is selected via environment variables (the installer writ
 
 ```
 XSUI_DB_TYPE=postgres
-XSUI_DB_DSN=postgres://xui:password@127.0.0.1:5432/xui?sslmode=disable
+XSUI_DB_DSN=postgres://xsui:password@127.0.0.1:5432/xsui?sslmode=disable
 ```
 
 ### Migrating an existing SQLite install to PostgreSQL
 
 ```bash
-xs-ui migrate-db --dsn "postgres://xui:password@127.0.0.1:5432/xui?sslmode=disable"
+xs-ui migrate-db --dsn "postgres://xsui:password@127.0.0.1:5432/xsui?sslmode=disable"
 # then set XSUI_DB_TYPE and XSUI_DB_DSN in /etc/default/xs-ui and restart:
 systemctl restart xs-ui
 ```
@@ -216,7 +216,7 @@ Contributions are welcome. Please read the [Contributing Guide](/CONTRIBUTING.md
 
 Tools and integrations built by the community around xs-ui.
 
-- [terraform-provider-xs-ui](https://github.com/batonogov/terraform-provider-threexui) (License: **MIT**): _Manage inbounds, clients, panel settings, and Xray configuration as code with Terraform / OpenTofu._
+- [terraform-provider-xs-ui](https://github.com/batonogov/terraform-provider-threexsui) (License: **MIT**): _Manage inbounds, clients, panel settings, and Xray configuration as code with Terraform / OpenTofu._
 - [XS-UI Manager](https://github.com/yukh975/XS-UI-Manager) (License: **MIT**): _Native Android client for xs-ui — dashboard, inbounds, clients with QR sharing, nodes and multi-panel management. Available on F-Droid._
 - [xs-ui-exporter](https://github.com/nike38rus/xs-ui-exporter) (License: **MIT**): _Lightweight Prometheus exporter and Grafana dashboard for xs-ui and Xray Core — real-time traffic throughput, active clients, open sockets, balancers, and latency health._
 

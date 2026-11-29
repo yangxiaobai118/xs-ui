@@ -98,7 +98,7 @@ func writeFail2banFixture(t *testing.T, dir, path, contents string) {
 func setupFail2banScriptFixture(t *testing.T, dir string) string {
 	t.Helper()
 	driver := `red= green= yellow= plain= release=debian
-xui_env_file_path() { printf '%s\n' "$TEST_DIR/env"; }
+xsui_env_file_path() { printf '%s\n' "$TEST_DIR/env"; }
 LOGE() { printf '%s\n' "$*"; }
 before_show_menu() { :; }
 check_status() { return 1; }

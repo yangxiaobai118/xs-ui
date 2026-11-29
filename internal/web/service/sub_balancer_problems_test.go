@@ -10,7 +10,7 @@ import (
 
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
-	xuilogger "github.com/yangxiaobai118/xs-ui/v3/internal/logger"
+	xsuilogger "github.com/yangxiaobai118/xs-ui/v3/internal/logger"
 )
 
 // seedDiagInbound also links one client: a client-less inbound is its own advisory,
@@ -209,7 +209,7 @@ func TestSubBalancerProblemsInboundWithoutClients(t *testing.T) {
 
 // The log is the contract, not the fingerprint map: assert on what was written.
 func TestLogSubBalancerProblemsDeduplicates(t *testing.T) {
-	xuilogger.InitLogger(logging.DEBUG)
+	xsuilogger.InitLogger(logging.DEBUG)
 	bal := &model.SubBalancer{Id: 9001, Remark: "dedup-9001", InboundIds: []int{5}}
 	problem := []SubBalancerProblem{{Code: SubBalancerProblemUnknownInbound, InboundIds: []int{5}}}
 
@@ -247,7 +247,7 @@ func TestLogSubBalancerProblemsDeduplicates(t *testing.T) {
 
 // GetLogs returns newest first and caps at c, so read a large window and take a
 // snapshot before each call instead of trusting absolute indices.
-func logLines() []string { return xuilogger.GetLogs(1_000_000, "DEBUG") }
+func logLines() []string { return xsuilogger.GetLogs(1_000_000, "DEBUG") }
 
 func logLinesSince(n int) []string {
 	all := logLines()

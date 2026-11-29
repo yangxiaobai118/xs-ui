@@ -5893,7 +5893,7 @@
             "type": "boolean"
           },
           "username": {
-            "example": "xui_bot",
+            "example": "xsui_bot",
             "type": "string"
           }
         },
@@ -16405,7 +16405,7 @@
                     "groupPrivacy": false,
                     "inlineEnabled": true,
                     "running": true,
-                    "username": "xui_bot"
+                    "username": "xsui_bot"
                   }
                 }
               }

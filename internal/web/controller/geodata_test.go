@@ -16,14 +16,14 @@ import (
 	xraygeodata "github.com/xtls/xray-core/common/geodata"
 	"google.golang.org/protobuf/proto"
 
-	xuilogger "github.com/yangxiaobai118/xs-ui/v3/internal/logger"
+	xsuilogger "github.com/yangxiaobai118/xs-ui/v3/internal/logger"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/xray/geodata"
 )
 
 func newGeodataEngine(t *testing.T) *gin.Engine {
 	t.Helper()
-	xuilogger.InitLogger(logging.ERROR)
+	xsuilogger.InitLogger(logging.ERROR)
 	gin.SetMode(gin.TestMode)
 
 	dir := t.TempDir()

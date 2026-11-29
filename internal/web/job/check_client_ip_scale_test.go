@@ -20,7 +20,7 @@ import (
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/dbtest"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
-	xuilogger "github.com/yangxiaobai118/xs-ui/v3/internal/logger"
+	xsuilogger "github.com/yangxiaobai118/xs-ui/v3/internal/logger"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/testpg"
 )
 
@@ -28,7 +28,7 @@ import (
 // XSUI_DB_TYPE/XSUI_DB_DSN, SQLite via XSUI_SCALE_TEST=1, skip otherwise.
 func setupScaleJobDB(t *testing.T) {
 	t.Helper()
-	loggerInitOnce.Do(func() { xuilogger.InitLogger(logging.ERROR) })
+	loggerInitOnce.Do(func() { xsuilogger.InitLogger(logging.ERROR) })
 	t.Setenv("XSUI_LOG_FOLDER", t.TempDir())
 
 	if os.Getenv("XSUI_DB_TYPE") == "postgres" && strings.TrimSpace(os.Getenv("XSUI_DB_DSN")) != "" {

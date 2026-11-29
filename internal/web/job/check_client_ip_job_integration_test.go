@@ -14,7 +14,7 @@ import (
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/dbtest"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
-	xuilogger "github.com/yangxiaobai118/xs-ui/v3/internal/logger"
+	xsuilogger "github.com/yangxiaobai118/xs-ui/v3/internal/logger"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
 )
 
@@ -28,7 +28,7 @@ func setupIntegrationDB(t *testing.T) {
 	t.Helper()
 
 	loggerInitOnce.Do(func() {
-		xuilogger.InitLogger(logging.ERROR)
+		xsuilogger.InitLogger(logging.ERROR)
 	})
 
 	dbDir := t.TempDir()

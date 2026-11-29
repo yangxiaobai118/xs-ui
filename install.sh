@@ -6,8 +6,8 @@ blue='\033[0;34m'
 yellow='\033[0;33m'
 plain='\033[0m'
 
-xui_folder="${XSUI_MAIN_FOLDER:=/usr/local/xs-ui}"
-xui_service="${XSUI_SERVICE:=/etc/systemd/system}"
+xsui_folder="${XSUI_MAIN_FOLDER:=/usr/local/xs-ui}"
+xsui_service="${XSUI_SERVICE:=/etc/systemd/system}"
 
 # check root
 [[ $EUID -ne 0 ]] && echo -e "${red}Fatal error: ${plain} Please run this script with root privilege \n " && exit 1
@@ -553,7 +553,7 @@ setup_ssl_certificate() {
     local webKeyFile="/root/cert/${domain}/privkey.pem"
 
     if [[ -f "$webCertFile" && -f "$webKeyFile" ]]; then
-        ${xui_folder}/xs-ui cert -webCert "$webCertFile" -webCertKey "$webKeyFile" > /dev/null 2>&1
+        ${xsui_folder}/xs-ui cert -webCert "$webCertFile" -webCertKey "$webKeyFile" > /dev/null 2>&1
         echo -e "${green}SSL certificate installed and configured successfully!${plain}"
         return 0
     else
@@ -702,7 +702,7 @@ setup_ip_certificate() {
 
     # Configure panel to use the certificate
     echo -e "${green}Setting certificate paths for the panel...${plain}"
-    ${xui_folder}/xs-ui cert -webCert "${certDir}/fullchain.pem" -webCertKey "${certDir}/privkey.pem"
+    ${xsui_folder}/xs-ui cert -webCert "${certDir}/fullchain.pem" -webCertKey "${certDir}/privkey.pem"
 
     if [ $? -ne 0 ]; then
         echo -e "${yellow}Warning: Could not set certificate paths automatically${plain}"
@@ -721,8 +721,8 @@ setup_ip_certificate() {
 
 # Comprehensive manual SSL certificate issuance via acme.sh
 ssl_cert_issue() {
-    local existing_webBasePath=$(${xui_folder}/xs-ui setting -show true | grep 'webBasePath:' | awk -F': ' '{print $2}' | tr -d '[:space:]' | sed 's#^/##')
-    local existing_port=$(${xui_folder}/xs-ui setting -show true | grep 'port:' | awk -F': ' '{print $2}' | tr -d '[:space:]')
+    local existing_webBasePath=$(${xsui_folder}/xs-ui setting -show true | grep 'webBasePath:' | awk -F': ' '{print $2}' | tr -d '[:space:]' | sed 's#^/##')
+    local existing_port=$(${xsui_folder}/xs-ui setting -show true | grep 'port:' | awk -F': ' '{print $2}' | tr -d '[:space:]')
 
     # check for acme.sh first
     if ! command -v ~/.acme.sh/acme.sh &> /dev/null; then
@@ -918,7 +918,7 @@ ssl_cert_issue() {
         local webKeyFile="/root/cert/${domain}/privkey.pem"
 
         if [[ -f "$webCertFile" && -f "$webKeyFile" ]]; then
-            ${xui_folder}/xs-ui cert -webCert "$webCertFile" -webCertKey "$webKeyFile"
+            ${xsui_folder}/xs-ui cert -webCert "$webCertFile" -webCertKey "$webKeyFile"
             echo -e "${green}Certificate paths set for the panel${plain}"
             echo -e "${green}Certificate File: $webCertFile${plain}"
             echo -e "${green}Private Key File: $webKeyFile${plain}"
@@ -1084,7 +1084,7 @@ prompt_and_setup_ssl() {
             done
 
             # 3.4 Apply Settings via xs-ui binary
-            ${xui_folder}/xs-ui cert -webCert "$custom_cert" -webCertKey "$custom_key" > /dev/null 2>&1
+            ${xsui_folder}/xs-ui cert -webCert "$custom_cert" -webCertKey "$custom_key" > /dev/null 2>&1
 
             # Set SSL_HOST for composing Panel URL
             if [[ -n "$custom_domain" ]]; then
@@ -1118,7 +1118,7 @@ prompt_and_setup_ssl() {
                 read -rp "Bind the panel to 127.0.0.1 only? (recommended — forces SSH tunnel / reverse-proxy access) [y/N]: " bind_local
             fi
             if [[ "$bind_local" == "y" || "$bind_local" == "Y" ]]; then
-                ${xui_folder}/xs-ui setting -listenIP "127.0.0.1" > /dev/null 2>&1
+                ${xsui_folder}/xs-ui setting -listenIP "127.0.0.1" > /dev/null 2>&1
                 SSL_HOST="127.0.0.1"
                 echo -e "${green}✓ Panel bound to 127.0.0.1 only. It is now unreachable from the public internet.${plain}"
                 echo ""
@@ -1147,7 +1147,7 @@ prompt_and_setup_ssl() {
 
 config_after_install() {
     local settings existing_webBasePath
-    if ! settings=$("${xui_folder}/xs-ui" setting -show true) ||
+    if ! settings=$("${xsui_folder}/xs-ui" setting -show true) ||
         ! existing_webBasePath=$(printf '%s\n' "$settings" | awk '
             /^get .* failed, error info:/ { failed = 1 }
             /^hasDefaultCredential: (true|false)$/ { credentials++ }
@@ -1164,7 +1164,7 @@ config_after_install() {
     local existing_hasDefaultCredential=$(printf '%s\n' "$settings" | awk '/^hasDefaultCredential: / {print $2}')
     local existing_port=$(printf '%s\n' "$settings" | awk '/^port: / {print $2}')
     # Properly detect empty cert by checking if cert: line exists and has content after it
-    local existing_cert=$(${xui_folder}/xs-ui setting -getCert true | grep 'cert:' | awk -F': ' '{print $2}' | tr -d '[:space:]')
+    local existing_cert=$(${xsui_folder}/xs-ui setting -getCert true | grep 'cert:' | awk -F': ' '{print $2}' | tr -d '[:space:]')
     local URL_lists=(
         "https://api4.ipify.org"
         "https://ipv4.icanhazip.com"
@@ -1227,23 +1227,23 @@ config_after_install() {
                 db_choice="${db_choice:-1}"
             fi
             if [[ "$db_choice" == "2" ]]; then
-                local xui_env_file
-                xui_env_file=$(xui_env_file_path)
+                local xsui_env_file
+                xsui_env_file=$(xsui_env_file_path)
 
-                local xui_dsn=""
+                local xsui_dsn=""
                 local pg_mode=""
                 local pg_local_installed=0
-                while [[ -z "$xui_dsn" ]]; do
+                while [[ -z "$xsui_dsn" ]]; do
                     if [[ "$NONINTERACTIVE" == "1" ]]; then
                         if [[ -n "${XSUI_DB_DSN:-}" ]]; then
-                            xui_dsn="${XSUI_DB_DSN}"
+                            xsui_dsn="${XSUI_DB_DSN}"
                             db_label="PostgreSQL (external)"
                             break
                         fi
                         echo -e "${yellow}Installing PostgreSQL locally (non-interactive)...${plain}"
                         local pg_cred_file
                         pg_cred_file=$(mktemp 2> /dev/null) || pg_cred_file=$(mktemp -t xs-ui-pg-creds.XXXXXXXX)
-                        if [[ -n "${pg_cred_file}" ]] && xui_dsn=$(PG_CRED_FILE="${pg_cred_file}" install_postgres_local); then
+                        if [[ -n "${pg_cred_file}" ]] && xsui_dsn=$(PG_CRED_FILE="${pg_cred_file}" install_postgres_local); then
                             pg_local_installed=1
                             if [[ -r "${pg_cred_file}" ]]; then
                                 # shellcheck disable=SC1090
@@ -1264,9 +1264,9 @@ config_after_install() {
                     read -rp "Choose [1]: " pg_mode
                     pg_mode="${pg_mode:-1}"
                     if [[ "$pg_mode" == "2" ]]; then
-                        while [[ -z "$xui_dsn" ]]; do
-                            read -rp "Enter PostgreSQL DSN (postgres://user:pass@host:port/dbname?sslmode=disable): " xui_dsn
-                            xui_dsn="${xui_dsn// /}"
+                        while [[ -z "$xsui_dsn" ]]; do
+                            read -rp "Enter PostgreSQL DSN (postgres://user:pass@host:port/dbname?sslmode=disable): " xsui_dsn
+                            xsui_dsn="${xsui_dsn// /}"
                         done
                         db_label="PostgreSQL (external)"
                     else
@@ -1275,10 +1275,10 @@ config_after_install() {
                         pg_cred_file=$(mktemp 2> /dev/null) || pg_cred_file=$(mktemp -t xs-ui-pg-creds.XXXXXXXX)
                         if [[ -z "${pg_cred_file}" ]]; then
                             echo -e "${red}Failed to create temporary credentials file.${plain}"
-                            xui_dsn=""
+                            xsui_dsn=""
                             continue
                         fi
-                        if xui_dsn=$(PG_CRED_FILE="${pg_cred_file}" install_postgres_local); then
+                        if xsui_dsn=$(PG_CRED_FILE="${pg_cred_file}" install_postgres_local); then
                             pg_local_installed=1
                             if [[ -r "${pg_cred_file}" ]]; then
                                 # shellcheck disable=SC1090
@@ -1304,25 +1304,25 @@ config_after_install() {
                                     ;;
                                 4)
                                     db_choice="1"
-                                    xui_dsn=""
+                                    xsui_dsn=""
                                     break
                                     ;;
-                                *) xui_dsn="" ;;
+                                *) xsui_dsn="" ;;
                             esac
                         fi
                     fi
                 done
-                if [[ -n "$xui_dsn" ]]; then
-                    install -d -m 755 "$(dirname "$xui_env_file")"
+                if [[ -n "$xsui_dsn" ]]; then
+                    install -d -m 755 "$(dirname "$xsui_env_file")"
                     umask 077
-                    cat > "$xui_env_file" << EOF
+                    cat > "$xsui_env_file" << EOF
 XSUI_DB_TYPE=postgres
-XSUI_DB_DSN=${xui_dsn}
+XSUI_DB_DSN=${xsui_dsn}
 EOF
-                    chmod 600 "$xui_env_file"
+                    chmod 600 "$xsui_env_file"
                     umask 022
                     export XSUI_DB_TYPE=postgres
-                    export XSUI_DB_DSN="${xui_dsn}"
+                    export XSUI_DB_DSN="${xsui_dsn}"
                     ensure_pg_client || echo -e "${yellow}⚠ Could not install pg_dump/pg_restore. In-panel database backup/restore will be unavailable until you install the postgresql-client package.${plain}"
                 fi
             fi
@@ -1330,7 +1330,7 @@ EOF
             config_port=$(select_panel_port) || exit 1
 
             local settings_output settings_status=0
-            settings_output=$("${xui_folder}/xs-ui" setting -username "${config_username}" -password "${config_password}" -port "${config_port}" -webBasePath "${config_webBasePath}" 2>&1) || settings_status=$?
+            settings_output=$("${xsui_folder}/xs-ui" setting -username "${config_username}" -password "${config_password}" -port "${config_port}" -webBasePath "${config_webBasePath}" 2>&1) || settings_status=$?
             printf '%s\n' "$settings_output"
             # Released CLIs may print a settings/database error and still exit 0.
             # Require all three existing success messages before claiming success.
@@ -1354,7 +1354,7 @@ EOF
             prompt_and_setup_ssl "${config_port}" "${config_webBasePath}" "${server_ip}"
 
             # Retrieve the API token for display
-            local config_apiToken=$(${xui_folder}/xs-ui setting -getApiToken | grep -Eo 'apiToken: .+' | awk '{print $2}')
+            local config_apiToken=$(${xsui_folder}/xs-ui setting -getApiToken | grep -Eo 'apiToken: .+' | awk '{print $2}')
 
             # Display final credentials and access information
             echo ""
@@ -1393,14 +1393,14 @@ EOF
                 echo -e "${green}Password:   ${PG_PASS}${plain}"
                 echo -e "${green}Host:       ${PG_HOST}${plain}"
                 echo -e "${green}Port:       ${PG_PORT}${plain}"
-                echo -e "${green}DSN:        ${xui_dsn}${plain}"
-                echo -e "${green}Env file:   ${xui_env_file}${plain}"
+                echo -e "${green}DSN:        ${xsui_dsn}${plain}"
+                echo -e "${green}Env file:   ${xsui_env_file}${plain}"
                 echo -e "${green}-------------------------------------------${plain}"
                 echo -e "${green}Connect from this server:${plain}"
                 echo -e "  ${blue}sudo -u postgres psql -d ${PG_DB}${plain}      (as the postgres superuser)"
                 echo -e "  ${blue}PGPASSWORD='${PG_PASS}' psql -h ${PG_HOST} -p ${PG_PORT} -U ${PG_USER} -d ${PG_DB}${plain}"
                 echo -e "${green}═══════════════════════════════════════════${plain}"
-                echo -e "${yellow}⚠ The panel reads these credentials from ${xui_env_file}.${plain}"
+                echo -e "${yellow}⚠ The panel reads these credentials from ${xsui_env_file}.${plain}"
                 echo -e "${yellow}⚠ Save the password — it is not stored anywhere else in plain text.${plain}"
                 unset PG_USER PG_PASS PG_HOST PG_PORT PG_DB
             fi
@@ -1415,7 +1415,7 @@ EOF
         else
             local config_webBasePath=$(gen_random_string 18)
             echo -e "${yellow}WebBasePath is missing or set to root. Generating a new one...${plain}"
-            ${xui_folder}/xs-ui setting -webBasePath "${config_webBasePath}"
+            ${xsui_folder}/xs-ui setting -webBasePath "${config_webBasePath}"
             echo -e "${green}New WebBasePath: ${config_webBasePath}${plain}"
 
             # If the panel is already installed but no certificate is configured, prompt for SSL now
@@ -1439,7 +1439,7 @@ EOF
             local config_password="${XSUI_PASSWORD:-$(gen_random_string 10)}"
 
             echo -e "${yellow}Default credentials detected. Security update required...${plain}"
-            ${xui_folder}/xs-ui setting -username "${config_username}" -password "${config_password}"
+            ${xsui_folder}/xs-ui setting -username "${config_username}" -password "${config_password}"
             echo -e "Generated new random login credentials:"
             echo -e "###############################################"
             echo -e "${green}Username: ${config_username}${plain}"
@@ -1448,7 +1448,7 @@ EOF
 
             # Persist a machine-parseable credentials file for cloud-init / MOTD.
             local config_apiToken
-            config_apiToken=$(${xui_folder}/xs-ui setting -getApiToken | grep -Eo 'apiToken: .+' | awk '{print $2}')
+            config_apiToken=$(${xsui_folder}/xs-ui setting -getApiToken | grep -Eo 'apiToken: .+' | awk '{print $2}')
             : "${SSL_SCHEME:=https}"
             : "${SSL_HOST:=${server_ip}}"
             write_install_result "${config_username}" "${config_password}" "${existing_port}" \
@@ -1459,7 +1459,7 @@ EOF
 
         # Existing install: if no cert configured, prompt user for SSL setup
         # Properly detect empty cert by checking if cert: line exists and has content after it
-        existing_cert=$(${xui_folder}/xs-ui setting -getCert true | grep 'cert:' | awk -F': ' '{print $2}' | tr -d '[:space:]')
+        existing_cert=$(${xsui_folder}/xs-ui setting -getCert true | grep 'cert:' | awk -F': ' '{print $2}' | tr -d '[:space:]')
         if [[ -z "$existing_cert" ]]; then
             echo ""
             echo -e "${green}═══════════════════════════════════════════${plain}"
@@ -1474,10 +1474,10 @@ EOF
         fi
     fi
 
-    ${xui_folder}/xs-ui migrate
+    ${xsui_folder}/xs-ui migrate
 }
 
-xui_env_file_path() {
+xsui_env_file_path() {
     case "$release" in
         ubuntu | debian | armbian) printf '/etc/default/xs-ui\n' ;;
         arch | manjaro | parch | alpine) printf '/etc/conf.d/xs-ui\n' ;;
@@ -1485,9 +1485,9 @@ xui_env_file_path() {
     esac
 }
 
-load_xui_env() {
+load_xsui_env() {
     local envfile="${1:-}"
-    [[ -n "$envfile" ]] || envfile=$(xui_env_file_path)
+    [[ -n "$envfile" ]] || envfile=$(xsui_env_file_path)
     if [[ -r "$envfile" ]]; then
         set -a
         # shellcheck disable=SC1090
@@ -1513,7 +1513,7 @@ setup_fail2ban() {
 # @-named groups exist since 231); on older versions an unknown group is not
 # ignored safely, the filter stays in force and leaves a whitelist the panel
 # cannot run under.
-_xui_systemd_major_version() {
+_xsui_systemd_major_version() {
     local version=""
     if command -v systemctl > /dev/null 2>&1; then
         version="$(systemctl --version 2>/dev/null | awk 'NR == 1 {print $2}')"
@@ -1531,9 +1531,9 @@ _xui_systemd_major_version() {
 # release that introduced the directive (systemd.exec(5)); everything else in
 # the unit predates the oldest systemd install.sh supports (CentOS 7 has 219).
 # SystemCallFilter= is listed because the drop-in only writes it from 239 on.
-_xui_warn_unsupported_hardening() {
+_xsui_warn_unsupported_hardening() {
     local version entry missing=""
-    version="$(_xui_systemd_major_version)"
+    version="$(_xsui_systemd_major_version)"
     [[ "$version" -gt 0 ]] || return 0
     for entry in RestrictRealtime:231 ReadWritePaths:231 ProtectKernelTunables:232 \
         ProtectKernelModules:232 RestrictNamespaces:233 LockPersonality:235 \
@@ -1567,7 +1567,7 @@ _xui_warn_unsupported_hardening() {
 # actually in use, and the unit's own ReadWritePaths only carry the
 # plain-install defaults. A relocated store means re-running install or update:
 # the drop-in is only written here.
-_xui_service_write_paths_dropin() {
+_xsui_service_write_paths_dropin() {
     # $1 is the env file to resolve the XSUI_* folders from; callers pass nothing
     # and get the OS-specific path the unit itself uses.
     local env_file="${1:-}"
@@ -1575,12 +1575,12 @@ _xui_service_write_paths_dropin() {
     local db_folder log_folder bin_folder main_folder
     local path line="" whitespace_paths="" seen_paths="" escaped_path
 
-    load_xui_env "$env_file"
+    load_xsui_env "$env_file"
 
     # XSUI_* wins over the script's own default: the unit hands that same env
     # file to the panel through EnvironmentFile=, so these are the folders it
     # will actually use.
-    main_folder="${XSUI_MAIN_FOLDER:-${xui_folder}}"
+    main_folder="${XSUI_MAIN_FOLDER:-${xsui_folder}}"
     db_folder="${XSUI_DB_FOLDER:-/etc/xs-ui}"
     log_folder="${XSUI_LOG_FOLDER:-/var/log/xs-ui}"
     # An empty XSUI_BIN_FOLDER resolves to "bin" relative to the panel's working
@@ -1618,7 +1618,7 @@ _xui_service_write_paths_dropin() {
     line="${line# }"
     [[ -n "$line" ]] || return 1
 
-    dropin_dir="${xui_service}/xs-ui.service.d"
+    dropin_dir="${xsui_service}/xs-ui.service.d"
     dropin="${dropin_dir}/10-xsui-sandbox.conf"
     temp_file="${dropin}.tmp.$$"
 
@@ -1633,7 +1633,7 @@ _xui_service_write_paths_dropin() {
 ReadWritePaths=${line}
 ReadWriteDirectories=${line}
 EOF
-    if [[ "$(_xui_systemd_major_version)" -ge 239 ]]; then
+    if [[ "$(_xsui_systemd_major_version)" -ge 239 ]]; then
         cat >> "$temp_file" << 'EOF'
 # @system-service needs systemd >= 239; on older versions the unknown group
 # would leave the panel with a filter it cannot start under (xs-ui.service.*).
@@ -1653,16 +1653,16 @@ EOF
     return 0
 }
 
-# Lands a systemd unit file at ${xui_service}/xs-ui.service via a temp file +
+# Lands a systemd unit file at ${xsui_service}/xs-ui.service via a temp file +
 # atomic mv, so a failed cp/curl or an interrupted mv never leaves a
 # truncated unit file at the live path -- systemd would then fail to parse
 # it on the next daemon-reload/start. Same pattern already used for
 # /usr/bin/xs-ui elsewhere in this script. source_is_url picks cp (from a
 # file already extracted from the release tarball) vs curl (GitHub fallback).
-_install_xui_service_unit() {
+_install_xsui_service_unit() {
     local source="$1"
     local source_is_url="$2"
-    local dest="${xui_service}/xs-ui.service"
+    local dest="${xsui_service}/xs-ui.service"
     local temp_file="${dest}.tmp.$$"
 
     rm -f "$temp_file"
@@ -1684,11 +1684,11 @@ _install_xui_service_unit() {
         rm -f "$temp_file"
         return 1
     fi
-    if ! _xui_service_write_paths_dropin; then
-        echo -e "${yellow}Warning: could not refresh ${xui_service}/xs-ui.service.d/10-xsui-sandbox.conf.${plain}"
+    if ! _xsui_service_write_paths_dropin; then
+        echo -e "${yellow}Warning: could not refresh ${xsui_service}/xs-ui.service.d/10-xsui-sandbox.conf.${plain}"
         echo -e "${yellow}If XSUI_DB_FOLDER or XSUI_LOG_FOLDER points outside /etc/xs-ui and /var/log/xs-ui, the panel may not be able to write to it under ProtectSystem=full.${plain}"
     fi
-    _xui_warn_unsupported_hardening
+    _xsui_warn_unsupported_hardening
     return 0
 }
 
@@ -1753,12 +1753,12 @@ require_repo_files() {
 }
 
 install_xs-ui() {
-    cd ${xui_folder%/xs-ui}/
+    cd ${xsui_folder%/xs-ui}/
     local fail2ban_mode=install
-    if [[ -x "${xui_folder}/xs-ui" ]]; then
+    if [[ -x "${xsui_folder}/xs-ui" ]]; then
         fail2ban_mode=update
     fi
-    load_xui_env
+    load_xsui_env
 
     # Download resources
     if [ $# == 0 ]; then
@@ -1768,17 +1768,17 @@ install_xs-ui() {
             exit 1
         fi
         echo -e "Got xs-ui latest version: ${tag_version}, beginning the installation..."
-        curl -fLR --retry 5 --retry-delay 3 --connect-timeout 15 --speed-limit 1 --speed-time 300 -o ${xui_folder}-linux-$(arch).tar.gz https://github.com/yangxiaobai118/xs-ui/releases/download/${tag_version}/xs-ui-linux-$(arch).tar.gz
+        curl -fLR --retry 5 --retry-delay 3 --connect-timeout 15 --speed-limit 1 --speed-time 300 -o ${xsui_folder}-linux-$(arch).tar.gz https://github.com/yangxiaobai118/xs-ui/releases/download/${tag_version}/xs-ui-linux-$(arch).tar.gz
         if [[ $? -ne 0 ]]; then
             echo -e "${red}Downloading xs-ui failed, please be sure that your server can access GitHub ${plain}"
             exit 1
         fi
-        if [[ ! -s ${xui_folder}-linux-$(arch).tar.gz ]]; then
-            rm ${xui_folder}-linux-$(arch).tar.gz -f
+        if [[ ! -s ${xsui_folder}-linux-$(arch).tar.gz ]]; then
+            rm ${xsui_folder}-linux-$(arch).tar.gz -f
             echo -e "${red}Downloaded xs-ui release archive is empty${plain}"
             exit 1
         fi
-        verify_release_checksum "https://github.com/yangxiaobai118/xs-ui/releases/download/${tag_version}/xs-ui-linux-$(arch).tar.gz" "${xui_folder}-linux-$(arch).tar.gz"
+        verify_release_checksum "https://github.com/yangxiaobai118/xs-ui/releases/download/${tag_version}/xs-ui-linux-$(arch).tar.gz" "${xsui_folder}-linux-$(arch).tar.gz"
     else
         tag_version=$1
         # The rolling dev channel ships under a fixed, non-semver tag that is
@@ -1799,17 +1799,17 @@ install_xs-ui() {
 
         url="https://github.com/yangxiaobai118/xs-ui/releases/download/${tag_version}/xs-ui-linux-$(arch).tar.gz"
         echo -e "Beginning to install xs-ui ${tag_version}"
-        curl -fLR --retry 5 --retry-delay 3 --connect-timeout 15 --speed-limit 1 --speed-time 300 -o ${xui_folder}-linux-$(arch).tar.gz ${url}
+        curl -fLR --retry 5 --retry-delay 3 --connect-timeout 15 --speed-limit 1 --speed-time 300 -o ${xsui_folder}-linux-$(arch).tar.gz ${url}
         if [[ $? -ne 0 ]]; then
             echo -e "${red}Download xs-ui ${tag_version} failed, please check if the version exists ${plain}"
             exit 1
         fi
-        if [[ ! -s ${xui_folder}-linux-$(arch).tar.gz ]]; then
-            rm ${xui_folder}-linux-$(arch).tar.gz -f
+        if [[ ! -s ${xsui_folder}-linux-$(arch).tar.gz ]]; then
+            rm ${xsui_folder}-linux-$(arch).tar.gz -f
             echo -e "${red}Downloaded xs-ui release archive is empty${plain}"
             exit 1
         fi
-        verify_release_checksum "${url}" "${xui_folder}-linux-$(arch).tar.gz"
+        verify_release_checksum "${url}" "${xsui_folder}-linux-$(arch).tar.gz"
     fi
     # xs-ui.sh, xs-ui.rc and the unit files must come from the same release as
     # the binary; only the rolling dev build tracks main.
@@ -1822,23 +1822,23 @@ install_xs-ui() {
     local required_files=("xs-ui.sh")
     [[ $release == "alpine" ]] && required_files+=("xs-ui.rc")
     require_repo_files "${script_ref}" "${required_files[@]}"
-    local xui_script_temp="/usr/bin/xs-ui-temp.$$"
-    rm -f "${xui_script_temp}"
-    curl -fLRo "${xui_script_temp}" "https://raw.githubusercontent.com/yangxiaobai118/xs-ui/${script_ref}/xs-ui.sh"
+    local xsui_script_temp="/usr/bin/xs-ui-temp.$$"
+    rm -f "${xsui_script_temp}"
+    curl -fLRo "${xsui_script_temp}" "https://raw.githubusercontent.com/yangxiaobai118/xs-ui/${script_ref}/xs-ui.sh"
     if [[ $? -ne 0 ]]; then
-        rm -f "${xui_script_temp}"
+        rm -f "${xsui_script_temp}"
         echo -e "${red}Failed to download xs-ui.sh${plain}"
         exit 1
     fi
-    if [[ ! -s "${xui_script_temp}" ]]; then
-        rm -f "${xui_script_temp}"
+    if [[ ! -s "${xsui_script_temp}" ]]; then
+        rm -f "${xsui_script_temp}"
         echo -e "${red}Downloaded xs-ui.sh is empty${plain}"
         exit 1
     fi
 
     # Stop xs-ui service and remove old resources
     local custom_bin_backup=""
-    if [[ -e ${xui_folder}/ ]]; then
+    if [[ -e ${xsui_folder}/ ]]; then
         if [[ $release == "alpine" ]]; then
             rc-service xs-ui stop
         else
@@ -1862,10 +1862,10 @@ install_xs-ui() {
         # on the same filesystem is atomic (no truncated file if disk space
         # runs out mid-copy, unlike `cp`) and keeps the snapshot under
         # /usr/local rather than a separate, possibly small/tmpfs $TMPDIR.
-        if [[ -d "${xui_folder}/bin" ]]; then
-            custom_bin_backup="${xui_folder%/xs-ui}/xs-ui-bin-backup.$$"
+        if [[ -d "${xsui_folder}/bin" ]]; then
+            custom_bin_backup="${xsui_folder%/xs-ui}/xs-ui-bin-backup.$$"
             rm -rf "${custom_bin_backup}"
-            if ! mv "${xui_folder}/bin" "${custom_bin_backup}"; then
+            if ! mv "${xsui_folder}/bin" "${custom_bin_backup}"; then
                 custom_bin_backup=""
                 echo -e "${yellow}Could not back up bin/ -- custom files there will not be preserved across this update${plain}"
             fi
@@ -1875,14 +1875,14 @@ install_xs-ui() {
         # interrupted update (Ctrl-C, signal) before the restore runs.
         # Cleared once the restore below finishes normally.
         trap '[[ -n "${custom_bin_backup}" ]] && rm -rf "${custom_bin_backup}"' EXIT INT TERM
-        rm ${xui_folder}/ -rf
+        rm ${xsui_folder}/ -rf
     fi
 
     # Extract resources and set permissions
     tar zxvf xs-ui-linux-$(arch).tar.gz
     if [[ $? -ne 0 ]]; then
         rm xs-ui-linux-$(arch).tar.gz -f
-        rm -f "${xui_script_temp}"
+        rm -f "${xsui_script_temp}"
         echo -e "${red}Failed to extract the xs-ui release archive -- the previous installation has already been removed, so the panel will not start until this is fixed; try running the installer again${plain}"
         exit 1
     fi
@@ -1890,7 +1890,7 @@ install_xs-ui() {
 
     cd xs-ui
     if [[ $? -ne 0 || ! -s xs-ui ]]; then
-        rm -f "${xui_script_temp}"
+        rm -f "${xsui_script_temp}"
         echo -e "${red}Extracted xs-ui archive is missing the xs-ui binary -- the previous installation has already been removed, so the panel will not start until this is fixed; try running the installer again${plain}"
         exit 1
     fi
@@ -1952,9 +1952,9 @@ install_xs-ui() {
     rm -rf bin/tuic > /dev/null 2>&1 || true
 
     # Update xs-ui cli and se set permission
-    mv -f "${xui_script_temp}" /usr/bin/xs-ui
+    mv -f "${xsui_script_temp}" /usr/bin/xs-ui
     if [[ $? -ne 0 ]]; then
-        rm -f "${xui_script_temp}"
+        rm -f "${xsui_script_temp}"
         echo -e "${red}Failed to install xs-ui.sh${plain}"
         exit 1
     fi
@@ -1978,22 +1978,22 @@ install_xs-ui() {
     fi
 
     if [[ $release == "alpine" ]]; then
-        xui_rc_temp="/etc/init.d/xs-ui.tmp.$$"
-        rm -f "${xui_rc_temp}"
-        curl -fLRo "${xui_rc_temp}" "https://raw.githubusercontent.com/yangxiaobai118/xs-ui/${script_ref}/xs-ui.rc"
+        xsui_rc_temp="/etc/init.d/xs-ui.tmp.$$"
+        rm -f "${xsui_rc_temp}"
+        curl -fLRo "${xsui_rc_temp}" "https://raw.githubusercontent.com/yangxiaobai118/xs-ui/${script_ref}/xs-ui.rc"
         if [[ $? -ne 0 ]]; then
-            rm -f "${xui_rc_temp}"
+            rm -f "${xsui_rc_temp}"
             echo -e "${red}Failed to download xs-ui.rc${plain}"
             exit 1
         fi
-        if [[ ! -s "${xui_rc_temp}" ]]; then
-            rm -f "${xui_rc_temp}"
+        if [[ ! -s "${xsui_rc_temp}" ]]; then
+            rm -f "${xsui_rc_temp}"
             echo -e "${red}Downloaded xs-ui.rc is empty${plain}"
             exit 1
         fi
-        mv -f "${xui_rc_temp}" /etc/init.d/xs-ui
+        mv -f "${xsui_rc_temp}" /etc/init.d/xs-ui
         if [[ $? -ne 0 ]]; then
-            rm -f "${xui_rc_temp}"
+            rm -f "${xsui_rc_temp}"
             echo -e "${red}Failed to install xs-ui.rc${plain}"
             exit 1
         fi
@@ -2006,7 +2006,7 @@ install_xs-ui() {
 
         if [ -f "xs-ui.service" ]; then
             echo -e "${green}Found xs-ui.service in extracted files, installing...${plain}"
-            if _install_xui_service_unit "xs-ui.service" "false"; then
+            if _install_xsui_service_unit "xs-ui.service" "false"; then
                 service_installed=true
             fi
         fi
@@ -2016,7 +2016,7 @@ install_xs-ui() {
                 ubuntu | debian | armbian)
                     if [ -f "xs-ui.service.debian" ]; then
                         echo -e "${green}Found xs-ui.service.debian in extracted files, installing...${plain}"
-                        if _install_xui_service_unit "xs-ui.service.debian" "false"; then
+                        if _install_xsui_service_unit "xs-ui.service.debian" "false"; then
                             service_installed=true
                         fi
                     fi
@@ -2024,7 +2024,7 @@ install_xs-ui() {
                 arch | manjaro | parch)
                     if [ -f "xs-ui.service.arch" ]; then
                         echo -e "${green}Found xs-ui.service.arch in extracted files, installing...${plain}"
-                        if _install_xui_service_unit "xs-ui.service.arch" "false"; then
+                        if _install_xsui_service_unit "xs-ui.service.arch" "false"; then
                             service_installed=true
                         fi
                     fi
@@ -2032,7 +2032,7 @@ install_xs-ui() {
                 *)
                     if [ -f "xs-ui.service.rhel" ]; then
                         echo -e "${green}Found xs-ui.service.rhel in extracted files, installing...${plain}"
-                        if _install_xui_service_unit "xs-ui.service.rhel" "false"; then
+                        if _install_xsui_service_unit "xs-ui.service.rhel" "false"; then
                             service_installed=true
                         fi
                     fi
@@ -2055,7 +2055,7 @@ install_xs-ui() {
                     ;;
             esac
 
-            if ! _install_xui_service_unit "$service_unit_url" "true"; then
+            if ! _install_xsui_service_unit "$service_unit_url" "true"; then
                 echo -e "${red}Failed to install xs-ui.service from GitHub (${script_ref}) -- the release tarball did not ship one either${plain}"
                 exit 1
             fi
@@ -2064,8 +2064,8 @@ install_xs-ui() {
 
         if [ "$service_installed" = true ]; then
             echo -e "${green}Setting up systemd unit...${plain}"
-            chown root:root ${xui_service}/xs-ui.service > /dev/null 2>&1
-            chmod 644 ${xui_service}/xs-ui.service > /dev/null 2>&1
+            chown root:root ${xsui_service}/xs-ui.service > /dev/null 2>&1
+            chmod 644 ${xsui_service}/xs-ui.service > /dev/null 2>&1
             systemctl daemon-reload
             systemctl enable xs-ui
             systemctl restart xs-ui
@@ -2125,11 +2125,11 @@ install_singbox() {
     fi
     tar -xzf "${sb_tmp}/sing-box.tar.gz" -C "${sb_tmp}" 2>/dev/null
     if [ -f "${sb_tmp}/${sb_pkg}/sing-box" ]; then
-        mkdir -p "${xui_folder}/bin"
-        cp "${sb_tmp}/${sb_pkg}/sing-box" "${xui_folder}/bin/sing-box"
-        chmod 755 "${xui_folder}/bin/sing-box"
-        echo "${sb_tag}" > "${xui_folder}/bin/sing-box.version"
-        echo -e "${green}sing-box ${sb_tag} installed to ${xui_folder}/bin/sing-box${plain}"
+        mkdir -p "${xsui_folder}/bin"
+        cp "${sb_tmp}/${sb_pkg}/sing-box" "${xsui_folder}/bin/sing-box"
+        chmod 755 "${xsui_folder}/bin/sing-box"
+        echo "${sb_tag}" > "${xsui_folder}/bin/sing-box.version"
+        echo -e "${green}sing-box ${sb_tag} installed to ${xsui_folder}/bin/sing-box${plain}"
     else
         echo -e "${yellow}sing-box archive layout changed; install it later from the Sing-box page.${plain}"
     fi

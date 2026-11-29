@@ -65,13 +65,13 @@ function readPanelVersion() {
 // already injects webBasePath and version at runtime in production.
 function injectBasePathPlugin() {
   return {
-    name: 'xui-inject-base-path',
+    name: 'xsui-inject-base-path',
     apply: 'serve',
     transformIndexHtml(html) {
       const basePath = refreshBasePath();
       const escaped = basePath.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
       const version = readPanelVersion().replace(/\\/g, '\\\\').replace(/"/g, '\\"');
-      const tag = `<script>window.X_UI_BASE_PATH="${escaped}";window.X_UI_CUR_VER="${version}";</script>`;
+      const tag = `<script>window.XSUI_BASE_PATH="${escaped}";window.XSUI_CUR_VER="${version}";</script>`;
       return html.replace('</head>', `${tag}</head>`);
     },
   };
@@ -81,7 +81,7 @@ function injectBasePathPlugin() {
 // own loader, breaking ES-module semantics; data-cfasync="false" opts out.
 function rocketLoaderOptOutPlugin() {
   return {
-    name: 'xui-rocket-loader-opt-out',
+    name: 'xsui-rocket-loader-opt-out',
     apply: 'build',
     transformIndexHtml(html) {
       return html.replaceAll('<script ', '<script data-cfasync="false" ');
@@ -213,7 +213,7 @@ export default defineConfig({
     renderBuiltUrl(filename, { hostType }) {
       if (hostType === 'js') {
         return {
-          runtime: `((window.X_UI_BASE_PATH||'/')+${JSON.stringify(filename)})`,
+          runtime: `((window.XSUI_BASE_PATH||'/')+${JSON.stringify(filename)})`,
         };
       }
       return undefined;

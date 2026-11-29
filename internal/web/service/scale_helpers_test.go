@@ -13,7 +13,7 @@ import (
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/dbtest"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
-	xuilogger "github.com/yangxiaobai118/xs-ui/v3/internal/logger"
+	xsuilogger "github.com/yangxiaobai118/xs-ui/v3/internal/logger"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
 
 	"github.com/op/go-logging"
@@ -24,7 +24,7 @@ import (
 // XSUI_SCALE_DB_PATH preserves SQLite for manual smoke runs instead of temporary-file cleanup.
 func setupScaleDB(t testing.TB) {
 	t.Helper()
-	xuilogger.InitLogger(logging.ERROR)
+	xsuilogger.InitLogger(logging.ERROR)
 
 	if os.Getenv("XSUI_DB_TYPE") == "postgres" && strings.TrimSpace(os.Getenv("XSUI_DB_DSN")) != "" {
 		if err := database.InitDB(""); err != nil {

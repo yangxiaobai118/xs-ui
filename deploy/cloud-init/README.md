@@ -7,7 +7,7 @@ credentials per instance**. It works on any cloud-init platform.
 ## How it works
 
 1. The VM boots a stock Ubuntu/Debian cloud image.
-2. cloud-init writes and runs `/opt/xui-bootstrap.sh`, which exports
+2. cloud-init writes and runs `/opt/xsui-bootstrap.sh`, which exports
    `XSUI_NONINTERACTIVE=1` and pipes the project's `install.sh` into `bash`.
 3. `install.sh` runs end-to-end with **zero prompts**, picking secure random
    values for any credential you didn't pin.
@@ -52,7 +52,7 @@ Edit the `export XSUI_*` lines inside the `write_files` block of
 - **DigitalOcean** — *Create Droplet → Advanced options → Add Initialization
   scripts (user data)*: paste the file. Or `doctl compute droplet create --user-data-file cloud-init.yaml ...`
 - **Vultr** — *Deploy → Additional Features → Cloud-Init User-Data*: paste the file.
-- **Google Cloud (GCE)** — `gcloud compute instances create xui \
+- **Google Cloud (GCE)** — `gcloud compute instances create xsui \
   --image-family ubuntu-2404-lts-amd64 --image-project ubuntu-os-cloud \
   --metadata-from-file user-data=cloud-init.yaml`
 - **Azure** — `az vm create --image Ubuntu2404 --custom-data cloud-init.yaml ...`

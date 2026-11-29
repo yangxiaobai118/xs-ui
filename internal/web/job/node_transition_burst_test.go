@@ -16,7 +16,7 @@ import (
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/dbtest"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/eventbus"
-	xuilogger "github.com/yangxiaobai118/xs-ui/v3/internal/logger"
+	xsuilogger "github.com/yangxiaobai118/xs-ui/v3/internal/logger"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/web/runtime"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service"
 )
@@ -25,7 +25,7 @@ import (
 // next heartbeat flips every one of them to offline in the same tick.
 func goingDownNodes(t *testing.T, n int) {
 	t.Helper()
-	xuilogger.InitLogger(logging.ERROR)
+	xsuilogger.InitLogger(logging.ERROR)
 	dbtest.InitDB(t, filepath.Join(t.TempDir(), "xs-ui.db"))
 	runtime.SetManager(runtime.NewManager(runtime.LocalDeps{APIPort: func() int { return 0 }, SetNeedRestart: func() {}}))
 	t.Cleanup(func() { runtime.SetManager(nil) })

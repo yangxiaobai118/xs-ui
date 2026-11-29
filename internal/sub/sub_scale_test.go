@@ -18,7 +18,7 @@ import (
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/dbtest"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
-	xuilogger "github.com/yangxiaobai118/xs-ui/v3/internal/logger"
+	xsuilogger "github.com/yangxiaobai118/xs-ui/v3/internal/logger"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
 )
 
@@ -28,7 +28,7 @@ const scaleTargetSubId = "scale-target-sub"
 // XSUI_DB_TYPE/XSUI_DB_DSN, SQLite via XSUI_SCALE_TEST=1, skip otherwise.
 func setupScaleSubDB(t *testing.T) {
 	t.Helper()
-	xuilogger.InitLogger(logging.ERROR)
+	xsuilogger.InitLogger(logging.ERROR)
 
 	if os.Getenv("XSUI_DB_TYPE") == "postgres" && strings.TrimSpace(os.Getenv("XSUI_DB_DSN")) != "" {
 		if err := database.InitDB(""); err != nil {

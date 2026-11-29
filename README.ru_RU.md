@@ -122,13 +122,13 @@ XS-UI поддерживает два бэкенда, выбираемых пр�
 
 ```
 XSUI_DB_TYPE=postgres
-XSUI_DB_DSN=postgres://xui:password@127.0.0.1:5432/xui?sslmode=disable
+XSUI_DB_DSN=postgres://xsui:password@127.0.0.1:5432/xsui?sslmode=disable
 ```
 
 ### Перенос существующей установки SQLite в PostgreSQL
 
 ```bash
-xs-ui migrate-db --dsn "postgres://xui:password@127.0.0.1:5432/xui?sslmode=disable"
+xs-ui migrate-db --dsn "postgres://xsui:password@127.0.0.1:5432/xsui?sslmode=disable"
 # затем задайте XSUI_DB_TYPE и XSUI_DB_DSN в /etc/default/xs-ui и перезапустите:
 systemctl restart xs-ui
 ```
@@ -198,7 +198,7 @@ English · فارسی · العربية · 中文（简体） · 中文（繁體
 
 Инструменты и интеграции, созданные сообществом вокруг xs-ui.
 
-- [terraform-provider-xs-ui](https://github.com/batonogov/terraform-provider-threexui) (Лицензия: **MIT**): _Управление входящими, клиентами, настройками панели и конфигурацией Xray через код с помощью Terraform / OpenTofu._
+- [terraform-provider-xs-ui](https://github.com/batonogov/terraform-provider-threexsui) (Лицензия: **MIT**): _Управление входящими, клиентами, настройками панели и конфигурацией Xray через код с помощью Terraform / OpenTofu._
 - [XS-UI Manager](https://github.com/yukh975/XS-UI-Manager) (Лицензия: **MIT**): _Нативный Android-клиент для xs-ui — дашборд, входящие, клиенты с QR, узлы и управление несколькими панелями. Доступен в F-Droid._
 - [xs-ui-exporter](https://github.com/nike38rus/xs-ui-exporter) (Лицензия: **MIT**): _Лёгкий экспортер Prometheus и дашборд Grafana для xs-ui и Xray Core — трафик в реальном времени, активные клиенты, открытые сокеты, балансировщики и состояние задержек._
 

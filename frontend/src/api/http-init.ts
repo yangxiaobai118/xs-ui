@@ -186,7 +186,7 @@ export async function httpRequest(
   if (res.status === 401) {
     if (!sessionExpired) {
       sessionExpired = true;
-      window.location.replace(window.X_UI_BASE_PATH || basePathPrefix || '/');
+      window.location.replace(window.XSUI_BASE_PATH || basePathPrefix || '/');
     }
     return new Promise<HttpResponse>(() => {});
   }
@@ -201,7 +201,7 @@ export function withBasePath(path: string): string {
 }
 
 export function setupHttp(): void {
-  let basePath: string | null | undefined = window.X_UI_BASE_PATH;
+  let basePath: string | null | undefined = window.XSUI_BASE_PATH;
   if (!basePath) {
     const metaTag = document.querySelector('meta[name="base-path"]');
     basePath = metaTag ? metaTag.getAttribute('content') : null;

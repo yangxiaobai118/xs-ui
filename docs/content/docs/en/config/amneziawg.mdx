@@ -125,10 +125,10 @@ page, like other Xray inbounds.
 
 The embedded backend remains the default. On a supported Linux host, an
 administrator can opt an individual inbound into the kernel backend with
-**Kernel mode**. The panel then creates an `xui-awg<id>` interface on the
+**Kernel mode**. The panel then creates an `xsui-awg<id>` interface on the
 AmneziaWG kernel module, configures it with `awg setconf`, and masquerades
 peer traffic out of the host NIC with an nftables table of its own
-(`xui_awg<id>`). Peer traffic bypasses Xray. Nothing runs through a shell:
+(`xsui_awg<id>`). Peer traffic bypasses Xray. Nothing runs through a shell:
 every step is a direct `ip`, `awg` or `nft` command, and the interface's
 config lives in a panel-private directory (`/etc/xs-ui/amneziawg` on a standard
 install), never next to your own `awg-quick` configs.
@@ -143,7 +143,7 @@ kernel headers and, when Secure Boot is enabled, module signing must be
 available. Review the script and host changes before running it.
 
 The panel enables IPv4 forwarding and, when `iptables` is installed, adds two
-`FORWARD` accept rules per interface (commented `xs-ui:xui-awg<id>`), so a host
+`FORWARD` accept rules per interface (commented `xs-ui:xsui-awg<id>`), so a host
 whose `FORWARD` policy is `DROP` — as Docker and ufw set it — still forwards
 the tunnel. A firewall that drops forwarded traffic in its own nftables table,
 such as firewalld, still needs a rule from you.

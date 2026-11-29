@@ -34,7 +34,7 @@ func IsolatePackage(packageName string) (func(), error) {
 	if _, err := rand.Read(suffix); err != nil {
 		return nil, fmt.Errorf("generate PostgreSQL test schema suffix: %w", err)
 	}
-	schema := fmt.Sprintf("xui_%s_%d_%s", sanitize(packageName), os.Getpid(), hex.EncodeToString(suffix))
+	schema := fmt.Sprintf("xsui_%s_%d_%s", sanitize(packageName), os.Getpid(), hex.EncodeToString(suffix))
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()

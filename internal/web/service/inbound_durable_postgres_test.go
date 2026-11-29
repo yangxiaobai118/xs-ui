@@ -10,7 +10,7 @@ import (
 
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
-	xuilogger "github.com/yangxiaobai118/xs-ui/v3/internal/logger"
+	xsuilogger "github.com/yangxiaobai118/xs-ui/v3/internal/logger"
 )
 
 func durablePostgresDB(t *testing.T) *gorm.DB {
@@ -18,7 +18,7 @@ func durablePostgresDB(t *testing.T) *gorm.DB {
 	if os.Getenv("XSUI_DB_TYPE") != "postgres" || strings.TrimSpace(os.Getenv("XSUI_DB_DSN")) == "" {
 		t.Skip("set XSUI_DB_TYPE=postgres and XSUI_DB_DSN to run commit-failure injection")
 	}
-	portConflictLoggerOnce.Do(func() { xuilogger.InitLogger(logging.ERROR) })
+	portConflictLoggerOnce.Do(func() { xsuilogger.InitLogger(logging.ERROR) })
 	if err := database.InitDB(""); err != nil {
 		t.Fatalf("InitDB: %v", err)
 	}

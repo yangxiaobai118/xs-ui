@@ -10,14 +10,14 @@ import (
 
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/dbtest"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
-	xuilogger "github.com/yangxiaobai118/xs-ui/v3/internal/logger"
+	xsuilogger "github.com/yangxiaobai118/xs-ui/v3/internal/logger"
 )
 
 var subBalancerLoggerOnce sync.Once
 
 func setupSubBalancerDB(t *testing.T) {
 	t.Helper()
-	subBalancerLoggerOnce.Do(func() { xuilogger.InitLogger(logging.ERROR) })
+	subBalancerLoggerOnce.Do(func() { xsuilogger.InitLogger(logging.ERROR) })
 	dbDir := t.TempDir()
 	t.Setenv("XSUI_DB_FOLDER", dbDir)
 	dbtest.InitDB(t, filepath.Join(dbDir, "xs-ui.db"))

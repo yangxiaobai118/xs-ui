@@ -26,7 +26,7 @@ describe('http-init fetch wrapper', () => {
   beforeEach(async () => {
     vi.resetModules();
     document.head.innerHTML = '';
-    delete (window as { X_UI_BASE_PATH?: string }).X_UI_BASE_PATH;
+    delete (window as { XSUI_BASE_PATH?: string }).XSUI_BASE_PATH;
     fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
     replaceMock = vi.fn();
@@ -106,7 +106,7 @@ describe('http-init fetch wrapper', () => {
   });
 
   it('prepends the base path to request and csrf-token URLs', async () => {
-    window.X_UI_BASE_PATH = '/xui';
+    window.XSUI_BASE_PATH = '/xsui';
     http.setupHttp();
     fetchMock.mockImplementation((url: string) =>
       Promise.resolve(url.endsWith('/csrf-token') ? csrfResponse('fresh') : okEnvelope()),
@@ -114,8 +114,8 @@ describe('http-init fetch wrapper', () => {
 
     await http.httpRequest('POST', '/panel/api/x', { a: 1 });
 
-    expect(urlOf(0)).toBe('/xui/csrf-token');
-    expect(urlOf(1)).toBe('/xui/panel/api/x');
+    expect(urlOf(0)).toBe('/xsui/csrf-token');
+    expect(urlOf(1)).toBe('/xsui/panel/api/x');
   });
 
   it('refreshes the token and retries once on 403', async () => {
@@ -150,7 +150,7 @@ describe('http-init fetch wrapper', () => {
   });
 
   it('redirects once on 401 and never settles', async () => {
-    window.X_UI_BASE_PATH = '/xui';
+    window.XSUI_BASE_PATH = '/xsui';
     document.head.innerHTML = '<meta name="csrf-token" content="tok">';
     http.setupHttp();
     fetchMock.mockResolvedValue(new Response('', { status: 401 }));
@@ -162,7 +162,7 @@ describe('http-init fetch wrapper', () => {
     ]);
     expect(first).toBe(pending);
     expect(replaceMock).toHaveBeenCalledTimes(1);
-    expect(replaceMock).toHaveBeenCalledWith('/xui');
+    expect(replaceMock).toHaveBeenCalledWith('/xsui');
 
     const second = await Promise.race([
       http.httpRequest('POST', '/p', { a: 1 }),

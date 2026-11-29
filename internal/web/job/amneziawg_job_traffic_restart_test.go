@@ -147,7 +147,7 @@ func TestKernelTrafficChargesPeersLeavingTheDesiredSet(t *testing.T) {
 				t.Fatalf("create client traffic: %v", err)
 			}
 			const publicKey = "leaving-peer-key"
-			manager := &kernelTrafficTestManager{id: inbound.Id, state: amneziawgkern.TrafficInterfaceState{Name: "xui-awg-leaving", Generation: 1}}
+			manager := &kernelTrafficTestManager{id: inbound.Id, state: amneziawgkern.TrafficInterfaceState{Name: "xsui-awg-leaving", Generation: 1}}
 			collector := amneziawgkern.NewCollector()
 			dump := func(rx, tx int64) kernelTrafficDumper {
 				return func(string) ([]amneziawgkern.PeerStat, error) {

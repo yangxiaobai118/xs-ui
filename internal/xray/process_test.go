@@ -14,7 +14,7 @@ import (
 
 	"github.com/op/go-logging"
 
-	xuilogger "github.com/yangxiaobai118/xs-ui/v3/internal/logger"
+	xsuilogger "github.com/yangxiaobai118/xs-ui/v3/internal/logger"
 )
 
 func TestWriteFileAtomicModeAndRenameFailure(t *testing.T) {
@@ -130,7 +130,7 @@ func TestStopKillsProcessThatIgnoresSIGTERM(t *testing.T) {
 func initProcessTestLogger(t *testing.T) {
 	t.Helper()
 	t.Setenv("XSUI_LOG_FOLDER", t.TempDir())
-	xuilogger.InitLogger(logging.ERROR)
+	xsuilogger.InitLogger(logging.ERROR)
 }
 
 func startProcessHelper(t *testing.T, mode string) *process {

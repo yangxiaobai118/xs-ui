@@ -10,14 +10,14 @@ func TestEnsureURLScheme(t *testing.T) {
 	}{
 		{"empty", "", ""},
 		{"whitespace only", "   ", ""},
-		{"bare telegram handle", "t.me/xui_support", "https://t.me/xui_support"},
+		{"bare telegram handle", "t.me/xsui_support", "https://t.me/xsui_support"},
 		{"bare domain with path", "example.com/help", "https://example.com/help"},
-		{"already https", "https://t.me/xui_support", "https://t.me/xui_support"},
+		{"already https", "https://t.me/xsui_support", "https://t.me/xsui_support"},
 		{"already http", "http://example.com", "http://example.com"},
-		{"telegram deep link", "tg://resolve?domain=xui_support", "tg://resolve?domain=xui_support"},
+		{"telegram deep link", "tg://resolve?domain=xsui_support", "tg://resolve?domain=xsui_support"},
 		{"mailto", "mailto:support@example.com", "mailto:support@example.com"},
 		{"tel", "tel:+1234567890", "tel:+1234567890"},
-		{"trims whitespace", "  t.me/xui_support  ", "https://t.me/xui_support"},
+		{"trims whitespace", "  t.me/xsui_support  ", "https://t.me/xsui_support"},
 		{"capitalized mailto", "Mailto:support@example.com", "Mailto:support@example.com"},
 		{"uppercase tel", "TEL:+1234567890", "TEL:+1234567890"},
 	}

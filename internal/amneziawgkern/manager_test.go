@@ -269,15 +269,15 @@ func TestEnsureLegacySubnetMismatchPreservesAvailabilityAndPeerRevocation(t *tes
 			if err := m.Ensure(d); err != nil {
 				t.Fatalf("a legacy stray peer must not block startup or peer revocation: %v", err)
 			}
-			link := h.links["xui-awg1"]
+			link := h.links["xsui-awg1"]
 			if link == nil || !link.up || strings.Join(link.addresses, ",") != "10.8.1.1/24" {
 				t.Fatalf("legacy configuration lost the interface: %+v", link)
 			}
 			if strings.Contains(link.conf, "PublicKey = "+aliceKey+"\n") != coldStart {
 				t.Fatalf("valid peer was lost at startup or remained after revocation: %s", link.conf)
 			}
-			if !strings.Contains(link.conf, "PublicKey = "+bobKey+"\n") || !strings.Contains(h.nat["xui_awg1"], "ip saddr 10.8.1.0/24") {
-				t.Fatalf("legacy runtime configuration was unexpectedly changed: interface=%+v NAT=%s", link, h.nat["xui_awg1"])
+			if !strings.Contains(link.conf, "PublicKey = "+bobKey+"\n") || !strings.Contains(h.nat["xsui_awg1"], "ip saddr 10.8.1.0/24") {
+				t.Fatalf("legacy runtime configuration was unexpectedly changed: interface=%+v NAT=%s", link, h.nat["xsui_awg1"])
 			}
 		})
 	}
@@ -290,9 +290,9 @@ func TestEnsureBuildsInterfaceWithoutShell(t *testing.T) {
 	if err := m.Ensure(managerDesired(1)); err != nil {
 		t.Fatalf("Ensure: %v", err)
 	}
-	link := h.links["xui-awg1"]
+	link := h.links["xsui-awg1"]
 	if link == nil || !link.up || link.mtu != 1380 || strings.Join(link.addresses, ",") != "10.8.1.1/24" {
-		t.Fatalf("link = %+v, want xui-awg1 up at MTU 1380 with 10.8.1.1/24", link)
+		t.Fatalf("link = %+v, want xsui-awg1 up at MTU 1380 with 10.8.1.1/24", link)
 	}
 	if link.publicKey != publicKeyOf(t, testPrivateKey) || !strings.Contains(link.conf, "PublicKey = peerBPublicKeyBase64ValueForTestsPadding000=") {
 		t.Fatalf("link was not configured from the rendered config: %+v", link)
@@ -300,10 +300,10 @@ func TestEnsureBuildsInterfaceWithoutShell(t *testing.T) {
 	if !h.module || !h.forwarding {
 		t.Fatalf("module loaded=%v ip_forward=%v, want both", h.module, h.forwarding)
 	}
-	if !strings.Contains(h.nat["xui_awg1"], `ip saddr 10.8.1.0/24 oifname "eth0" masquerade`) {
-		t.Fatalf("NAT table = %q", h.nat["xui_awg1"])
+	if !strings.Contains(h.nat["xsui_awg1"], `ip saddr 10.8.1.0/24 oifname "eth0" masquerade`) {
+		t.Fatalf("NAT table = %q", h.nat["xsui_awg1"])
 	}
-	if got := forwardRulesFor(h, "xui-awg1"); len(got) != 2 {
+	if got := forwardRulesFor(h, "xsui-awg1"); len(got) != 2 {
 		t.Fatalf("FORWARD accepts = %v, want the outbound and the established-return rule", got)
 	}
 	for _, c := range h.commands {
@@ -314,7 +314,7 @@ func TestEnsureBuildsInterfaceWithoutShell(t *testing.T) {
 		}
 	}
 	if runtime.GOOS != "windows" {
-		info, err := os.Stat(ConfPathIn(dir, "xui-awg1"))
+		info, err := os.Stat(ConfPathIn(dir, "xsui-awg1"))
 		if err != nil || info.Mode().Perm() != 0o600 {
 			t.Fatalf("config holding the private key: mode %v err %v, want 0600", info.Mode().Perm(), err)
 		}
@@ -350,10 +350,10 @@ func TestEnsurePeerEditSyncsInPlace(t *testing.T) {
 	if err := m.Ensure(d); err != nil {
 		t.Fatal(err)
 	}
-	if h.ran("ip link del") || h.ran("ip link add") || !h.ran("awg syncconf xui-awg1") {
+	if h.ran("ip link del") || h.ran("ip link add") || !h.ran("awg syncconf xsui-awg1") {
 		t.Fatalf("peer edit ran %v, want only a syncconf", h.commands)
 	}
-	if strings.Contains(h.links["xui-awg1"].conf, "peerB") {
+	if strings.Contains(h.links["xsui-awg1"].conf, "peerB") {
 		t.Fatal("removed peer is still on the live interface")
 	}
 }
@@ -373,10 +373,10 @@ func TestEnsureEgressChangeMovesNATAndForwardRules(t *testing.T) {
 	if h.ran("ip link del") {
 		t.Fatal("an egress change rebuilt the link")
 	}
-	if nat := h.nat["xui_awg1"]; strings.Contains(nat, `"eth0"`) || !strings.Contains(nat, `oifname "ens3"`) {
+	if nat := h.nat["xsui_awg1"]; strings.Contains(nat, `"eth0"`) || !strings.Contains(nat, `oifname "ens3"`) {
 		t.Fatalf("NAT table after egress change = %q", nat)
 	}
-	rules := forwardRulesFor(h, "xui-awg1")
+	rules := forwardRulesFor(h, "xsui-awg1")
 	if len(rules) != 2 || strings.Contains(strings.Join(rules, "\n"), "eth0") {
 		t.Fatalf("FORWARD accepts after egress change = %v, want two for ens3 only", rules)
 	}
@@ -405,7 +405,7 @@ func TestKeyRotationKeepsOldConfigUntilOldLinkIsGone(t *testing.T) {
 		t.Fatalf("retry: %v", err)
 	}
 	want := publicKeyOf(t, otherPrivateKey)
-	if h.links["xui-awg1"].publicKey != want || diskKey(t, dir, 1) != want {
+	if h.links["xsui-awg1"].publicKey != want || diskKey(t, dir, 1) != want {
 		t.Fatal("retried rotation did not converge link and disk on the new key")
 	}
 }
@@ -418,7 +418,7 @@ func TestCreateFailureLeavesNoHalfBuiltLink(t *testing.T) {
 	if err := m.Ensure(managerDesired(1)); err == nil {
 		t.Fatal("Ensure succeeded although address setup failed")
 	}
-	if h.linkExists("xui-awg1") || m.HasRunning() {
+	if h.linkExists("xsui-awg1") || m.HasRunning() {
 		t.Fatal("failed create left a link or a managed entry behind")
 	}
 	delete(h.failing, "ip -4 address add")
@@ -462,11 +462,11 @@ func TestFreshManagerRebuildsKeylessLeftover(t *testing.T) {
 	if err := writeConf(dir, s.name, s.conf); err != nil {
 		t.Fatal(err)
 	}
-	h.links["xui-awg1"] = &fakeLink{}
+	h.links["xsui-awg1"] = &fakeLink{}
 	if err := m.Ensure(managerDesired(1)); err != nil {
 		t.Fatalf("Ensure: %v", err)
 	}
-	if h.links["xui-awg1"].publicKey != publicKeyOf(t, testPrivateKey) {
+	if h.links["xsui-awg1"].publicKey != publicKeyOf(t, testPrivateKey) {
 		t.Fatal("keyless leftover was not rebuilt")
 	}
 }
@@ -491,8 +491,8 @@ func TestEnsureRefusesInterfacesItCannotProveAreItsOwn(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			m, h, dir := newTestManager(t)
 			seed(t, dir)
-			before, _ := os.ReadFile(ConfPathIn(dir, "xui-awg1"))
-			h.links["xui-awg1"] = &fakeLink{publicKey: foreignKey, mtu: 1380, addresses: []string{"10.8.1.1/24"}}
+			before, _ := os.ReadFile(ConfPathIn(dir, "xsui-awg1"))
+			h.links["xsui-awg1"] = &fakeLink{publicKey: foreignKey, mtu: 1380, addresses: []string{"10.8.1.1/24"}}
 
 			if err := m.Ensure(managerDesired(1)); err == nil || !strings.Contains(err.Error(), "refusing") {
 				t.Fatalf("Ensure err = %v, want a refusal", err)
@@ -500,8 +500,8 @@ func TestEnsureRefusesInterfacesItCannotProveAreItsOwn(t *testing.T) {
 			if err := m.Remove(1); err == nil {
 				t.Fatal("Remove tore down an interface the panel cannot prove is its own")
 			}
-			after, _ := os.ReadFile(ConfPathIn(dir, "xui-awg1"))
-			if h.links["xui-awg1"] == nil || h.links["xui-awg1"].publicKey != foreignKey || string(before) != string(after) {
+			after, _ := os.ReadFile(ConfPathIn(dir, "xsui-awg1"))
+			if h.links["xsui-awg1"] == nil || h.links["xsui-awg1"].publicKey != foreignKey || string(before) != string(after) {
 				t.Fatal("a refused interface or its config was changed")
 			}
 		})
@@ -535,14 +535,14 @@ func TestEnsureRefusesNonRegularOrForeignConfig(t *testing.T) {
 	for name, seed := range cases {
 		t.Run(name, func(t *testing.T) {
 			m, h, dir := newTestManager(t)
-			path := ConfPathIn(dir, "xui-awg1")
+			path := ConfPathIn(dir, "xsui-awg1")
 			seed(t, path)
 			before, _ := os.Lstat(path)
 			if err := m.Ensure(managerDesired(1)); err == nil {
 				t.Fatal("Ensure accepted a config path the panel did not write")
 			}
 			after, err := os.Lstat(path)
-			if err != nil || after.Mode() != before.Mode() || after.ModTime() != before.ModTime() || h.linkExists("xui-awg1") {
+			if err != nil || after.Mode() != before.Mode() || after.ModTime() != before.ModTime() || h.linkExists("xsui-awg1") {
 				t.Fatal("a refused config path was replaced or a link was created")
 			}
 		})
@@ -557,10 +557,10 @@ func TestReconcileTearsDownRecoveredUndesiredInterface(t *testing.T) {
 		t.Fatal(err)
 	}
 	newManager(h, dir).Reconcile(nil)
-	if h.linkExists("xui-awg1") || h.nat["xui_awg1"] != "" || len(forwardRulesFor(h, "xui-awg1")) != 0 {
+	if h.linkExists("xsui-awg1") || h.nat["xsui_awg1"] != "" || len(forwardRulesFor(h, "xsui-awg1")) != 0 {
 		t.Fatalf("recovered interface survived: links=%v nat=%v forward=%v", h.links, h.nat, h.forward)
 	}
-	if _, err := os.Stat(ConfPathIn(dir, "xui-awg1")); !os.IsNotExist(err) {
+	if _, err := os.Stat(ConfPathIn(dir, "xsui-awg1")); !os.IsNotExist(err) {
 		t.Fatalf("private config survived teardown: %v", err)
 	}
 }
@@ -573,15 +573,15 @@ func TestReconcileLeavesForeignStateAlone(t *testing.T) {
 		t.Fatal(err)
 	}
 	foreign := map[string]string{
-		"xui-awg2.conf": "[Interface]\nPrivateKey = x\n",
-		"awg0.conf":     ownershipMarker("awg0") + "\n[Interface]\nPrivateKey = " + testPrivateKey + "\n",
+		"xsui-awg2.conf": "[Interface]\nPrivateKey = x\n",
+		"awg0.conf":      ownershipMarker("awg0") + "\n[Interface]\nPrivateKey = " + testPrivateKey + "\n",
 	}
 	for name, body := range foreign {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
-	h.links["xui-awg4"] = &fakeLink{publicKey: publicKeyOf(t, otherPrivateKey)}
+	h.links["xsui-awg4"] = &fakeLink{publicKey: publicKeyOf(t, otherPrivateKey)}
 	h.forward = []string{"-A FORWARD -i eth0 -j DROP"}
 
 	m.Reconcile(nil)
@@ -590,7 +590,7 @@ func TestReconcileLeavesForeignStateAlone(t *testing.T) {
 			t.Errorf("foreign %s was removed: %v", name, err)
 		}
 	}
-	if !h.linkExists("xui-awg4") || len(h.forward) != 1 {
+	if !h.linkExists("xsui-awg4") || len(h.forward) != 1 {
 		t.Fatal("a link or FORWARD rule the panel did not create was removed")
 	}
 }
@@ -629,7 +629,7 @@ func TestTeardownFailureKeepsInterfaceManagedForRetry(t *testing.T) {
 	}
 	delete(h.failing, "ip link del")
 	m.Reconcile(nil)
-	if m.Running(1) || h.linkExists("xui-awg1") {
+	if m.Running(1) || h.linkExists("xsui-awg1") {
 		t.Fatal("retry did not complete the teardown")
 	}
 }
@@ -649,7 +649,7 @@ func TestTeardownRemovesOnlyItsOwnForwardRules(t *testing.T) {
 	if err := m.Remove(1); err != nil {
 		t.Fatal(err)
 	}
-	if len(forwardRulesFor(h, "xui-awg1")) != 0 || len(forwardRulesFor(h, "xui-awg2")) != 2 ||
+	if len(forwardRulesFor(h, "xsui-awg1")) != 0 || len(forwardRulesFor(h, "xsui-awg2")) != 2 ||
 		!strings.Contains(strings.Join(h.forward, "\n"), "-A FORWARD -i eth0 -j DROP") {
 		t.Fatalf("FORWARD after removing inbound 1 = %v", h.forward)
 	}
@@ -663,7 +663,7 @@ func TestEnsureWithoutIptablesStillForwards(t *testing.T) {
 	if err := m.Ensure(managerDesired(1)); err != nil {
 		t.Fatalf("Ensure without iptables: %v", err)
 	}
-	if h.ran("iptables") || h.nat["xui_awg1"] == "" {
+	if h.ran("iptables") || h.nat["xsui_awg1"] == "" {
 		t.Fatalf("commands = %v nat = %v", h.commands, h.nat)
 	}
 	if err := m.Remove(1); err != nil {

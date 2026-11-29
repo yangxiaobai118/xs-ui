@@ -121,7 +121,7 @@ export default function SecurityTab({ allSetting, updateSetting, saveSetting }: 
         })) as ApiMsg;
         if (msg?.success) {
           await HttpUtil.post('/logout');
-          const basePath = window.X_UI_BASE_PATH || '/';
+          const basePath = window.XSUI_BASE_PATH || '/';
           window.location.replace(basePath);
         }
       } finally {

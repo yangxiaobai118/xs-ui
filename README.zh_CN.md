@@ -122,13 +122,13 @@ XS-UI 支持两种后端，可在安装时选择：
 
 ```
 XSUI_DB_TYPE=postgres
-XSUI_DB_DSN=postgres://xui:password@127.0.0.1:5432/xui?sslmode=disable
+XSUI_DB_DSN=postgres://xsui:password@127.0.0.1:5432/xsui?sslmode=disable
 ```
 
 ### 将现有的 SQLite 安装迁移到 PostgreSQL
 
 ```bash
-xs-ui migrate-db --dsn "postgres://xui:password@127.0.0.1:5432/xui?sslmode=disable"
+xs-ui migrate-db --dsn "postgres://xsui:password@127.0.0.1:5432/xsui?sslmode=disable"
 # 然后在 /etc/default/xs-ui 中设置 XSUI_DB_TYPE 和 XSUI_DB_DSN 并重启：
 systemctl restart xs-ui
 ```
@@ -198,7 +198,7 @@ English · فارسی · العربية · 中文（简体） · 中文（繁體
 
 社区围绕 xs-ui 构建的工具和集成。
 
-- [terraform-provider-xs-ui](https://github.com/batonogov/terraform-provider-threexui) (许可证: **MIT**): _使用 Terraform / OpenTofu 通过代码管理入站、客户端、面板设置和 Xray 配置。_
+- [terraform-provider-xs-ui](https://github.com/batonogov/terraform-provider-threexsui) (许可证: **MIT**): _使用 Terraform / OpenTofu 通过代码管理入站、客户端、面板设置和 Xray 配置。_
 - [XS-UI Manager](https://github.com/yukh975/XS-UI-Manager) (许可证: **MIT**): _xs-ui 的原生 Android 客户端 — 仪表板、入站、带二维码分享的客户端、节点以及多面板管理。可在 F-Droid 获取。_
 - [xs-ui-exporter](https://github.com/nike38rus/xs-ui-exporter) (许可证: **MIT**): _适用于 xs-ui 和 Xray Core 的轻量级 Prometheus 导出器和 Grafana 仪表板 — 实时流量吞吐、活跃客户端、打开的套接字、负载均衡器和延迟健康状况。_
 

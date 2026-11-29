@@ -122,13 +122,13 @@ bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/xs-ui/xs-ui/ins
 
 ```
 XSUI_DB_TYPE=postgres
-XSUI_DB_DSN=postgres://xui:password@127.0.0.1:5432/xui?sslmode=disable
+XSUI_DB_DSN=postgres://xsui:password@127.0.0.1:5432/xsui?sslmode=disable
 ```
 
 ### ترحيل تثبيت SQLite موجود إلى PostgreSQL
 
 ```bash
-xs-ui migrate-db --dsn "postgres://xui:password@127.0.0.1:5432/xui?sslmode=disable"
+xs-ui migrate-db --dsn "postgres://xsui:password@127.0.0.1:5432/xsui?sslmode=disable"
 # ثم عيّن XSUI_DB_TYPE و XSUI_DB_DSN في /etc/default/xs-ui وأعد التشغيل:
 systemctl restart xs-ui
 ```
@@ -198,7 +198,7 @@ English · فارسی · العربية · 中文（简体） · 中文（繁體
 
 أدوات وتكاملات بناها المجتمع حول xs-ui.
 
-- [terraform-provider-xs-ui](https://github.com/batonogov/terraform-provider-threexui) (الترخيص: **MIT**): _إدارة الاتصالات الواردة والعملاء وإعدادات اللوحة وتكوين Xray كرمز باستخدام Terraform / OpenTofu._
+- [terraform-provider-xs-ui](https://github.com/batonogov/terraform-provider-threexsui) (الترخيص: **MIT**): _إدارة الاتصالات الواردة والعملاء وإعدادات اللوحة وتكوين Xray كرمز باستخدام Terraform / OpenTofu._
 - [XS-UI Manager](https://github.com/yukh975/XS-UI-Manager) (الترخيص: **MIT**): _عميل أندرويد أصلي لـ xs-ui — لوحة التحكم، الاتصالات الواردة، العملاء مع مشاركة رمز QR، العقد وإدارة عدة لوحات. متاح على F-Droid._
 - [xs-ui-exporter](https://github.com/nike38rus/xs-ui-exporter) (الترخيص: **MIT**): _مُصدِّر Prometheus خفيف ولوحة Grafana لـ xs-ui و Xray Core — معدل نقل البيانات في الوقت الفعلي، العملاء النشطون، المقابس المفتوحة، الموازِنات وحالة زمن الاستجابة._
 

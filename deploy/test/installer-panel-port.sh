@@ -88,9 +88,9 @@ new_case() {
     CASE_DIR=$(mktemp -d "$test_dir/case.XXXXXXXX")
     export CASE_DIR
     : > "$CASE_DIR/events"
-    xui_folder="$CASE_DIR/bin"
-    mkdir -p "$xui_folder"
-    cat > "$xui_folder/xs-ui" <<'MOCK'
+    xsui_folder="$CASE_DIR/bin"
+    mkdir -p "$xsui_folder"
+    cat > "$xsui_folder/xs-ui" <<'MOCK'
 #!/usr/bin/env bash
 set -eu
 if [[ "${1:-}" == migrate ]]; then
@@ -118,7 +118,7 @@ case "${2:-}" in
     *) echo 'Unexpected configuration command' >&2; exit 1 ;;
 esac
 MOCK
-    chmod +x "$xui_folder/xs-ui"
+    chmod +x "$xsui_folder/xs-ui"
     export red='' green='' blue='' yellow='' plain='' release=ubuntu
     export XSUI_USERNAME=test-user XSUI_PASSWORD=test-pass XSUI_WEB_BASE_PATH=test-path
     unset XSUI_PANEL_PORT SETTING_FAILURE BUSY_PORT RANDOM_NEXT SHUF_FAIL

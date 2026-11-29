@@ -68,7 +68,7 @@ responses for limited tokens, or node sync payloads.
 - Fuzz targets: `FuzzParseLink`, `FuzzDecodeCertPin` (`go test -fuzz=...`).
 - Frontend: `cd /src/frontend && npx vitest run --project unit --project components`.
   The Storybook browser project needs Chromium and is not provisioned.
-- Running a live panel: `XSUI_DB_FOLDER=/tmp/xui XSUI_LOG_FOLDER=/tmp/xui
+- Running a live panel: `XSUI_DB_FOLDER=/tmp/xsui XSUI_LOG_FOLDER=/tmp/xsui
   XSUI_BIN_FOLDER=/src/build/bin xs-ui` (logs a generated username and password on
   first start; `xs-ui setting -h` changes port, base path and credentials).
 - Baseline logs from the image build: `/src/.oss-scanner-go-test.log` and

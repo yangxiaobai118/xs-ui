@@ -12,7 +12,7 @@ import (
 
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
-	xuilogger "github.com/yangxiaobai118/xs-ui/v3/internal/logger"
+	xsuilogger "github.com/yangxiaobai118/xs-ui/v3/internal/logger"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/testpg"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service"
 )
@@ -178,7 +178,7 @@ func TestClientIpSyncPostgresScanner(t *testing.T) {
 			}
 			t.Cleanup(cleanup)
 			t.Setenv("XSUI_LOG_FOLDER", t.TempDir())
-			loggerInitOnce.Do(func() { xuilogger.InitLogger(logging.ERROR) })
+			loggerInitOnce.Do(func() { xsuilogger.InitLogger(logging.ERROR) })
 			t.Cleanup(func() { _ = database.CloseDB() })
 			if err := database.InitDB(""); err != nil {
 				t.Fatal(err)

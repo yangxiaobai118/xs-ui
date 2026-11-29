@@ -11,7 +11,7 @@ import (
 	"github.com/yangxiaobai118/xs-ui/v3/internal/amneziawg"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/amneziawgnet"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
-	xuilogger "github.com/yangxiaobai118/xs-ui/v3/internal/logger"
+	xsuilogger "github.com/yangxiaobai118/xs-ui/v3/internal/logger"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/testpg"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/json_util"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
@@ -27,7 +27,7 @@ func TestMain(m *testing.M) {
 	}
 	// injectPanelEgress logs when it skips injection; the package logger must
 	// exist before any test exercises a skipped path.
-	xuilogger.InitLogger(logging.ERROR)
+	xsuilogger.InitLogger(logging.ERROR)
 	// Against PostgreSQL every package shares one database; give this one its
 	// own schema so a parallel package and a previous run cannot reach it.
 	cleanup, err := testpg.IsolatePackage("internal_web_service")

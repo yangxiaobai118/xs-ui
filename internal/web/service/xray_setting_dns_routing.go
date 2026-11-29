@@ -17,7 +17,7 @@ import (
 // untouched, so it is a stable provenance marker: only rules carrying it
 // (or legacy managed rules recognized by exact content, see
 // managedDnsAllowRule) are ever stripped and rebuilt.
-const dnsAllowRuleTag = "xui-dns-allow"
+const dnsAllowRuleTag = "xsui-dns-allow"
 
 // managedDnsAllowRule reports whether a routing rule was created by this
 // file. Current managed rules carry dnsAllowRuleTag. Rules written before

@@ -111,16 +111,16 @@ func (s *ClientService) SyncInbound(tx *gorm.DB, inboundId int, clients []model.
 // withClientSyncSavepoint lets a caller continue only after a failed sync is undone.
 // Savepoint errors are fatal to the outer transaction, including release failures.
 func withClientSyncSavepoint(tx *gorm.DB, sync func() error) (rejected, fatal error) {
-	if err := tx.Exec("SAVEPOINT xui_client_sync").Error; err != nil {
+	if err := tx.Exec("SAVEPOINT xsui_client_sync").Error; err != nil {
 		return nil, fmt.Errorf("savepoint for client sync: %w", err)
 	}
 	rejected = sync()
 	if rejected != nil {
-		if err := tx.Exec("ROLLBACK TO SAVEPOINT xui_client_sync").Error; err != nil {
+		if err := tx.Exec("ROLLBACK TO SAVEPOINT xsui_client_sync").Error; err != nil {
 			return nil, errors.Join(rejected, fmt.Errorf("roll back client sync: %w", err))
 		}
 	}
-	if err := tx.Exec("RELEASE SAVEPOINT xui_client_sync").Error; err != nil {
+	if err := tx.Exec("RELEASE SAVEPOINT xsui_client_sync").Error; err != nil {
 		return nil, errors.Join(rejected, fmt.Errorf("release client sync savepoint: %w", err))
 	}
 	return rejected, nil

@@ -9,12 +9,12 @@ import (
 
 	"github.com/op/go-logging"
 
-	xuilogger "github.com/yangxiaobai118/xs-ui/v3/internal/logger"
+	xsuilogger "github.com/yangxiaobai118/xs-ui/v3/internal/logger"
 )
 
 func TestMain(m *testing.M) {
 	_ = os.Setenv("XSUI_LOG_FOLDER", os.TempDir())
-	xuilogger.InitLogger(logging.ERROR)
+	xsuilogger.InitLogger(logging.ERROR)
 	os.Exit(m.Run())
 }
 

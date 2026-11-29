@@ -17,7 +17,7 @@ import (
 
 // interfacePrefix keeps panel interfaces out of the awg0/awg1 names operators
 // give their own awg-quick tunnels.
-const interfacePrefix = "xui-awg"
+const interfacePrefix = "xsui-awg"
 
 // fallbackInterface is the last resort when no usable host NIC is detected;
 // the overwhelmingly common name on the VPS images this runs on.
@@ -43,7 +43,7 @@ func ownedInterfaceName(id int) string {
 }
 
 func natTableName(id int) string {
-	return fmt.Sprintf("xui_awg%d", id)
+	return fmt.Sprintf("xsui_awg%d", id)
 }
 
 // spec is everything one inbound's kernel interface is built from.

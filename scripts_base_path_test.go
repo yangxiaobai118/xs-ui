@@ -110,8 +110,8 @@ func runScriptConfig(t *testing.T, script, path string, defaults bool, mode stri
 	}
 	driver := `set -u
 red= green= yellow= blue= plain=
-xui_folder=$TEST_SETTINGS_DIR
-xui_service=$TEST_SETTINGS_DIR
+xsui_folder=$TEST_SETTINGS_DIR
+xsui_service=$TEST_SETTINGS_DIR
 tag_version=test
 script_ref=main
 NONINTERACTIVE=1
@@ -127,7 +127,7 @@ install_postgres_local() { echo 'unexpected PostgreSQL installation' >&2; exit 9
 chown() { :; }
 chmod() { :; }
 [() { if [[ "${2:-}" == /etc/* ]]; then return 1; fi; builtin [ "$@"; }
-_install_xui_service_unit() { printf 'unit\n' >> "$TEST_SETTINGS_DIR/lifecycle"; }
+_install_xsui_service_unit() { printf 'unit\n' >> "$TEST_SETTINGS_DIR/lifecycle"; }
 setup_fail2ban() { printf 'fail2ban\n' >> "$TEST_SETTINGS_DIR/lifecycle"; }
 fail2ban_mode=install
 `

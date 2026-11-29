@@ -122,13 +122,13 @@ bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/xs-ui/xs-ui/ins
 
 ```
 XSUI_DB_TYPE=postgres
-XSUI_DB_DSN=postgres://xui:password@127.0.0.1:5432/xui?sslmode=disable
+XSUI_DB_DSN=postgres://xsui:password@127.0.0.1:5432/xsui?sslmode=disable
 ```
 
 ### انتقال یک نصب موجود SQLite به PostgreSQL
 
 ```bash
-xs-ui migrate-db --dsn "postgres://xui:password@127.0.0.1:5432/xui?sslmode=disable"
+xs-ui migrate-db --dsn "postgres://xsui:password@127.0.0.1:5432/xsui?sslmode=disable"
 # سپس XSUI_DB_TYPE و XSUI_DB_DSN را در /etc/default/xs-ui تنظیم کرده و ری‌استارت کنید:
 systemctl restart xs-ui
 ```
@@ -198,7 +198,7 @@ English · فارسی · العربية · 中文（简体） · 中文（繁體
 
 ابزارها و یکپارچه‌سازی‌هایی که توسط جامعه پیرامون xs-ui ساخته شده‌اند.
 
-- [terraform-provider-xs-ui](https://github.com/batonogov/terraform-provider-threexui) (مجوز: **MIT**): _مدیریت اینباندها، کلاینت‌ها، تنظیمات پنل و پیکربندی Xray به‌صورت کد با Terraform / OpenTofu._
+- [terraform-provider-xs-ui](https://github.com/batonogov/terraform-provider-threexsui) (مجوز: **MIT**): _مدیریت اینباندها، کلاینت‌ها، تنظیمات پنل و پیکربندی Xray به‌صورت کد با Terraform / OpenTofu._
 - [XS-UI Manager](https://github.com/yukh975/XS-UI-Manager) (مجوز: **MIT**): _کلاینت بومی اندروید برای xs-ui — داشبورد، اینباندها، کلاینت‌ها با اشتراک‌گذاری QR، نودها و مدیریت چند پنل. در F-Droid در دسترس است._
 - [xs-ui-exporter](https://github.com/nike38rus/xs-ui-exporter) (مجوز: **MIT**): _اکسپورتر سبک Prometheus و داشبورد Grafana برای xs-ui و Xray Core — نرخ ترافیک لحظه‌ای، کلاینت‌های فعال، سوکت‌های باز، بالانسرها و وضعیت تأخیر._
 

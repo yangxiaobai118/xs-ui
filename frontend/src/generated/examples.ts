@@ -1520,7 +1520,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "groupPrivacy": false,
     "inlineEnabled": true,
     "running": true,
-    "username": "xui_bot"
+    "username": "xsui_bot"
   },
   "Traffic": {
     "Down": 2097152,

@@ -48,7 +48,7 @@ func xrayRealityRealTest(ctx context.Context, target, sni string) error {
 	if err != nil {
 		return err
 	}
-	dir, err := os.MkdirTemp("", "xui-reality-test-")
+	dir, err := os.MkdirTemp("", "xsui-reality-test-")
 	if err != nil {
 		return err
 	}

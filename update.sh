@@ -6,8 +6,8 @@ blue='\033[0;34m'
 yellow='\033[0;33m'
 plain='\033[0m'
 
-xui_folder="${XSUI_MAIN_FOLDER:=/usr/local/xs-ui}"
-xui_service="${XSUI_SERVICE:=/etc/systemd/system}"
+xsui_folder="${XSUI_MAIN_FOLDER:=/usr/local/xs-ui}"
+xsui_service="${XSUI_SERVICE:=/etc/systemd/system}"
 
 # Don't edit this config
 b_source="${BASH_SOURCE[0]}"
@@ -37,20 +37,20 @@ _fail() {
 # the update regardless of what happens to that folder. The EXIT trap below
 # covers every exit path in this file, including the bare `exit 1`/`exit 2`
 # calls that don't go through _fail.
-xui_update_run_id="${XSUI_UPDATE_RUN_ID:-0}"
-[[ "${xui_update_run_id}" =~ ^[0-9]+$ ]] || xui_update_run_id="0"
-xui_update_status_file="${XSUI_UPDATE_STATUS_FILE:-/etc/xs-ui/update-status.json}"
+xsui_update_run_id="${XSUI_UPDATE_RUN_ID:-0}"
+[[ "${xsui_update_run_id}" =~ ^[0-9]+$ ]] || xsui_update_run_id="0"
+xsui_update_status_file="${XSUI_UPDATE_STATUS_FILE:-/etc/xs-ui/update-status.json}"
 
 _write_update_status() {
     local state="$1"
     local exit_code="$2"
     local status_dir
-    status_dir="$(dirname "${xui_update_status_file}")"
+    status_dir="$(dirname "${xsui_update_status_file}")"
     mkdir -p "${status_dir}" > /dev/null 2>&1
-    local tmp_file="${xui_update_status_file}.tmp.$$"
+    local tmp_file="${xsui_update_status_file}.tmp.$$"
     printf '{"runId":"%s","state":"%s","exitCode":%s,"finishedAt":%s}\n' \
-        "${xui_update_run_id}" "${state}" "${exit_code}" "$(date +%s)" > "${tmp_file}" 2> /dev/null
-    mv -f "${tmp_file}" "${xui_update_status_file}" > /dev/null 2>&1
+        "${xsui_update_run_id}" "${state}" "${exit_code}" "$(date +%s)" > "${tmp_file}" 2> /dev/null
+    mv -f "${tmp_file}" "${xsui_update_status_file}" > /dev/null 2>&1
 }
 
 _report_update_exit() {
@@ -111,7 +111,7 @@ gen_random_string() {
         | head -c "$length"
 }
 
-xui_env_file_path() {
+xsui_env_file_path() {
     case "${release}" in
         ubuntu | debian | armbian)
             echo "/etc/default/xs-ui"
@@ -125,9 +125,9 @@ xui_env_file_path() {
     esac
 }
 
-load_xui_env() {
+load_xsui_env() {
     local env_file
-    env_file="$(xui_env_file_path)"
+    env_file="$(xsui_env_file_path)"
     if [[ -r "$env_file" ]]; then
         set -a
         # shellcheck disable=SC1090
@@ -171,13 +171,13 @@ config_after_update() {
     local panel_needs_restart=0
 
     echo -e "${yellow}xs-ui settings:${plain}"
-    ${xui_folder}/xs-ui setting -show true
-    ${xui_folder}/xs-ui migrate
+    ${xsui_folder}/xs-ui setting -show true
+    ${xsui_folder}/xs-ui migrate
 
     # Properly detect empty cert by checking if cert: line exists and has content after it
-    local existing_cert=$(${xui_folder}/xs-ui setting -getCert true 2> /dev/null | grep 'cert:' | awk -F': ' '{print $2}' | tr -d '[:space:]')
+    local existing_cert=$(${xsui_folder}/xs-ui setting -getCert true 2> /dev/null | grep 'cert:' | awk -F': ' '{print $2}' | tr -d '[:space:]')
     local settings existing_webBasePath
-    if ! settings=$("${xui_folder}/xs-ui" setting -show true) ||
+    if ! settings=$("${xsui_folder}/xs-ui" setting -show true) ||
         ! existing_webBasePath=$(printf '%s\n' "$settings" | awk '
             /^get .* failed, error info:/ { failed = 1 }
             /^hasDefaultCredential: (true|false)$/ { credentials++ }
@@ -223,7 +223,7 @@ config_after_update() {
     if [[ -z "$existing_webBasePath" ]]; then
         echo -e "${yellow}WebBasePath is missing or set to root. Generating a new one...${plain}"
         local config_webBasePath=$(gen_random_string 18)
-        ${xui_folder}/xs-ui setting -webBasePath "${config_webBasePath}"
+        ${xsui_folder}/xs-ui setting -webBasePath "${config_webBasePath}"
         existing_webBasePath="${config_webBasePath}"
         panel_needs_restart=1
         echo -e "${green}New WebBasePath: ${config_webBasePath}${plain}"
@@ -273,7 +273,7 @@ setup_fail2ban() {
 # dying partway through with "Failed to download xs-ui".
 require_writable_update_paths() {
     local dir probe
-    for dir in "${xui_folder%/*}" "/usr/bin"; do
+    for dir in "${xsui_folder%/*}" "/usr/bin"; do
         [[ -n "$dir" && -d "$dir" ]] || continue
         probe="${dir}/.xs-ui-write-test.$$"
         # A real write test rather than [[ -w ]]: this runs as root, where a
@@ -291,7 +291,7 @@ require_writable_update_paths() {
 # @-named groups exist since 231); on older versions an unknown group is not
 # ignored safely, the filter stays in force and leaves a whitelist the panel
 # cannot run under.
-_xui_systemd_major_version() {
+_xsui_systemd_major_version() {
     local version=""
     if command -v systemctl > /dev/null 2>&1; then
         version="$(systemctl --version 2>/dev/null | awk 'NR == 1 {print $2}')"
@@ -309,9 +309,9 @@ _xui_systemd_major_version() {
 # release that introduced the directive (systemd.exec(5)); everything else in
 # the unit predates the oldest systemd install.sh supports (CentOS 7 has 219).
 # SystemCallFilter= is listed because the drop-in only writes it from 239 on.
-_xui_warn_unsupported_hardening() {
+_xsui_warn_unsupported_hardening() {
     local version entry missing=""
-    version="$(_xui_systemd_major_version)"
+    version="$(_xsui_systemd_major_version)"
     [[ "$version" -gt 0 ]] || return 0
     for entry in RestrictRealtime:231 ReadWritePaths:231 ProtectKernelTunables:232 \
         ProtectKernelModules:232 RestrictNamespaces:233 LockPersonality:235 \
@@ -345,7 +345,7 @@ _xui_warn_unsupported_hardening() {
 # actually in use, and the unit's own ReadWritePaths only carry the
 # plain-install defaults. A relocated store means re-running install or update:
 # the drop-in is only written here.
-_xui_service_write_paths_dropin() {
+_xsui_service_write_paths_dropin() {
     # $1 is the env file to resolve the XSUI_* folders from; callers pass nothing
     # and get the OS-specific path the unit itself uses.
     local env_file="${1:-}"
@@ -354,7 +354,7 @@ _xui_service_write_paths_dropin() {
     local path line="" whitespace_paths="" seen_paths="" escaped_path
 
     if [[ -z "$env_file" ]]; then
-        env_file="$(xui_env_file_path)"
+        env_file="$(xsui_env_file_path)"
     fi
     if [[ -r "$env_file" ]]; then
         set -a
@@ -366,7 +366,7 @@ _xui_service_write_paths_dropin() {
     # XSUI_* wins over the script's own default: the unit hands that same env
     # file to the panel through EnvironmentFile=, so these are the folders it
     # will actually use.
-    main_folder="${XSUI_MAIN_FOLDER:-${xui_folder}}"
+    main_folder="${XSUI_MAIN_FOLDER:-${xsui_folder}}"
     db_folder="${XSUI_DB_FOLDER:-/etc/xs-ui}"
     log_folder="${XSUI_LOG_FOLDER:-/var/log/xs-ui}"
     # An empty XSUI_BIN_FOLDER resolves to "bin" relative to the panel's working
@@ -404,7 +404,7 @@ _xui_service_write_paths_dropin() {
     line="${line# }"
     [[ -n "$line" ]] || return 1
 
-    dropin_dir="${xui_service}/xs-ui.service.d"
+    dropin_dir="${xsui_service}/xs-ui.service.d"
     dropin="${dropin_dir}/10-xsui-sandbox.conf"
     temp_file="${dropin}.tmp.$$"
 
@@ -419,7 +419,7 @@ _xui_service_write_paths_dropin() {
 ReadWritePaths=${line}
 ReadWriteDirectories=${line}
 EOF
-    if [[ "$(_xui_systemd_major_version)" -ge 239 ]]; then
+    if [[ "$(_xsui_systemd_major_version)" -ge 239 ]]; then
         cat >> "$temp_file" << 'EOF'
 # @system-service needs systemd >= 239; on older versions the unknown group
 # would leave the panel with a filter it cannot start under (xs-ui.service.*).
@@ -439,16 +439,16 @@ EOF
     return 0
 }
 
-# Lands a systemd unit file at ${xui_service}/xs-ui.service via a temp file +
+# Lands a systemd unit file at ${xsui_service}/xs-ui.service via a temp file +
 # atomic mv, so a failed cp/curl or an interrupted mv never leaves a
 # truncated unit file at the live path -- systemd would then fail to parse
 # it on the next daemon-reload/start. Same pattern already used for
 # /usr/bin/xs-ui elsewhere in this script. source_is_url picks cp (from a
 # file already extracted from the release tarball) vs curl (GitHub fallback).
-_install_xui_service_unit() {
+_install_xsui_service_unit() {
     local source="$1"
     local source_is_url="$2"
-    local dest="${xui_service}/xs-ui.service"
+    local dest="${xsui_service}/xs-ui.service"
     local temp_file="${dest}.tmp.$$"
 
     rm -f "$temp_file"
@@ -470,11 +470,11 @@ _install_xui_service_unit() {
         rm -f "$temp_file"
         return 1
     fi
-    if ! _xui_service_write_paths_dropin; then
-        echo -e "${yellow}Warning: could not refresh ${xui_service}/xs-ui.service.d/10-xsui-sandbox.conf.${plain}"
+    if ! _xsui_service_write_paths_dropin; then
+        echo -e "${yellow}Warning: could not refresh ${xsui_service}/xs-ui.service.d/10-xsui-sandbox.conf.${plain}"
         echo -e "${yellow}If XSUI_DB_FOLDER or XSUI_LOG_FOLDER points outside /etc/xs-ui and /var/log/xs-ui, the panel may not be able to write to it under ProtectSystem=full.${plain}"
     fi
-    _xui_warn_unsupported_hardening
+    _xsui_warn_unsupported_hardening
     return 0
 }
 
@@ -494,13 +494,13 @@ require_repo_files() {
 }
 
 update_xs-ui() {
-    cd ${xui_folder%/xs-ui}/
+    cd ${xsui_folder%/xs-ui}/
 
-    load_xui_env
+    load_xsui_env
 
-    if [ -f "${xui_folder}/xs-ui" ]; then
-        current_xui_version=$(${xui_folder}/xs-ui -v)
-        echo -e "${green}Current xs-ui version: ${current_xui_version}${plain}"
+    if [ -f "${xsui_folder}/xs-ui" ]; then
+        current_xsui_version=$(${xsui_folder}/xs-ui -v)
+        echo -e "${green}Current xs-ui version: ${current_xsui_version}${plain}"
     else
         _fail "ERROR: Current xs-ui version: unknown"
     fi
@@ -528,18 +528,18 @@ update_xs-ui() {
     # The unit files are only fetched when the release tarball lacks them, so
     # they are checked at that point instead of here.
     [[ $release == "alpine" ]] && require_repo_files "${script_ref}" "xs-ui.rc"
-    ${curl_bin} -fLRo ${xui_folder}-linux-$(arch).tar.gz https://github.com/yangxiaobai118/xs-ui/releases/download/${tag_version}/xs-ui-linux-$(arch).tar.gz 2> /dev/null
+    ${curl_bin} -fLRo ${xsui_folder}-linux-$(arch).tar.gz https://github.com/yangxiaobai118/xs-ui/releases/download/${tag_version}/xs-ui-linux-$(arch).tar.gz 2> /dev/null
     if [[ $? -ne 0 ]]; then
         _fail "ERROR: Failed to download xs-ui, please be sure that your server can access GitHub"
     fi
-    if [[ ! -s ${xui_folder}-linux-$(arch).tar.gz ]]; then
-        rm ${xui_folder}-linux-$(arch).tar.gz -f > /dev/null 2>&1
+    if [[ ! -s ${xsui_folder}-linux-$(arch).tar.gz ]]; then
+        rm ${xsui_folder}-linux-$(arch).tar.gz -f > /dev/null 2>&1
         _fail "ERROR: Downloaded xs-ui release archive is empty, please be sure that your server can access GitHub"
     fi
     # Releases publish <asset>.sha256 next to each archive. A mismatch or a
     # failed sidecar download aborts the update; only a 404 (releases
     # predating the sidecar) is tolerated with a warning.
-    archive="${xui_folder}-linux-$(arch).tar.gz"
+    archive="${xsui_folder}-linux-$(arch).tar.gz"
     rm -f "${archive}.sha256"
     sidecar_code=$(${curl_bin} -sL --retry 3 --retry-delay 3 --connect-timeout 15 --max-time 60 -o "${archive}.sha256" -w '%{http_code}' "https://github.com/yangxiaobai118/xs-ui/releases/download/${tag_version}/xs-ui-linux-$(arch).tar.gz.sha256" 2> /dev/null)
     if [[ "${sidecar_code}" == "200" ]]; then
@@ -563,20 +563,20 @@ update_xs-ui() {
     # stop with it. Alpine's init script is the only file the archive lacks.
     if [[ $release == "alpine" ]]; then
         echo -e "${green}Downloading startup unit xs-ui.rc...${plain}"
-        xui_rc_temp="/etc/init.d/xs-ui.tmp.$$"
-        rm -f "${xui_rc_temp}"
-        ${curl_bin} -fLRo "${xui_rc_temp}" "https://raw.githubusercontent.com/yangxiaobai118/xs-ui/${script_ref}/xs-ui.rc" > /dev/null 2>&1
+        xsui_rc_temp="/etc/init.d/xs-ui.tmp.$$"
+        rm -f "${xsui_rc_temp}"
+        ${curl_bin} -fLRo "${xsui_rc_temp}" "https://raw.githubusercontent.com/yangxiaobai118/xs-ui/${script_ref}/xs-ui.rc" > /dev/null 2>&1
         if [[ $? -ne 0 ]]; then
-            rm -f "${xui_rc_temp}" "${archive}"
+            rm -f "${xsui_rc_temp}" "${archive}"
             _fail "ERROR: Failed to download startup unit xs-ui.rc, please be sure that your server can access GitHub"
         fi
-        if [[ ! -s "${xui_rc_temp}" ]]; then
-            rm -f "${xui_rc_temp}" "${archive}"
+        if [[ ! -s "${xsui_rc_temp}" ]]; then
+            rm -f "${xsui_rc_temp}" "${archive}"
             _fail "ERROR: Downloaded startup unit xs-ui.rc is empty, please be sure that your server can access GitHub"
         fi
     fi
 
-    if [[ -e ${xui_folder}/ ]]; then
+    if [[ -e ${xsui_folder}/ ]]; then
         echo -e "${green}Stopping xs-ui...${plain}"
         if [[ $release == "alpine" ]]; then
             if [ -f "/etc/init.d/xs-ui" ]; then
@@ -589,11 +589,11 @@ update_xs-ui() {
                 _fail "ERROR: xs-ui service unit not installed."
             fi
         else
-            if [ -f "${xui_service}/xs-ui.service" ]; then
+            if [ -f "${xsui_service}/xs-ui.service" ]; then
                 systemctl stop xs-ui > /dev/null 2>&1
                 systemctl disable xs-ui > /dev/null 2>&1
                 echo -e "${green}Removing old systemd unit version...${plain}"
-                rm ${xui_service}/xs-ui.service -f > /dev/null 2>&1
+                rm ${xsui_service}/xs-ui.service -f > /dev/null 2>&1
                 systemctl daemon-reload > /dev/null 2>&1
             else
                 rm xs-ui-linux-$(arch).tar.gz -f > /dev/null 2>&1
@@ -607,22 +607,22 @@ update_xs-ui() {
         pkill -f 'mtg-linux-[^ ]* run ' > /dev/null 2>&1 || true
         pkill -f 'tuic-server.*-c .*bin/tuic/tuic_[0-9]+\.json' > /dev/null 2>&1 || true
         echo -e "${green}Removing old xs-ui version...${plain}"
-        rm ${xui_folder} -f > /dev/null 2>&1
-        rm ${xui_folder}/xs-ui.service -f > /dev/null 2>&1
-        rm ${xui_folder}/xs-ui.service.debian -f > /dev/null 2>&1
-        rm ${xui_folder}/xs-ui.service.arch -f > /dev/null 2>&1
-        rm ${xui_folder}/xs-ui.service.rhel -f > /dev/null 2>&1
-        rm ${xui_folder}/xs-ui -f > /dev/null 2>&1
-        rm ${xui_folder}/xs-ui.sh -f > /dev/null 2>&1
+        rm ${xsui_folder} -f > /dev/null 2>&1
+        rm ${xsui_folder}/xs-ui.service -f > /dev/null 2>&1
+        rm ${xsui_folder}/xs-ui.service.debian -f > /dev/null 2>&1
+        rm ${xsui_folder}/xs-ui.service.arch -f > /dev/null 2>&1
+        rm ${xsui_folder}/xs-ui.service.rhel -f > /dev/null 2>&1
+        rm ${xsui_folder}/xs-ui -f > /dev/null 2>&1
+        rm ${xsui_folder}/xs-ui.sh -f > /dev/null 2>&1
         echo -e "${green}Removing old mtg version...${plain}"
-        rm ${xui_folder}/bin/mtg-linux-$(arch) -f > /dev/null 2>&1
+        rm ${xsui_folder}/bin/mtg-linux-$(arch) -f > /dev/null 2>&1
         echo -e "${green}Removing old xray version...${plain}"
-        rm ${xui_folder}/bin/xray-linux-$(arch) -f > /dev/null 2>&1
+        rm ${xsui_folder}/bin/xray-linux-$(arch) -f > /dev/null 2>&1
         echo -e "${green}Removing old README and LICENSE file...${plain}"
-        rm ${xui_folder}/bin/README.md -f > /dev/null 2>&1
-        rm ${xui_folder}/bin/LICENSE -f > /dev/null 2>&1
-        rm ${xui_folder}/bin/tuic-server -f > /dev/null 2>&1
-        rm ${xui_folder}/bin/tuic -rf > /dev/null 2>&1
+        rm ${xsui_folder}/bin/README.md -f > /dev/null 2>&1
+        rm ${xsui_folder}/bin/LICENSE -f > /dev/null 2>&1
+        rm ${xsui_folder}/bin/tuic-server -f > /dev/null 2>&1
+        rm ${xsui_folder}/bin/tuic -rf > /dev/null 2>&1
     else
         rm xs-ui-linux-$(arch).tar.gz -f > /dev/null 2>&1
         _fail "ERROR: xs-ui not installed."
@@ -662,35 +662,35 @@ update_xs-ui() {
 
     # The archive's xs-ui.sh is built from the same commit as the binary.
     echo -e "${green}Installing xs-ui.sh script...${plain}"
-    local xui_script_temp="/usr/bin/xs-ui-temp.$$"
-    if ! cp -f xs-ui.sh "${xui_script_temp}" || ! mv -f "${xui_script_temp}" /usr/bin/xs-ui; then
-        rm -f "${xui_script_temp}"
+    local xsui_script_temp="/usr/bin/xs-ui-temp.$$"
+    if ! cp -f xs-ui.sh "${xsui_script_temp}" || ! mv -f "${xsui_script_temp}" /usr/bin/xs-ui; then
+        rm -f "${xsui_script_temp}"
         _fail "ERROR: Failed to install xs-ui.sh script"
     fi
 
-    chmod +x ${xui_folder}/xs-ui.sh > /dev/null 2>&1
+    chmod +x ${xsui_folder}/xs-ui.sh > /dev/null 2>&1
     chmod +x /usr/bin/xs-ui > /dev/null 2>&1
     mkdir -p /var/log/xs-ui > /dev/null 2>&1
 
     echo -e "${green}Changing owner...${plain}"
-    chown -R root:root ${xui_folder} > /dev/null 2>&1
+    chown -R root:root ${xsui_folder} > /dev/null 2>&1
 
-    if [ -f "${xui_folder}/bin/config.json" ]; then
+    if [ -f "${xsui_folder}/bin/config.json" ]; then
         echo -e "${green}Changing on config file permissions...${plain}"
-        chmod 640 ${xui_folder}/bin/config.json > /dev/null 2>&1
+        chmod 640 ${xsui_folder}/bin/config.json > /dev/null 2>&1
     fi
 
     # Finish the schema/data migrations before the service starts, so the service and
     # config_after_update's CLI calls never run them on the same database at once (#6728).
     echo -e "${green}Migrating database...${plain}"
-    "${xui_folder}/xs-ui" migrate
+    "${xsui_folder}/xs-ui" migrate
     setup_fail2ban
 
     if [[ $release == "alpine" ]]; then
         echo -e "${green}Installing startup unit xs-ui.rc...${plain}"
-        mv -f "${xui_rc_temp}" /etc/init.d/xs-ui
+        mv -f "${xsui_rc_temp}" /etc/init.d/xs-ui
         if [[ $? -ne 0 ]]; then
-            rm -f "${xui_rc_temp}"
+            rm -f "${xsui_rc_temp}"
             _fail "ERROR: Failed to install startup unit xs-ui.rc"
         fi
         chmod +x /etc/init.d/xs-ui > /dev/null 2>&1
@@ -700,7 +700,7 @@ update_xs-ui() {
     else
         if [ -f "xs-ui.service" ]; then
             echo -e "${green}Installing systemd unit...${plain}"
-            if ! _install_xui_service_unit "xs-ui.service" "false"; then
+            if ! _install_xsui_service_unit "xs-ui.service" "false"; then
                 echo -e "${red}Failed to copy xs-ui.service${plain}"
                 exit 1
             fi
@@ -710,7 +710,7 @@ update_xs-ui() {
                 ubuntu | debian | armbian)
                     if [ -f "xs-ui.service.debian" ]; then
                         echo -e "${green}Installing debian-like systemd unit...${plain}"
-                        if _install_xui_service_unit "xs-ui.service.debian" "false"; then
+                        if _install_xsui_service_unit "xs-ui.service.debian" "false"; then
                             service_installed=true
                         fi
                     fi
@@ -718,7 +718,7 @@ update_xs-ui() {
                 arch | manjaro | parch)
                     if [ -f "xs-ui.service.arch" ]; then
                         echo -e "${green}Installing arch-like systemd unit...${plain}"
-                        if _install_xui_service_unit "xs-ui.service.arch" "false"; then
+                        if _install_xsui_service_unit "xs-ui.service.arch" "false"; then
                             service_installed=true
                         fi
                     fi
@@ -726,7 +726,7 @@ update_xs-ui() {
                 *)
                     if [ -f "xs-ui.service.rhel" ]; then
                         echo -e "${green}Installing rhel-like systemd unit...${plain}"
-                        if _install_xui_service_unit "xs-ui.service.rhel" "false"; then
+                        if _install_xsui_service_unit "xs-ui.service.rhel" "false"; then
                             service_installed=true
                         fi
                     fi
@@ -748,14 +748,14 @@ update_xs-ui() {
                         ;;
                 esac
 
-                if ! _install_xui_service_unit "$service_unit_url" "true"; then
+                if ! _install_xsui_service_unit "$service_unit_url" "true"; then
                     echo -e "${red}Failed to install xs-ui.service from GitHub (${script_ref}) -- the release tarball did not ship one either${plain}"
                     exit 1
                 fi
             fi
         fi
-        chown root:root ${xui_service}/xs-ui.service > /dev/null 2>&1
-        chmod 644 ${xui_service}/xs-ui.service > /dev/null 2>&1
+        chown root:root ${xsui_service}/xs-ui.service > /dev/null 2>&1
+        chmod 644 ${xsui_service}/xs-ui.service > /dev/null 2>&1
         systemctl daemon-reload > /dev/null 2>&1
         systemctl enable xs-ui > /dev/null 2>&1
         systemctl start xs-ui > /dev/null 2>&1

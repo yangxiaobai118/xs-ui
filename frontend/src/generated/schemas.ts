@@ -5867,7 +5867,7 @@ export const SCHEMAS: Record<string, unknown> = {
         "type": "boolean"
       },
       "username": {
-        "example": "xui_bot",
+        "example": "xsui_bot",
         "type": "string"
       }
     },

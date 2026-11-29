@@ -194,7 +194,7 @@ export default function AppSidebar() {
   }, [updateHovered]);
 
   const currentTheme: 'light' | 'dark' = isDark ? 'dark' : 'light';
-  const panelVersion = window.X_UI_CUR_VER || '';
+  const panelVersion = window.XSUI_CUR_VER || '';
 
   const tabs = useMemo<{ key: string; icon: ComponentType; title: string }[]>(
     () => [
@@ -333,7 +333,7 @@ export default function AppSidebar() {
     async (key: string) => {
       if (key === LOGOUT_KEY) {
         await HttpUtil.post('/logout');
-        window.location.href = window.X_UI_BASE_PATH || '/';
+        window.location.href = window.XSUI_BASE_PATH || '/';
         return;
       }
       navigate(key);

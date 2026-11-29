@@ -22,7 +22,7 @@ xs-ui 将所有内容——入站、客户端、设置——都存储在数据�
 
 ```bash title="/etc/default/xs-ui"
 XSUI_DB_TYPE=postgres
-XSUI_DB_DSN=postgres://xui:password@127.0.0.1:5432/xui?sslmode=disable
+XSUI_DB_DSN=postgres://xsui:password@127.0.0.1:5432/xsui?sslmode=disable
 ```
 
 使用 `XSUI_DB_MAX_OPEN_CONNS` 和 `XSUI_DB_MAX_IDLE_CONNS` 调优连接池。
@@ -42,7 +42,7 @@ docker compose --profile postgres up -d
 使用内置命令将现有的 SQLite 安装迁移到 PostgreSQL：
 
 ```bash
-xs-ui migrate-db --dsn "postgres://xui:password@127.0.0.1:5432/xui?sslmode=disable"
+xs-ui migrate-db --dsn "postgres://xsui:password@127.0.0.1:5432/xsui?sslmode=disable"
 ```
 
 然后在 `/etc/default/xs-ui` 中设置 `XSUI_DB_TYPE` 和 `XSUI_DB_DSN` 并重启：

@@ -122,7 +122,7 @@ type Server struct {
 	listener   net.Listener
 
 	index *controller.IndexController
-	panel *controller.XUIController
+	panel *controller.XSUIController
 	api   *controller.APIController
 	ws    *controller.WebSocketController
 
@@ -265,7 +265,7 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 	g.GET("/icons/:name", controller.ServePWAIcon)
 
 	s.index = controller.NewIndexController(g)
-	s.panel = controller.NewXUIController(g)
+	s.panel = controller.NewXSUIController(g)
 	s.api = controller.NewAPIController(g, engine)
 
 	// Initialize WebSocket hub

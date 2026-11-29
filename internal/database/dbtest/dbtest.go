@@ -49,7 +49,7 @@ func InitDB(t testing.TB, path string) {
 
 func migratedTemplate() ([]byte, error) {
 	migrated.once.Do(func() {
-		dir, err := os.MkdirTemp("", "xui-dbtest-")
+		dir, err := os.MkdirTemp("", "xsui-dbtest-")
 		if err != nil {
 			migrated.err = err
 			return

@@ -14,7 +14,7 @@ import (
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/dbtest"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
-	xuilogger "github.com/yangxiaobai118/xs-ui/v3/internal/logger"
+	xsuilogger "github.com/yangxiaobai118/xs-ui/v3/internal/logger"
 )
 
 // the panel logger is a process-wide singleton. init it once per test
@@ -26,7 +26,7 @@ var portConflictLoggerOnce sync.Once
 // doesn't refuse to remove the file.
 func setupConflictDB(t *testing.T) {
 	t.Helper()
-	portConflictLoggerOnce.Do(func() { xuilogger.InitLogger(logging.ERROR) })
+	portConflictLoggerOnce.Do(func() { xsuilogger.InitLogger(logging.ERROR) })
 
 	dbDir := t.TempDir()
 	t.Setenv("XSUI_DB_FOLDER", dbDir)

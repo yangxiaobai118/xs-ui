@@ -16,7 +16,7 @@ CLI:
 
 ```bash
 hcloud server create \
-  --name xui-1 \
+  --name xsui-1 \
   --type cx22 \
   --image ubuntu-24.04 \
   --user-data-from-file deploy/cloud-init/cloud-init.yaml

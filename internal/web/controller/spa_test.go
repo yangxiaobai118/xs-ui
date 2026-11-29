@@ -41,7 +41,7 @@ func newSPAFallbackTestEngineWithBasePath(t *testing.T, basePath string) *gin.En
 		c.Next()
 	})
 
-	ctrl := NewXUIController(engine.Group(basePath))
+	ctrl := NewXSUIController(engine.Group(basePath))
 	engine.NoRoute(func(c *gin.Context) {
 		if ctrl.HandleNoRoutePanelSPA(c) {
 			return

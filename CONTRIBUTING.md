@@ -122,7 +122,7 @@ The repo checks in two VS Code launch profiles in `.vscode/launch.json`: **Run x
         "XSUI_LOG_FOLDER": "xs-ui",
         "XSUI_BIN_FOLDER": "xs-ui",
         "XSUI_DB_TYPE": "postgres",
-        "XSUI_DB_DSN": "postgres://xsui:xuipass@127.0.0.1:5432/xsui?sslmode=disable",
+        "XSUI_DB_DSN": "postgres://xsui:xsuipass@127.0.0.1:5432/xsui?sslmode=disable",
         "PATH": "C:\\Program Files\\PostgreSQL\\18\\bin;${env:PATH}"
       },
       "console": "integratedTerminal"

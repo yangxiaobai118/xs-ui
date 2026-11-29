@@ -88,7 +88,7 @@ func TestMenuWebBasePath(t *testing.T) {
 	source := string(sourceBytes)
 	driver := `set -u
 red= green= yellow= blue= plain=
-xui_folder=$TEST_MENU_CLI_DIR
+xsui_folder=$TEST_MENU_CLI_DIR
 restart() { echo restart >> "$TEST_MENU_DIR/events"; }
 gen_random_string() {
     [[ "$1" == 18 ]] || return 1

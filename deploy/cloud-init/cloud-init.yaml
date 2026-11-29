@@ -11,14 +11,14 @@
 # URL + username. Nothing is baked in advance — every instance is unique.
 #
 # Requires the non-interactive install.sh (xs-ui with XSUI_NONINTERACTIVE support).
-# Edit the exported XSUI_* knobs in /opt/xui-bootstrap.sh below to customise.
+# Edit the exported XSUI_* knobs in /opt/xsui-bootstrap.sh below to customise.
 # ---------------------------------------------------------------------------
 
 package_update: true
 package_upgrade: false
 
 write_files:
-  - path: /opt/xui-bootstrap.sh
+  - path: /opt/xsui-bootstrap.sh
     permissions: '0700'
     owner: root:root
     content: |
@@ -73,6 +73,6 @@ write_files:
       fi
 
 runcmd:
-  - [bash, /opt/xui-bootstrap.sh]
+  - [bash, /opt/xsui-bootstrap.sh]
 
 final_message: "xs-ui installed — full credentials in /etc/xs-ui/install-result.env (sudo); /etc/motd shows the URL + username only."

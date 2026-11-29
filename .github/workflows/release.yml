@@ -100,17 +100,17 @@ jobs:
           if [[ "$GITHUB_REF" != refs/tags/* ]]; then
             LDFLAGS="$LDFLAGS -X github.com/yangxiaobai118/xs-ui/v3/internal/config.buildCommit=${GITHUB_SHA::8} -X github.com/yangxiaobai118/xs-ui/v3/internal/config.buildDate=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           fi
-          go build -buildvcs=true -ldflags "$LDFLAGS" -o xui-release -v .
-          file xui-release
-          ldd xui-release || echo "Static binary confirmed"
+          go build -buildvcs=true -ldflags "$LDFLAGS" -o xsui-release -v .
+          file xsui-release
+          ldd xsui-release || echo "Static binary confirmed"
 
           mkdir xs-ui
-          cp xui-release xs-ui/
+          cp xsui-release xs-ui/
           cp xs-ui.service.debian xs-ui/
           cp xs-ui.service.arch xs-ui/
           cp xs-ui.service.rhel xs-ui/
           cp xs-ui.sh xs-ui/
-          mv xs-ui/xui-release xs-ui/xs-ui
+          mv xs-ui/xsui-release xs-ui/xs-ui
           mkdir xs-ui/bin
           cd xs-ui/bin
 
@@ -271,14 +271,14 @@ jobs:
           if [[ "$GITHUB_REF" != refs/tags/* ]]; then
             LDFLAGS="$LDFLAGS -X github.com/yangxiaobai118/xs-ui/v3/internal/config.buildCommit=${GITHUB_SHA:0:8} -X github.com/yangxiaobai118/xs-ui/v3/internal/config.buildDate=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           fi
-          go build -buildvcs=true -ldflags "$LDFLAGS" -o xui-release.exe -v .
+          go build -buildvcs=true -ldflags "$LDFLAGS" -o xsui-release.exe -v .
 
       - name: Copy and download resources
         shell: pwsh
         run: |
           $retry = @{ MaximumRetryCount = 5; RetryIntervalSec = 10 }
           mkdir xs-ui
-          Copy-Item xui-release.exe xs-ui\xs-ui.exe
+          Copy-Item xsui-release.exe xs-ui\xs-ui.exe
           mkdir xs-ui\bin
           cd xs-ui\bin
 

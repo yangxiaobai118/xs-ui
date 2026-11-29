@@ -4,9 +4,9 @@ import "testing"
 
 func TestGetListenPort(t *testing.T) {
 	cases := []struct {
-		name    string
-		xuiPort string
-		want    int
+		name     string
+		xsuiPort string
+		want     int
 	}{
 		// 2053 is the default webPort on a fresh database.
 		{"XSUI_PORT unset", "", 2053},
@@ -17,7 +17,7 @@ func TestGetListenPort(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			setupConflictDB(t)
-			t.Setenv("XSUI_PORT", tc.xuiPort)
+			t.Setenv("XSUI_PORT", tc.xsuiPort)
 			got, err := (&SettingService{}).GetListenPort()
 			if err != nil {
 				t.Fatalf("GetListenPort: %v", err)

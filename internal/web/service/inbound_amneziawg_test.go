@@ -96,7 +96,7 @@ func TestCheckForwardedPortsConflict_CollidesWithPanelPort(t *testing.T) {
 
 // With XSUI_PORT set the panel listens there, not on the stored webPort, so a
 // forward on that port could never bind.
-func TestCheckForwardedPortsConflict_CollidesWithXUIPort(t *testing.T) {
+func TestCheckForwardedPortsConflict_CollidesWithXSUIPort(t *testing.T) {
 	setupConflictDB(t)
 	t.Setenv("XSUI_PORT", "8443")
 	svc := &InboundService{}

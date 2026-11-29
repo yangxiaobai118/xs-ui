@@ -72,7 +72,7 @@ docker run --rm \
 
         echo "--- verifying the panel serves HTTP ---"
         cd /usr/local/xs-ui
-        ./xs-ui > /tmp/xui.log 2>&1 &
+        ./xs-ui > /tmp/xsui.log 2>&1 &
         xpid=$!
         for _ in $(seq 1 15); do
             code=$(curl -s -o /dev/null -w "%{http_code}" \
@@ -84,7 +84,7 @@ docker run --rm \
         echo "panel HTTP status: ${code:-none}"
         case "${code:-}" in
             200|301|302|307|308) : ;;
-            *) echo "FAIL: panel did not serve (status ${code:-none})"; tail -n 30 /tmp/xui.log; exit 1 ;;
+            *) echo "FAIL: panel did not serve (status ${code:-none})"; tail -n 30 /tmp/xsui.log; exit 1 ;;
         esac
 
         echo "--- verifying a second install preserves custom bin/ files ---"

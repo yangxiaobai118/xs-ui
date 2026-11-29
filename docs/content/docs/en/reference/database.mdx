@@ -23,7 +23,7 @@ writes to `/etc/default/xs-ui`:
 
 ```bash title="/etc/default/xs-ui"
 XSUI_DB_TYPE=postgres
-XSUI_DB_DSN=postgres://xui:password@127.0.0.1:5432/xui?sslmode=disable
+XSUI_DB_DSN=postgres://xsui:password@127.0.0.1:5432/xsui?sslmode=disable
 ```
 
 Tune the connection pool with `XSUI_DB_MAX_OPEN_CONNS` and
@@ -44,7 +44,7 @@ docker compose --profile postgres up -d
 Move an existing SQLite install to PostgreSQL with the built-in command:
 
 ```bash
-xs-ui migrate-db --dsn "postgres://xui:password@127.0.0.1:5432/xui?sslmode=disable"
+xs-ui migrate-db --dsn "postgres://xsui:password@127.0.0.1:5432/xsui?sslmode=disable"
 ```
 
 Then set `XSUI_DB_TYPE` and `XSUI_DB_DSN` in `/etc/default/xs-ui` and restart:
