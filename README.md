@@ -29,6 +29,16 @@ Built as an enhanced fork of the original X-UI project, XS-UI adds broader proto
 - **Multi-protocol inbounds** — VLESS, VMess, Trojan, Shadowsocks, WireGuard, AmneziaWG, TUIC v5, Hysteria2, MTProto, HTTP, SOCKS (Mixed), Dokodemo-door / Tunnel, and TUN.
 - **sing-box sidecar core** — every sing-box protocol (AnyTLS, Hysteria2, TUIC v5, ShadowTLS, Naive, Snell, SOCKS/HTTP, TUN, Cloudflared, and more) from one page; config.json is generated and validated before the core restarts.
 - **nginx 443 SNI front** — nginx owns :443 and routes by SNI to the panel, the subscription server or an inbound; the managed files are tested with nginx -t and rolled back on failure.
+
+### Putting nginx on :443
+
+1. Issue or select a certificate in **Panel Settings → Certificate**; the 443 front reuses it.
+2. Install nginx on the host (`apt install nginx` / `dnf install nginx`).
+3. Open the **Nginx** page, enable the front, set the panel and subscription domains plus the internal TLS port, then **Apply and reload**. The page validates with `nginx -t` and restores the previous files on failure.
+4. Bind the panel to loopback (`webListen = 127.0.0.1`) and restart the panel so :443 is the only public entry.
+5. TCP inbounds that declare a front domain are routed automatically. QUIC protocols (Hysteria2, TUIC) keep their own UDP port — nginx's stream module only multiplexes TCP.
+
+The **Sing-box** page installs the core on demand (`Install`), renders `config.json` from the inbounds and restarts the sidecar only when the content changed; the panel reinstalls the process on boot and keeps it alive.
 - **Modern transports & security** — TCP (Raw), mKCP, WebSocket, gRPC, HTTPUpgrade, and XHTTP, secured with TLS, XTLS, and REALITY.
 - **AmneziaWG built in** — DPI-resistant WireGuard runs inside the panel on a userspace network stack, with no kernel module, DKMS, or extra packages to install.
 - **Native TUIC v5 server** — In-process Go QUIC server with Xray routing and per-client traffic accounting; BBR and New Reno are available server-side. CUBIC is preserved in the client profile but currently falls back to New Reno on the server.

@@ -29,6 +29,12 @@ var singboxApply = func(data []byte) error {
 	return err
 }
 
+// singboxInstalled reports whether the release binary is on disk.
+var singboxInstalled = func() bool {
+	_, err := os.Stat(singbox.BinPath())
+	return err == nil
+}
+
 // SingboxService owns the sing-box inbounds, their clients and the sidecar.
 type SingboxService struct{}
 
@@ -334,8 +340,14 @@ func (s *SingboxService) Apply() error {
 	if err != nil {
 		return err
 	}
-	err = singboxApply(data)
-	return err
+	if err := singbox.WriteConfig(data); err != nil {
+		return err
+	}
+	if !singboxInstalled() {
+		// No binary yet: keep the rendered config and start it after install.
+		return nil
+	}
+	return singboxApply(data)
 }
 
 // Preview renders the config without touching the core.

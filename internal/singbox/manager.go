@@ -69,6 +69,15 @@ func hashOf(data []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
+// WriteConfig persists the rendered config without touching the process, so
+// the panel can pre-configure inbounds before the binary is installed.
+func WriteConfig(data []byte) error {
+	if err := os.MkdirAll(filepath.Dir(ConfigPath()), 0o755); err != nil {
+		return err
+	}
+	return writeAtomic(ConfigPath(), data)
+}
+
 // Apply writes the config and restarts the process when the content changed
 // or the process is not running.
 func (m *Manager) Apply(data []byte) (bool, error) {

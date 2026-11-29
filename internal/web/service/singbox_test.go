@@ -14,9 +14,14 @@ import (
 func initSingboxServiceTest(t *testing.T) {
 	t.Helper()
 	dbtest.InitDB(t, filepath.Join(t.TempDir(), "x-ui.db"))
-	previous := singboxApply
+	previousApply := singboxApply
+	previousInstalled := singboxInstalled
 	singboxApply = func([]byte) error { return nil }
-	t.Cleanup(func() { singboxApply = previous })
+	singboxInstalled = func() bool { return true }
+	t.Cleanup(func() {
+		singboxApply = previousApply
+		singboxInstalled = previousInstalled
+	})
 }
 
 func TestAddInboundRejectsDuplicatePort(t *testing.T) {
