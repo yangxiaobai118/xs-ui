@@ -2108,6 +2108,8 @@ install_singbox() {
         armv7l) sb_arch="armv7" ;;
         *) echo -e "${yellow}Unsupported CPU for sing-box; install it later from the Sing-box page.${plain}"; return 0 ;;
     esac
+    echo -e "${yellow}Installing the sing-box sidecar...${plain}"
+    echo -e "Resolving the latest sing-box release..."
     local sb_tag
     sb_tag=$(curl -fsSL --retry 3 --connect-timeout 15 "https://api.github.com/repos/SagerNet/sing-box/releases/latest" 2>/dev/null | sed -n 's/.*"tag_name": *"v\?\([^"]*\)".*/\1/p' | head -n 1)
     if [ -z "${sb_tag}" ]; then
@@ -2118,12 +2120,14 @@ install_singbox() {
     local sb_url="https://github.com/SagerNet/sing-box/releases/download/v${sb_tag}/${sb_pkg}.tar.gz"
     local sb_tmp
     sb_tmp=$(mktemp -d)
-    if ! curl -fLR --retry 3 --connect-timeout 15 -o "${sb_tmp}/sing-box.tar.gz" "${sb_url}" 2>/dev/null; then
+    echo -e "Downloading sing-box ${sb_tag} (${sb_pkg}.tar.gz)..."
+    if ! curl -fL --progress-bar --retry 3 --retry-delay 3 --connect-timeout 15 -o "${sb_tmp}/sing-box.tar.gz" "${sb_url}"; then
         rm -rf "${sb_tmp}"
         echo -e "${yellow}Downloading sing-box failed; install it later from the Sing-box page.${plain}"
         return 0
     fi
-    tar -xzf "${sb_tmp}/sing-box.tar.gz" -C "${sb_tmp}" 2>/dev/null
+    echo -e "Extracting sing-box..."
+    tar -xzf "${sb_tmp}/sing-box.tar.gz" -C "${sb_tmp}"
     if [ -f "${sb_tmp}/${sb_pkg}/sing-box" ]; then
         mkdir -p "${xsui_folder}/bin"
         cp "${sb_tmp}/${sb_pkg}/sing-box" "${xsui_folder}/bin/sing-box"
