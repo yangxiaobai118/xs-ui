@@ -6172,6 +6172,14 @@
     {
       "name": "WebSocket",
       "description": "Real-time status updates via WebSocket. Connect once at <code>ws://<panel>/ws</code> to receive a stream of JSON messages without polling. Requires an authenticated session cookie (Bearer token auth is not supported). Each message has a <code>type</code> field that identifies the payload shape."
+    },
+    {
+      "name": "Sing-box",
+      "description": "Manage the sing-box sidecar core: inbounds, client credentials, config generation and traffic."
+    },
+    {
+      "name": "Nginx",
+      "description": "Manage the optional nginx 443 SNI front: front settings, explicit routes and reload lifecycle."
     }
   ],
   "paths": {
@@ -19844,6 +19852,995 @@
             }
           }
         ]
+      }
+    },
+    "/panel/api/singbox/status": {
+      "get": {
+        "tags": [
+          "Sing-box"
+        ],
+        "summary": "Report the sing-box sidecar binary, process, version and config paths.",
+        "operationId": "get_panel_api_singbox_status",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/singbox/protocols": {
+      "get": {
+        "tags": [
+          "Sing-box"
+        ],
+        "summary": "List the sing-box protocol matrix with allowed transports and securities.",
+        "operationId": "get_panel_api_singbox_protocols",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/singbox/config": {
+      "get": {
+        "tags": [
+          "Sing-box"
+        ],
+        "summary": "Render the sing-box config.json without touching the running core.",
+        "operationId": "get_panel_api_singbox_config",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/singbox/apply": {
+      "post": {
+        "tags": [
+          "Sing-box"
+        ],
+        "summary": "Render the config and restart the sidecar when its content changed.",
+        "operationId": "post_panel_api_singbox_apply",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/singbox/logs": {
+      "get": {
+        "tags": [
+          "Sing-box"
+        ],
+        "summary": "Return the tail of the sing-box log.",
+        "operationId": "get_panel_api_singbox_logs",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/singbox/install": {
+      "post": {
+        "tags": [
+          "Sing-box"
+        ],
+        "summary": "Download and install a sing-box release, then re-apply the config.",
+        "operationId": "post_panel_api_singbox_install",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/singbox/traffic": {
+      "get": {
+        "tags": [
+          "Sing-box"
+        ],
+        "summary": "Read the live per-inbound and per-user counters from the v2ray stats API.",
+        "operationId": "get_panel_api_singbox_traffic",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/singbox/inbounds": {
+      "get": {
+        "tags": [
+          "Sing-box"
+        ],
+        "summary": "List every sing-box inbound with its client count and traffic.",
+        "operationId": "get_panel_api_singbox_inbounds",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/singbox/inbounds/add": {
+      "post": {
+        "tags": [
+          "Sing-box"
+        ],
+        "summary": "Validate, save and apply a new sing-box inbound.",
+        "operationId": "post_panel_api_singbox_inbounds_add",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/singbox/inbounds/update/{id}": {
+      "post": {
+        "tags": [
+          "Sing-box"
+        ],
+        "summary": "Replace the editable fields of a sing-box inbound and re-apply the core.",
+        "operationId": "post_panel_api_singbox_inbounds_update_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Inbound ID.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/singbox/inbounds/del/{id}": {
+      "post": {
+        "tags": [
+          "Sing-box"
+        ],
+        "summary": "Delete a sing-box inbound and its clients, then re-apply the core.",
+        "operationId": "post_panel_api_singbox_inbounds_del_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Inbound ID.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/singbox/inbounds/enable/{id}": {
+      "post": {
+        "tags": [
+          "Sing-box"
+        ],
+        "summary": "Enable or disable one sing-box inbound.",
+        "operationId": "post_panel_api_singbox_inbounds_enable_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Inbound ID.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/singbox/inbounds/{id}/clients": {
+      "get": {
+        "tags": [
+          "Sing-box"
+        ],
+        "summary": "List the client credentials of one sing-box inbound.",
+        "operationId": "get_panel_api_singbox_inbounds_id_clients",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Inbound ID.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/singbox/inbounds/{id}/links": {
+      "get": {
+        "tags": [
+          "Sing-box"
+        ],
+        "summary": "Render the share URI (or sing-box outbound JSON) for every enabled client of an inbound.",
+        "operationId": "get_panel_api_singbox_inbounds_id_links",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Inbound ID.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/singbox/clients/add": {
+      "post": {
+        "tags": [
+          "Sing-box"
+        ],
+        "summary": "Add one client credential row and re-apply the core.",
+        "operationId": "post_panel_api_singbox_clients_add",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/singbox/clients/update/{id}": {
+      "post": {
+        "tags": [
+          "Sing-box"
+        ],
+        "summary": "Replace one client credential row and re-apply the core.",
+        "operationId": "post_panel_api_singbox_clients_update_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Client ID.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/singbox/clients/del/{id}": {
+      "post": {
+        "tags": [
+          "Sing-box"
+        ],
+        "summary": "Delete one client credential row and re-apply the core.",
+        "operationId": "post_panel_api_singbox_clients_del_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Client ID.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/singbox/clients/enable/{id}": {
+      "post": {
+        "tags": [
+          "Sing-box"
+        ],
+        "summary": "Enable or disable one client credential row.",
+        "operationId": "post_panel_api_singbox_clients_enable_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Client ID.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/nginx/status": {
+      "get": {
+        "tags": [
+          "Nginx"
+        ],
+        "summary": "Report the nginx binary, version, config test result and managed file paths.",
+        "operationId": "get_panel_api_nginx_status",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/nginx/front": {
+      "get": {
+        "tags": [
+          "Nginx"
+        ],
+        "summary": "Read the single 443 front row (ports, domains, certificate, fallback).",
+        "operationId": "get_panel_api_nginx_front",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Nginx"
+        ],
+        "summary": "Validate and save the 443 front row; applies it when enabled.",
+        "operationId": "post_panel_api_nginx_front",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/nginx/preview": {
+      "get": {
+        "tags": [
+          "Nginx"
+        ],
+        "summary": "Render the managed http and stream files without writing them.",
+        "operationId": "get_panel_api_nginx_preview",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/nginx/apply": {
+      "post": {
+        "tags": [
+          "Nginx"
+        ],
+        "summary": "Write the managed files, run nginx -t and reload nginx.",
+        "operationId": "post_panel_api_nginx_apply",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/nginx/remove": {
+      "post": {
+        "tags": [
+          "Nginx"
+        ],
+        "summary": "Delete the managed files and the stream include, then reload nginx.",
+        "operationId": "post_panel_api_nginx_remove",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/nginx/routes": {
+      "get": {
+        "tags": [
+          "Nginx"
+        ],
+        "summary": "List the explicit SNI routes.",
+        "operationId": "get_panel_api_nginx_routes",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/nginx/routes/add": {
+      "post": {
+        "tags": [
+          "Nginx"
+        ],
+        "summary": "Create one explicit SNI route and reload nginx when the front is enabled.",
+        "operationId": "post_panel_api_nginx_routes_add",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/nginx/routes/update/{id}": {
+      "post": {
+        "tags": [
+          "Nginx"
+        ],
+        "summary": "Update one explicit SNI route.",
+        "operationId": "post_panel_api_nginx_routes_update_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Route ID.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/nginx/routes/del/{id}": {
+      "post": {
+        "tags": [
+          "Nginx"
+        ],
+        "summary": "Delete one explicit SNI route.",
+        "operationId": "post_panel_api_nginx_routes_del_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Route ID.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/nginx/routes/enable/{id}": {
+      "post": {
+        "tags": [
+          "Nginx"
+        ],
+        "summary": "Enable or disable one explicit SNI route.",
+        "operationId": "post_panel_api_nginx_routes_enable_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Route ID.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     }
   }

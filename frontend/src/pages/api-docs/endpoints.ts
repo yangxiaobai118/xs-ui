@@ -3340,7 +3340,7 @@ export const sections: readonly Section[] = [
         method: 'POST',
         path: '/panel/api/singbox/inbounds/update/:id',
         summary:
-          'Replace a sing-box inbound's editable fields and re-apply the core.',
+          'Replace the editable fields of a sing-box inbound and re-apply the core.',
         params: [
           { name: 'id', in: 'path', type: 'integer', desc: 'Inbound ID.' },
         ],
