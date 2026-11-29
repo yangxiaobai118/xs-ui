@@ -448,6 +448,14 @@ func (s *SingboxService) ensurePortFree(in *model.SingboxInbound, excludeID int)
 	if count > 0 {
 		return fmt.Errorf("port %d is already used by another sing-box inbound", in.Port)
 	}
+	var xrayCount int64
+	if err := database.GetDB().Model(&model.Inbound{}).
+		Where("port = ? AND enable = ?", in.Port, true).Count(&xrayCount).Error; err != nil {
+		return err
+	}
+	if xrayCount > 0 {
+		return fmt.Errorf("port %d is already used by an xray inbound", in.Port)
+	}
 	return nil
 }
 

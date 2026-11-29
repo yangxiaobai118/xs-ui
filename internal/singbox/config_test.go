@@ -170,7 +170,10 @@ func TestBuildConfigRejectsIllegalProtocolSecurityPair(t *testing.T) {
 }
 
 func TestBuildConfigIncludesStatsEndpoints(t *testing.T) {
-	data, err := BuildConfig(nil, nil, Options{ClashPort: 9090, V2rayAPIListen: "127.0.0.1:10086"})
+	inbound := &model.SingboxInbound{Id: 12, Tag: "socks-in", Protocol: "socks", Enable: true, Port: 1080}
+	clients := map[int][]model.SingboxClient{12: {{Id: 8, InboundId: 12, Name: "alice", Password: "pw", Enable: true}}}
+
+	data, err := BuildConfig([]*model.SingboxInbound{inbound}, clients, Options{ClashPort: 9090, V2rayAPIListen: "127.0.0.1:10086"})
 	if err != nil {
 		t.Fatalf("BuildConfig: %v", err)
 	}
@@ -184,5 +187,8 @@ func TestBuildConfigIncludesStatsEndpoints(t *testing.T) {
 	stats, _ := v2ray["stats"].(map[string]any)
 	if v2ray["listen"] != "127.0.0.1:10086" || stats["enabled"] != true {
 		t.Fatalf("v2ray_api = %#v", v2ray)
+	}
+	if !reflect.DeepEqual(stats["inbounds"], []any{"socks-in"}) || !reflect.DeepEqual(stats["users"], []any{"alice"}) {
+		t.Fatalf("stats filters = %#v", stats)
 	}
 }

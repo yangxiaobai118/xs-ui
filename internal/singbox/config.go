@@ -30,6 +30,8 @@ func (o Options) logLevel() string {
 // inbounds; the bytes double as the config fingerprint for restarts.
 func BuildConfig(inbounds []*model.SingboxInbound, clients map[int][]model.SingboxClient, opts Options) ([]byte, error) {
 	built := make([]any, 0, len(inbounds))
+	tags := make([]string, 0, len(inbounds))
+	users := make([]string, 0, len(clients))
 	for _, ib := range inbounds {
 		if ib == nil || !ib.Enable {
 			continue
@@ -42,6 +44,12 @@ func BuildConfig(inbounds []*model.SingboxInbound, clients map[int][]model.Singb
 			return nil, fmt.Errorf("inbound %s: %w", ib.Tag, err)
 		}
 		built = append(built, obj)
+		tags = append(tags, ib.Tag)
+		for _, client := range clients[ib.Id] {
+			if client.Enable && client.Name != "" {
+				users = append(users, client.Name)
+			}
+		}
 	}
 
 	logBlock := map[string]any{"level": opts.logLevel(), "timestamp": true}
@@ -65,9 +73,16 @@ func BuildConfig(inbounds []*model.SingboxInbound, clients map[int][]model.Singb
 		}
 	}
 	if opts.V2rayAPIListen != "" {
+		stats := map[string]any{"enabled": true}
+		if len(tags) > 0 {
+			stats["inbounds"] = tags
+		}
+		if len(users) > 0 {
+			stats["users"] = users
+		}
 		experimental["v2ray_api"] = map[string]any{
 			"listen": opts.V2rayAPIListen,
-			"stats":  map[string]any{"enabled": true},
+			"stats":  stats,
 		}
 	}
 	if len(experimental) > 0 {

@@ -47,6 +47,17 @@ func TestAddInboundRollsBackWhenApplyFails(t *testing.T) {
 	}
 }
 
+func TestAddInboundRejectsPortOwnedByXray(t *testing.T) {
+	initSingboxServiceTest(t)
+	if err := database.GetDB().Create(&model.Inbound{Tag: "xray-443", Protocol: model.VLESS, Port: 443, Enable: true}).Error; err != nil {
+		t.Fatalf("seed xray inbound: %v", err)
+	}
+	_, err := (&SingboxService{}).AddInbound(&model.SingboxInbound{Tag: "sb-443", Protocol: "socks", Port: 443})
+	if err == nil || !strings.Contains(err.Error(), "already used by an xray inbound") {
+		t.Fatalf("err = %v, want the xray port-conflict rejection", err)
+	}
+}
+
 func TestApplyRendersEnabledInboundsIntoConfig(t *testing.T) {
 	initSingboxServiceTest(t)
 	var captured string
