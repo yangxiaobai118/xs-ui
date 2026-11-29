@@ -1,0 +1,21 @@
+#!/sbin/openrc-run
+
+command="/usr/local/xs-ui/xs-ui"
+command_background=true
+pidfile="/run/xs-ui.pid"
+description="xs-ui Service"
+procname="xs-ui"
+depend() {
+    need net
+}
+start_pre(){
+    if [ "${XSUI_ENABLE_FAIL2BAN+x}" ]; then
+        export XSUI_ENABLE_FAIL2BAN
+    fi
+    cd /usr/local/xs-ui
+}
+reload() {
+  ebegin "Reloading ${RC_SVCNAME}"
+  kill -USR1 $(cat $pidfile)
+  eend $?
+}

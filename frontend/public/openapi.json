@@ -5096,7 +5096,7 @@
             "type": "array"
           },
           "installCommand": {
-            "example": "sudo /usr/local/x-ui/x-ui install-awg-kernel",
+            "example": "sudo /usr/local/xs-ui/xs-ui install-awg-kernel",
             "type": "string"
           },
           "ready": {
@@ -6663,7 +6663,7 @@
                         "detail": "awg"
                       }
                     ],
-                    "installCommand": "sudo /usr/local/x-ui/x-ui install-awg-kernel",
+                    "installCommand": "sudo /usr/local/xs-ui/xs-ui install-awg-kernel",
                     "ready": false
                   }
                 }
@@ -16269,7 +16269,7 @@
         ],
         "summary": "Restart the entire xs-ui process after a 3-second grace period. The connection drops immediately; the panel comes back online ~5-10 seconds later.",
         "operationId": "post_panel_api_setting_restartPanel",
-        "description": "The answer names the listener that took the call (port, tls) and the one the restarted panel opens (nextPort, nextTls), with XUI_PORT and an unloadable certificate pair already applied. A client reaching the panel through a proxy or a port mapping compares port and tls with the address it used, and follows a change only where they match.",
+        "description": "The answer names the listener that took the call (port, tls) and the one the restarted panel opens (nextPort, nextTls), with XSUI_PORT and an unloadable certificate pair already applied. A client reaching the panel through a proxy or a port mapping compares port and tls with the address it used, and follows a change only where they match.",
         "responses": {
           "200": {
             "description": "Successful response",

@@ -27,7 +27,7 @@ func newGeodataEngine(t *testing.T) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 
 	dir := t.TempDir()
-	t.Setenv("XUI_BIN_FOLDER", dir)
+	t.Setenv("XSUI_BIN_FOLDER", dir)
 	writeGeositeDB(t, dir)
 	writeGeoipDB(t, dir)
 
@@ -162,7 +162,7 @@ func TestGeodataRejectsBadRequests(t *testing.T) {
 		{name: "missing code", path: "/panel/api/xray/geodata/entries?file=geosite.dat"},
 		{name: "unknown category", path: "/panel/api/xray/geodata/entries?file=geosite.dat&code=nope"},
 		{name: "path traversal", path: "/panel/api/xray/geodata/categories?file=../../etc/passwd.dat"},
-		{name: "non dat file", path: "/panel/api/xray/geodata/categories?file=x-ui.db"},
+		{name: "non dat file", path: "/panel/api/xray/geodata/categories?file=xs-ui.db"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

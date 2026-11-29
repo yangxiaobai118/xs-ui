@@ -26,12 +26,12 @@ import (
 func initHappTestDB(t *testing.T) {
 	t.Helper()
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
-	t.Setenv("XUI_BIN_FOLDER", dbDir)
+	t.Setenv("XSUI_DB_FOLDER", dbDir)
+	t.Setenv("XSUI_BIN_FOLDER", dbDir)
 	if err := os.WriteFile(filepath.Join(dbDir, "config.json"), []byte(`{"log":{}}`), 0o600); err != nil {
 		t.Fatalf("write Xray config: %v", err)
 	}
-	dbtest.InitDB(t, filepath.Join(dbDir, "x-ui.db"))
+	dbtest.InitDB(t, filepath.Join(dbDir, "xs-ui.db"))
 }
 
 func seedHappClient(t *testing.T, subID string) *model.ClientRecord {

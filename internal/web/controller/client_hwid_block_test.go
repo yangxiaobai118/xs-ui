@@ -20,8 +20,8 @@ import (
 
 func TestClientHwidBlockAPI(t *testing.T) {
 	dir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dir)
-	dbtest.InitDB(t, filepath.Join(dir, "x-ui.db"))
+	t.Setenv("XSUI_DB_FOLDER", dir)
+	dbtest.InitDB(t, filepath.Join(dir, "xs-ui.db"))
 	rec := model.ClientRecord{Email: "ban-device", SubID: "ban-sub", Enable: true}
 	if err := database.GetDB().Create(&rec).Error; err != nil {
 		t.Fatal(err)

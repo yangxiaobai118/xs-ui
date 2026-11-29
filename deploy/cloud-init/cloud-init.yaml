@@ -10,8 +10,8 @@
 # serial console (owner-only); /etc/motd (world-readable) shows just the access
 # URL + username. Nothing is baked in advance — every instance is unique.
 #
-# Requires the non-interactive install.sh (xs-ui with XUI_NONINTERACTIVE support).
-# Edit the exported XUI_* knobs in /opt/xui-bootstrap.sh below to customise.
+# Requires the non-interactive install.sh (xs-ui with XSUI_NONINTERACTIVE support).
+# Edit the exported XSUI_* knobs in /opt/xui-bootstrap.sh below to customise.
 # ---------------------------------------------------------------------------
 
 package_update: true
@@ -27,21 +27,21 @@ write_files:
       export DEBIAN_FRONTEND=noninteractive
 
       # --- Non-interactive install knobs --------------------------------------
-      export XUI_NONINTERACTIVE=1
+      export XSUI_NONINTERACTIVE=1
       # SSL mode: none (plain HTTP, default) | ip | domain
-      export XUI_SSL_MODE="${XUI_SSL_MODE:-none}"
+      export XSUI_SSL_MODE="${XSUI_SSL_MODE:-none}"
       # Pin credentials instead of random (leave unset for secure random values):
-      #   export XUI_USERNAME="admin2"
-      #   export XUI_PASSWORD="change-me-please"
-      #   export XUI_PANEL_PORT="2053"
-      #   export XUI_WEB_BASE_PATH="panel"
+      #   export XSUI_USERNAME="admin2"
+      #   export XSUI_PASSWORD="change-me-please"
+      #   export XSUI_PANEL_PORT="2053"
+      #   export XSUI_WEB_BASE_PATH="panel"
       # Let's Encrypt domain certificate instead of plain HTTP:
-      #   export XUI_SSL_MODE="domain"
-      #   export XUI_DOMAIN="panel.example.com"
-      #   export XUI_ACME_EMAIL="you@example.com"
+      #   export XSUI_SSL_MODE="domain"
+      #   export XSUI_DOMAIN="panel.example.com"
+      #   export XSUI_ACME_EMAIL="you@example.com"
       # PostgreSQL instead of SQLite:
-      #   export XUI_DB_TYPE="postgres"
-      #   export XUI_DB_DSN="postgres://user:pass@host:5432/db?sslmode=disable"
+      #   export XSUI_DB_TYPE="postgres"
+      #   export XSUI_DB_DSN="postgres://user:pass@host:5432/db?sslmode=disable"
       # ------------------------------------------------------------------------
 
       curl -fsSL https://raw.githubusercontent.com/yangxiaobai118/xs-ui/xs-ui/install.sh | bash
@@ -50,23 +50,23 @@ write_files:
       # go ONLY to the serial console (/dev/console, owner-only). /etc/motd is
       # world-readable, so it gets just the access URL + username and a pointer
       # to the root-only env file.
-      if [ -r /etc/x-ui/install-result.env ]; then
+      if [ -r /etc/xs-ui/install-result.env ]; then
         {
           echo
           echo "=== xs-ui panel credentials (generated on first boot) ==="
-          cat /etc/x-ui/install-result.env
+          cat /etc/xs-ui/install-result.env
           echo "========================================================"
           echo "Change the password after first login."
         } > /dev/console 2>/dev/null || true
 
         # shellcheck disable=SC1091
-        . /etc/x-ui/install-result.env
+        . /etc/xs-ui/install-result.env
         {
           echo
           echo "=== xs-ui panel (generated on first boot) ==="
-          echo "URL:      ${XUI_ACCESS_URL:-unknown}"
-          echo "Username: ${XUI_USERNAME:-unknown}"
-          echo "Password + API token: sudo cat /etc/x-ui/install-result.env"
+          echo "URL:      ${XSUI_ACCESS_URL:-unknown}"
+          echo "Username: ${XSUI_USERNAME:-unknown}"
+          echo "Password + API token: sudo cat /etc/xs-ui/install-result.env"
           echo "============================================="
           echo "Change the password after first login."
         } >> /etc/motd 2>/dev/null || true
@@ -75,4 +75,4 @@ write_files:
 runcmd:
   - [bash, /opt/xui-bootstrap.sh]
 
-final_message: "xs-ui installed — full credentials in /etc/x-ui/install-result.env (sudo); /etc/motd shows the URL + username only."
+final_message: "xs-ui installed — full credentials in /etc/xs-ui/install-result.env (sudo); /etc/motd shows the URL + username only."

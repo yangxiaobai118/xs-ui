@@ -97,8 +97,8 @@ func runScriptConfig(t *testing.T, script, path string, defaults bool, mode stri
 	}
 	for name, value := range map[string]string{
 		"path": path, "username": username, "password": password,
-		"default": fmt.Sprint(defaults), "port": "54321", "x-ui": settingsCLIMock,
-		"writes": "", "path-writes": "", "restarts": "", "lifecycle": "", "x-ui.service": "test unit",
+		"default": fmt.Sprint(defaults), "port": "54321", "xs-ui": settingsCLIMock,
+		"writes": "", "path-writes": "", "restarts": "", "lifecycle": "", "xs-ui.service": "test unit",
 	} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(value), 0o700); err != nil {
 			t.Fatal(err)
@@ -138,9 +138,9 @@ fail2ban_mode=install
 		}
 	}
 	if continueSetup {
-		parent := "update_x-ui"
+		parent := "update_xs-ui"
 		if script == "install.sh" {
-			parent = "install_x-ui"
+			parent = "install_xs-ui"
 		}
 		body := scriptFunction(t, script, parent)
 		startCall := function
@@ -158,12 +158,12 @@ fail2ban_mode=install
 	cmd := exec.Command(bash, "-c", driver)
 	cmd.Dir = dir
 	for _, value := range os.Environ() {
-		if !strings.HasPrefix(value, "XUI_") && !strings.HasPrefix(value, "TEST_") {
+		if !strings.HasPrefix(value, "XSUI_") && !strings.HasPrefix(value, "TEST_") {
 			cmd.Env = append(cmd.Env, value)
 		}
 	}
 	cmd.Env = append(cmd.Env, "TEST_SETTINGS_DIR="+dir, "TEST_READ_MODE="+mode,
-		"XUI_DB_TYPE=sqlite", "XUI_PANEL_PORT=41234")
+		"XSUI_DB_TYPE=sqlite", "XSUI_PANEL_PORT=41234")
 	out, err := cmd.CombinedOutput()
 	return dir, string(out), err
 }
@@ -219,7 +219,7 @@ func TestScriptConfigPreservesCustomBasePaths(t *testing.T) {
 					}
 					wantRestarts := ""
 					if initialize && script == "update.sh" {
-						wantRestarts = "restart x-ui\n"
+						wantRestarts = "restart xs-ui\n"
 					}
 					if actual := readScriptState(t, dir, "restarts"); actual != wantRestarts {
 						t.Errorf("path-related restarts = %q, want %q", actual, wantRestarts)
@@ -274,9 +274,9 @@ func TestScriptConfigReadFailureKeepsServiceSetup(t *testing.T) {
 			if err != nil || !strings.Contains(out, "Unable to read webBasePath") {
 				t.Errorf("service setup should continue after the settings warning: %v\n%s", err, out)
 			}
-			wantLifecycle, wantServices := "fail2ban\nunit\n", "daemon-reload\nenable x-ui\nstart x-ui\n"
+			wantLifecycle, wantServices := "fail2ban\nunit\n", "daemon-reload\nenable xs-ui\nstart xs-ui\n"
 			if script == "install.sh" {
-				wantServices = "daemon-reload\nenable x-ui\nrestart x-ui\n"
+				wantServices = "daemon-reload\nenable xs-ui\nrestart xs-ui\n"
 			}
 			for name, want := range map[string]string{
 				"path": "/a/", "username": "admin", "password": "admin", "writes": "",

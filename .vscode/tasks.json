@@ -41,7 +41,7 @@
       "options": {
         "cwd": "${workspaceFolder}",
         "env": {
-          "XUI_DEBUG": "true"
+          "XSUI_DEBUG": "true"
         }
       },
       "problemMatcher": [

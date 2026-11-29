@@ -22,8 +22,8 @@ import (
 func seedPartlyApplyingClient(t *testing.T, email string, basePort int) (healthyID, brokenID int) {
 	t.Helper()
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
-	dbtest.InitDB(t, filepath.Join(dbDir, "x-ui.db"))
+	t.Setenv("XSUI_DB_FOLDER", dbDir)
+	dbtest.InitDB(t, filepath.Join(dbDir, "xs-ui.db"))
 
 	db := database.GetDB()
 	ids := make([]int, 0, 2)
@@ -126,8 +126,8 @@ func TestDeleteHandlerFlagsRestartOnPartialApply(t *testing.T) {
 // after the clients are committed, so its failure must not discard their restart.
 func TestImportHandlerFlagsRestartWhenTrafficRestoreFails(t *testing.T) {
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
-	dbtest.InitDB(t, filepath.Join(dbDir, "x-ui.db"))
+	t.Setenv("XSUI_DB_FOLDER", dbDir)
+	dbtest.InitDB(t, filepath.Join(dbDir, "xs-ui.db"))
 	db := database.GetDB()
 	ib := &model.Inbound{
 		UserId: 1, Enable: true, Port: 43340, Tag: "in-import-partial",

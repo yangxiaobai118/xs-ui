@@ -29,8 +29,8 @@ func TestManagedXrayFirstTrafficAfterStartAndReplacement(t *testing.T) {
 	}
 	db := initTrafficTestDB(t)
 	dir := t.TempDir()
-	t.Setenv("XUI_BIN_FOLDER", dir)
-	t.Setenv("XUI_LOG_FOLDER", dir)
+	t.Setenv("XSUI_BIN_FOLDER", dir)
+	t.Setenv("XSUI_LOG_FOLDER", dir)
 	t.Cleanup(func() {
 		if t.Failed() {
 			data, _ := os.ReadFile(filepath.Join(dir, "error.log"))

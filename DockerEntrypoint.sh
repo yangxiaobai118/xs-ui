@@ -1,8 +1,26 @@
 #!/bin/sh
 
+# Legacy XUI_* variables keep working after the xs-ui rename.
+for _xsui_pair in $(env | grep '^XUI_' || true); do
+    _xsui_key=${_xsui_pair%%=*}
+    _xsui_val=${_xsui_pair#*=}
+    _xsui_new="XSUI_${_xsui_key#XUI_}"
+    eval "[ -n \"\${${_xsui_new}:-}\" ]" || export "${_xsui_new}=${_xsui_val}"
+done
+unset _xsui_pair _xsui_key _xsui_val _xsui_new
+
+# Keep pre-rename container volumes usable.
+if [ -d /etc/x-ui ] && [ ! -e /etc/xs-ui ]; then
+    mv /etc/x-ui /etc/xs-ui
+fi
+if [ -d /usr/local/x-ui ] && [ ! -e /usr/local/xs-ui ]; then
+    mv /usr/local/x-ui /usr/local/xs-ui
+fi
+
+
 # Start fail2ban with the 3x-ipl jail
-if [ "$XUI_ENABLE_FAIL2BAN" = "true" ]; then
-    LOG_FOLDER="${XUI_LOG_FOLDER:-/var/log/x-ui}"
+if [ "$XSUI_ENABLE_FAIL2BAN" = "true" ]; then
+    LOG_FOLDER="${XSUI_LOG_FOLDER:-/var/log/xs-ui}"
     mkdir -p "$LOG_FOLDER"
     touch "$LOG_FOLDER/3xipl.log" "$LOG_FOLDER/3xipl-banned.log"
 
@@ -33,7 +51,7 @@ EOF
     # added later without regenerating these files.
     SSH_PORTS=$(grep -oE '^[[:space:]]*Port[[:space:]]+[0-9]+' /etc/ssh/sshd_config 2>/dev/null | grep -oE '[0-9]+' | paste -sd, -)
     [ -z "$SSH_PORTS" ] && SSH_PORTS="22"
-    PANEL_PORT=$(/app/x-ui setting -show true 2>/dev/null | grep -Eo 'port: .+' | awk '{print $2}')
+    PANEL_PORT=$(/app/xs-ui setting -show true 2>/dev/null | grep -Eo 'port: .+' | awk '{print $2}')
     EXEMPT_PORTS="$SSH_PORTS"
     [ -n "$PANEL_PORT" ] && EXEMPT_PORTS="$EXEMPT_PORTS,$PANEL_PORT"
 
@@ -78,5 +96,5 @@ if [ -f /root/.acme.sh/acme.sh ]; then
     crond
 fi
 
-# Run x-ui
-exec /app/x-ui
+# Run xs-ui
+exec /app/xs-ui

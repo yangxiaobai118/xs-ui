@@ -31,8 +31,8 @@ xs-ui is an open-source web control panel for managing Xray-core servers.
   drives an amneziawg-go device over a gVisor userspace netstack and relays into a
   loopback SOCKS5 Xray inbound. `internal/amneziawg/` derives the instance and peers
   from an inbound and generates + validates the 3.1 obfuscation parameters.
-- Storage: SQLite by default (`/etc/x-ui/x-ui.db` on Linux, the executable
-  directory on Windows) or PostgreSQL (`XUI_DB_TYPE` / `XUI_DB_DSN`). The SQLite
+- Storage: SQLite by default (`/etc/xs-ui/xs-ui.db` on Linux, the executable
+  directory on Windows) or PostgreSQL (`XSUI_DB_TYPE` / `XSUI_DB_DSN`). The SQLite
   driver is CGo, so `CGO_ENABLED=0` builds fail.
 - Frontend: React 19 + Ant Design 6 + Vite 8 + TypeScript in `frontend/`, built
   into `internal/web/dist/` (gitignored) and embedded with `embed.FS`.
@@ -41,7 +41,7 @@ xs-ui is an open-source web control panel for managing Xray-core servers.
 
 | area | path |
 | --- | --- |
-| entry point + `x-ui` CLI | `main.go` |
+| entry point + `xs-ui` CLI | `main.go` |
 | env parsing | `internal/config/` |
 | schema, migrations | `internal/database/`, `internal/database/model/` |
 | Xray child process + config | `internal/xray/` |
@@ -55,7 +55,7 @@ xs-ui is an open-source web control panel for managing Xray-core servers.
 | master/sub-node over mTLS | `internal/web/runtime/` |
 | i18n | `internal/web/locale/`, `internal/web/translation/` |
 | UI source | `frontend/src/` |
-| install / upgrade | `install.sh`, `x-ui.sh`, `DockerInit.sh` |
+| install / upgrade | `install.sh`, `xs-ui.sh`, `DockerInit.sh` |
 
 ## Hard rules a change must respect
 
@@ -100,7 +100,7 @@ xs-ui is an open-source web control panel for managing Xray-core servers.
   subtests and `t.Helper()` on helpers. An assertion must pin the exact value,
   typed error or emitted string — `err != nil` and `len(x) > 0` are findings,
   not nits. Prefer real dependencies: a throwaway DB via
-  `dbtest.InitDB(t, filepath.Join(t.TempDir(), "x-ui.db"))`
+  `dbtest.InitDB(t, filepath.Join(t.TempDir(), "xs-ui.db"))`
   (`internal/database/dbtest`), and `httptest` for HTTP. `internal/sub`'s `initSubDB(t)` is the template.
   A test must FAIL without its fix; one that passes either way certifies
   nothing and then gets cited as proof the fix works.
@@ -161,10 +161,10 @@ variable is set. CI sets the PostgreSQL ones in `postgres-durable-first` and
 
 | gate | covers |
 | --- | --- |
-| `XUI_TEST_PG_DSN` | PostgreSQL-specific paths |
-| `XUI_DB_TYPE` + `XUI_DB_DSN` | dialect-dependent behaviour |
+| `XSUI_TEST_PG_DSN` | PostgreSQL-specific paths |
+| `XSUI_DB_TYPE` + `XSUI_DB_DSN` | dialect-dependent behaviour |
 | `XRAY_E2E_BINARY` | the real-core tests: Xray gRPC API, hot apply, balancer overrides, the AmneziaWG relay |
-| `XUI_SCALE_TEST` | scale tests in `internal/sub/`, `internal/web/job/`, `internal/web/service/` |
+| `XSUI_SCALE_TEST` | scale tests in `internal/sub/`, `internal/web/job/`, `internal/web/service/` |
 
 Mutation testing (`mutation.yml`) runs nightly and never on a pull request, so a
 test that cannot fail is invisible to CI. `make verify` is the local gate.
@@ -173,24 +173,24 @@ test that cannot fail is invisible to CI. `make verify` is the local gate.
 
 - Linux install: `bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/xs-ui/xs-ui/install.sh)`
 - Install generates a RANDOM username, password and web base path — never
-  admin/admin. The `x-ui` menu on the server shows or resets them.
+  admin/admin. The `xs-ui` menu on the server shows or resets them.
 - The installer service environment file is DISTRO-DEPENDENT:
-  `/etc/default/x-ui` (Debian/Ubuntu), `/etc/conf.d/x-ui` (Arch),
-  `/etc/sysconfig/x-ui` (RHEL/Fedora). Naming the wrong one means the reporter's
+  `/etc/default/xs-ui` (Debian/Ubuntu), `/etc/conf.d/xs-ui` (Arch),
+  `/etc/sysconfig/xs-ui` (RHEL/Fedora). Naming the wrong one means the reporter's
   edit is silently never read by systemd — a common cause of "I set the variable
   and nothing happened".
 - Windows is supported. There the database sits next to the executable, not in
   `/etc` — never quote the Linux path to a Windows user.
-- SQLite to PostgreSQL: `x-ui migrate-db --dsn "postgres://..."`, then set
-  `XUI_DB_TYPE`/`XUI_DB_DSN` in that file and `systemctl restart x-ui`. The
+- SQLite to PostgreSQL: `xs-ui migrate-db --dsn "postgres://..."`, then set
+  `XSUI_DB_TYPE`/`XSUI_DB_DSN` in that file and `systemctl restart xs-ui`. The
   source SQLite file is left in place.
 - Docker image `ghcr.io/yangxiaobai118/xs-ui`; PostgreSQL profile
   `docker compose --profile postgres up -d`. Fail2ban IP-limit enforcement needs
   `NET_ADMIN` + `NET_RAW` (compose grants them; a bare `docker run` must add
   `--cap-add=NET_ADMIN --cap-add=NET_RAW`).
-- Never state that a `XUI_*` variable does not exist without grepping
+- Never state that a `XSUI_*` variable does not exist without grepping
   `internal/config/` and `internal/tunnelmonitor/` first. The
-  `XUI_TUNNEL_HEALTH_*` family is the usual answer to "the panel restarts Xray
+  `XSUI_TUNNEL_HEALTH_*` family is the usual answer to "the panel restarts Xray
   every few minutes".
 - Security per inbound is none / tls / reality. XTLS is a VLESS *flow*
   (`xtls-rprx-vision`), not a security setting — never tell anyone to pick XTLS

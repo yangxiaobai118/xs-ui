@@ -97,7 +97,7 @@ func runWebServer() {
 		logger.Info(line)
 	}
 
-	if os.Getenv("XUI_PPROF") == "true" {
+	if os.Getenv("XSUI_PPROF") == "true" {
 		go func() {
 			logger.Info("pprof profiling server listening on 127.0.0.1:6060")
 			if err := http.ListenAndServe("127.0.0.1:6060", nil); err != nil {
@@ -153,7 +153,7 @@ func runWebServer() {
 	monitorCfg := tunnelmonitor.ConfigFromEnv()
 	if monitorCfg.Enabled {
 		if monitorCfg.ProxyURL == "" {
-			logger.Warning("Tunnel health monitor enabled without XUI_TUNNEL_HEALTH_PROXY: the probe measures host connectivity, not the xray tunnel, so failures will restart xray without fixing host network issues")
+			logger.Warning("Tunnel health monitor enabled without XSUI_TUNNEL_HEALTH_PROXY: the probe measures host connectivity, not the xray tunnel, so failures will restart xray without fixing host network issues")
 		}
 
 		monitorCtx, cancel := context.WithCancel(context.Background())
@@ -565,7 +565,7 @@ func migrateDb() {
 }
 
 // loadServiceEnvFile loads the systemd EnvironmentFile so CLI subcommands like
-// "x-ui setting" hit the same database backend as the panel. godotenv.Load does
+// "xs-ui setting" hit the same database backend as the panel. godotenv.Load does
 // not override variables already in the environment, so it is a no-op for the
 // systemd-managed service.
 func loadServiceEnvFile() {
@@ -584,6 +584,7 @@ func loadServiceEnvFile() {
 // It parses command-line arguments to run the web server, migrate database, or update settings.
 func main() {
 	loadServiceEnvFile()
+	config.PromoteLegacyEnv()
 
 	if len(os.Args) < 2 {
 		runWebServer()
@@ -602,7 +603,7 @@ func main() {
 	var migrateRestore string
 	var migrateOut string
 	migrateDbCmd.StringVar(&migrateDsn, "dsn", "", "Destination PostgreSQL DSN (postgres://user:pass@host:port/db?sslmode=disable)")
-	migrateDbCmd.StringVar(&migrateSrc, "src", "", "Source SQLite file (defaults to the configured x-ui.db)")
+	migrateDbCmd.StringVar(&migrateSrc, "src", "", "Source SQLite file (defaults to the configured xs-ui.db)")
 	migrateDbCmd.StringVar(&migrateDump, "dump", "", "Write a portable SQL text dump of --src to this file (.db -> .dump)")
 	migrateDbCmd.StringVar(&migrateRestore, "restore", "", "Rebuild a SQLite database from this SQL text dump (.dump -> .db); requires --out")
 	migrateDbCmd.StringVar(&migrateOut, "out", "", "Destination SQLite file for --restore (must not already exist)")
@@ -772,7 +773,7 @@ func commandHelp() string {
 	return `
 Commands:
     run            run web panel
-    migrate        migrate from other/old x-ui
+    migrate        migrate from other/old xs-ui
     migrate-db     SQLite <-> .dump (--dump/--restore) or copy into PostgreSQL (--dsn)
     encrypt-tokens encrypt node bearer tokens with the configured active key
     setting        set settings
@@ -795,7 +796,7 @@ func installAmneziaWGKernelModule() {
 	if os.Geteuid() != 0 {
 		exe, err := os.Executable()
 		if err != nil || exe == "" {
-			exe = "/usr/local/x-ui/x-ui"
+			exe = "/usr/local/xs-ui/xs-ui"
 		}
 		fmt.Println("run as root: sudo " + exe + " install-awg-kernel")
 		return

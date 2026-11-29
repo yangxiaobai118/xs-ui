@@ -11,7 +11,7 @@ across `amd64`, `386`, `arm64`, `armv7`, `armv6`, `armv5`, and `s390x`.
 
 <Callout type="warn">
   Run the script installer as **root** (or with `sudo`). It installs a service,
-  sets up the `x-ui` management command, and enables the panel on boot.
+  sets up the `xs-ui` management command, and enables the panel on boot.
 </Callout>
 
 <Tabs items={['Script', 'Docker', 'Manual']}>
@@ -20,7 +20,7 @@ across `amd64`, `386`, `arm64`, `armv7`, `armv6`, `armv5`, and `s390x`.
 
 The official script is the recommended path. During installation it generates a
 **random** username, password, and access (web base) path, sets up the service,
-and installs the `x-ui` management command.
+and installs the `xs-ui` management command.
 
 ```bash title="latest stable"
 bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/xs-ui/xs-ui/install.sh)
@@ -39,8 +39,8 @@ Install the rolling **dev** build (the latest per-commit pre-release from `main`
 bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/xs-ui/xs-ui/install.sh) dev-latest
 ```
 
-When it finishes, note the printed login details and run `x-ui` to open the
-[management menu](/docs/guide/update-uninstall#the-x-ui-management-menu), then
+When it finishes, note the printed login details and run `xs-ui` to open the
+[management menu](/docs/guide/update-uninstall#the-xs-ui-management-menu), then
 continue to [First login](/docs/guide/first-login).
 
 </Tab>
@@ -54,7 +54,7 @@ The default Compose setup uses SQLite. Clone the repo (or copy its
 docker compose up -d
 ```
 
-To run with the bundled **PostgreSQL** service, uncomment the two `XUI_DB_*`
+To run with the bundled **PostgreSQL** service, uncomment the two `XSUI_DB_*`
 lines in `docker-compose.yml` and start with the profile:
 
 ```bash
@@ -70,8 +70,8 @@ otherwise bans are logged but never applied:
 docker run -d \
   --cap-add=NET_ADMIN \
   --cap-add=NET_RAW \
-  -e XUI_ENABLE_FAIL2BAN=true \
-  -v $PWD/db/:/etc/x-ui/ \
+  -e XSUI_ENABLE_FAIL2BAN=true \
+  -v $PWD/db/:/etc/xs-ui/ \
   -v $PWD/cert/:/root/cert/ \
   --network=host \
   --restart=unless-stopped \
@@ -79,7 +79,7 @@ docker run -d \
   ghcr.io/yangxiaobai118/xs-ui:latest
 ```
 
-The `db/` volume holds the SQLite database (`/etc/x-ui/x-ui.db`) and `cert/`
+The `db/` volume holds the SQLite database (`/etc/xs-ui/xs-ui.db`) and `cert/`
 holds TLS certificates, so your data survives upgrades.
 
 </Tab>
@@ -105,7 +105,7 @@ Tailor the command to your setup:
 
 You pick the storage backend at install time:
 
-- **SQLite** (default) — a single file at `/etc/x-ui/x-ui.db`. Zero setup.
+- **SQLite** (default) — a single file at `/etc/xs-ui/xs-ui.db`. Zero setup.
 - **PostgreSQL** — for high client counts or multi-node setups. The installer
   can install it locally or use a DSN you provide.
 
@@ -115,12 +115,12 @@ migration.
 ## Unattended / cloud-init
 
 The installer also runs **non-interactively** for automation. Set
-`XUI_NONINTERACTIVE=1` (or run with no TTY) and it installs end-to-end with zero
+`XSUI_NONINTERACTIVE=1` (or run with no TTY) and it installs end-to-end with zero
 prompts, generating random credentials and writing them to
-`/etc/x-ui/install-result.env`:
+`/etc/xs-ui/install-result.env`:
 
 ```bash
-XUI_NONINTERACTIVE=1 bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/xs-ui/xs-ui/install.sh)
+XSUI_NONINTERACTIVE=1 bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/xs-ui/xs-ui/install.sh)
 ```
 
 The repo's [`deploy/`](https://github.com/yangxiaobai118/xs-ui/tree/main/deploy)
@@ -138,7 +138,7 @@ cloud (Hetzner, AWS, DigitalOcean, Vultr, GCP, Azure, Oracle).
   <Card
     title="Update & uninstall"
     href="/docs/guide/update-uninstall"
-    description="The x-ui menu, updates, and removal."
+    description="The xs-ui menu, updates, and removal."
   />
   <Card
     title="REALITY"

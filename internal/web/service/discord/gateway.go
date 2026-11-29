@@ -546,7 +546,7 @@ func (g *GatewayClient) sendBackup(ctx context.Context) {
 
 	filename := g.serverService.BackupFilename("")
 	if filename == "" {
-		filename = "x-ui.db"
+		filename = "xs-ui.db"
 	}
 
 	files := []FileAttachment{

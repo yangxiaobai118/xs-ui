@@ -17,7 +17,7 @@ tmp/
 # Ignore build and distribution directories
 backup/
 bin/
-x-ui/
+xs-ui/
 dist/
 release/
 node_modules/
@@ -33,9 +33,9 @@ Thumbs.db
 # Ignore Go build files
 *.exe
 *.syso
-x-ui.db
-x-ui.db-shm
-x-ui.db-wal
+xs-ui.db
+xs-ui.db-shm
+xs-ui.db-wal
 system_metrics.gob
 *.dump
 

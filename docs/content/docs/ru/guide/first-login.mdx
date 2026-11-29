@@ -24,25 +24,25 @@ http://<your-server-ip>:<port>/<web-base-path>
 При установке через скрипт по завершении выводится сводка учётных данных,
 которая также записывается в файл, доступный только пользователю root:
 
-```bash title="/etc/x-ui/install-result.env (mode 600)"
-XUI_USERNAME=...
-XUI_PASSWORD=...
-XUI_PANEL_PORT=...
-XUI_WEB_BASE_PATH=...
-XUI_ACCESS_URL=...
-XUI_API_TOKEN=...
-XUI_DB_TYPE=sqlite
+```bash title="/etc/xs-ui/install-result.env (mode 600)"
+XSUI_USERNAME=...
+XSUI_PASSWORD=...
+XSUI_PANEL_PORT=...
+XSUI_WEB_BASE_PATH=...
+XSUI_ACCESS_URL=...
+XSUI_API_TOKEN=...
+XSUI_DB_TYPE=sqlite
 ```
 
 Если вы их пропустили, воспользуйтесь инструментами управления:
 
 ```bash
-x-ui              # menu → 11 (View Current Settings)
-x-ui settings     # or the one-shot form
+xs-ui              # menu → 11 (View Current Settings)
+xs-ui settings     # or the one-shot form
 ```
 
 В случае **Docker** прочитайте сгенерированные учётные данные из логов
-контейнера или выполните `docker exec -it <container> x-ui setting -show`.
+контейнера или выполните `docker exec -it <container> xs-ui setting -show`.
 
 <Callout type="warn">
   Если ваша панель всё ещё использует учётные данные по умолчанию `admin` /
@@ -54,7 +54,7 @@ x-ui settings     # or the one-shot form
 
 Нестандартный порт и длинный случайный **базовый веб-путь** значительно
 усложняют обнаружение панели. Измените их в разделе **Panel Settings** в
-интерфейсе или через меню `x-ui`:
+интерфейсе или через меню `xs-ui`:
 
 - **7 — Reset Username & Password** (с возможностью одновременно отключить 2FA)
 - **8 — Reset Web Base Path** (генерирует случайный путь)
@@ -69,7 +69,7 @@ xs-ui поддерживает двухфакторную аутентифика
 Authenticator, Aegis и т. п.). Включите её в разделе **Panel Settings** — после
 включения страница входа будет запрашивать 6-значный код в дополнение к паролю,
 а её активация заставит всех войти заново. Отключить 2FA можно через пункт меню
-**Reset Username & Password** или командой `x-ui setting -resetTwoFactor`.
+**Reset Username & Password** или командой `xs-ui setting -resetTwoFactor`.
 
 ## Встроенная защита входа
 
@@ -110,7 +110,7 @@ Authenticator, Aegis и т. п.). Включите её в разделе **Pane
 <Step>
 ### Разместите панель за TLS
 
-Используйте действительный сертификат (через управление SSL в меню `x-ui` или
+Используйте действительный сертификат (через управление SSL в меню `xs-ui` или
 обратный прокси), чтобы панель была доступна только по HTTPS.
 </Step>
 

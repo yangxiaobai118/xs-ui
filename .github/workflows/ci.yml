@@ -62,8 +62,8 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     env:
-      XUI_DB_TYPE: postgres
-      XUI_DB_DSN: "host=127.0.0.1 port=5432 user=postgres password=postgres dbname=xui_durable sslmode=disable"
+      XSUI_DB_TYPE: postgres
+      XSUI_DB_DSN: "host=127.0.0.1 port=5432 user=postgres password=postgres dbname=xui_durable sslmode=disable"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -234,7 +234,7 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     env:
-      XUI_TEST_PG_DSN: "host=127.0.0.1 port=5432 user=postgres password=postgres dbname=xui_scratch sslmode=disable"
+      XSUI_TEST_PG_DSN: "host=127.0.0.1 port=5432 user=postgres password=postgres dbname=xui_scratch sslmode=disable"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -403,7 +403,7 @@ jobs:
       - name: shellcheck
         run: |
           shellcheck --severity=style DockerInit.sh DockerEntrypoint.sh deploy/test/smoke-noninteractive.sh deploy/test/installer-panel-port.sh
-          shellcheck --severity=error install.sh update.sh x-ui.sh
+          shellcheck --severity=error install.sh update.sh xs-ui.sh
       - name: Installer panel port regression tests
         run: bash deploy/test/installer-panel-port.sh
 

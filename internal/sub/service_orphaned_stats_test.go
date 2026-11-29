@@ -17,8 +17,8 @@ import (
 // clients while the sub-info header was correct (#5567).
 func TestStatsForClient_OrphanedInboundIdFallback(t *testing.T) {
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
-	dbtest.InitDB(t, filepath.Join(dbDir, "x-ui.db"))
+	t.Setenv("XSUI_DB_FOLDER", dbDir)
+	dbtest.InitDB(t, filepath.Join(dbDir, "xs-ui.db"))
 
 	const email = "old-client@example.com"
 	const total = int64(100) * gb

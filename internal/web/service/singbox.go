@@ -17,7 +17,7 @@ import (
 // singboxStatsAddress is the loopback clash_api listener every generated
 // config enables; official release builds do not ship the v2ray stats API.
 func singboxStatsAddress() string {
-	if override := strings.TrimSpace(os.Getenv("XUI_SINGBOX_STATS_LISTEN")); override != "" {
+	if override := strings.TrimSpace(os.Getenv("XSUI_SINGBOX_STATS_LISTEN")); override != "" {
 		return override
 	}
 	return "127.0.0.1:9090"

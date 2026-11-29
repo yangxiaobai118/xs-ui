@@ -56,7 +56,7 @@ func BinPath() string {
 
 // ConfigPath is the generated config.json.
 func ConfigPath() string {
-	if override := os.Getenv("XUI_SINGBOX_CONFIG_PATH"); override != "" {
+	if override := os.Getenv("XSUI_SINGBOX_CONFIG_PATH"); override != "" {
 		return override
 	}
 	return filepath.Join(config.GetDBFolderPath(), "singbox", "config.json")

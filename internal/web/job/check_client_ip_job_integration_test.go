@@ -34,10 +34,10 @@ func setupIntegrationDB(t *testing.T) {
 	dbDir := t.TempDir()
 	logDir := t.TempDir()
 
-	t.Setenv("XUI_DB_FOLDER", dbDir)
-	t.Setenv("XUI_DB_TYPE", "sqlite")
-	t.Setenv("XUI_DB_DSN", "")
-	t.Setenv("XUI_LOG_FOLDER", logDir)
+	t.Setenv("XSUI_DB_FOLDER", dbDir)
+	t.Setenv("XSUI_DB_TYPE", "sqlite")
+	t.Setenv("XSUI_DB_DSN", "")
+	t.Setenv("XSUI_LOG_FOLDER", logDir)
 
 	// updateInboundClientIps calls log.SetOutput on the package global,
 	// which would leak to other tests in the same binary.
@@ -48,7 +48,7 @@ func setupIntegrationDB(t *testing.T) {
 		log.SetFlags(origLogFlags)
 	})
 
-	dbtest.InitDB(t, filepath.Join(dbDir, "x-ui.db"))
+	dbtest.InitDB(t, filepath.Join(dbDir, "xs-ui.db"))
 }
 
 // enforceIpLimitForTest runs the same two steps processObserved does: select
@@ -161,7 +161,7 @@ func ipSet(entries []model.ClientIpEntry) map[string]int64 {
 // ban log, and no inbound_client_ips rows — never a crash or partial work.
 func TestRun_NoOpWhenOnlineApiUnavailable(t *testing.T) {
 	setupIntegrationDB(t)
-	t.Setenv("XUI_ENABLE_FAIL2BAN", "true")
+	t.Setenv("XSUI_ENABLE_FAIL2BAN", "true")
 	marker := fakeFail2BanClient(t)
 
 	const email = "no-api-user"
@@ -356,7 +356,7 @@ func (s staticOnlineUsers) GetOnlineUsers() ([]xray.OnlineUser, bool, error) {
 // the setup can ban (limit 1, two IPs, fake fail2ban), so the flag stops it.
 func TestRun_RecordsIpsWhenFail2banDisabled(t *testing.T) {
 	setupIntegrationDB(t)
-	t.Setenv("XUI_ENABLE_FAIL2BAN", "false")
+	t.Setenv("XSUI_ENABLE_FAIL2BAN", "false")
 	fakeFail2BanClient(t)
 
 	const email = "track-only-user"
@@ -411,7 +411,7 @@ func TestProcessObserved_StaleEmailIsSkippedAndOrphanDropped(t *testing.T) {
 // just for the path helper (which would pull a lot more deps into the
 // test binary). The env-derived log folder is deterministic.
 func readIpLimitLogPath() string {
-	folder := os.Getenv("XUI_LOG_FOLDER")
+	folder := os.Getenv("XSUI_LOG_FOLDER")
 	if folder == "" {
 		folder = filepath.Join(".", "log")
 	}

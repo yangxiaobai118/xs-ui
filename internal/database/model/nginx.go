@@ -13,7 +13,7 @@ type NginxFront struct {
 	SubPath         string `json:"subPath" form:"subPath" gorm:"column:sub_path;default:/sub/" example:"/sub/"`
 	CertFile        string `json:"certFile" form:"certFile" gorm:"column:cert_file"`
 	KeyFile         string `json:"keyFile" form:"keyFile" gorm:"column:key_file"`
-	FallbackRoot    string `json:"fallbackRoot" form:"fallbackRoot" gorm:"column:fallback_root" example:"/usr/local/x-ui/fallback"`
+	FallbackRoot    string `json:"fallbackRoot" form:"fallbackRoot" gorm:"column:fallback_root" example:"/usr/local/xs-ui/fallback"`
 	FallbackUpstr   string `json:"fallbackUpstream" form:"fallbackUpstream" gorm:"column:fallback_upstream" example:"https://www.bing.com"`
 	HSTS            bool   `json:"hsts" form:"hsts" example:"true"`
 	UpdatedAt       int64  `json:"updatedAt" gorm:"autoUpdateTime:milli"`

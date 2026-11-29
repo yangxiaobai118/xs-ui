@@ -69,7 +69,7 @@ type trafficRetryWebServer struct {
 func (s trafficRetryWebServer) GetWSHub() any { return s.hub }
 
 func TestXrayTrafficRunFinishesCommittedSampleWhileStopped(t *testing.T) {
-	dbtest.InitDB(t, filepath.Join(t.TempDir(), "x-ui.db"))
+	dbtest.InitDB(t, filepath.Join(t.TempDir(), "xs-ui.db"))
 	db := database.GetDB()
 	client := xray.ClientTraffic{Email: "offline@example.test", Enable: true, Total: 10}
 	if err := db.Create(&client).Error; err != nil {
@@ -164,7 +164,7 @@ func TestXrayTrafficRunFinishesCommittedSampleWhileStopped(t *testing.T) {
 }
 
 func TestXrayTrafficPollRetriesRolledBackSamplePostgres(t *testing.T) {
-	if os.Getenv("XUI_DB_TYPE") != "postgres" || os.Getenv("XUI_DB_DSN") == "" {
+	if os.Getenv("XSUI_DB_TYPE") != "postgres" || os.Getenv("XSUI_DB_DSN") == "" {
 		t.Skip("requires a disposable PostgreSQL database")
 	}
 	cleanup, err := testpg.IsolatePackage("xray_traffic_retry")
@@ -178,8 +178,8 @@ func TestXrayTrafficPollRetriesRolledBackSamplePostgres(t *testing.T) {
 func testXrayTrafficPollRetriesRolledBackSample(t *testing.T) {
 	t.Helper()
 	dir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dir)
-	dbtest.InitDB(t, filepath.Join(dir, "x-ui.db"))
+	t.Setenv("XSUI_DB_FOLDER", dir)
+	dbtest.InitDB(t, filepath.Join(dir, "xs-ui.db"))
 	db := database.GetDB()
 	ib := model.Inbound{Tag: "retry-in", Protocol: model.VLESS, Enable: true, Settings: "{}"}
 	if err := db.Create(&ib).Error; err != nil {

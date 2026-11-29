@@ -24,12 +24,12 @@ func TestNativeFail2banLifecycle(t *testing.T) {
 		{name: "Enter declines", command: "export NONINTERACTIVE=0; printf '\\n' | setup_install", wantChoice: "false"},
 		{name: "Yes enables", command: "export NONINTERACTIVE=0; printf 'y\\n' | setup_install", wantChoice: "true", setup: true, installed: true, jail: true},
 		{name: "unattended unset", command: "setup_install", wantChoice: "false"},
-		{name: "unattended false", command: "XUI_ENABLE_FAIL2BAN=false setup_install", wantChoice: "false"},
-		{name: "unattended true", command: "XUI_ENABLE_FAIL2BAN=true setup_install", wantChoice: "true", setup: true, installed: true, jail: true},
-		{name: "retry configured jail without replacing its ban duration", initial: "legacy", command: "rm \"$TEST_DIR/managed-running\"; XUI_ENABLE_FAIL2BAN=true setup_update; test -e \"$TEST_DIR/managed-running\"", wantChoice: "true", installed: true, jail: true},
+		{name: "unattended false", command: "XSUI_ENABLE_FAIL2BAN=false setup_install", wantChoice: "false"},
+		{name: "unattended true", command: "XSUI_ENABLE_FAIL2BAN=true setup_install", wantChoice: "true", setup: true, installed: true, jail: true},
+		{name: "retry configured jail without replacing its ban duration", initial: "legacy", command: "rm \"$TEST_DIR/managed-running\"; XSUI_ENABLE_FAIL2BAN=true setup_update; test -e \"$TEST_DIR/managed-running\"", wantChoice: "true", installed: true, jail: true},
 		{name: "legacy active keeps configuration", initial: "legacy", command: "setup_update", installed: true, jail: true},
 		{name: "update without managed jail", initial: "ssh", command: "setup_update", wantChoice: "false", installed: true, ssh: true},
-		{name: "remove and reinstall", initial: "legacy ssh", command: "printf '1\\n' | remove_iplimit; XUI_ENABLE_FAIL2BAN=true setup_update; setup_install", wantChoice: "false", installed: true, ssh: true},
+		{name: "remove and reinstall", initial: "legacy ssh", command: "printf '1\\n' | remove_iplimit; XSUI_ENABLE_FAIL2BAN=true setup_update; setup_install", wantChoice: "false", installed: true, ssh: true},
 		{name: "remove package and update", initial: "legacy", command: "printf '2\\n' | remove_iplimit; setup_update", wantChoice: "false"},
 		{name: "package removal protects ssh", initial: "legacy ssh", command: "printf '2\\n' | remove_iplimit; setup_update", wantChoice: "false", installed: true, ssh: true},
 		{name: "explicit menu re-enable", initial: "legacy", command: "printf '1\\n' | remove_iplimit; install_iplimit; setup_update", wantChoice: "true", setup: true, installed: true, jail: true},
@@ -49,10 +49,10 @@ func TestNativeFail2banLifecycle(t *testing.T) {
 					writeFail2banFixture(t, dir, "ssh-running", "")
 				}
 			}
-			writeFail2banFixture(t, dir, "env", "XUI_DB_TYPE=postgres\nOTHER_KEY='value with spaces'\n")
+			writeFail2banFixture(t, dir, "env", "XSUI_DB_TYPE=postgres\nOTHER_KEY='value with spaces'\n")
 			cmd := exec.CommandContext(t.Context(), bash, "-c", driver+"\n"+tc.command)
 			for _, e := range os.Environ() {
-				if !strings.HasPrefix(e, "XUI_") && !strings.HasPrefix(e, "NONINTERACTIVE=") && !strings.HasPrefix(e, "TEST_DIR=") {
+				if !strings.HasPrefix(e, "XSUI_") && !strings.HasPrefix(e, "NONINTERACTIVE=") && !strings.HasPrefix(e, "TEST_DIR=") {
 					cmd.Env = append(cmd.Env, e)
 				}
 			}
@@ -61,9 +61,9 @@ func TestNativeFail2banLifecycle(t *testing.T) {
 			if err != nil {
 				t.Fatalf("shell flow: %v\n%s", err, out)
 			}
-			wantEnv := "XUI_DB_TYPE=postgres\nOTHER_KEY='value with spaces'\n"
+			wantEnv := "XSUI_DB_TYPE=postgres\nOTHER_KEY='value with spaces'\n"
 			if tc.wantChoice != "" {
-				wantEnv += "XUI_ENABLE_FAIL2BAN=" + tc.wantChoice + "\n"
+				wantEnv += "XSUI_ENABLE_FAIL2BAN=" + tc.wantChoice + "\n"
 			}
 			if env := readScriptState(t, dir, "env"); env != wantEnv {
 				t.Errorf("preference file = %q, want stored %s and untouched options", env, tc.wantChoice)
@@ -131,7 +131,7 @@ setup_fail2ban_iplimit() {
     touch "$TEST_DIR/setup" "$TEST_DIR/installed" "$TEST_DIR/managed-running"
 }
 `
-	source, err := os.ReadFile("x-ui.sh")
+	source, err := os.ReadFile("xs-ui.sh")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,7 +142,7 @@ setup_fail2ban_iplimit() {
 		"install_iplimit", "remove_iplimit",
 	} {
 		if strings.Contains(string(source), "\n"+name+"() {\n") {
-			driver += strings.ReplaceAll(scriptFunction(t, "x-ui.sh", name), "/etc/fail2ban", filepath.Join(dir, "fail2ban"))
+			driver += strings.ReplaceAll(scriptFunction(t, "xs-ui.sh", name), "/etc/fail2ban", filepath.Join(dir, "fail2ban"))
 		}
 	}
 	cli := "#!/bin/bash\n" + driver + "\ncase \"$1\" in\n\"setup-fail2ban\")\n"
@@ -151,11 +151,11 @@ setup_fail2ban_iplimit() {
 	} else {
 		cli += "setup_fail2ban_iplimit;;\n"
 	}
-	writeFail2banFixture(t, dir, "x-ui", cli+"esac\n")
+	writeFail2banFixture(t, dir, "xs-ui", cli+"esac\n")
 	for script, name := range map[string]string{"install.sh": "setup_install", "update.sh": "setup_update"} {
 		wrapper := scriptFunction(t, script, "setup_fail2ban")
 		wrapper = strings.Replace(wrapper, "setup_fail2ban() {", name+"() {", 1)
-		wrapper = strings.ReplaceAll(wrapper, "/usr/bin/x-ui", filepath.Join(dir, "x-ui"))
+		wrapper = strings.ReplaceAll(wrapper, "/usr/bin/xs-ui", filepath.Join(dir, "xs-ui"))
 		driver += wrapper
 	}
 	driver += "\nexport NONINTERACTIVE=1\n"
@@ -190,7 +190,7 @@ func TestNativeFail2banStockSSHBackend(t *testing.T) {
 			if tc.customFile != "" {
 				writeFail2banFixture(t, dir, tc.customFile, tc.customContents)
 			}
-			script := scriptFunction(t, "x-ui.sh", "configure_default_sshd_backend")
+			script := scriptFunction(t, "xs-ui.sh", "configure_default_sshd_backend")
 			script += "\napt-get() { :; }\nrelease=\"$1\" os_version=\"$2\"\nconfigure_default_sshd_backend \"$3/fail2ban\" \"$3/auth.log\""
 			out, err := exec.CommandContext(t.Context(), bash, "-c", script, "test", tc.release, tc.version, dir).CombinedOutput()
 			if err != nil {

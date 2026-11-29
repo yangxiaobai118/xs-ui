@@ -22,8 +22,8 @@ import (
 // that waits for that is a panel reporting nothing for the first ~15s.
 func TestStatusSampleDoesNotWaitOnPublicIPLookup(t *testing.T) {
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
-	dbtest.InitDB(t, filepath.Join(dbDir, "x-ui.db"))
+	t.Setenv("XSUI_DB_FOLDER", dbDir)
+	dbtest.InitDB(t, filepath.Join(dbDir, "xs-ui.db"))
 
 	release := make(chan struct{})
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -294,8 +294,8 @@ func TestPublicIPStatusUsesRefreshedAddressWithoutBlocking(t *testing.T) {
 	// Windows starts a process-wide sampler; it must outlive the virtual clock.
 	_, _ = load.Avg()
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
-	dbtest.InitDB(t, filepath.Join(dbDir, "x-ui.db"))
+	t.Setenv("XSUI_DB_FOLDER", dbDir)
+	dbtest.InitDB(t, filepath.Join(dbDir, "xs-ui.db"))
 	savedHistory := systemMetrics
 	systemMetrics = newMetricHistory()
 	t.Cleanup(func() { systemMetrics = savedHistory })

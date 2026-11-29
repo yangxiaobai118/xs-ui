@@ -5,13 +5,13 @@ icon: Wrench
 ---
 
 A checklist for the most common issues. When in doubt, raise the log level
-(`XUI_LOG_LEVEL=debug`) and check the panel and Xray logs.
+(`XSUI_LOG_LEVEL=debug`) and check the panel and Xray logs.
 
 ## The panel won't start
 
-- Check the service status and logs (`x-ui` menu → status/logs).
+- Check the service status and logs (`xs-ui` menu → status/logs).
 - Make sure the **panel port isn't already in use** by another service.
-- Verify the database path is writable (default `/etc/x-ui/x-ui.db`).
+- Verify the database path is writable (default `/etc/xs-ui/xs-ui.db`).
 
 ## 502 / panel unreachable behind a proxy
 

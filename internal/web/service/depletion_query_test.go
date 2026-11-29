@@ -23,8 +23,8 @@ func depletedEmailsForTest(t *testing.T, db *gorm.DB, enabled bool) []string {
 	return emails
 }
 
-// The same tests run on SQLite by default and on PostgreSQL with XUI_DB_TYPE
-// and XUI_DB_DSN. The existing helper gives PostgreSQL a disposable schema.
+// The same tests run on SQLite by default and on PostgreSQL with XSUI_DB_TYPE
+// and XSUI_DB_DSN. The existing helper gives PostgreSQL a disposable schema.
 func TestDepletionQuerySemantics(t *testing.T) {
 	db := initGlobalHeartbeatDB(t)
 	clock := globalTrafficClock(t, db, false)

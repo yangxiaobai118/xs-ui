@@ -1,5 +1,5 @@
 // Package nodee2e drives a real master panel and a real node panel, each its own
-// process, through the node-sync paths. Gated by XUI_NODE_E2E_BINARY.
+// process, through the node-sync paths. Gated by XSUI_NODE_E2E_BINARY.
 package nodee2e
 
 import (
@@ -27,9 +27,9 @@ const settleTimeout = 30 * time.Second
 
 func panelBinary(t *testing.T) string {
 	t.Helper()
-	bin := os.Getenv("XUI_NODE_E2E_BINARY")
+	bin := os.Getenv("XSUI_NODE_E2E_BINARY")
 	if bin == "" {
-		t.Skip("XUI_NODE_E2E_BINARY not set; run `make node-e2e`")
+		t.Skip("XSUI_NODE_E2E_BINARY not set; run `make node-e2e`")
 	}
 	abs, err := filepath.Abs(bin)
 	if err != nil {
@@ -61,10 +61,10 @@ func freePort(t *testing.T) int {
 
 func (p *panel) env() []string {
 	return append(os.Environ(),
-		"XUI_DB_FOLDER="+filepath.Join(p.dir, "db"),
-		"XUI_LOG_FOLDER="+filepath.Join(p.dir, "log"),
-		"XUI_BIN_FOLDER="+filepath.Join(p.dir, "bin"),
-		"XUI_ENABLE_FAIL2BAN=false",
+		"XSUI_DB_FOLDER="+filepath.Join(p.dir, "db"),
+		"XSUI_LOG_FOLDER="+filepath.Join(p.dir, "log"),
+		"XSUI_BIN_FOLDER="+filepath.Join(p.dir, "bin"),
+		"XSUI_ENABLE_FAIL2BAN=false",
 		"MSYS_NO_PATHCONV=1",
 	)
 }
@@ -116,7 +116,7 @@ func preparePanel(t *testing.T, bin, name string) *panel {
 	p.cli("setting", "-username", "e2e", "-password", "e2e-pass", "-port", strconv.Itoa(p.port), "-webBasePath", "/")
 	sharedDBMu.Lock()
 	defer sharedDBMu.Unlock()
-	if err := database.InitDB(filepath.Join(p.dir, "db", "x-ui.db")); err != nil {
+	if err := database.InitDB(filepath.Join(p.dir, "db", "xs-ui.db")); err != nil {
 		t.Fatalf("%s: open db: %v", name, err)
 	}
 	db := database.GetDB()
@@ -185,7 +185,7 @@ func (p *panel) deleteInboundRow(id int) {
 	}
 	sharedDBMu.Lock()
 	defer sharedDBMu.Unlock()
-	if err := database.InitDB(filepath.Join(p.dir, "db", "x-ui.db")); err != nil {
+	if err := database.InitDB(filepath.Join(p.dir, "db", "xs-ui.db")); err != nil {
 		p.t.Fatalf("%s: open db: %v", p.name, err)
 	}
 	defer func() { _ = database.CloseDB() }()
@@ -204,7 +204,7 @@ func (p *panel) setClientTrafficHome(email string, inboundID int) {
 	}
 	sharedDBMu.Lock()
 	defer sharedDBMu.Unlock()
-	if err := database.InitDB(filepath.Join(p.dir, "db", "x-ui.db")); err != nil {
+	if err := database.InitDB(filepath.Join(p.dir, "db", "xs-ui.db")); err != nil {
 		p.t.Fatalf("%s: open db: %v", p.name, err)
 	}
 	defer func() { _ = database.CloseDB() }()
@@ -221,7 +221,7 @@ func (p *panel) seedClientIpAttribution(email, ips string) string {
 	}
 	sharedDBMu.Lock()
 	defer sharedDBMu.Unlock()
-	if err := database.InitDB(filepath.Join(p.dir, "db", "x-ui.db")); err != nil {
+	if err := database.InitDB(filepath.Join(p.dir, "db", "xs-ui.db")); err != nil {
 		p.t.Fatalf("%s: open db: %v", p.name, err)
 	}
 	defer func() { _ = database.CloseDB() }()

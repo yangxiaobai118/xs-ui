@@ -49,6 +49,33 @@ func GetBaseVersion() string {
 	return strings.TrimSpace(version)
 }
 
+// PromoteLegacyEnv copies legacy XUI_* variables to XSUI_* when the modern
+// name is unset, so service files written before the rename keep working.
+func PromoteLegacyEnv() {
+	for _, pair := range os.Environ() {
+		key, value, ok := strings.Cut(pair, "=")
+		if !ok || !strings.HasPrefix(key, "XUI_") {
+			continue
+		}
+		modern := "XSUI_" + strings.TrimPrefix(key, "XUI_")
+		if os.Getenv(modern) == "" {
+			_ = os.Setenv(modern, value)
+		}
+	}
+}
+
+// preferExistingDir keeps a pre-rename installation working without a manual
+// move: the legacy folder wins only when the modern one does not exist yet.
+func preferExistingDir(modern, legacy string) string {
+	if _, err := os.Stat(modern); err == nil {
+		return modern
+	}
+	if _, err := os.Stat(legacy); err == nil {
+		return legacy
+	}
+	return modern
+}
+
 // GetName returns the name of the xs-ui application.
 func GetName() string {
 	return strings.TrimSpace(name)
@@ -92,43 +119,43 @@ func GetLogLevel() LogLevel {
 	if IsDebug() {
 		return Debug
 	}
-	logLevel := os.Getenv("XUI_LOG_LEVEL")
+	logLevel := os.Getenv("XSUI_LOG_LEVEL")
 	if logLevel == "" {
 		return Info
 	}
 	return LogLevel(logLevel)
 }
 
-// IsDebug returns true if debug mode is enabled via the XUI_DEBUG environment variable.
+// IsDebug returns true if debug mode is enabled via the XSUI_DEBUG environment variable.
 func IsDebug() bool {
-	return os.Getenv("XUI_DEBUG") == "true"
+	return os.Getenv("XSUI_DEBUG") == "true"
 }
 
-// IsSkipHSTS returns true if skipping HSTS mode is enabled via the XUI_SKIP_HSTS environment variable.
+// IsSkipHSTS returns true if skipping HSTS mode is enabled via the XSUI_SKIP_HSTS environment variable.
 func IsSkipHSTS() bool {
-	return os.Getenv("XUI_SKIP_HSTS") == "true"
+	return os.Getenv("XSUI_SKIP_HSTS") == "true"
 }
 
 func GetPortOverride() (port int, configured bool, err error) {
-	value, ok := os.LookupEnv("XUI_PORT")
+	value, ok := os.LookupEnv("XSUI_PORT")
 	if !ok || strings.TrimSpace(value) == "" {
 		return 0, false, nil
 	}
 
 	port, err = strconv.Atoi(strings.TrimSpace(value))
 	if err != nil {
-		return 0, true, fmt.Errorf("parse XUI_PORT: %w", err)
+		return 0, true, fmt.Errorf("parse XSUI_PORT: %w", err)
 	}
 	if port < 1 || port > 65535 {
-		return 0, true, fmt.Errorf("XUI_PORT must be between 1 and 65535")
+		return 0, true, fmt.Errorf("XSUI_PORT must be between 1 and 65535")
 	}
 
 	return port, true, nil
 }
 
-// GetBinFolderPath returns the path to the binary folder, defaulting to "bin" if not set via XUI_BIN_FOLDER.
+// GetBinFolderPath returns the path to the binary folder, defaulting to "bin" if not set via XSUI_BIN_FOLDER.
 func GetBinFolderPath() string {
-	binFolderPath := os.Getenv("XUI_BIN_FOLDER")
+	binFolderPath := os.Getenv("XSUI_BIN_FOLDER")
 	if binFolderPath == "" {
 		binFolderPath = "bin"
 	}
@@ -154,24 +181,33 @@ func getBaseDir() string {
 
 // GetDBFolderPath returns the path to the database folder based on environment variables or platform defaults.
 func GetDBFolderPath() string {
-	dbFolderPath := os.Getenv("XUI_DB_FOLDER")
+	dbFolderPath := os.Getenv("XSUI_DB_FOLDER")
 	if dbFolderPath != "" {
 		return dbFolderPath
 	}
 	if runtime.GOOS == "windows" {
 		return getBaseDir()
 	}
-	return "/etc/x-ui"
+	return preferExistingDir("/etc/xs-ui", "/etc/x-ui")
 }
 
-// GetDBPath returns the full path to the database file.
+// GetDBPath returns the full path to the database file, preferring a legacy
+// x-ui.db that the installer has not migrated yet.
 func GetDBPath() string {
-	return fmt.Sprintf("%s/%s.db", GetDBFolderPath(), GetName())
+	folder := GetDBFolderPath()
+	path := filepath.Join(folder, GetName()+".db")
+	if _, err := os.Stat(path); err != nil {
+		legacy := filepath.Join(folder, "x-ui.db")
+		if _, legacyErr := os.Stat(legacy); legacyErr == nil {
+			return legacy
+		}
+	}
+	return path
 }
 
 // GetUpdateStatusFilePath returns the path to the panel self-update status
 // file update.sh writes on completion. It lives beside the database, outside
-// XUI_MAIN_FOLDER, so it survives an update regardless of what happens to
+// XSUI_MAIN_FOLDER, so it survives an update regardless of what happens to
 // that folder.
 func GetUpdateStatusFilePath() string {
 	return filepath.Join(GetDBFolderPath(), "update-status.json")
@@ -179,7 +215,7 @@ func GetUpdateStatusFilePath() string {
 
 // GetDBKind returns the configured database backend: "sqlite" (default) or "postgres".
 func GetDBKind() string {
-	v := strings.ToLower(strings.TrimSpace(os.Getenv("XUI_DB_TYPE")))
+	v := strings.ToLower(strings.TrimSpace(os.Getenv("XSUI_DB_TYPE")))
 	switch v {
 	case "postgres", "postgresql", "pg":
 		return "postgres"
@@ -188,9 +224,9 @@ func GetDBKind() string {
 	}
 }
 
-// GetDBDSN returns the PostgreSQL DSN from XUI_DB_DSN. Empty for sqlite.
+// GetDBDSN returns the PostgreSQL DSN from XSUI_DB_DSN. Empty for sqlite.
 func GetDBDSN() string {
-	return strings.TrimSpace(os.Getenv("XUI_DB_DSN"))
+	return strings.TrimSpace(os.Getenv("XSUI_DB_DSN"))
 }
 
 // GetNodeTokenEncryptionMode returns off, migration, or required. Explicit
@@ -200,18 +236,18 @@ func GetNodeTokenEncryptionMode() string {
 }
 
 // GetNodeTokenKeyFile returns the mode-0600 keyring path, configurable through
-// XUI_NODE_TOKEN_KEY_FILE.
+// XSUI_NODE_TOKEN_KEY_FILE.
 func GetNodeTokenKeyFile() string {
-	if p := strings.TrimSpace(os.Getenv("XUI_NODE_TOKEN_KEY_FILE")); p != "" {
+	if p := strings.TrimSpace(os.Getenv("XSUI_NODE_TOKEN_KEY_FILE")); p != "" {
 		return p
 	}
-	return "/etc/x-ui/node_token_key.json"
+	return preferExistingDir("/etc/xs-ui/node_token_key.json", "/etc/x-ui/node_token_key.json")
 }
 
 // GetNodeTokenKeyEnv returns the name of the env var holding a single base64
 // 32-byte node-token key (secondary to the key file). Empty value => unused.
 func GetNodeTokenKeyEnv() string {
-	return "XUI_NODE_TOKEN_KEY"
+	return "XSUI_NODE_TOKEN_KEY"
 }
 
 // GetEnvFilePaths returns the candidate service environment file paths (the file
@@ -221,6 +257,9 @@ func GetEnvFilePaths() []string {
 		return nil
 	}
 	return []string{
+		"/etc/default/xs-ui",
+		"/etc/conf.d/xs-ui",
+		"/etc/sysconfig/xs-ui",
 		"/etc/default/x-ui",
 		"/etc/conf.d/x-ui",
 		"/etc/sysconfig/x-ui",
@@ -229,7 +268,7 @@ func GetEnvFilePaths() []string {
 
 // GetLogFolder returns the path to the log folder based on environment variables or platform defaults.
 func GetLogFolder() string {
-	logFolderPath := os.Getenv("XUI_LOG_FOLDER")
+	logFolderPath := os.Getenv("XSUI_LOG_FOLDER")
 	if logFolderPath != "" {
 		return logFolderPath
 	}
@@ -242,7 +281,7 @@ func GetLogFolder() string {
 	if runtime.GOOS == "windows" {
 		return filepath.Join(".", "log")
 	}
-	return "/var/log/x-ui"
+	return preferExistingDir("/var/log/xs-ui", "/var/log/x-ui")
 }
 
 func copyFile(src, dst string) error {
@@ -270,10 +309,10 @@ func init() {
 	if runtime.GOOS != "windows" {
 		return
 	}
-	if os.Getenv("XUI_DB_FOLDER") != "" {
+	if os.Getenv("XSUI_DB_FOLDER") != "" {
 		return
 	}
-	oldDBFolder := "/etc/x-ui"
+	oldDBFolder := "/etc/xs-ui"
 	oldDBPath := fmt.Sprintf("%s/%s.db", oldDBFolder, GetName())
 	newDBFolder := GetDBFolderPath()
 	newDBPath := fmt.Sprintf("%s/%s.db", newDBFolder, GetName())

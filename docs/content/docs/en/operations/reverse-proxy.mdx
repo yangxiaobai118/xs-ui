@@ -7,7 +7,7 @@ icon: Waypoints
 A reverse proxy lets you serve the panel and subscription on a clean domain with
 automatic HTTPS, and hide the real ports behind ports 80/443. Prefer to let the
 panel terminate TLS directly? Get a certificate with the
-[`x-ui` SSL menu](/docs/config/ssl-certificates) instead.
+[`xs-ui` SSL menu](/docs/config/ssl-certificates) instead.
 
 ## Generate a config
 
@@ -47,7 +47,7 @@ panel.example.com {
 ## Tips
 
 - Keep the panel's **web base path** even behind a proxy; defense in depth.
-- If you terminate TLS at the proxy, you may want `XUI_SKIP_HSTS=true` on the
+- If you terminate TLS at the proxy, you may want `XSUI_SKIP_HSTS=true` on the
   panel — see the [environment variables reference](/docs/reference/env-vars).
 - Proxy the [subscription](/docs/config/subscription) server too, so its contents
   are served over HTTPS.

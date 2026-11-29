@@ -40,7 +40,7 @@ func TestMain(main *testing.M) {
 
 func setupSettings(t *testing.T, values map[string]string) service.SettingService {
 	t.Helper()
-	dbtest.InitDB(t, filepath.Join(t.TempDir(), "x-ui.db"))
+	dbtest.InitDB(t, filepath.Join(t.TempDir(), "xs-ui.db"))
 	for key, value := range values {
 		if err := database.GetDB().Where("key = ?", key).Delete(&model.Setting{}).Error; err != nil {
 			t.Fatal(err)
