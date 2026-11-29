@@ -11,7 +11,7 @@ type SingboxInbound struct {
 	FrontDomain string `json:"frontDomain" form:"frontDomain" gorm:"column:front_domain;index" example:"hy.example.com"`
 	Enable      bool   `json:"enable" form:"enable" gorm:"default:true" example:"true"`
 
-	Security   string `json:"security" form:"security" gorm:"default:tls" validate:"omitempty,oneof=none tls reality" example:"tls"`
+	Security   string `json:"security" form:"security" validate:"omitempty,oneof=none tls reality" example:"tls"`
 	Network    string `json:"network" form:"network" gorm:"default:tcp" example:"tcp"`
 	Path       string `json:"path" form:"path" example:"/ws"`
 	HostHeader string `json:"hostHeader" form:"hostHeader" gorm:"column:host_header"`

@@ -132,7 +132,9 @@
     "themeLight": "Açık",
     "themeDark": "Koyu",
     "themeUltraDark": "Ultra koyu",
-    "themeSystem": "Sistem"
+    "themeSystem": "Sistem",
+    "singbox": "Sing-box",
+    "nginx": "Nginx"
   },
   "pages": {
     "login": {
@@ -2694,6 +2696,53 @@
       "visit": "Ziyaret et",
       "yourBrand": "Markanız burada",
       "yourBrandText": "Şirketinizi her gün XS-UI açan binlerce sunucu yöneticisinin önüne çıkarın."
+    },
+    "singbox": {
+      "tag": "Tag",
+      "listen": "Listen",
+      "frontDomain": "Front domain (SNI)",
+      "version": "Version",
+      "apply": "Apply config",
+      "config": "Preview config",
+      "logs": "Logs",
+      "running": "Running",
+      "stopped": "Stopped",
+      "notInstalled": "sing-box is not installed yet",
+      "addInbound": "Add inbound",
+      "port": "Port",
+      "security": "Security",
+      "network": "Transport",
+      "sni": "SNI",
+      "certFile": "Certificate file",
+      "keyFile": "Key file",
+      "settingsJson": "Extra settings (JSON)",
+      "password": "Password",
+      "name": "Name",
+      "uuid": "UUID",
+      "flow": "Flow"
+    },
+    "nginx": {
+      "domainName": "Domain",
+      "backend": "Backend (host:port)",
+      "kind": "Kind",
+      "note": "Note",
+      "notInstalled": "nginx is not installed yet",
+      "testOk": "Config test passed",
+      "front": "443 front",
+      "preview": "Preview",
+      "apply": "Apply and reload",
+      "httpsPort": "Public HTTPS port",
+      "internalPort": "Internal TLS port",
+      "hsts": "HSTS",
+      "panelDomain": "Panel domain",
+      "subDomain": "Subscription domain",
+      "certFile": "Certificate file",
+      "keyFile": "Key file",
+      "fallbackRoot": "Fallback site root",
+      "subPath": "Subscription path",
+      "routes": "SNI routes",
+      "inboundHint": "Inbounds with a front domain are routed automatically.",
+      "addRoute": "Add route"
     }
   },
   "tgbot": {

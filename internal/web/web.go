@@ -359,6 +359,17 @@ func (s *Server) startTask(restartXray bool, loc *time.Location) {
 	_, _ = s.cron.AddJob(cadenceTuic, tuicJob)
 	go tuicJob.Run()
 
+	// Bring the sing-box sidecar back with the panel and keep it alive.
+	go func() {
+		time.Sleep(time.Second * 3)
+		if err := (&service.SingboxService{}).StartOnBoot(); err != nil {
+			logger.Warning("start sing-box failed:", err)
+		}
+	}()
+	_, _ = s.cron.AddFunc("@every 30s", func() {
+		_ = (&service.SingboxService{}).EnsureRunning()
+	})
+
 	// check client ips from log file every 10 sec
 	_, _ = s.cron.AddJob(cadenceClientIPScan, job.NewCheckClientIpJob())
 

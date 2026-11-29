@@ -2097,6 +2097,49 @@ install_x-ui() {
 └───────────────────────────────────────────────────────┘"
 }
 
+install_singbox() {
+    if [ "${XUI_SKIP_SINGBOX:-0}" = "1" ]; then
+        return 0
+    fi
+    local sb_arch
+    case "$(uname -m)" in
+        x86_64) sb_arch="amd64" ;;
+        aarch64|arm64) sb_arch="arm64" ;;
+        armv7l) sb_arch="armv7" ;;
+        *) echo -e "${yellow}Unsupported CPU for sing-box; install it later from the Sing-box page.${plain}"; return 0 ;;
+    esac
+    local sb_tag
+    sb_tag=$(curl -fsSL --retry 3 --connect-timeout 15 "https://api.github.com/repos/SagerNet/sing-box/releases/latest" 2>/dev/null | sed -n 's/.*"tag_name": *"v\?\([^"]*\)".*/\1/p' | head -n 1)
+    if [ -z "${sb_tag}" ]; then
+        echo -e "${yellow}Could not resolve the latest sing-box release; install it later from the Sing-box page.${plain}"
+        return 0
+    fi
+    local sb_pkg="sing-box-${sb_tag}-linux-${sb_arch}"
+    local sb_url="https://github.com/SagerNet/sing-box/releases/download/v${sb_tag}/${sb_pkg}.tar.gz"
+    local sb_tmp
+    sb_tmp=$(mktemp -d)
+    if ! curl -fLR --retry 3 --connect-timeout 15 -o "${sb_tmp}/sing-box.tar.gz" "${sb_url}" 2>/dev/null; then
+        rm -rf "${sb_tmp}"
+        echo -e "${yellow}Downloading sing-box failed; install it later from the Sing-box page.${plain}"
+        return 0
+    fi
+    tar -xzf "${sb_tmp}/sing-box.tar.gz" -C "${sb_tmp}" 2>/dev/null
+    if [ -f "${sb_tmp}/${sb_pkg}/sing-box" ]; then
+        mkdir -p "${xui_folder}/bin"
+        cp "${sb_tmp}/${sb_pkg}/sing-box" "${xui_folder}/bin/sing-box"
+        chmod 755 "${xui_folder}/bin/sing-box"
+        echo "${sb_tag}" > "${xui_folder}/bin/sing-box.version"
+        echo -e "${green}sing-box ${sb_tag} installed to ${xui_folder}/bin/sing-box${plain}"
+    else
+        echo -e "${yellow}sing-box archive layout changed; install it later from the Sing-box page.${plain}"
+    fi
+    rm -rf "${sb_tmp}"
+    if ! command -v nginx > /dev/null 2>&1; then
+        echo -e "${yellow}nginx is not installed; install it to use the 443 SNI front (apt install nginx).${plain}"
+    fi
+}
+
 echo -e "${green}Running...${plain}"
 install_base
 install_x-ui $1
+install_singbox

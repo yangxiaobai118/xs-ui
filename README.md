@@ -27,6 +27,8 @@ Built as an enhanced fork of the original X-UI project, XS-UI adds broader proto
 ## Features
 
 - **Multi-protocol inbounds** — VLESS, VMess, Trojan, Shadowsocks, WireGuard, AmneziaWG, TUIC v5, Hysteria2, MTProto, HTTP, SOCKS (Mixed), Dokodemo-door / Tunnel, and TUN.
+- **sing-box sidecar core** — every sing-box protocol (AnyTLS, Hysteria2, TUIC v5, ShadowTLS, Naive, Snell, SOCKS/HTTP, TUN, Cloudflared, and more) from one page; config.json is generated and validated before the core restarts.
+- **nginx 443 SNI front** — nginx owns :443 and routes by SNI to the panel, the subscription server or an inbound; the managed files are tested with nginx -t and rolled back on failure.
 - **Modern transports & security** — TCP (Raw), mKCP, WebSocket, gRPC, HTTPUpgrade, and XHTTP, secured with TLS, XTLS, and REALITY.
 - **AmneziaWG built in** — DPI-resistant WireGuard runs inside the panel on a userspace network stack, with no kernel module, DKMS, or extra packages to install.
 - **Native TUIC v5 server** — In-process Go QUIC server with Xray routing and per-client traffic accounting; BBR and New Reno are available server-side. CUBIC is preserved in the client profile but currently falls back to New Reno on the server.

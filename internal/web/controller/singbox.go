@@ -37,6 +37,7 @@ func (a *SingboxController) initRouter(g *gin.RouterGroup) {
 	g.POST("/inbounds/enable/:id", a.setInboundEnable)
 
 	g.GET("/inbounds/:id/clients", a.listClients)
+	g.GET("/inbounds/:id/links", a.inboundLinks)
 	g.POST("/clients/add", a.addClient)
 	g.POST("/clients/update/:id", a.updateClient)
 	g.POST("/clients/del/:id", a.delClient)
@@ -160,6 +161,16 @@ func (a *SingboxController) listClients(c *gin.Context) {
 	}
 	clients, err := a.svc.ListClients(id)
 	jsonObj(c, clients, err)
+}
+
+func (a *SingboxController) inboundLinks(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		jsonMsg(c, "generate sing-box links", err)
+		return
+	}
+	links, err := a.svc.ClientLinks(id, c.Query("host"))
+	jsonMsgObj(c, "generate sing-box links", links, err)
 }
 
 func (a *SingboxController) addClient(c *gin.Context) {

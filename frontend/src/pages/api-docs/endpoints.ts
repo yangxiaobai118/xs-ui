@@ -3277,4 +3277,225 @@ export const sections: readonly Section[] = [
       },
     ],
   },
+  {
+    id: 'singbox',
+    title: 'Sing-box',
+    description: 'Manage the sing-box sidecar core: inbounds, client credentials, config generation and traffic.',
+    endpoints: [
+      {
+        method: 'GET',
+        path: '/panel/api/singbox/status',
+        summary:
+          'Report the sing-box sidecar binary, process, version and config paths.',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/singbox/protocols',
+        summary:
+          'List the sing-box protocol matrix with allowed transports and securities.',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/singbox/config',
+        summary:
+          'Render the sing-box config.json without touching the running core.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/singbox/apply',
+        summary:
+          'Render the config and restart the sidecar when its content changed.',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/singbox/logs',
+        summary:
+          'Return the tail of the sing-box log.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/singbox/install',
+        summary:
+          'Download and install a sing-box release, then re-apply the config.',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/singbox/traffic',
+        summary:
+          'Read the live per-inbound and per-user counters from the v2ray stats API.',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/singbox/inbounds',
+        summary:
+          'List every sing-box inbound with its client count and traffic.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/singbox/inbounds/add',
+        summary:
+          'Validate, save and apply a new sing-box inbound.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/singbox/inbounds/update/:id',
+        summary:
+          'Replace a sing-box inbound's editable fields and re-apply the core.',
+        params: [
+          { name: 'id', in: 'path', type: 'integer', desc: 'Inbound ID.' },
+        ],
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/singbox/inbounds/del/:id',
+        summary:
+          'Delete a sing-box inbound and its clients, then re-apply the core.',
+        params: [
+          { name: 'id', in: 'path', type: 'integer', desc: 'Inbound ID.' },
+        ],
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/singbox/inbounds/enable/:id',
+        summary:
+          'Enable or disable one sing-box inbound.',
+        params: [
+          { name: 'id', in: 'path', type: 'integer', desc: 'Inbound ID.' },
+        ],
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/singbox/inbounds/:id/clients',
+        summary:
+          'List the client credentials of one sing-box inbound.',
+        params: [
+          { name: 'id', in: 'path', type: 'integer', desc: 'Inbound ID.' },
+        ],
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/singbox/inbounds/:id/links',
+        summary:
+          'Render the share URI (or sing-box outbound JSON) for every enabled client of an inbound.',
+        params: [
+          { name: 'id', in: 'path', type: 'integer', desc: 'Inbound ID.' },
+        ],
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/singbox/clients/add',
+        summary:
+          'Add one client credential row and re-apply the core.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/singbox/clients/update/:id',
+        summary:
+          'Replace one client credential row and re-apply the core.',
+        params: [
+          { name: 'id', in: 'path', type: 'integer', desc: 'Client ID.' },
+        ],
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/singbox/clients/del/:id',
+        summary:
+          'Delete one client credential row and re-apply the core.',
+        params: [
+          { name: 'id', in: 'path', type: 'integer', desc: 'Client ID.' },
+        ],
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/singbox/clients/enable/:id',
+        summary:
+          'Enable or disable one client credential row.',
+        params: [
+          { name: 'id', in: 'path', type: 'integer', desc: 'Client ID.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'nginx',
+    title: 'Nginx',
+    description: 'Manage the optional nginx 443 SNI front: front settings, explicit routes and reload lifecycle.',
+    endpoints: [
+      {
+        method: 'GET',
+        path: '/panel/api/nginx/status',
+        summary:
+          'Report the nginx binary, version, config test result and managed file paths.',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/nginx/front',
+        summary:
+          'Read the single 443 front row (ports, domains, certificate, fallback).',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/nginx/front',
+        summary:
+          'Validate and save the 443 front row; applies it when enabled.',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/nginx/preview',
+        summary:
+          'Render the managed http and stream files without writing them.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/nginx/apply',
+        summary:
+          'Write the managed files, run nginx -t and reload nginx.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/nginx/remove',
+        summary:
+          'Delete the managed files and the stream include, then reload nginx.',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/nginx/routes',
+        summary:
+          'List the explicit SNI routes.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/nginx/routes/add',
+        summary:
+          'Create one explicit SNI route and reload nginx when the front is enabled.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/nginx/routes/update/:id',
+        summary:
+          'Update one explicit SNI route.',
+        params: [
+          { name: 'id', in: 'path', type: 'integer', desc: 'Route ID.' },
+        ],
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/nginx/routes/del/:id',
+        summary:
+          'Delete one explicit SNI route.',
+        params: [
+          { name: 'id', in: 'path', type: 'integer', desc: 'Route ID.' },
+        ],
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/nginx/routes/enable/:id',
+        summary:
+          'Enable or disable one explicit SNI route.',
+        params: [
+          { name: 'id', in: 'path', type: 'integer', desc: 'Route ID.' },
+        ],
+      },
+    ],
+  },
 ];

@@ -23,6 +23,12 @@ func singboxStatsAddress() string {
 	return "127.0.0.1:10086"
 }
 
+// singboxApply is the process boundary; tests replace it to observe configs.
+var singboxApply = func(data []byte) error {
+	_, err := singbox.GetManager().Apply(data)
+	return err
+}
+
 // SingboxService owns the sing-box inbounds, their clients and the sidecar.
 type SingboxService struct{}
 
@@ -235,6 +241,19 @@ func (s *SingboxService) DeleteClient(id int) error {
 	return s.Apply()
 }
 
+// ClientLinks renders share links for every enabled client of an inbound.
+func (s *SingboxService) ClientLinks(id int, host string) ([]singbox.ClientLink, error) {
+	inbound, err := s.GetInbound(id)
+	if err != nil {
+		return nil, err
+	}
+	clients, err := s.ListClients(id)
+	if err != nil {
+		return nil, err
+	}
+	return singbox.BuildLinks(inbound, clients, host), nil
+}
+
 // InboundsWithTraffic annotates each inbound with its live counters.
 func (s *SingboxService) InboundsWithTraffic(ctx context.Context) ([]SingboxInboundView, error) {
 	inbounds, err := s.ListInbounds()
@@ -273,6 +292,34 @@ func (s *SingboxService) Traffic(ctx context.Context) ([]singbox.Traffic, error)
 	return singbox.QueryStats(queryCtx, singboxStatsAddress())
 }
 
+// StartOnBoot re-applies the stored config so the sidecar comes back with
+// the panel; an absent binary is not an error.
+func (s *SingboxService) StartOnBoot() error {
+	if _, err := os.Stat(singbox.BinPath()); err != nil {
+		return nil
+	}
+	inbounds, err := s.ListInbounds()
+	if err != nil {
+		return err
+	}
+	if len(inbounds) == 0 {
+		return nil
+	}
+	return s.Apply()
+}
+
+// EnsureRunning restarts a sidecar that died, using the config on disk.
+func (s *SingboxService) EnsureRunning() error {
+	if _, err := os.Stat(singbox.BinPath()); err != nil {
+		return nil
+	}
+	inbounds, err := s.ListInbounds()
+	if err != nil || len(inbounds) == 0 {
+		return err
+	}
+	return singbox.GetManager().EnsureRunning()
+}
+
 // Apply renders the config and restarts the sidecar only when it changed.
 func (s *SingboxService) Apply() error {
 	inbounds, err := s.ListInbounds()
@@ -287,7 +334,7 @@ func (s *SingboxService) Apply() error {
 	if err != nil {
 		return err
 	}
-	_, err = singbox.GetManager().Apply(data)
+	err = singboxApply(data)
 	return err
 }
 
