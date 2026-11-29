@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/database"
-	"github.com/mhsanaei/3x-ui/v3/internal/database/dbtest"
-	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
-	"github.com/mhsanaei/3x-ui/v3/internal/testpg"
+	"github.com/mhsanaei/xs-ui/v3/internal/database"
+	"github.com/mhsanaei/xs-ui/v3/internal/database/dbtest"
+	"github.com/mhsanaei/xs-ui/v3/internal/database/model"
+	"github.com/mhsanaei/xs-ui/v3/internal/testpg"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"

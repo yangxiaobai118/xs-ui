@@ -6,9 +6,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/database"
-	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
-	"github.com/mhsanaei/3x-ui/v3/internal/util/common"
+	"github.com/mhsanaei/xs-ui/v3/internal/database"
+	"github.com/mhsanaei/xs-ui/v3/internal/database/model"
+	"github.com/mhsanaei/xs-ui/v3/internal/util/common"
 
 	"gorm.io/gorm"
 )

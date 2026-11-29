@@ -3,9 +3,9 @@ package job
 import (
 	"testing"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/runtime"
-	"github.com/mhsanaei/3x-ui/v3/internal/xray"
+	"github.com/mhsanaei/xs-ui/v3/internal/database/model"
+	"github.com/mhsanaei/xs-ui/v3/internal/web/runtime"
+	"github.com/mhsanaei/xs-ui/v3/internal/xray"
 )
 
 // A legacy per-inbound row can lag the shared counter (#5274); listed last, it must not win.

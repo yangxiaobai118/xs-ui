@@ -10,8 +10,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/logger"
-	"github.com/mhsanaei/3x-ui/v3/internal/util/clientip"
+	"github.com/mhsanaei/xs-ui/v3/internal/logger"
+	"github.com/mhsanaei/xs-ui/v3/internal/util/clientip"
 )
 
 const (

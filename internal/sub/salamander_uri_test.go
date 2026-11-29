@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
-	"github.com/mhsanaei/3x-ui/v3/internal/logger"
+	"github.com/mhsanaei/xs-ui/v3/internal/database/model"
+	"github.com/mhsanaei/xs-ui/v3/internal/logger"
 )
 
 func TestExtraSalamanderKeys(t *testing.T) {

@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/xs-ui/v3/internal/database/model"
 )
 
 // A stored Shadowsocks-2022 server key of the wrong size keeps xray-core from

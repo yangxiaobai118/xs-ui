@@ -12,12 +12,12 @@ import (
 
 	"github.com/goccy/go-yaml"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/database"
-	"github.com/mhsanaei/3x-ui/v3/internal/database/dbtest"
-	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/entity"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
-	"github.com/mhsanaei/3x-ui/v3/internal/xray"
+	"github.com/mhsanaei/xs-ui/v3/internal/database"
+	"github.com/mhsanaei/xs-ui/v3/internal/database/dbtest"
+	"github.com/mhsanaei/xs-ui/v3/internal/database/model"
+	"github.com/mhsanaei/xs-ui/v3/internal/web/entity"
+	"github.com/mhsanaei/xs-ui/v3/internal/web/service"
+	"github.com/mhsanaei/xs-ui/v3/internal/xray"
 
 	"gorm.io/gorm"
 )

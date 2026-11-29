@@ -8,8 +8,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/database/dbtest"
-	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/xs-ui/v3/internal/database/dbtest"
+	"github.com/mhsanaei/xs-ui/v3/internal/database/model"
 
 	"github.com/mymmrac/telego"
 )

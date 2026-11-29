@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/logger"
+	"github.com/mhsanaei/xs-ui/v3/internal/logger"
 
 	clientquic "github.com/quic-go/quic-go"
 )

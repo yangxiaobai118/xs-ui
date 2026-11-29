@@ -18,10 +18,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/config"
-	"github.com/mhsanaei/3x-ui/v3/internal/logger"
-	"github.com/mhsanaei/3x-ui/v3/internal/util/common"
-	wgutil "github.com/mhsanaei/3x-ui/v3/internal/util/wireguard"
+	"github.com/mhsanaei/xs-ui/v3/internal/config"
+	"github.com/mhsanaei/xs-ui/v3/internal/logger"
+	"github.com/mhsanaei/xs-ui/v3/internal/util/common"
+	wgutil "github.com/mhsanaei/xs-ui/v3/internal/util/wireguard"
 
 	"github.com/xtls/xray-core/app/proxyman"
 	"github.com/xtls/xray-core/app/proxyman/command"
@@ -1062,7 +1062,7 @@ func (x *XrayAPI) RemoveWireguardUsers(inboundTag, email string) error {
 
 // wireguardRemovalEmail labels the one peer about to go: the core removes by email
 // only, and all of a client's devices share theirs.
-const wireguardRemovalEmail = "3x-ui-wireguard-peer-removal"
+const wireguardRemovalEmail = "xs-ui-wireguard-peer-removal"
 
 // RemoveWireguardPeer removes one peer by public key and leaves every other peer and
 // its session alone: it relabels the peer in place, then removes that label.

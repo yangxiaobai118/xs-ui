@@ -1,6 +1,6 @@
 ---
 title: 安全加固
-description: 加固 3x-ui——面板认证与 2FA、Fail2ban IP 限制、防火墙规则、BBR，以及保持更新。
+description: 加固 xs-ui——面板认证与 2FA、Fail2ban IP 限制、防火墙规则、BBR，以及保持更新。
 icon: ShieldCheck
 ---
 
@@ -19,7 +19,7 @@ icon: ShieldCheck
 ## Fail2ban 与 IP 限制
 
 为每个客户端设置一个 **IP 限制**（参见[客户端](/docs/config/clients)），以限制同时使用的源
-IP 数量。由 **Fail2ban** 执行限制，3x-ui 会在你同意后安装并配置它。首次通过脚本安装时，
+IP 数量。由 **Fail2ban** 执行限制，xs-ui 会在你同意后安装并配置它。首次通过脚本安装时，
 选择 **Yes** 以启用限制。对于无人值守和 Docker 安装，请设置 `XUI_ENABLE_FAIL2BAN=true`。
 脚本会在更新和重新安装时保留你的选择。源 IP 跟踪独立运行。
 
@@ -58,6 +58,6 @@ IP 数量。由 **Fail2ban** 执行限制，3x-ui 会在你同意后安装并配
 
 ## 保持更新
 
-定期更新 3x-ui 和 Xray-core——安全修复会随新版本发布。请关注
-[发布页面](https://github.com/MHSanaei/3x-ui/releases)，并参见
+定期更新 xs-ui 和 Xray-core——安全修复会随新版本发布。请关注
+[发布页面](https://github.com/MHSanaei/xs-ui/releases)，并参见
 [更新与卸载](/docs/guide/update-uninstall)。

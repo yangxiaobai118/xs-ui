@@ -6,9 +6,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
-	"github.com/mhsanaei/3x-ui/v3/internal/testpg"
-	"github.com/mhsanaei/3x-ui/v3/internal/xray"
+	"github.com/mhsanaei/xs-ui/v3/internal/database/model"
+	"github.com/mhsanaei/xs-ui/v3/internal/testpg"
+	"github.com/mhsanaei/xs-ui/v3/internal/xray"
 )
 
 func TestXrayTrafficBatchRetriesDeferredCommitFailurePostgres(t *testing.T) {
