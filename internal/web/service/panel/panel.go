@@ -41,7 +41,7 @@ type PanelUpdateInfo struct {
 }
 
 const (
-	panelUpdaterURL      = "https://raw.githubusercontent.com/yangxiaobai118/xs-ui/main/update.sh"
+	panelUpdaterURL      = "https://raw.githubusercontent.com/yangxiaobai118/xs-ui/xs-ui/update.sh"
 	maxPanelUpdaterBytes = 2 << 20
 	maxPanelReleaseBytes = 2 << 20
 	// devReleaseTag is the fixed-tag rolling pre-release the CI force-moves to the

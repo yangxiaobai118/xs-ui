@@ -129,7 +129,7 @@ before_show_menu() {
 }
 
 install() {
-    bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/xs-ui/main/install.sh)
+    bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/xs-ui/xs-ui/install.sh)
     if [[ $? == 0 ]]; then
         if [[ $# == 0 ]]; then
             start
@@ -148,7 +148,7 @@ update() {
         fi
         return 0
     fi
-    bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/xs-ui/main/update.sh)
+    bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/xs-ui/xs-ui/update.sh)
     if [[ $? == 0 ]]; then
         LOGI "Update is complete, Panel has automatically restarted "
         before_show_menu
@@ -166,7 +166,7 @@ update_dev() {
     fi
     # XUI_UPDATE_TAG tells update.sh to install the dev-latest pre-release
     # instead of the latest stable tag.
-    XUI_UPDATE_TAG="dev-latest" bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/xs-ui/main/update.sh)
+    XUI_UPDATE_TAG="dev-latest" bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/xs-ui/xs-ui/update.sh)
     if [[ $? == 0 ]]; then
         LOGI "Dev update is complete, Panel has automatically restarted "
         before_show_menu
@@ -217,7 +217,7 @@ installed_script_url() {
         echo "https://raw.githubusercontent.com/yangxiaobai118/xs-ui/v${ver}/x-ui.sh"
     else
         echo -e "${yellow}No x-ui.sh published for the installed version (${ver:-unknown}), using main${plain}" >&2
-        echo "https://raw.githubusercontent.com/yangxiaobai118/xs-ui/main/x-ui.sh"
+        echo "https://raw.githubusercontent.com/yangxiaobai118/xs-ui/xs-ui/x-ui.sh"
     fi
 }
 
@@ -322,7 +322,7 @@ uninstall() {
     echo ""
     echo -e "Uninstalled Successfully.\n"
     echo "If you need to install this panel again, you can use below command:"
-    echo -e "${green}bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/xs-ui/master/install.sh)${plain}"
+    echo -e "${green}bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/xs-ui/xs-ui/install.sh)${plain}"
     echo ""
     # Trap the SIGTERM signal
     trap delete_script SIGTERM

@@ -1741,7 +1741,7 @@ verify_release_checksum() {
 require_repo_files() {
     local ref="$1" name status
     shift
-    [[ "${ref}" == "main" ]] && return 0
+    [[ "${ref}" == "xs-ui" ]] && return 0
     for name in "$@"; do
         status=$(curl -sIL --retry 3 --connect-timeout 15 -o /dev/null -w '%{http_code}' "https://raw.githubusercontent.com/yangxiaobai118/xs-ui/${ref}/${name}")
         if [[ "${status}" != "200" ]]; then
@@ -1815,7 +1815,7 @@ install_x-ui() {
     # the binary; only the rolling dev build tracks main.
     local script_ref="${tag_version}"
     if [[ "${tag_version}" == "dev-latest" ]]; then
-        script_ref="main"
+        script_ref="xs-ui"
     fi
     # The unit files are only fetched when the release tarball lacks them, so
     # they are checked at that point instead of here.
