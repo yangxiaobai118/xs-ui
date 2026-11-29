@@ -1,0 +1,70 @@
+package model
+
+// SingboxInbound is one inbound rendered into the sing-box config.json the
+// panel supervises; FrontDomain is the SNI the nginx 443 front routes here.
+type SingboxInbound struct {
+	Id          int    `json:"id" form:"id" gorm:"primaryKey;autoIncrement" example:"1"`
+	Tag         string `json:"tag" form:"tag" gorm:"uniqueIndex" validate:"required" example:"sb-anytls-20443"`
+	Protocol    string `json:"protocol" form:"protocol" gorm:"index" validate:"required" example:"anytls"`
+	Listen      string `json:"listen" form:"listen" example:"127.0.0.1"`
+	Port        int    `json:"port" form:"port" gorm:"index" validate:"omitempty,gte=0,lte=65535" example:"20443"`
+	FrontDomain string `json:"frontDomain" form:"frontDomain" gorm:"column:front_domain;index" example:"hy.example.com"`
+	Enable      bool   `json:"enable" form:"enable" gorm:"default:true" example:"true"`
+
+	Security   string `json:"security" form:"security" gorm:"default:tls" validate:"omitempty,oneof=none tls reality" example:"tls"`
+	Network    string `json:"network" form:"network" gorm:"default:tcp" example:"tcp"`
+	Path       string `json:"path" form:"path" example:"/ws"`
+	HostHeader string `json:"hostHeader" form:"hostHeader" gorm:"column:host_header"`
+	Sni        string `json:"sni" form:"sni" example:"hy.example.com"`
+	CertFile   string `json:"certFile" form:"certFile" gorm:"column:cert_file"`
+	KeyFile    string `json:"keyFile" form:"keyFile" gorm:"column:key_file"`
+
+	RealityDest       string `json:"realityDest" form:"realityDest" gorm:"column:reality_dest" example:"www.bing.com:443"`
+	RealityPrivateKey string `json:"realityPrivateKey" form:"realityPrivateKey" gorm:"column:reality_private_key"`
+	RealityShortIds   string `json:"realityShortIds" form:"realityShortIds" gorm:"column:reality_short_ids"`
+
+	Method            string `json:"method" form:"method" example:"2022-blake3-aes-128-gcm"`
+	Password          string `json:"password" form:"password"`
+	UpMbps            int    `json:"upMbps" form:"upMbps" gorm:"column:up_mbps" example:"0"`
+	DownMbps          int    `json:"downMbps" form:"downMbps" gorm:"column:down_mbps" example:"0"`
+	ObfsType          string `json:"obfsType" form:"obfsType" gorm:"column:obfs_type"`
+	ObfsPassword      string `json:"obfsPassword" form:"obfsPassword" gorm:"column:obfs_password"`
+	CongestionControl string `json:"congestionControl" form:"congestionControl" gorm:"column:congestion_control"`
+	ZeroRtt           bool   `json:"zeroRtt" form:"zeroRtt" gorm:"column:zero_rtt"`
+	HandshakeServer   string `json:"handshakeServer" form:"handshakeServer" gorm:"column:handshake_server"`
+	HandshakePort     int    `json:"handshakePort" form:"handshakePort" gorm:"column:handshake_port"`
+	Version           string `json:"version" form:"version" gorm:"default:1" example:"3"`
+	WildcardSni       bool   `json:"wildcardSni" form:"wildcardSni" gorm:"column:wildcard_sni"`
+	StrictMode        bool   `json:"strictMode" form:"strictMode" gorm:"column:strict_mode"`
+
+	TunAddress       string `json:"tunAddress" form:"tunAddress" gorm:"column:tun_address"`
+	TunMtu           int    `json:"tunMtu" form:"tunMtu" gorm:"column:tun_mtu"`
+	TunStack         string `json:"tunStack" form:"tunStack" gorm:"column:tun_stack"`
+	CloudflaredToken string `json:"cloudflaredToken" form:"cloudflaredToken" gorm:"column:cloudflared_token"`
+	DirectNetwork    string `json:"directNetwork" form:"directNetwork" gorm:"column:direct_network"`
+
+	// Settings carries protocol extras the typed columns above do not cover.
+	Settings string `json:"settings" form:"settings"`
+
+	CreatedAt int64 `json:"createdAt" gorm:"autoCreateTime:milli" example:"1700000000"`
+	UpdatedAt int64 `json:"updatedAt" gorm:"autoUpdateTime:milli" example:"1700000000"`
+}
+
+// SingboxClient is one credential row of a sing-box inbound; Name is the
+// email the core reports stats under.
+type SingboxClient struct {
+	Id        int    `json:"id" form:"id" gorm:"primaryKey;autoIncrement" example:"1"`
+	InboundId int    `json:"inboundId" form:"inboundId" gorm:"index;index:idx_singbox_client_name,priority:1" example:"1"`
+	Name      string `json:"name" form:"name" gorm:"index:idx_singbox_client_name,priority:2" validate:"required" example:"user1"`
+	UUID      string `json:"uuid" form:"uuid" gorm:"column:uuid" example:"6f4a…"`
+	Password  string `json:"password" form:"password"`
+	Flow      string `json:"flow" form:"flow"`
+	Enable    bool   `json:"enable" form:"enable" gorm:"default:true" example:"true"`
+
+	ExpiryTime int64 `json:"expiryTime" form:"expiryTime"`
+	Up         int64 `json:"up" form:"up"`
+	Down       int64 `json:"down" form:"down"`
+
+	CreatedAt int64 `json:"createdAt" gorm:"autoCreateTime:milli" example:"1700000000"`
+	UpdatedAt int64 `json:"updatedAt" gorm:"autoUpdateTime:milli" example:"1700000000"`
+}

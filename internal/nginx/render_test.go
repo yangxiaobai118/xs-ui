@@ -1,0 +1,115 @@
+package nginx
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
+)
+
+func frontFixture() FrontData {
+	return FrontData{
+		Front: model.NginxFront{
+			Id: 1, Enable: true, HTTPPort: 80, HTTPSPort: 443, InternalTLSPort: 8443,
+			PanelDomain: "panel.example.com", SubDomain: "sub.example.com", SubPath: "/sub/",
+			CertFile: "/etc/ssl/fullchain.pem", KeyFile: "/etc/ssl/key.pem", HSTS: true,
+			FallbackRoot: "/var/www/html",
+		},
+		PanelPort: 2053,
+		SubPort:   2096,
+		Routes: []model.NginxRoute{
+			{Domain: "hy.example.com", Backend: "127.0.0.1:20443", Enable: true},
+			{Domain: "disabled.example.com", Backend: "127.0.0.1:1", Enable: false},
+			{Domain: "aa.example.com", Backend: "127.0.0.1:30000", Enable: true},
+		},
+	}
+}
+
+func TestRenderStreamMapsSNIToBackends(t *testing.T) {
+	out, err := RenderStream(frontFixture())
+	if err != nil {
+		t.Fatalf("RenderStream: %v", err)
+	}
+	for _, want := range []string{
+		"panel.example.com 127.0.0.1:8443;",
+		"sub.example.com 127.0.0.1:8443;",
+		"aa.example.com 127.0.0.1:30000;",
+		"hy.example.com 127.0.0.1:20443;",
+		"default 127.0.0.1:8443;",
+		"listen 443;",
+		"ssl_preread on;",
+	} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("stream config missing %q:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "disabled.example.com") {
+		t.Fatalf("disabled route leaked into the stream map:\n%s", out)
+	}
+}
+
+func TestRenderHTTPProxiesPanelAndSubscriptions(t *testing.T) {
+	out, err := RenderHTTP(frontFixture())
+	if err != nil {
+		t.Fatalf("RenderHTTP: %v", err)
+	}
+	for _, want := range []string{
+		"listen 80 default_server;",
+		"location ^~ /.well-known/acme-challenge/",
+		"listen 127.0.0.1:8443 ssl;",
+		"server_name panel.example.com;",
+		"proxy_pass http://127.0.0.1:2053;",
+		"server_name sub.example.com;",
+		"location ^~ /sub/ {",
+		"proxy_pass http://127.0.0.1:2096;",
+		"Strict-Transport-Security",
+		"root /var/www/html;",
+	} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("http config missing %q:\n%s", want, out)
+		}
+	}
+}
+
+func TestEnsureStreamIncludeAppendsWhenNoBlockExists(t *testing.T) {
+	conf := "worker_processes 1;\nhttp {\n}\n"
+	out, changed := EnsureStreamInclude(conf, "/etc/nginx/xs-ui-stream.conf")
+	if !changed {
+		t.Fatal("missing stream include must be reported as a change")
+	}
+	if !strings.Contains(out, "stream {") || !strings.Contains(out, "include /etc/nginx/xs-ui-stream.conf;") {
+		t.Fatalf("stream block not appended:\n%s", out)
+	}
+
+	again, changedAgain := EnsureStreamInclude(out, "/etc/nginx/xs-ui-stream.conf")
+	if changedAgain || again != out {
+		t.Fatal("include insertion must be idempotent")
+	}
+}
+
+func TestEnsureStreamIncludeFillsExistingBlock(t *testing.T) {
+	conf := "http {\n}\nstream {\n    resolver 1.1.1.1;\n}\n"
+	out, changed := EnsureStreamInclude(conf, "/etc/nginx/xs-ui-stream.conf")
+	if !changed {
+		t.Fatal("existing stream block needs the include")
+	}
+	if !strings.Contains(out, "stream {\n\n    include /etc/nginx/xs-ui-stream.conf;\n    resolver 1.1.1.1;") {
+		t.Fatalf("include not placed inside stream block:\n%s", out)
+	}
+}
+
+func TestRenderHTTPRejectsMissingCertificate(t *testing.T) {
+	data := frontFixture()
+	data.Front.CertFile = ""
+	if _, err := RenderHTTP(data); err == nil {
+		t.Fatal("the 443 front must not render without a certificate")
+	}
+}
+
+func TestValidateRejectsClashingPorts(t *testing.T) {
+	front := frontFixture().Front
+	front.InternalTLSPort = 443
+	if err := Validate(front); err == nil {
+		t.Fatal("internal TLS port must differ from the public https port")
+	}
+}

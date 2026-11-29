@@ -1,0 +1,321 @@
+package service
+
+import (
+	"context"
+	"fmt"
+	"strings"
+
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/nginx"
+)
+
+// NginxService manages the optional 443 SNI front and its SNI routes.
+type NginxService struct{}
+
+// NginxStatusView is what the Nginx page header renders.
+type NginxStatusView struct {
+	Installed     bool   `json:"installed" example:"true"`
+	Running       bool   `json:"running" example:"true"`
+	Version       string `json:"version" example:"nginx/1.24.0"`
+	ConfPath      string `json:"confPath"`
+	TestOK        bool   `json:"testOk" example:"true"`
+	TestOutput    string `json:"testOutput"`
+	IncludeOK     bool   `json:"includeOk" example:"true"`
+	HTTPConfPath  string `json:"httpConfPath"`
+	StreamInclude string `json:"streamInclude"`
+	RouteCount    int    `json:"routeCount" example:"3"`
+}
+
+// DefaultFront is the single-row configuration used before the first save.
+func DefaultFront() model.NginxFront {
+	return model.NginxFront{
+		Id: 1, Enable: false, HTTPPort: 80, HTTPSPort: 443, InternalTLSPort: 8443,
+		SubPath: "/sub/", FallbackRoot: "/var/www/html", HSTS: true,
+	}
+}
+
+// GetFront loads the single front row, creating the defaults on first use.
+func (s *NginxService) GetFront() (model.NginxFront, error) {
+	var row model.NginxFront
+	err := database.GetDB().First(&row, 1).Error
+	if err == nil {
+		return row, nil
+	}
+	row = DefaultFront()
+	if createErr := database.GetDB().Create(&row).Error; createErr != nil {
+		return row, createErr
+	}
+	return row, nil
+}
+
+// SaveFront persists the front row and applies it when enabled.
+func (s *NginxService) SaveFront(front *model.NginxFront) (model.NginxFront, error) {
+	if front == nil {
+		return model.NginxFront{}, fmt.Errorf("front settings are required")
+	}
+	front.Id = 1
+	if err := nginx.Validate(*front); err != nil {
+		return *front, err
+	}
+	db := database.GetDB()
+	if err := db.Save(front).Error; err != nil {
+		return *front, err
+	}
+	if front.Enable {
+		if _, err := s.Apply(); err != nil {
+			return *front, err
+		}
+	}
+	return *front, nil
+}
+
+// ListRoutes returns the explicit SNI routes in id order.
+func (s *NginxService) ListRoutes() ([]model.NginxRoute, error) {
+	var rows []model.NginxRoute
+	err := database.GetDB().Order("domain ASC").Find(&rows).Error
+	return rows, err
+}
+
+// AddRoute creates one explicit SNI route.
+func (s *NginxService) AddRoute(route *model.NginxRoute) (*model.NginxRoute, error) {
+	route.Id = 0
+	if err := validateRoute(route); err != nil {
+		return nil, err
+	}
+	route.Kind = "custom"
+	route.Enable = true
+	if err := database.GetDB().Create(route).Error; err != nil {
+		return nil, err
+	}
+	if err := s.applyIfEnabled(); err != nil {
+		database.GetDB().Delete(route)
+		return nil, err
+	}
+	return route, nil
+}
+
+// UpdateRoute replaces the editable fields of one route.
+func (s *NginxService) UpdateRoute(id int, route *model.NginxRoute) (*model.NginxRoute, error) {
+	if err := validateRoute(route); err != nil {
+		return nil, err
+	}
+	route.Id = id
+	if err := database.GetDB().Model(&model.NginxRoute{}).Where("id = ?", id).Select([]string{"domain", "backend", "note"}).Updates(route).Error; err != nil {
+		return nil, err
+	}
+	if err := s.applyIfEnabled(); err != nil {
+		return nil, err
+	}
+	return route, nil
+}
+
+// DeleteRoute removes one route.
+func (s *NginxService) DeleteRoute(id int) error {
+	if err := database.GetDB().Delete(&model.NginxRoute{}, id).Error; err != nil {
+		return err
+	}
+	return s.applyIfEnabled()
+}
+
+// SetRouteEnable toggles one route.
+func (s *NginxService) SetRouteEnable(id int, enable bool) error {
+	if err := database.GetDB().Model(&model.NginxRoute{}).Where("id = ?", id).Update("enable", enable).Error; err != nil {
+		return err
+	}
+	return s.applyIfEnabled()
+}
+
+// EffectiveRoutes merges explicit rows with the front domains declared on
+// TCP sing-box inbounds; explicit rows win on a domain clash.
+func (s *NginxService) EffectiveRoutes() ([]model.NginxRoute, error) {
+	explicit, err := s.ListRoutes()
+	if err != nil {
+		return nil, err
+	}
+	seen := map[string]bool{}
+	out := make([]model.NginxRoute, 0, len(explicit))
+	for _, route := range explicit {
+		seen[strings.ToLower(route.Domain)] = true
+		out = append(out, route)
+	}
+	var inbounds []model.SingboxInbound
+	if err := database.GetDB().Where("front_domain <> '' AND enable = ?", true).Find(&inbounds).Error; err != nil {
+		return nil, err
+	}
+	for _, inbound := range inbounds {
+		if !tcpProtocol(inbound.Protocol) || inbound.Port <= 0 {
+			continue
+		}
+		domain := strings.ToLower(strings.TrimSpace(inbound.FrontDomain))
+		if domain == "" || seen[domain] {
+			continue
+		}
+		host := inbound.Listen
+		if host == "" || host == "0.0.0.0" || host == "::" {
+			host = "127.0.0.1"
+		}
+		out = append(out, model.NginxRoute{
+			Domain: inbound.FrontDomain, Backend: fmt.Sprintf("%s:%d", host, inbound.Port),
+			Kind: "inbound", Note: inbound.Tag, Enable: true,
+		})
+	}
+	return out, nil
+}
+
+// Apply renders and reloads nginx; the front must be enabled first.
+func (s *NginxService) Apply() (nginx.Applied, error) {
+	env, err := nginx.Detect()
+	if err != nil {
+		return nginx.Applied{}, err
+	}
+	front, err := s.GetFront()
+	if err != nil {
+		return nginx.Applied{}, err
+	}
+	if !front.Enable {
+		return nginx.Applied{}, fmt.Errorf("the 443 front is disabled; enable it first")
+	}
+	data, err := s.frontData(front)
+	if err != nil {
+		return nginx.Applied{}, err
+	}
+	manager := &nginx.Manager{}
+	return manager.Apply(context.Background(), env, data)
+}
+
+// Remove deletes the managed files and reloads nginx.
+func (s *NginxService) Remove() error {
+	env, err := nginx.Detect()
+	if err != nil {
+		return err
+	}
+	return (&nginx.Manager{}).Remove(context.Background(), env)
+}
+
+// Preview renders both files without writing anything.
+func (s *NginxService) Preview() (map[string]string, error) {
+	front, err := s.GetFront()
+	if err != nil {
+		return nil, err
+	}
+	data, err := s.frontData(front)
+	if err != nil {
+		return nil, err
+	}
+	httpConf, err := nginx.RenderHTTP(data)
+	if err != nil {
+		return nil, err
+	}
+	streamConf, err := nginx.RenderStream(data)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]string{"http": httpConf, "stream": streamConf}, nil
+}
+
+// Status reports nginx facts and the managed file locations.
+func (s *NginxService) Status() NginxStatusView {
+	view := NginxStatusView{}
+	routes, err := s.EffectiveRoutes()
+	if err == nil {
+		view.RouteCount = len(routes)
+	}
+	env, err := nginx.Detect()
+	if err != nil {
+		view.HTTPConfPath = "/etc/nginx/conf.d/xs-ui-front-http.conf"
+		view.StreamInclude = "/etc/nginx/xs-ui-stream.conf"
+		return view
+	}
+	status := (&nginx.Manager{}).Inspect(context.Background(), env)
+	view.Installed = status.Installed
+	view.Running = status.Running
+	view.Version = status.Version
+	view.ConfPath = status.ConfPath
+	view.TestOK = status.TestOK
+	view.TestOutput = status.TestOutput
+	view.IncludeOK = status.IncludeOK
+	view.HTTPConfPath = env.HTTPConfPath()
+	view.StreamInclude = env.IncludePath
+	return view
+}
+
+func (s *NginxService) applyIfEnabled() error {
+	front, err := s.GetFront()
+	if err != nil {
+		return err
+	}
+	if !front.Enable {
+		return nil
+	}
+	_, err = s.Apply()
+	return err
+}
+
+func (s *NginxService) frontData(front model.NginxFront) (nginx.FrontData, error) {
+	setting := &SettingService{}
+	port, err := setting.GetPort()
+	if err != nil {
+		return nginx.FrontData{}, err
+	}
+	listen, _ := setting.GetListen()
+	if listen == "" || listen == "0.0.0.0" || listen == "::" {
+		listen = "127.0.0.1"
+	}
+	subPort, err := setting.GetSubPort()
+	if err != nil {
+		return nginx.FrontData{}, err
+	}
+	subListen, _ := setting.GetSubListen()
+	if subListen == "" || subListen == "0.0.0.0" || subListen == "::" {
+		subListen = "127.0.0.1"
+	}
+	subPath, _ := setting.GetSubPath()
+	if subPath == "" {
+		subPath = "/sub/"
+	}
+	certFile := front.CertFile
+	if certFile == "" {
+		certFile, _ = setting.GetCertFile()
+	}
+	keyFile := front.KeyFile
+	if keyFile == "" {
+		keyFile, _ = setting.GetKeyFile()
+	}
+	front.CertFile, front.KeyFile = certFile, keyFile
+	routes, err := s.EffectiveRoutes()
+	if err != nil {
+		return nginx.FrontData{}, err
+	}
+	return nginx.FrontData{
+		Front: front, PanelHost: listen, PanelPort: port,
+		SubHost: subListen, SubPort: subPort, SubPath: subPath,
+		Routes: routes, ACMEWebroot: front.FallbackRoot,
+	}, nil
+}
+
+func validateRoute(route *model.NginxRoute) error {
+	if route == nil {
+		return fmt.Errorf("route is required")
+	}
+	route.Domain = strings.TrimSpace(route.Domain)
+	route.Backend = strings.TrimSpace(route.Backend)
+	if route.Domain == "" {
+		return fmt.Errorf("domain is required")
+	}
+	if strings.ContainsAny(route.Domain, " /;{}") {
+		return fmt.Errorf("domain must be a plain hostname")
+	}
+	if route.Backend == "" || strings.ContainsAny(route.Backend, " ;{}") {
+		return fmt.Errorf("backend must be host:port")
+	}
+	return nil
+}
+
+func tcpProtocol(protocol string) bool {
+	switch protocol {
+	case "vless", "vmess", "trojan", "shadowsocks", "socks", "http", "snell", "shadowtls", "anytls", "naive":
+		return true
+	}
+	return false
+}

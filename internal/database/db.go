@@ -91,6 +91,10 @@ func allModels() []any {
 		&model.XrayTrafficReceipt{},
 		&model.ClientTrafficWindow{},
 		&model.ClientChangeLog{},
+		&model.SingboxInbound{},
+		&model.SingboxClient{},
+		&model.NginxFront{},
+		&model.NginxRoute{},
 	}
 }
 

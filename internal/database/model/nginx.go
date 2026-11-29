@@ -1,0 +1,33 @@
+package model
+
+// NginxFront is the single 443-entry row: nginx reads the SNI, the map picks
+// the panel, the subscription server or an inbound backend.
+type NginxFront struct {
+	Id              int    `json:"id" form:"id" gorm:"primaryKey" example:"1"`
+	Enable          bool   `json:"enable" form:"enable" example:"true"`
+	HTTPPort        int    `json:"httpPort" form:"httpPort" gorm:"column:http_port;default:80" example:"80"`
+	HTTPSPort       int    `json:"httpsPort" form:"httpsPort" gorm:"column:https_port;default:443" example:"443"`
+	InternalTLSPort int    `json:"internalTlsPort" form:"internalTlsPort" gorm:"column:internal_tls_port;default:8443" example:"8443"`
+	PanelDomain     string `json:"panelDomain" form:"panelDomain" gorm:"column:panel_domain" example:"panel.example.com"`
+	SubDomain       string `json:"subDomain" form:"subDomain" gorm:"column:sub_domain" example:"sub.example.com"`
+	SubPath         string `json:"subPath" form:"subPath" gorm:"column:sub_path;default:/sub/" example:"/sub/"`
+	CertFile        string `json:"certFile" form:"certFile" gorm:"column:cert_file"`
+	KeyFile         string `json:"keyFile" form:"keyFile" gorm:"column:key_file"`
+	FallbackRoot    string `json:"fallbackRoot" form:"fallbackRoot" gorm:"column:fallback_root" example:"/usr/local/x-ui/fallback"`
+	FallbackUpstr   string `json:"fallbackUpstream" form:"fallbackUpstream" gorm:"column:fallback_upstream" example:"https://www.bing.com"`
+	HSTS            bool   `json:"hsts" form:"hsts" example:"true"`
+	UpdatedAt       int64  `json:"updatedAt" gorm:"autoUpdateTime:milli"`
+}
+
+// NginxRoute maps one SNI to a backend; Front rows are rebuilt from the
+// sing-box and xray inbounds that declare a front domain.
+type NginxRoute struct {
+	Id        int    `json:"id" form:"id" gorm:"primaryKey;autoIncrement" example:"1"`
+	Domain    string `json:"domain" form:"domain" gorm:"uniqueIndex" validate:"required" example:"hy.example.com"`
+	Backend   string `json:"backend" form:"backend" validate:"required" example:"127.0.0.1:20443"`
+	Kind      string `json:"kind" form:"kind" gorm:"default:custom" example:"inbound"`
+	Note      string `json:"note" form:"note"`
+	Enable    bool   `json:"enable" form:"enable" gorm:"default:true" example:"true"`
+	CreatedAt int64  `json:"createdAt" gorm:"autoCreateTime:milli" example:"1700000000"`
+	UpdatedAt int64  `json:"updatedAt" gorm:"autoUpdateTime:milli" example:"1700000000"`
+}

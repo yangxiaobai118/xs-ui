@@ -1,0 +1,185 @@
+package nginx
+
+import (
+	"fmt"
+	"sort"
+	"strings"
+
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
+)
+
+// FrontData is everything the two generated files need: the single 443-entry
+// row, the panel/subscription upstreams and the SNI routes.
+type FrontData struct {
+	Front       model.NginxFront
+	PanelHost   string
+	PanelPort   int
+	SubHost     string
+	SubPort     int
+	SubPath     string
+	Routes      []model.NginxRoute
+	ACMEWebroot string
+}
+
+const managedHeader = "# managed by xs-ui - do not edit; changes are overwritten on the next apply"
+
+func (d FrontData) httpPort() int  { return 80 }
+func (d FrontData) httpsPort() int { return 443 }
+
+// RenderHTTP builds the http-context file: ACME on 80, TLS on the internal
+// loopback port for the panel and subscription hosts, then a fallback site.
+func RenderHTTP(d FrontData) (string, error) {
+	if d.Front.CertFile == "" || d.Front.KeyFile == "" {
+		return "", fmt.Errorf("a certificate and key are required for the 443 front")
+	}
+	internal := d.Front.InternalTLSPort
+	if internal == 0 {
+		return "", fmt.Errorf("internal TLS port is required")
+	}
+	var b strings.Builder
+	b.WriteString(managedHeader + "\n\n")
+	b.WriteString("map $http_upgrade $xs_ui_connection_upgrade {\n    default upgrade;\n    ''      close;\n}\n\n")
+
+	httpPort := d.Front.HTTPPort
+	if httpPort == 0 {
+		httpPort = d.httpPort()
+	}
+	webroot := d.ACMEWebroot
+	if webroot == "" {
+		webroot = "/var/www/html"
+	}
+	fmt.Fprintf(&b, "server {\n    listen %d default_server;\n    server_name _;\n", httpPort)
+	fmt.Fprintf(&b, "    location ^~ /.well-known/acme-challenge/ {\n        root %s;\n        default_type text/plain;\n        try_files $uri =404;\n    }\n", webroot)
+	b.WriteString("    location / { return 301 https://$host$request_uri; }\n}\n\n")
+
+	tls := fmt.Sprintf("    ssl_certificate     %s;\n    ssl_certificate_key %s;\n    ssl_protocols TLSv1.2 TLSv1.3;\n", d.Front.CertFile, d.Front.KeyFile)
+	fmt.Fprintf(&b, "server {\n    listen 127.0.0.1:%d ssl default_server;\n    server_name _;\n", internal)
+	b.WriteString(tls)
+	b.WriteString(fallbackBody(d, "    "))
+	b.WriteString("}\n\n")
+
+	if d.Front.PanelDomain != "" {
+		fmt.Fprintf(&b, "server {\n    listen 127.0.0.1:%d ssl;\n    server_name %s;\n", internal, d.Front.PanelDomain)
+		b.WriteString(tls)
+		if d.Front.HSTS {
+			b.WriteString("    add_header Strict-Transport-Security \"max-age=31536000; includeSubDomains\" always;\n")
+		}
+		panelHost := d.PanelHost
+		if panelHost == "" {
+			panelHost = "127.0.0.1"
+		}
+		fmt.Fprintf(&b, "    location / {\n        proxy_pass http://%s:%d;\n        proxy_http_version 1.1;\n", proxyHost(panelHost), d.PanelPort)
+		b.WriteString("        proxy_set_header Host $host;\n        proxy_set_header X-Real-IP $remote_addr;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n        proxy_set_header X-Forwarded-Proto $scheme;\n        proxy_set_header X-Forwarded-Host $host;\n        proxy_set_header Upgrade $http_upgrade;\n        proxy_set_header Connection $xs_ui_connection_upgrade;\n        proxy_read_timeout 86400s;\n        proxy_buffering off;\n    }\n}\n\n")
+	}
+
+	if d.Front.SubDomain != "" {
+		subPath := d.SubPath
+		if subPath == "" {
+			subPath = "/sub/"
+		}
+		if !strings.HasPrefix(subPath, "/") {
+			subPath = "/" + subPath
+		}
+		if !strings.HasSuffix(subPath, "/") {
+			subPath += "/"
+		}
+		subHost := d.SubHost
+		if subHost == "" {
+			subHost = "127.0.0.1"
+		}
+		fmt.Fprintf(&b, "server {\n    listen 127.0.0.1:%d ssl;\n    server_name %s;\n", internal, d.Front.SubDomain)
+		b.WriteString(tls)
+		fmt.Fprintf(&b, "    location ^~ %s {\n        proxy_pass http://%s:%d;\n        proxy_set_header Host $host;\n        proxy_set_header X-Real-IP $remote_addr;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n        proxy_set_header X-Forwarded-Proto $scheme;\n        proxy_buffering off;\n        add_header Cache-Control \"no-store\" always;\n    }\n    location / { return 404; }\n}\n\n", subPath, proxyHost(subHost), d.SubPort)
+	}
+	return b.String(), nil
+}
+
+func fallbackBody(d FrontData, indent string) string {
+	if d.Front.FallbackUpstr != "" {
+		return fmt.Sprintf("%slocation / {\n%s    proxy_pass %s;\n%s    proxy_set_header Host $host;\n%s    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n%s}\n", indent, indent, d.Front.FallbackUpstr, indent, indent, indent)
+	}
+	if d.Front.FallbackRoot != "" {
+		return fmt.Sprintf("%sroot %s;\n%sindex index.html;\n%slocation / { try_files $uri $uri/ =404; }\n", indent, d.Front.FallbackRoot, indent, indent)
+	}
+	return indent + "return 444;\n"
+}
+
+// RenderStream builds the stream-context include: one 443 listener whose
+// backend is chosen by the client SNI.
+func RenderStream(d FrontData) (string, error) {
+	internal := d.Front.InternalTLSPort
+	if internal == 0 {
+		return "", fmt.Errorf("internal TLS port is required")
+	}
+	httpsPort := d.Front.HTTPSPort
+	if httpsPort == 0 {
+		httpsPort = d.httpsPort()
+	}
+	var b strings.Builder
+	b.WriteString(managedHeader + "\n\n")
+	b.WriteString("map $ssl_preread_server_name $xs_ui_front_backend {\n")
+	if d.Front.PanelDomain != "" {
+		fmt.Fprintf(&b, "    %s 127.0.0.1:%d;\n", d.Front.PanelDomain, internal)
+	}
+	if d.Front.SubDomain != "" {
+		fmt.Fprintf(&b, "    %s 127.0.0.1:%d;\n", d.Front.SubDomain, internal)
+	}
+	for _, route := range sortedRoutes(d.Routes) {
+		if !route.Enable || route.Domain == "" || route.Backend == "" {
+			continue
+		}
+		fmt.Fprintf(&b, "    %s %s;\n", route.Domain, route.Backend)
+	}
+	fmt.Fprintf(&b, "    default 127.0.0.1:%d;\n}\n\n", internal)
+	fmt.Fprintf(&b, "server {\n    listen %d;\n    proxy_pass $xs_ui_front_backend;\n    ssl_preread on;\n    proxy_connect_timeout 10s;\n    proxy_timeout 3600s;\n}\n", httpsPort)
+	return b.String(), nil
+}
+
+func sortedRoutes(routes []model.NginxRoute) []model.NginxRoute {
+	out := append([]model.NginxRoute(nil), routes...)
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Domain < out[j].Domain })
+	return out
+}
+
+// EnsureStreamInclude makes nginx.conf pull in the generated stream file,
+// creating a stream block only when the file has none.
+func EnsureStreamInclude(conf, includePath string) (string, bool) {
+	if strings.Contains(conf, includePath+";") {
+		return conf, false
+	}
+	includeLine := "    include " + includePath + ";\n"
+	idx := strings.Index(conf, "stream {")
+	if idx >= 0 {
+		insertAt := idx + len("stream {")
+		if !strings.HasSuffix(conf[:insertAt], "\n") {
+			insertAt++
+		}
+		return conf[:insertAt] + "\n" + includeLine + conf[insertAt:], true
+	}
+	trimmed := strings.TrimRight(conf, "\n")
+	return trimmed + "\n\nstream {\n    include " + includePath + ";\n}\n", true
+}
+
+// proxyHost brackets IPv6 literals for the proxy_pass URL.
+func proxyHost(host string) string {
+	if strings.Count(host, ":") > 1 && !strings.HasPrefix(host, "[") {
+		return "[" + host + "]"
+	}
+	return host
+}
+
+// Validate checks the numeric and domain fields the renderer depends on.
+func Validate(front model.NginxFront) error {
+	if front.Enable && (front.CertFile == "" || front.KeyFile == "") {
+		return fmt.Errorf("the 443 front needs a certificate and key")
+	}
+	for name, port := range map[string]int{"http": front.HTTPPort, "https": front.HTTPSPort, "internalTls": front.InternalTLSPort} {
+		if port < 0 || port > 65535 {
+			return fmt.Errorf("%s port %d is out of range", name, port)
+		}
+	}
+	if front.InternalTLSPort == front.HTTPSPort || front.InternalTLSPort == front.HTTPPort {
+		return fmt.Errorf("internal TLS port must differ from the public ports")
+	}
+	return nil
+}

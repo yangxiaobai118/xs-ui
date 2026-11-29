@@ -1,0 +1,442 @@
+package service
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"strings"
+	"time"
+
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/singbox"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/common"
+	"gorm.io/gorm"
+)
+
+// singboxStatsAddress is the loopback v2ray_api listener every generated
+// config enables; it must not collide with the Xray API port (10085).
+func singboxStatsAddress() string {
+	if override := strings.TrimSpace(os.Getenv("XUI_SINGBOX_STATS_LISTEN")); override != "" {
+		return override
+	}
+	return "127.0.0.1:10086"
+}
+
+// SingboxService owns the sing-box inbounds, their clients and the sidecar.
+type SingboxService struct{}
+
+// SingboxInboundView pairs an inbound with its live traffic counters.
+type SingboxInboundView struct {
+	model.SingboxInbound
+	ClientCount int   `json:"clientCount" example:"2"`
+	Up          int64 `json:"up" example:"0"`
+	Down        int64 `json:"down" example:"0"`
+}
+
+// SingboxStatusView is what the page header renders.
+type SingboxStatusView struct {
+	Installed  bool   `json:"installed" example:"true"`
+	Running    bool   `json:"running" example:"true"`
+	Pid        int    `json:"pid" example:"1234"`
+	Version    string `json:"version" example:"1.13.0"`
+	ConfigPath string `json:"configPath"`
+	LogPath    string `json:"logPath"`
+	StatsAddr  string `json:"statsAddr" example:"127.0.0.1:10086"`
+	StartedAt  int64  `json:"startedAt" example:"1700000000"`
+	LastError  string `json:"lastError"`
+}
+
+// ListInbounds returns every row in id order.
+func (s *SingboxService) ListInbounds() ([]model.SingboxInbound, error) {
+	var rows []model.SingboxInbound
+	err := database.GetDB().Order("id ASC").Find(&rows).Error
+	return rows, err
+}
+
+// GetInbound loads one row by id.
+func (s *SingboxService) GetInbound(id int) (*model.SingboxInbound, error) {
+	var row model.SingboxInbound
+	if err := database.GetDB().First(&row, id).Error; err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
+// AddInbound validates, saves and applies an inbound; a failed apply rolls
+// the row back so the database never advertises a config the core rejected.
+func (s *SingboxService) AddInbound(in *model.SingboxInbound) (*model.SingboxInbound, error) {
+	if in == nil {
+		return nil, common.NewError("inbound is required")
+	}
+	in.Id = 0
+	in.Tag = strings.TrimSpace(in.Tag)
+	if err := singbox.ValidateInbound(in); err != nil {
+		return nil, err
+	}
+	if err := s.ensureTagFree(in.Tag, 0); err != nil {
+		return nil, err
+	}
+	if err := s.ensurePortFree(in, 0); err != nil {
+		return nil, err
+	}
+	in.Enable = true
+	db := database.GetDB()
+	if err := db.Create(in).Error; err != nil {
+		return nil, err
+	}
+	if err := s.Apply(); err != nil {
+		db.Delete(in)
+		return nil, err
+	}
+	return in, nil
+}
+
+// UpdateInbound replaces the editable fields and re-applies the core.
+func (s *SingboxService) UpdateInbound(id int, in *model.SingboxInbound) (*model.SingboxInbound, error) {
+	existing, err := s.GetInbound(id)
+	if err != nil {
+		return nil, err
+	}
+	if in == nil {
+		return nil, common.NewError("inbound is required")
+	}
+	in.Id = id
+	in.Tag = strings.TrimSpace(in.Tag)
+	in.CreatedAt = existing.CreatedAt
+	in.Enable = existing.Enable
+	if err := singbox.ValidateInbound(in); err != nil {
+		return nil, err
+	}
+	if err := s.ensureTagFree(in.Tag, id); err != nil {
+		return nil, err
+	}
+	if err := s.ensurePortFree(in, id); err != nil {
+		return nil, err
+	}
+	columns := []string{
+		"tag", "protocol", "listen", "port", "front_domain", "security", "network", "path",
+		"host_header", "sni", "cert_file", "key_file", "reality_dest", "reality_private_key",
+		"reality_short_ids", "method", "password", "up_mbps", "down_mbps", "obfs_type",
+		"obfs_password", "congestion_control", "zero_rtt", "handshake_server", "handshake_port",
+		"version", "wildcard_sni", "strict_mode", "tun_address", "tun_mtu", "tun_stack",
+		"cloudflared_token", "direct_network", "settings",
+	}
+	if err := database.GetDB().Model(&model.SingboxInbound{}).Where("id = ?", id).Select(columns).Updates(in).Error; err != nil {
+		return nil, err
+	}
+	if err := s.Apply(); err != nil {
+		return nil, err
+	}
+	return s.GetInbound(id)
+}
+
+// SetInboundEnable toggles an inbound without deleting it.
+func (s *SingboxService) SetInboundEnable(id int, enable bool) error {
+	if err := database.GetDB().Model(&model.SingboxInbound{}).Where("id = ?", id).Update("enable", enable).Error; err != nil {
+		return err
+	}
+	return s.Apply()
+}
+
+// DeleteInbound removes an inbound and its clients, then re-applies the core.
+func (s *SingboxService) DeleteInbound(id int) error {
+	db := database.GetDB()
+	if err := db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("inbound_id = ?", id).Delete(&model.SingboxClient{}).Error; err != nil {
+			return err
+		}
+		return tx.Delete(&model.SingboxInbound{}, id).Error
+	}); err != nil {
+		return err
+	}
+	return s.Apply()
+}
+
+// ListClients returns every client of one inbound in id order.
+func (s *SingboxService) ListClients(inboundID int) ([]model.SingboxClient, error) {
+	var rows []model.SingboxClient
+	err := database.GetDB().Where("inbound_id = ?", inboundID).Order("id ASC").Find(&rows).Error
+	return rows, err
+}
+
+// AddClient creates one credential row and re-applies the core.
+func (s *SingboxService) AddClient(in *model.SingboxClient) (*model.SingboxClient, error) {
+	inbound, err := s.GetInbound(in.InboundId)
+	if err != nil {
+		return nil, err
+	}
+	in.Id = 0
+	in.Name = strings.TrimSpace(in.Name)
+	if err := validateClientForProtocol(inbound.Protocol, in); err != nil {
+		return nil, err
+	}
+	if err := s.ensureClientNameFree(in.InboundId, in.Name, 0); err != nil {
+		return nil, err
+	}
+	in.Enable = true
+	if err := database.GetDB().Create(in).Error; err != nil {
+		return nil, err
+	}
+	if err := s.Apply(); err != nil {
+		database.GetDB().Delete(in)
+		return nil, err
+	}
+	return in, nil
+}
+
+// UpdateClient replaces one credential row and re-applies the core.
+func (s *SingboxService) UpdateClient(id int, in *model.SingboxClient) (*model.SingboxClient, error) {
+	var existing model.SingboxClient
+	if err := database.GetDB().First(&existing, id).Error; err != nil {
+		return nil, err
+	}
+	inbound, err := s.GetInbound(existing.InboundId)
+	if err != nil {
+		return nil, err
+	}
+	if in == nil {
+		return nil, common.NewError("client is required")
+	}
+	in.Id = id
+	in.InboundId = existing.InboundId
+	in.Name = strings.TrimSpace(in.Name)
+	in.Enable = existing.Enable
+	in.CreatedAt = existing.CreatedAt
+	if err := validateClientForProtocol(inbound.Protocol, in); err != nil {
+		return nil, err
+	}
+	if err := s.ensureClientNameFree(existing.InboundId, in.Name, id); err != nil {
+		return nil, err
+	}
+	columns := []string{"name", "uuid", "password", "flow", "expiry_time"}
+	if err := database.GetDB().Model(&model.SingboxClient{}).Where("id = ?", id).Select(columns).Updates(in).Error; err != nil {
+		return nil, err
+	}
+	if err := s.Apply(); err != nil {
+		return nil, err
+	}
+	return in, nil
+}
+
+// SetClientEnable toggles one credential row and re-applies the core.
+func (s *SingboxService) SetClientEnable(id int, enable bool) error {
+	if err := database.GetDB().Model(&model.SingboxClient{}).Where("id = ?", id).Update("enable", enable).Error; err != nil {
+		return err
+	}
+	return s.Apply()
+}
+
+// DeleteClient removes one credential row and re-applies the core.
+func (s *SingboxService) DeleteClient(id int) error {
+	if err := database.GetDB().Delete(&model.SingboxClient{}, id).Error; err != nil {
+		return err
+	}
+	return s.Apply()
+}
+
+// InboundsWithTraffic annotates each inbound with its live counters.
+func (s *SingboxService) InboundsWithTraffic(ctx context.Context) ([]SingboxInboundView, error) {
+	inbounds, err := s.ListInbounds()
+	if err != nil {
+		return nil, err
+	}
+	counts := map[int]int{}
+	var rows []model.SingboxClient
+	if err := database.GetDB().Find(&rows).Error; err == nil {
+		for _, row := range rows {
+			counts[row.InboundId]++
+		}
+	}
+	traffic, trafficErr := s.Traffic(ctx)
+	byTag := map[string]singbox.Traffic{}
+	if trafficErr == nil {
+		for _, entry := range traffic {
+			byTag[entry.Name] = entry
+		}
+	}
+	views := make([]SingboxInboundView, 0, len(inbounds))
+	for _, inbound := range inbounds {
+		view := SingboxInboundView{SingboxInbound: inbound, ClientCount: counts[inbound.Id]}
+		if entry, ok := byTag[inbound.Tag]; ok {
+			view.Up, view.Down = entry.Up, entry.Down
+		}
+		views = append(views, view)
+	}
+	return views, nil
+}
+
+// Traffic reads the v2ray stats the generated config exposes.
+func (s *SingboxService) Traffic(ctx context.Context) ([]singbox.Traffic, error) {
+	queryCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	return singbox.QueryStats(queryCtx, singboxStatsAddress())
+}
+
+// Apply renders the config and restarts the sidecar only when it changed.
+func (s *SingboxService) Apply() error {
+	inbounds, err := s.ListInbounds()
+	if err != nil {
+		return err
+	}
+	clientsByInbound, err := s.clientsByInbound()
+	if err != nil {
+		return err
+	}
+	data, err := singbox.BuildConfig(pointerInbounds(inbounds), clientsByInbound, s.options())
+	if err != nil {
+		return err
+	}
+	_, err = singbox.GetManager().Apply(data)
+	return err
+}
+
+// Preview renders the config without touching the core.
+func (s *SingboxService) Preview() (string, error) {
+	inbounds, err := s.ListInbounds()
+	if err != nil {
+		return "", err
+	}
+	clientsByInbound, err := s.clientsByInbound()
+	if err != nil {
+		return "", err
+	}
+	data, err := singbox.BuildConfig(pointerInbounds(inbounds), clientsByInbound, s.options())
+	if err != nil {
+		return "", err
+	}
+	return string(data), nil
+}
+
+// Status reports the sidecar facts.
+func (s *SingboxService) Status() SingboxStatusView {
+	status := singbox.GetManager().Status()
+	view := SingboxStatusView{
+		Installed:  status.Installed,
+		Running:    status.Running,
+		Pid:        status.Pid,
+		ConfigPath: status.ConfigPath,
+		LogPath:    status.LogPath,
+		StatsAddr:  singboxStatsAddress(),
+		StartedAt:  status.StartedAt,
+		LastError:  status.LastError,
+	}
+	if version, err := singbox.Version(); err == nil {
+		view.Version = version
+	}
+	return view
+}
+
+// Logs returns the tail of the sidecar log.
+func (s *SingboxService) Logs(lines int) ([]string, error) {
+	return singbox.GetManager().Logs(lines)
+}
+
+// Install downloads a sing-box release and re-applies the config.
+func (s *SingboxService) Install(version string, force bool) (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	defer cancel()
+	installed, err := singbox.Install(ctx, version, force)
+	if err != nil {
+		return "", err
+	}
+	if err := s.Apply(); err != nil {
+		return installed, fmt.Errorf("installed %s but config apply failed: %w", installed, err)
+	}
+	return installed, nil
+}
+
+func pointerInbounds(rows []model.SingboxInbound) []*model.SingboxInbound {
+	out := make([]*model.SingboxInbound, 0, len(rows))
+	for i := range rows {
+		out = append(out, &rows[i])
+	}
+	return out
+}
+
+func (s *SingboxService) clientsByInbound() (map[int][]model.SingboxClient, error) {
+	var rows []model.SingboxClient
+	if err := database.GetDB().Order("id ASC").Find(&rows).Error; err != nil {
+		return nil, err
+	}
+	out := map[int][]model.SingboxClient{}
+	for _, row := range rows {
+		out[row.InboundId] = append(out[row.InboundId], row)
+	}
+	return out, nil
+}
+
+func (s *SingboxService) options() singbox.Options {
+	setting := &SettingService{}
+	certFile, _ := setting.GetCertFile()
+	keyFile, _ := setting.GetKeyFile()
+	return singbox.Options{
+		LogLevel:       "warn",
+		V2rayAPIListen: singboxStatsAddress(),
+		CertFile:       certFile,
+		KeyFile:        keyFile,
+	}
+}
+
+func (s *SingboxService) ensureTagFree(tag string, excludeID int) error {
+	var count int64
+	if err := database.GetDB().Model(&model.SingboxInbound{}).Where("tag = ? AND id <> ?", tag, excludeID).Count(&count).Error; err != nil {
+		return err
+	}
+	if count > 0 {
+		return fmt.Errorf("tag %q is already used by another sing-box inbound", tag)
+	}
+	return nil
+}
+
+func (s *SingboxService) ensurePortFree(in *model.SingboxInbound, excludeID int) error {
+	if in.Port <= 0 || in.Protocol == "tun" || in.Protocol == "cloudflared" || in.Protocol == "direct" {
+		return nil
+	}
+	var count int64
+	if err := database.GetDB().Model(&model.SingboxInbound{}).
+		Where("port = ? AND id <> ?", in.Port, excludeID).Count(&count).Error; err != nil {
+		return err
+	}
+	if count > 0 {
+		return fmt.Errorf("port %d is already used by another sing-box inbound", in.Port)
+	}
+	return nil
+}
+
+func (s *SingboxService) ensureClientNameFree(inboundID int, name string, excludeID int) error {
+	var count int64
+	if err := database.GetDB().Model(&model.SingboxClient{}).
+		Where("inbound_id = ? AND name = ? AND id <> ?", inboundID, name, excludeID).Count(&count).Error; err != nil {
+		return err
+	}
+	if count > 0 {
+		return fmt.Errorf("client %q already exists in this inbound", name)
+	}
+	return nil
+}
+
+func validateClientForProtocol(protocol string, client *model.SingboxClient) error {
+	if client == nil || strings.TrimSpace(client.Name) == "" {
+		return common.NewError("client name is required")
+	}
+	switch protocol {
+	case "vless", "vmess", "tuic":
+		if strings.TrimSpace(client.UUID) == "" {
+			return fmt.Errorf("%s clients need a uuid", protocol)
+		}
+	case "trojan", "hysteria2", "anytls":
+		if strings.TrimSpace(client.Password) == "" {
+			return fmt.Errorf("%s clients need a password", protocol)
+		}
+	case "naive":
+		if strings.TrimSpace(client.Password) == "" {
+			return fmt.Errorf("naive clients need a password")
+		}
+	case "snell":
+		if strings.TrimSpace(client.UUID) == "" && strings.TrimSpace(client.Password) == "" {
+			return fmt.Errorf("snell clients need a user key")
+		}
+	}
+	return nil
+}

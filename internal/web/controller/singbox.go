@@ -1,0 +1,211 @@
+package controller
+
+import (
+	"strconv"
+
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/singbox"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/middleware"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service"
+
+	"github.com/gin-gonic/gin"
+)
+
+type SingboxController struct {
+	svc service.SingboxService
+}
+
+func NewSingboxController(g *gin.RouterGroup) *SingboxController {
+	a := &SingboxController{}
+	a.initRouter(g)
+	return a
+}
+
+func (a *SingboxController) initRouter(g *gin.RouterGroup) {
+	g.GET("/status", a.status)
+	g.GET("/protocols", a.protocols)
+	g.GET("/config", a.config)
+	g.POST("/apply", a.apply)
+	g.GET("/logs", a.logs)
+	g.POST("/install", a.install)
+	g.GET("/traffic", a.traffic)
+
+	g.GET("/inbounds", a.listInbounds)
+	g.POST("/inbounds/add", a.addInbound)
+	g.POST("/inbounds/update/:id", a.updateInbound)
+	g.POST("/inbounds/del/:id", a.delInbound)
+	g.POST("/inbounds/enable/:id", a.setInboundEnable)
+
+	g.GET("/inbounds/:id/clients", a.listClients)
+	g.POST("/clients/add", a.addClient)
+	g.POST("/clients/update/:id", a.updateClient)
+	g.POST("/clients/del/:id", a.delClient)
+	g.POST("/clients/enable/:id", a.setClientEnable)
+}
+
+func (a *SingboxController) status(c *gin.Context) {
+	jsonObj(c, a.svc.Status(), nil)
+}
+
+func (a *SingboxController) protocols(c *gin.Context) {
+	names := singbox.ProtocolNames()
+	out := make([]singbox.ProtocolSpec, 0, len(names))
+	for _, name := range names {
+		spec, _ := singbox.ProtocolSpecFor(name)
+		out = append(out, spec)
+	}
+	jsonObj(c, out, nil)
+}
+
+func (a *SingboxController) config(c *gin.Context) {
+	text, err := a.svc.Preview()
+	jsonMsgObj(c, "generate sing-box config", text, err)
+}
+
+func (a *SingboxController) apply(c *gin.Context) {
+	if err := a.svc.Apply(); err != nil {
+		jsonMsg(c, "apply sing-box config", err)
+		return
+	}
+	jsonMsgObj(c, "apply sing-box config", a.svc.Status(), nil)
+}
+
+func (a *SingboxController) logs(c *gin.Context) {
+	lines := 200
+	if raw := c.Query("lines"); raw != "" {
+		if parsed, err := strconv.Atoi(raw); err == nil {
+			lines = parsed
+		}
+	}
+	logs, err := a.svc.Logs(lines)
+	jsonMsgObj(c, "read sing-box logs", logs, err)
+}
+
+func (a *SingboxController) install(c *gin.Context) {
+	body := struct {
+		Version string `json:"version" form:"version"`
+		Force   bool   `json:"force" form:"force"`
+	}{}
+	if err := c.ShouldBind(&body); err != nil {
+		jsonMsg(c, "install sing-box", err)
+		return
+	}
+	version, err := a.svc.Install(body.Version, body.Force)
+	jsonMsgObj(c, "install sing-box", version, err)
+}
+
+func (a *SingboxController) traffic(c *gin.Context) {
+	traffic, err := a.svc.Traffic(c.Request.Context())
+	jsonMsgObj(c, "read sing-box traffic", traffic, err)
+}
+
+func (a *SingboxController) listInbounds(c *gin.Context) {
+	views, err := a.svc.InboundsWithTraffic(c.Request.Context())
+	jsonObj(c, views, err)
+}
+
+func (a *SingboxController) addInbound(c *gin.Context) {
+	req, ok := middleware.BindJSONAndValidate[model.SingboxInbound](c)
+	if !ok {
+		return
+	}
+	created, err := a.svc.AddInbound(req)
+	jsonMsgObj(c, "add sing-box inbound", created, err)
+}
+
+func (a *SingboxController) updateInbound(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		jsonMsg(c, "update sing-box inbound", err)
+		return
+	}
+	req, ok := middleware.BindJSONAndValidate[model.SingboxInbound](c)
+	if !ok {
+		return
+	}
+	updated, err := a.svc.UpdateInbound(id, req)
+	jsonMsgObj(c, "update sing-box inbound", updated, err)
+}
+
+func (a *SingboxController) delInbound(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		jsonMsg(c, "delete sing-box inbound", err)
+		return
+	}
+	jsonMsg(c, "delete sing-box inbound", a.svc.DeleteInbound(id))
+}
+
+func (a *SingboxController) setInboundEnable(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		jsonMsg(c, "update sing-box inbound", err)
+		return
+	}
+	body := struct {
+		Enable bool `json:"enable" form:"enable"`
+	}{}
+	if err := c.ShouldBind(&body); err != nil {
+		jsonMsg(c, "update sing-box inbound", err)
+		return
+	}
+	jsonMsg(c, "update sing-box inbound", a.svc.SetInboundEnable(id, body.Enable))
+}
+
+func (a *SingboxController) listClients(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		jsonMsg(c, "list sing-box clients", err)
+		return
+	}
+	clients, err := a.svc.ListClients(id)
+	jsonObj(c, clients, err)
+}
+
+func (a *SingboxController) addClient(c *gin.Context) {
+	req, ok := middleware.BindJSONAndValidate[model.SingboxClient](c)
+	if !ok {
+		return
+	}
+	created, err := a.svc.AddClient(req)
+	jsonMsgObj(c, "add sing-box client", created, err)
+}
+
+func (a *SingboxController) updateClient(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		jsonMsg(c, "update sing-box client", err)
+		return
+	}
+	req, ok := middleware.BindJSONAndValidate[model.SingboxClient](c)
+	if !ok {
+		return
+	}
+	updated, err := a.svc.UpdateClient(id, req)
+	jsonMsgObj(c, "update sing-box client", updated, err)
+}
+
+func (a *SingboxController) delClient(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		jsonMsg(c, "delete sing-box client", err)
+		return
+	}
+	jsonMsg(c, "delete sing-box client", a.svc.DeleteClient(id))
+}
+
+func (a *SingboxController) setClientEnable(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		jsonMsg(c, "update sing-box client", err)
+		return
+	}
+	body := struct {
+		Enable bool `json:"enable" form:"enable"`
+	}{}
+	if err := c.ShouldBind(&body); err != nil {
+		jsonMsg(c, "update sing-box client", err)
+		return
+	}
+	jsonMsg(c, "update sing-box client", a.svc.SetClientEnable(id, body.Enable))
+}
