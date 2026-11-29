@@ -7,8 +7,8 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/database/model"
-	"github.com/mhsanaei/xs-ui/v3/internal/xray"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
 )
 
 // AutoMigrate must create the hot-path indexes added for client group filters

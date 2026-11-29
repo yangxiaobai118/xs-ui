@@ -25,7 +25,7 @@ jobs:
         with:
           images: |
             hsanaeii/xs-ui
-            ghcr.io/mhsanaei/xs-ui
+            ghcr.io/yangxiaobai118/xs-ui
           tags: |
             type=ref,event=branch
             type=ref,event=tag

@@ -8,7 +8,7 @@ import (
 	"github.com/xtls/xray-core/infra/conf"
 	"gorm.io/gorm"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/database/model"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
 )
 
 func vlessDecryptionEnabled(settings string) bool {

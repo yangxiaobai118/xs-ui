@@ -10,8 +10,8 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/util/common"
-	"github.com/mhsanaei/xs-ui/v3/internal/util/cronspec"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/common"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/cronspec"
 )
 
 type Msg struct {

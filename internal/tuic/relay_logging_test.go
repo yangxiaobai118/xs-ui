@@ -15,7 +15,7 @@ import (
 	"github.com/google/uuid"
 	clientquic "github.com/quic-go/quic-go"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/logger"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/logger"
 )
 
 func audit3LogsStart(t *testing.T, level, marker, relayAddr string) (*Server, *clientquic.Conn, uuid.UUID, string, []byte) {

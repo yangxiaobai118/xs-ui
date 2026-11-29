@@ -1,8 +1,8 @@
 package service
 
 import (
-	"github.com/mhsanaei/xs-ui/v3/internal/web/runtime"
-	"github.com/mhsanaei/xs-ui/v3/internal/xray"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/runtime"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
 )
 
 // LocalRuntimeDeps bridges the local runtime to the core this service owns.

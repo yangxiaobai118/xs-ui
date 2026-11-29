@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/database/model"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
 
 	"gorm.io/gorm"
 )

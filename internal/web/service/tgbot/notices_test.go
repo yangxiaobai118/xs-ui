@@ -9,7 +9,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/eventbus"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/eventbus"
 )
 
 // noticeServer records sendMessage/sendDocument/editMessageText with the visible body, so a test can

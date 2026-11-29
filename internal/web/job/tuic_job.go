@@ -5,11 +5,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/logger"
-	"github.com/mhsanaei/xs-ui/v3/internal/tuic"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/service"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/websocket"
-	"github.com/mhsanaei/xs-ui/v3/internal/xray"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/logger"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/tuic"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/websocket"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
 )
 
 const defaultTuicSpeedSampleInterval = 10 * time.Second

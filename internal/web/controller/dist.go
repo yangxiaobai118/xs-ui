@@ -11,9 +11,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/config"
-	"github.com/mhsanaei/xs-ui/v3/internal/logger"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/session"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/config"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/logger"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/session"
 )
 
 var distFS fs.FS

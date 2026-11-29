@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/database"
-	"github.com/mhsanaei/xs-ui/v3/internal/database/model"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
 )
 
 // legacyXdnsStream carries the 26.9.30 xdns objects, whose "name" and typed resolvers

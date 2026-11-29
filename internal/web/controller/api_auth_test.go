@@ -13,11 +13,11 @@ import (
 	"github.com/gin-contrib/sessions/cookie"
 	"github.com/gin-gonic/gin"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/database"
-	"github.com/mhsanaei/xs-ui/v3/internal/database/dbtest"
-	"github.com/mhsanaei/xs-ui/v3/internal/database/model"
-	"github.com/mhsanaei/xs-ui/v3/internal/util/crypto"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/session"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/dbtest"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/crypto"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/session"
 )
 
 // newAPIAuthTestEngine builds a gin engine that mirrors the production auth

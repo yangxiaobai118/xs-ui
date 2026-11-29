@@ -9,8 +9,8 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/logger"
-	"github.com/mhsanaei/xs-ui/v3/internal/util/common"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/logger"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/common"
 )
 
 // jsonRoutingSpec is the canonical form of the generic Happ/INCY routing

@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/database/dbtest"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/dbtest"
 
 	"github.com/mymmrac/telego"
 )

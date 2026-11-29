@@ -15,10 +15,10 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/database"
-	"github.com/mhsanaei/xs-ui/v3/internal/database/dbtest"
-	"github.com/mhsanaei/xs-ui/v3/internal/database/model"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/locale"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/dbtest"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/locale"
 )
 
 func newNodeCredentialTestEngine(t *testing.T) *gin.Engine {

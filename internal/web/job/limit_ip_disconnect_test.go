@@ -11,10 +11,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/database"
-	"github.com/mhsanaei/xs-ui/v3/internal/database/model"
-	"github.com/mhsanaei/xs-ui/v3/internal/logger"
-	"github.com/mhsanaei/xs-ui/v3/internal/xray"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/logger"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
 
 	"github.com/xtls/xray-core/app/proxyman/command"
 	"google.golang.org/grpc"

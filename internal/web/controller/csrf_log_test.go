@@ -13,11 +13,11 @@ import (
 	"github.com/gin-contrib/sessions/cookie"
 	"github.com/gin-gonic/gin"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/database/dbtest"
-	"github.com/mhsanaei/xs-ui/v3/internal/logger"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/locale"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/service/panel"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/session"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/dbtest"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/logger"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/locale"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service/panel"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/session"
 )
 
 func TestLoginCSRFRejectionLogsPeerIPNotForwardedHeader(t *testing.T) {

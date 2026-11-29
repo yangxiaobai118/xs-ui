@@ -13,10 +13,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/database/model"
-	"github.com/mhsanaei/xs-ui/v3/internal/util/common"
-	"github.com/mhsanaei/xs-ui/v3/internal/util/netproxy"
-	"github.com/mhsanaei/xs-ui/v3/internal/util/netsafe"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/common"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/netproxy"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/netsafe"
 )
 
 // MasterClientCertProvider supplies the master client certificate this panel

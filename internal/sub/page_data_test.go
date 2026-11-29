@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/xray"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
 )
 
 // A single getSubs entry can hold several links (one per host of an inbound)

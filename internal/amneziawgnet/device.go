@@ -8,8 +8,8 @@ import (
 	"github.com/amnezia-vpn/amneziawg-go/v3/device"
 	"gvisor.dev/gvisor/pkg/tcpip/stack"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/amneziawg"
-	"github.com/mhsanaei/xs-ui/v3/internal/util/wireguard"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/amneziawg"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/wireguard"
 )
 
 // DeviceOptions carries AmneziaWG 3.0's device-wide fields (header

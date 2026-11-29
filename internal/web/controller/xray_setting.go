@@ -8,13 +8,13 @@ import (
 	"strings"
 	"time"
 
-	piaprotocol "github.com/mhsanaei/xs-ui/v3/internal/pia"
-	"github.com/mhsanaei/xs-ui/v3/internal/util/common"
-	"github.com/mhsanaei/xs-ui/v3/internal/util/json_util"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/service"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/service/integration"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/service/outbound"
-	"github.com/mhsanaei/xs-ui/v3/internal/xray"
+	piaprotocol "github.com/yangxiaobai118/xs-ui/v3/internal/pia"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/common"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/json_util"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service/integration"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service/outbound"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
 
 	"github.com/gin-gonic/gin"
 )

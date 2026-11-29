@@ -10,7 +10,7 @@ import (
 	"github.com/gin-gonic/gin/binding"
 	"github.com/go-playground/validator/v10"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/web/entity"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/entity"
 )
 
 var validate = validator.New(validator.WithRequiredStructEnabled())

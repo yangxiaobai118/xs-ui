@@ -3,7 +3,7 @@ package job
 import (
 	"context"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/web/service"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service"
 )
 
 // RealityWatchJob checks the target of every watched REALITY inbound and replaces a dead one.

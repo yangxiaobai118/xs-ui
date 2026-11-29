@@ -13,8 +13,8 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/util/json_util"
-	"github.com/mhsanaei/xs-ui/v3/internal/xray"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/json_util"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
 )
 
 // Protocol represents the protocol type for Xray inbounds.

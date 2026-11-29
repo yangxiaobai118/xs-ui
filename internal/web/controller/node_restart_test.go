@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/database"
-	"github.com/mhsanaei/xs-ui/v3/internal/database/model"
-	"github.com/mhsanaei/xs-ui/v3/internal/util/crypto"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/runtime"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/crypto"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/runtime"
 )
 
 func TestNodeRestartTargetsOnlySelectedNode(t *testing.T) {

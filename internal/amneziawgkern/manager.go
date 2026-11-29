@@ -13,8 +13,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/amneziawg"
-	"github.com/mhsanaei/xs-ui/v3/internal/logger"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/amneziawg"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/logger"
 )
 
 // commandTimeout bounds every awg/ip/nft/iptables invocation.

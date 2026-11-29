@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/eventbus"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/eventbus"
 )
 
 func TestFormatEmbed_OutboundDownAndUp(t *testing.T) {

@@ -6,10 +6,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/database/model"
-	"github.com/mhsanaei/xs-ui/v3/internal/logger"
-	ldaputil "github.com/mhsanaei/xs-ui/v3/internal/util/ldap"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/service"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/logger"
+	ldaputil "github.com/yangxiaobai118/xs-ui/v3/internal/util/ldap"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service"
 )
 
 var DefaultTruthyValues = []string{"true", "1", "yes", "on"}

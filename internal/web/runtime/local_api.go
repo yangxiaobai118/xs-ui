@@ -3,7 +3,7 @@ package runtime
 import (
 	"sync"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/xray"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
 )
 
 // One pooled gRPC client serves local runtime operations; never use it for traffic stats, whose

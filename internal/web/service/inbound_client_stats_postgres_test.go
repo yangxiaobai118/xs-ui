@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/testpg"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/testpg"
 )
 
 func TestClientStatsIdentitiesPostgres(t *testing.T) {

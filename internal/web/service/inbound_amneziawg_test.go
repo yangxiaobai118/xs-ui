@@ -9,13 +9,13 @@ import (
 
 	"github.com/op/go-logging"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/amneziawg"
-	"github.com/mhsanaei/xs-ui/v3/internal/amneziawgkern"
-	"github.com/mhsanaei/xs-ui/v3/internal/amneziawgnet"
-	"github.com/mhsanaei/xs-ui/v3/internal/database"
-	"github.com/mhsanaei/xs-ui/v3/internal/database/model"
-	"github.com/mhsanaei/xs-ui/v3/internal/logger"
-	wgutil "github.com/mhsanaei/xs-ui/v3/internal/util/wireguard"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/amneziawg"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/amneziawgkern"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/amneziawgnet"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/logger"
+	wgutil "github.com/yangxiaobai118/xs-ui/v3/internal/util/wireguard"
 )
 
 // A real X25519 pair, so PublicKeyFromPrivate agrees with the stored value.

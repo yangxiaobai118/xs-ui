@@ -8,8 +8,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/util/common"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/service"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/common"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service"
 )
 
 type NordService struct {

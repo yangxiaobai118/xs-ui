@@ -7,10 +7,10 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/logger"
-	"github.com/mhsanaei/xs-ui/v3/internal/util/clientip"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/entity"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/service"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/logger"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/clientip"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/entity"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service"
 
 	"github.com/gin-gonic/gin"
 )

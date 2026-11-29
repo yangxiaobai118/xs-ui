@@ -17,12 +17,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/eventbus"
-	"github.com/mhsanaei/xs-ui/v3/internal/logger"
-	"github.com/mhsanaei/xs-ui/v3/internal/util/common"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/global"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/locale"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/service"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/eventbus"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/logger"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/common"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/global"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/locale"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service"
 
 	"github.com/mymmrac/telego"
 	ta "github.com/mymmrac/telego/telegoapi"

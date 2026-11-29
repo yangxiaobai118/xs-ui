@@ -12,14 +12,14 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/amneziawg"
-	"github.com/mhsanaei/xs-ui/v3/internal/amneziawgkern"
-	"github.com/mhsanaei/xs-ui/v3/internal/amneziawgnet"
-	"github.com/mhsanaei/xs-ui/v3/internal/database/model"
-	"github.com/mhsanaei/xs-ui/v3/internal/logger"
-	"github.com/mhsanaei/xs-ui/v3/internal/mtproto"
-	"github.com/mhsanaei/xs-ui/v3/internal/tuic"
-	"github.com/mhsanaei/xs-ui/v3/internal/xray"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/amneziawg"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/amneziawgkern"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/amneziawgnet"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/logger"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/mtproto"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/tuic"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
 )
 
 type LocalDeps struct {

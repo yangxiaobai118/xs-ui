@@ -18,15 +18,15 @@ import (
 	"sync"
 	"time"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/amneziawg"
-	"github.com/mhsanaei/xs-ui/v3/internal/crypto/nodetoken"
-	"github.com/mhsanaei/xs-ui/v3/internal/database/model"
-	"github.com/mhsanaei/xs-ui/v3/internal/logger"
-	"github.com/mhsanaei/xs-ui/v3/internal/util/json_util"
-	"github.com/mhsanaei/xs-ui/v3/internal/util/netsafe"
-	"github.com/mhsanaei/xs-ui/v3/internal/util/wirecodec"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/entity"
-	"github.com/mhsanaei/xs-ui/v3/internal/xray"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/amneziawg"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/crypto/nodetoken"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/logger"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/json_util"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/netsafe"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/wirecodec"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/entity"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
 )
 
 const remoteHTTPTimeout = 10 * time.Second

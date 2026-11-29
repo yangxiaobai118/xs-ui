@@ -1,4 +1,4 @@
-module github.com/mhsanaei/xs-ui/v3
+module github.com/yangxiaobai118/xs-ui/v3
 
 go 1.27.4
 

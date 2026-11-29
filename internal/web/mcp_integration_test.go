@@ -16,12 +16,12 @@ import (
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/robfig/cron/v3"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/database"
-	"github.com/mhsanaei/xs-ui/v3/internal/database/dbtest"
-	"github.com/mhsanaei/xs-ui/v3/internal/database/model"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/global"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/service/panel"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/session"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/dbtest"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/global"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service/panel"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/session"
 )
 
 func setMCPEnabled(t *testing.T, enabled bool) {

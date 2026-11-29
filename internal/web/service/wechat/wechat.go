@@ -14,9 +14,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/util/netsafe"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/locale"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/service"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/netsafe"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/locale"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service"
 )
 
 var (

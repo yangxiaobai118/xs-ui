@@ -8,9 +8,9 @@ import (
 
 	"github.com/op/go-logging"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/database/dbtest"
-	"github.com/mhsanaei/xs-ui/v3/internal/database/model"
-	xuilogger "github.com/mhsanaei/xs-ui/v3/internal/logger"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/dbtest"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
+	xuilogger "github.com/yangxiaobai118/xs-ui/v3/internal/logger"
 )
 
 var subBalancerLoggerOnce sync.Once

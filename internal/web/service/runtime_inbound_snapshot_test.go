@@ -9,9 +9,9 @@ import (
 	"github.com/xtls/xray-core/core"
 	"github.com/xtls/xray-core/features/inbound"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/database/model"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/runtime"
-	"github.com/mhsanaei/xs-ui/v3/internal/xray"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/runtime"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
 )
 
 // localRuntimeOnCore wires the panel's own runtime deps to an in-process core, whose

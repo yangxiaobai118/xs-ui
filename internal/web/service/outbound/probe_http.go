@@ -18,10 +18,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/amneziawgnet"
-	"github.com/mhsanaei/xs-ui/v3/internal/config"
-	"github.com/mhsanaei/xs-ui/v3/internal/util/json_util"
-	"github.com/mhsanaei/xs-ui/v3/internal/xray"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/amneziawgnet"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/config"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/json_util"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
 )
 
 // HTTP-mode probing works by spinning up ONE temporary xray instance per

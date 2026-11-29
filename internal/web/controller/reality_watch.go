@@ -3,7 +3,7 @@ package controller
 import (
 	"strconv"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/web/service"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service"
 
 	"github.com/gin-gonic/gin"
 )

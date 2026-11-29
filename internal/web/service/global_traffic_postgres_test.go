@@ -6,7 +6,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/testpg"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/testpg"
 )
 
 func initGlobalHeartbeatDB(t *testing.T) *gorm.DB {

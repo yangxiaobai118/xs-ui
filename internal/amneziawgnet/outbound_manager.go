@@ -5,8 +5,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/amneziawg"
-	"github.com/mhsanaei/xs-ui/v3/internal/logger"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/amneziawg"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/logger"
 )
 
 // OutboundDesired pairs an instance with inbound-path DeviceOptions; AWG

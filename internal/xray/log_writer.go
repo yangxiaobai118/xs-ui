@@ -6,7 +6,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/logger"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/logger"
 )
 
 // Compiled once at package load: Write runs on every line Xray emits, so

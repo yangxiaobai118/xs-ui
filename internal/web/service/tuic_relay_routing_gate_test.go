@@ -19,8 +19,8 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/tuic"
-	"github.com/mhsanaei/xs-ui/v3/internal/xray"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/tuic"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
 )
 
 type delayedTuicRouting struct {

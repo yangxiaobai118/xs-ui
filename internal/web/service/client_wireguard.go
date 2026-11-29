@@ -8,9 +8,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/database/model"
-	"github.com/mhsanaei/xs-ui/v3/internal/util/common"
-	wgutil "github.com/mhsanaei/xs-ui/v3/internal/util/wireguard"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/common"
+	wgutil "github.com/yangxiaobai118/xs-ui/v3/internal/util/wireguard"
 )
 
 const defaultWireguardBase = "10.0.0.0/24"

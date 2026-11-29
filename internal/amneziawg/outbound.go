@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/util/wireguard"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/wireguard"
 )
 
 // OutboundPeer is one remote AmneziaWG server: its public key, the routes

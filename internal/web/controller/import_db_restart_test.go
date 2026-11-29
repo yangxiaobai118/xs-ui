@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/database"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/global"
-	"github.com/mhsanaei/xs-ui/v3/internal/xray"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/global"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
 
 	"github.com/gin-gonic/gin"
 )

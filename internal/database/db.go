@@ -21,12 +21,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/config"
-	"github.com/mhsanaei/xs-ui/v3/internal/database/model"
-	"github.com/mhsanaei/xs-ui/v3/internal/util/crypto"
-	"github.com/mhsanaei/xs-ui/v3/internal/util/maskcompat"
-	"github.com/mhsanaei/xs-ui/v3/internal/util/random"
-	"github.com/mhsanaei/xs-ui/v3/internal/xray"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/config"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/crypto"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/maskcompat"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/random"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
 
 	"github.com/mattn/go-sqlite3"
 	"gorm.io/driver/postgres"

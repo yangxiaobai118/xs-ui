@@ -46,7 +46,7 @@ formatters:
   settings:
     goimports:
       local-prefixes:
-        - github.com/mhsanaei/xs-ui
+        - github.com/yangxiaobai118/xs-ui
   exclusions:
     paths:
       - frontend

@@ -1,8 +1,8 @@
 package job
 
 import (
-	"github.com/mhsanaei/xs-ui/v3/internal/web/service"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/service/tgbot"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service/tgbot"
 )
 
 // LoginStatus represents the status of a login attempt.

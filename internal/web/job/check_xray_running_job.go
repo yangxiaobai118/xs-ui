@@ -3,9 +3,9 @@
 package job
 
 import (
-	"github.com/mhsanaei/xs-ui/v3/internal/eventbus"
-	"github.com/mhsanaei/xs-ui/v3/internal/logger"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/service"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/eventbus"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/logger"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service"
 )
 
 // EventBus is set from web layer to publish events.

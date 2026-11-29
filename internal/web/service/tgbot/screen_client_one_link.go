@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/util/link"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/link"
 
 	"github.com/mymmrac/telego"
 	tu "github.com/mymmrac/telego/telegoutil"

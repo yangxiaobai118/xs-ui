@@ -6,8 +6,8 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/util/json_util"
-	wgutil "github.com/mhsanaei/xs-ui/v3/internal/util/wireguard"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/json_util"
+	wgutil "github.com/yangxiaobai118/xs-ui/v3/internal/util/wireguard"
 )
 
 func splitWireguardPeers(raw json_util.RawMessage) (map[string]clientEntry, []byte, bool) {

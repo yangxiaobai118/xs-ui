@@ -1,7 +1,7 @@
 package job
 
 import (
-	"github.com/mhsanaei/xs-ui/v3/internal/eventbus"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/eventbus"
 
 	"github.com/shirou/gopsutil/v4/mem"
 )

@@ -17,11 +17,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/config"
-	"github.com/mhsanaei/xs-ui/v3/internal/logger"
-	"github.com/mhsanaei/xs-ui/v3/internal/util/version"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/global"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/service"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/config"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/logger"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/version"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/global"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service"
 )
 
 // PanelService provides business logic for panel management operations.
@@ -41,7 +41,7 @@ type PanelUpdateInfo struct {
 }
 
 const (
-	panelUpdaterURL      = "https://raw.githubusercontent.com/MHSanaei/xs-ui/main/update.sh"
+	panelUpdaterURL      = "https://raw.githubusercontent.com/yangxiaobai118/xs-ui/main/update.sh"
 	maxPanelUpdaterBytes = 2 << 20
 	maxPanelReleaseBytes = 2 << 20
 	// devReleaseTag is the fixed-tag rolling pre-release the CI force-moves to the
@@ -437,9 +437,9 @@ func fetchLatestPanelVersion() (string, error) {
 // fetchPanelRelease fetches a release from GitHub. An empty tag resolves the
 // latest stable release; a non-empty tag (e.g. dev-latest) resolves that tag.
 func fetchPanelRelease(tag string) (*service.Release, error) {
-	url := "https://api.github.com/repos/MHSanaei/xs-ui/releases/latest"
+	url := "https://api.github.com/repos/yangxiaobai118/xs-ui/releases/latest"
 	if tag != "" {
-		url = "https://api.github.com/repos/MHSanaei/xs-ui/releases/tags/" + tag
+		url = "https://api.github.com/repos/yangxiaobai118/xs-ui/releases/tags/" + tag
 	}
 	client := (&service.SettingService{}).NewProxiedHTTPClient(10 * time.Second)
 	req, reqErr := http.NewRequestWithContext(context.Background(), http.MethodGet, url, nil)

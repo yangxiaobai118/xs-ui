@@ -11,8 +11,8 @@ export interface InstallOptions {
   webBasePath: string;
 }
 
-const REPO_RAW = 'https://raw.githubusercontent.com/mhsanaei/xs-ui/master/install.sh';
-const IMAGE = 'ghcr.io/mhsanaei/xs-ui:latest';
+const REPO_RAW = 'https://raw.githubusercontent.com/yangxiaobai118/xs-ui/master/install.sh';
+const IMAGE = 'ghcr.io/yangxiaobai118/xs-ui:latest';
 
 function isLatest(version: string): boolean {
   const v = version.trim().toLowerCase();

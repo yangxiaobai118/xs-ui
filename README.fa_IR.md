@@ -8,12 +8,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/MHSanaei/xs-ui/releases"><img src="https://img.shields.io/github/v/release/mhsanaei/xs-ui" alt="Release"></a>
-  <a href="https://github.com/MHSanaei/xs-ui/actions"><img src="https://img.shields.io/github/actions/workflow/status/mhsanaei/xs-ui/release.yml.svg" alt="Build"></a>
-  <a href="#"><img src="https://img.shields.io/github/go-mod/go-version/mhsanaei/xs-ui.svg" alt="GO Version"></a>
-  <a href="https://github.com/MHSanaei/xs-ui/releases/latest"><img src="https://img.shields.io/github/downloads/mhsanaei/xs-ui/total.svg" alt="Downloads"></a>
+  <a href="https://github.com/yangxiaobai118/xs-ui/releases"><img src="https://img.shields.io/github/v/release/yangxiaobai118/xs-ui" alt="Release"></a>
+  <a href="https://github.com/yangxiaobai118/xs-ui/actions"><img src="https://img.shields.io/github/actions/workflow/status/yangxiaobai118/xs-ui/release.yml.svg" alt="Build"></a>
+  <a href="#"><img src="https://img.shields.io/github/go-mod/go-version/yangxiaobai118/xs-ui.svg" alt="GO Version"></a>
+  <a href="https://github.com/yangxiaobai118/xs-ui/releases/latest"><img src="https://img.shields.io/github/downloads/yangxiaobai118/xs-ui/total.svg" alt="Downloads"></a>
   <a href="https://www.gnu.org/licenses/gpl-3.0.en.html"><img src="https://img.shields.io/badge/license-GPL%20V3-blue.svg?longCache=true" alt="License"></a>
-  <a href="https://pkg.go.dev/github.com/mhsanaei/xs-ui/v3"><img src="https://pkg.go.dev/badge/github.com/mhsanaei/xs-ui/v3.svg" alt="Go Reference"></a>
+  <a href="https://pkg.go.dev/github.com/yangxiaobai118/xs-ui/v3"><img src="https://pkg.go.dev/badge/github.com/yangxiaobai118/xs-ui/v3.svg" alt="Go Reference"></a>
   <a href="https://docs.sanaei.dev"><img src="https://img.shields.io/badge/docs-docs.sanaei.dev-22d3ee" alt="Documentation"></a>
 </p>
 
@@ -74,19 +74,19 @@
 ## شروع سریع
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/xs-ui/master/install.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/xs-ui/master/install.sh)
 ```
 
 برای نصب یک نسخه‌ی مشخص، تگ آن را در انتها اضافه کنید (مثلاً `v3.7.0`):
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/xs-ui/master/install.sh) v3.7.0
+bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/xs-ui/master/install.sh) v3.7.0
 ```
 
 برای نصب نسخه‌ی غلتانِ **dev** (آخرین پیش‌انتشار به‌ازای هر کامیت از شاخه‌ی `main`، نه یک انتشار پایدار)، مقدار `dev-latest` را پاس دهید:
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/xs-ui/master/install.sh) dev-latest
+bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/xs-ui/master/install.sh) dev-latest
 ```
 
 در حین نصب، یک نام کاربری، رمز عبور و مسیر دسترسی تصادفی تولید می‌شود. پس از نصب، دستور `x-ui` را اجرا کنید تا منوی مدیریت باز شود؛ در آنجا می‌توانید سرویس را شروع/متوقف کنید، اطلاعات ورود خود را ببینید یا بازنشانی کنید، گواهی‌های SSL را مدیریت کنید و کارهای دیگری انجام دهید.
@@ -146,7 +146,7 @@ docker compose --profile postgres up -d
 این ایمیج، Fail2ban را (که به‌صورت پیش‌فرض فعال است) برای اعمال **محدودیت‌های IP** به‌ازای هر کلاینت همراه دارد. ‏Fail2ban متخلفان را با `iptables` مسدود می‌کند که به مجوز `NET_ADMIN` نیاز دارد. فایل `docker-compose.yml` این مجوز را از قبل از طریق `cap_add` می‌دهد؛ اگر به‌جای آن کانتینر را با `docker run` اجرا می‌کنید، خودتان مجوزها را اضافه کنید، در غیر این صورت مسدودسازی‌ها فقط ثبت می‌شوند اما هرگز اعمال نمی‌شوند:
 
 ```bash
-docker run -d --cap-add=NET_ADMIN --cap-add=NET_RAW ... ghcr.io/mhsanaei/xs-ui
+docker run -d --cap-add=NET_ADMIN --cap-add=NET_RAW ... ghcr.io/yangxiaobai118/xs-ui
 ```
 
 ## متغیرهای محیطی
@@ -217,16 +217,16 @@ English · فارسی · العربية · 中文（简体） · 中文（繁體
 
 ## تاریخچه ستاره‌ها
 
-<a href="https://www.star-history.com/?repos=mhsanaei%2Fxs-ui&type=date&legend=top-left">
+<a href="https://www.star-history.com/?repos=yangxiaobai118%2Fxs-ui&type=date&legend=top-left">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=mhsanaei/xs-ui&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=mhsanaei/xs-ui&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=mhsanaei/xs-ui&type=date&legend=top-left" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=yangxiaobai118/xs-ui&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=yangxiaobai118/xs-ui&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=yangxiaobai118/xs-ui&type=date&legend=top-left" />
  </picture>
 </a>
 
 <p align="center">
- <a href="https://www.star-history.com/mhsanaei/xs-ui">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/badge?repo=MHSanaei/xs-ui&type=rank&theme=dark" /><source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/badge?repo=MHSanaei/xs-ui&type=rank" /><img alt="Star History Rank" src="https://api.star-history.com/badge?repo=MHSanaei/xs-ui&type=rank" /></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/badge?repo=MHSanaei/xs-ui&type=trending&theme=dark" /><source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/badge?repo=MHSanaei/xs-ui&type=trending" /><img alt="GitHub Trending Repository of the Day" src="https://api.star-history.com/badge?repo=MHSanaei/xs-ui&type=trending" /></picture>
+ <a href="https://www.star-history.com/yangxiaobai118/xs-ui">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/badge?repo=yangxiaobai118/xs-ui&type=rank&theme=dark" /><source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/badge?repo=yangxiaobai118/xs-ui&type=rank" /><img alt="Star History Rank" src="https://api.star-history.com/badge?repo=yangxiaobai118/xs-ui&type=rank" /></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/badge?repo=yangxiaobai118/xs-ui&type=trending&theme=dark" /><source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/badge?repo=yangxiaobai118/xs-ui&type=trending" /><img alt="GitHub Trending Repository of the Day" src="https://api.star-history.com/badge?repo=yangxiaobai118/xs-ui&type=trending" /></picture>
  </a>
 </p>

@@ -16,8 +16,8 @@ import (
 	"github.com/xtls/xray-core/core"
 	"github.com/xtls/xray-core/infra/conf"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/tuic"
-	"github.com/mhsanaei/xs-ui/v3/internal/xray"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/tuic"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
 )
 
 func isolationRelay(t *testing.T, id int, email string) xray.InboundConfig {

@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/xray"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
 )
 
 func TestSplitMovedClientTraffics(t *testing.T) {

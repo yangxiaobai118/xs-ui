@@ -5,7 +5,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/database/model"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
 )
 
 // Concurrent creates on two inbounds hold two different lockInbound mutexes,

@@ -4,13 +4,13 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/database/model"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/mcp"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/middleware"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/service"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/service/panel"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/service/tgbot"
-	"github.com/mhsanaei/xs-ui/v3/internal/web/session"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/mcp"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/middleware"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service/panel"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service/tgbot"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/session"
 
 	"github.com/gin-gonic/gin"
 )

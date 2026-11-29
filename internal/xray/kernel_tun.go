@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/util/json_util"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/json_util"
 )
 
 // ForceUserspaceWireGuardTun sets noKernelTun on every WireGuard outbound and returns the tags

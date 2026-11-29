@@ -12,7 +12,7 @@ import (
 
 	"github.com/op/go-logging"
 
-	"github.com/mhsanaei/xs-ui/v3/internal/config"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/config"
 
 	"gopkg.in/natefinch/lumberjack.v2"
 )
