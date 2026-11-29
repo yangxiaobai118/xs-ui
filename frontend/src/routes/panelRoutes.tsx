@@ -26,6 +26,7 @@ const SettingsPage = lazy(() => import('@/pages/settings/SettingsPage'));
 const XrayPage = lazy(() => import('@/pages/xray/XrayPage'));
 const SingboxPage = lazy(() => import('@/pages/singbox/SingboxPage'));
 const NginxPage = lazy(() => import('@/pages/nginx/NginxPage'));
+const OpsPage = lazy(() => import('@/pages/ops/OpsPage'));
 const ApiDocsPage = lazy(() => import('@/pages/api-docs/ApiDocsPage'));
 
 export interface PanelRoute {
@@ -48,6 +49,7 @@ export const PANEL_ROUTES: PanelRoute[] = [
   { path: '/routing', titleKey: 'menu.routing', icon: SwapOutlined, component: XrayPage },
   { path: '/singbox', titleKey: 'menu.singbox', icon: ThunderboltOutlined, component: SingboxPage },
   { path: '/nginx', titleKey: 'menu.nginx', icon: CloudServerOutlined, component: NginxPage },
+  { path: '/ops', titleKey: 'menu.ops', icon: ToolOutlined, component: OpsPage },
   { path: '/settings', titleKey: 'menu.settings', icon: SettingOutlined, component: SettingsPage },
   { path: '/xray', titleKey: 'menu.xray', icon: ToolOutlined, component: XrayPage },
   { path: '/api-docs', titleKey: 'menu.apiDocs', icon: ApiOutlined, component: ApiDocsPage },

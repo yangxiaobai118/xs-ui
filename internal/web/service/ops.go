@@ -1,0 +1,541 @@
+package service
+
+import (
+	"context"
+	"crypto/x509"
+	"encoding/json"
+	"encoding/pem"
+	"fmt"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/yangxiaobai118/xs-ui/v3/internal/config"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/nginx"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/singbox"
+)
+
+// OpsService aggregates the operational views (cores, ports, certificates,
+// logs, doctor, snapshots, audit, alerts and SNI topology) for the ops page.
+type OpsService struct {
+	settingService SettingService
+	serverService  ServerService
+}
+
+type OpsCore struct {
+	Name    string `json:"name"`
+	State   string `json:"state"`
+	Version string `json:"version"`
+	Detail  string `json:"detail"`
+}
+
+type OpsPort struct {
+	Owner    string `json:"owner"`
+	Label    string `json:"label"`
+	Listen   string `json:"listen"`
+	Port     int    `json:"port"`
+	Conflict bool   `json:"conflict"`
+}
+
+type OpsCert struct {
+	Owner    string `json:"owner"`
+	Path     string `json:"path"`
+	Subject  string `json:"subject"`
+	Issuer   string `json:"issuer"`
+	NotAfter string `json:"notAfter"`
+	Days     int    `json:"days"`
+	Error    string `json:"error"`
+}
+
+type OpsCheck struct {
+	Level  string `json:"level"`
+	Title  string `json:"title"`
+	Detail string `json:"detail"`
+}
+
+type OpsSnapshot struct {
+	Name      string `json:"name"`
+	Size      int64  `json:"size"`
+	CreatedAt int64  `json:"createdAt"`
+}
+
+type OpsTopology struct {
+	Domain  string `json:"domain"`
+	Backend string `json:"backend"`
+	Kind    string `json:"kind"`
+	Enabled bool   `json:"enabled"`
+}
+
+type opsSnapshotData struct {
+	Version    string `json:"version"`
+	CreatedAt  int64  `json:"createdAt"`
+	XrayConfig string `json:"xrayConfig"`
+	Singbox    string `json:"singboxConfig"`
+	NginxHTTP  string `json:"nginxHttp"`
+	NginxSNI   string `json:"nginxSni"`
+}
+
+func (s *OpsService) logAction(action, detail string) {
+	_ = database.GetDB().Create(&model.AuditLog{At: time.Now().UnixMilli(), Actor: "panel", Action: action, Detail: detail}).Error
+}
+
+func (s *OpsService) Cores() []OpsCore {
+	cores := []OpsCore{
+		{Name: "panel", State: "running", Version: config.GetPanelVersion(), Detail: "serving this request"},
+		{Name: "xray", State: "stopped", Detail: binaryDetail("xray", "xray")},
+		{Name: "sing-box", State: "stopped", Detail: binaryDetail("sing-box", "sing-box")},
+		{Name: "nginx", State: "stopped", Detail: binaryDetail("nginx", "nginx")},
+	}
+	if processRunning("xray") {
+		cores[1].State = "running"
+	}
+	sb := singbox.GetManager().Status()
+	cores[2].Version = singbox.ReadVersionFile()
+	if sb.Running {
+		cores[2].State = "running"
+	}
+	if processRunning("nginx") {
+		cores[3].State = "running"
+	}
+	return cores
+}
+
+func (s *OpsService) RestartCore(name string) error {
+	switch name {
+	case "xray":
+		return s.serverService.RestartXrayService()
+	case "sing-box":
+		manager := singbox.GetManager()
+		_ = manager.Stop()
+		return manager.EnsureRunning()
+	case "nginx":
+		env, err := nginx.Detect()
+		if err != nil {
+			return err
+		}
+		return (&nginx.Manager{}).Reload(context.Background(), env)
+	default:
+		return fmt.Errorf("core %q cannot be restarted from the panel", name)
+	}
+}
+
+func (s *OpsService) Ports() []OpsPort {
+	db := database.GetDB()
+	var inbounds []model.Inbound
+	db.Find(&inbounds)
+	var sbInbounds []model.SingboxInbound
+	db.Find(&sbInbounds)
+	var front model.NginxFront
+	db.First(&front)
+
+	ports := []OpsPort{{Owner: "panel", Label: "panel", Listen: s.listen(), Port: s.panelPort()}}
+	ports = append(ports, OpsPort{Owner: "panel", Label: "subscription", Listen: s.listen(), Port: s.subPort()})
+	ports = append(ports, OpsPort{Owner: "nginx", Label: "https", Listen: "0.0.0.0", Port: front.HTTPSPort})
+	ports = append(ports, OpsPort{Owner: "nginx", Label: "http", Listen: "0.0.0.0", Port: front.HTTPPort})
+	for _, inbound := range inbounds {
+		if inbound.Enable {
+			ports = append(ports, OpsPort{Owner: "xray", Label: inbound.Remark, Listen: inbound.Listen, Port: inbound.Port})
+		}
+	}
+	for _, inbound := range sbInbounds {
+		if inbound.Enable {
+			ports = append(ports, OpsPort{Owner: "sing-box", Label: inbound.Tag, Listen: inbound.Listen, Port: inbound.Port})
+		}
+	}
+	for i := range ports {
+		for j := range ports {
+			if i != j && ports[i].Port == ports[j].Port && ports[i].Port > 0 && opsListenOverlaps(ports[i].Listen, ports[j].Listen) {
+				ports[i].Conflict = true
+			}
+		}
+	}
+	sort.SliceStable(ports, func(i, j int) bool { return ports[i].Port < ports[j].Port })
+	return ports
+}
+
+func (s *OpsService) Certificates() []OpsCert {
+	paths := map[string]string{}
+	if cert, err := s.settingService.GetCertFile(); err == nil && cert != "" {
+		paths["panel"] = cert
+	}
+	var front model.NginxFront
+	if err := database.GetDB().First(&front).Error; err == nil && front.CertFile != "" {
+		paths["nginx"] = front.CertFile
+	}
+	var sbInbounds []model.SingboxInbound
+	database.GetDB().Find(&sbInbounds)
+	for _, inbound := range sbInbounds {
+		if inbound.CertFile != "" {
+			paths["sing-box "+inbound.Tag] = inbound.CertFile
+		}
+	}
+	var inbounds []model.Inbound
+	database.GetDB().Find(&inbounds)
+	for _, inbound := range inbounds {
+		paths["xray "+inbound.Remark] = firstCertFile(inbound.StreamSettings)
+	}
+	var certs []OpsCert
+	for owner, path := range paths {
+		if path == "" {
+			continue
+		}
+		certs = append(certs, readCertificate(owner, path))
+	}
+	sort.Slice(certs, func(i, j int) bool { return certs[i].Owner < certs[j].Owner })
+	return certs
+}
+
+func (s *OpsService) Logs(service string, lines int) ([]string, error) {
+	if lines <= 0 || lines > 2000 {
+		lines = 200
+	}
+	switch service {
+	case "sing-box":
+		return singbox.GetManager().Logs(lines)
+	case "xray":
+		return s.serverService.GetLogs(strconv.Itoa(lines), "", ""), nil
+	case "nginx":
+		return tailFile("/var/log/nginx/error.log", lines), nil
+	case "panel", "sub", "":
+		return tailFile(filepath.Join(config.GetLogFolder(), "xs-ui.log"), lines), nil
+	default:
+		return nil, fmt.Errorf("unknown service %q", service)
+	}
+}
+
+func (s *OpsService) Doctor() []OpsCheck {
+	var checks []OpsCheck
+	checks = append(checks, coreCheck("xray", "xray", processRunning("xray")))
+	checks = append(checks, coreCheck("sing-box", "sing-box", singbox.GetManager().Status().Running))
+	checks = append(checks, coreCheck("nginx", "nginx", processRunning("nginx")))
+	if env, err := nginx.Detect(); err == nil {
+		if output, err := (&nginx.Manager{}).Test(context.Background(), env); err != nil {
+			checks = append(checks, OpsCheck{Level: "error", Title: "nginx config", Detail: strings.TrimSpace(output)})
+		} else {
+			checks = append(checks, OpsCheck{Level: "ok", Title: "nginx config", Detail: "nginx -t passed"})
+		}
+	}
+	for _, cert := range s.Certificates() {
+		if cert.Error != "" {
+			checks = append(checks, OpsCheck{Level: "warn", Title: "certificate " + cert.Owner, Detail: cert.Error})
+		} else if cert.Days <= 30 {
+			checks = append(checks, OpsCheck{Level: "warn", Title: "certificate " + cert.Owner, Detail: fmt.Sprintf("expires in %d days", cert.Days)})
+		}
+	}
+	ports := s.Ports()
+	for _, port := range ports {
+		if port.Conflict {
+			checks = append(checks, OpsCheck{Level: "error", Title: "port conflict", Detail: fmt.Sprintf("%s:%d (%s) is also used by another listener", port.Listen, port.Port, port.Owner)})
+		}
+	}
+	if _, err := os.Stat(config.GetDBPath()); err != nil {
+		checks = append(checks, OpsCheck{Level: "warn", Title: "database", Detail: err.Error()})
+	}
+	if len(checks) == 0 {
+		checks = append(checks, OpsCheck{Level: "ok", Title: "all checks passed", Detail: ""})
+	}
+	return checks
+}
+
+func (s *OpsService) Snapshots() ([]OpsSnapshot, error) {
+	dir := snapshotDir()
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return []OpsSnapshot{}, nil
+		}
+		return nil, err
+	}
+	var snapshots []OpsSnapshot
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".json") {
+			continue
+		}
+		info, err := entry.Info()
+		if err != nil {
+			continue
+		}
+		snapshots = append(snapshots, OpsSnapshot{Name: entry.Name(), Size: info.Size(), CreatedAt: info.ModTime().UnixMilli()})
+	}
+	sort.Slice(snapshots, func(i, j int) bool { return snapshots[i].CreatedAt > snapshots[j].CreatedAt })
+	return snapshots, nil
+}
+
+func (s *OpsService) CreateSnapshot() (OpsSnapshot, error) {
+	xrayConfig, _ := s.settingService.GetXrayConfigTemplate()
+	singboxConfig, _ := os.ReadFile(singbox.ConfigPath())
+	env, _ := nginx.Detect()
+	httpConf, _ := os.ReadFile(env.HTTPConfPath())
+	sniConf, _ := os.ReadFile(env.IncludePath)
+	data := opsSnapshotData{
+		Version:    config.GetPanelVersion(),
+		CreatedAt:  time.Now().UnixMilli(),
+		XrayConfig: xrayConfig,
+		Singbox:    string(singboxConfig),
+		NginxHTTP:  string(httpConf),
+		NginxSNI:   string(sniConf),
+	}
+	encoded, err := json.MarshalIndent(data, "", "  ")
+	if err != nil {
+		return OpsSnapshot{}, err
+	}
+	if err := os.MkdirAll(snapshotDir(), 0o755); err != nil {
+		return OpsSnapshot{}, err
+	}
+	name := fmt.Sprintf("snapshot-%d.json", data.CreatedAt)
+	if err := os.WriteFile(filepath.Join(snapshotDir(), name), encoded, 0o600); err != nil {
+		return OpsSnapshot{}, err
+	}
+	s.logAction("snapshot.create", name)
+	return OpsSnapshot{Name: name, Size: int64(len(encoded)), CreatedAt: data.CreatedAt}, nil
+}
+
+func (s *OpsService) RestoreSnapshot(name string) error {
+	if !strings.HasPrefix(name, "snapshot-") || !strings.HasSuffix(name, ".json") || strings.ContainsAny(name, `/\`) {
+		return fmt.Errorf("invalid snapshot name")
+	}
+	encoded, err := os.ReadFile(filepath.Join(snapshotDir(), name))
+	if err != nil {
+		return err
+	}
+	var data opsSnapshotData
+	if err := json.Unmarshal(encoded, &data); err != nil {
+		return err
+	}
+	if data.XrayConfig != "" {
+		db := database.GetDB()
+		var setting model.Setting
+		err := db.Where("key = ?", "xrayTemplateConfig").First(&setting).Error
+		if err != nil {
+			db.Create(&model.Setting{Key: "xrayTemplateConfig", Value: data.XrayConfig})
+		} else {
+			db.Model(&setting).Update("value", data.XrayConfig)
+		}
+	}
+	if data.Singbox != "" {
+		if err := singbox.WriteConfig([]byte(data.Singbox)); err != nil {
+			return err
+		}
+	}
+	env, _ := nginx.Detect()
+	if data.NginxHTTP != "" {
+		if err := os.WriteFile(env.HTTPConfPath(), []byte(data.NginxHTTP), 0o644); err != nil {
+			return err
+		}
+	}
+	if data.NginxSNI != "" {
+		if err := os.WriteFile(env.IncludePath, []byte(data.NginxSNI), 0o644); err != nil {
+			return err
+		}
+	}
+	s.logAction("snapshot.restore", name)
+	return nil
+}
+
+func (s *OpsService) DeleteSnapshot(name string) error {
+	if !strings.HasPrefix(name, "snapshot-") || !strings.HasSuffix(name, ".json") || strings.ContainsAny(name, `/\`) {
+		return fmt.Errorf("invalid snapshot name")
+	}
+	if err := os.Remove(filepath.Join(snapshotDir(), name)); err != nil {
+		return err
+	}
+	s.logAction("snapshot.delete", name)
+	return nil
+}
+
+func (s *OpsService) SnapshotPath(name string) (string, error) {
+	if !strings.HasPrefix(name, "snapshot-") || !strings.HasSuffix(name, ".json") || strings.ContainsAny(name, `/\`) {
+		return "", fmt.Errorf("invalid snapshot name")
+	}
+	return filepath.Join(snapshotDir(), name), nil
+}
+
+func (s *OpsService) Audit(limit int) []model.AuditLog {
+	if limit <= 0 || limit > 1000 {
+		limit = 200
+	}
+	var entries []model.AuditLog
+	database.GetDB().Order("id desc").Limit(limit).Find(&entries)
+	return entries
+}
+
+func (s *OpsService) Webhook() string {
+	return s.getSetting("opsAlertWebhook")
+}
+
+func (s *OpsService) SetWebhook(url string) error {
+	if url != "" && !strings.HasPrefix(url, "http://") && !strings.HasPrefix(url, "https://") {
+		return fmt.Errorf("webhook must start with http:// or https://")
+	}
+	return s.setSetting("opsAlertWebhook", strings.TrimSpace(url))
+}
+
+func (s *OpsService) TestWebhook() error {
+	url := s.Webhook()
+	if url == "" {
+		return fmt.Errorf("webhook is not configured")
+	}
+	payload, _ := json.Marshal(map[string]string{"text": "xs-ui alert test"})
+	client := &http.Client{Timeout: 10 * time.Second}
+	resp, err := client.Post(url, "application/json", strings.NewReader(string(payload)))
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 300 {
+		return fmt.Errorf("webhook returned %d", resp.StatusCode)
+	}
+	s.logAction("alert.test", url)
+	return nil
+}
+
+func (s *OpsService) Topology() []OpsTopology {
+	var routes []model.NginxRoute
+	database.GetDB().Order("domain").Find(&routes)
+	entries := make([]OpsTopology, 0, len(routes))
+	for _, route := range routes {
+		entries = append(entries, OpsTopology{Domain: route.Domain, Backend: route.Backend, Kind: route.Kind, Enabled: route.Enable})
+	}
+	return entries
+}
+
+func (s *OpsService) getSetting(key string) string {
+	var setting model.Setting
+	if err := database.GetDB().Where("key = ?", key).First(&setting).Error; err != nil {
+		return ""
+	}
+	return setting.Value
+}
+
+func (s *OpsService) setSetting(key, value string) error {
+	db := database.GetDB()
+	var setting model.Setting
+	err := db.Where("key = ?", key).First(&setting).Error
+	if err != nil {
+		return db.Create(&model.Setting{Key: key, Value: value}).Error
+	}
+	return db.Model(&setting).Update("value", value).Error
+}
+
+func (s *OpsService) panelPort() int {
+	port, err := s.settingService.GetPort()
+	if err != nil {
+		return 0
+	}
+	return port
+}
+
+func (s *OpsService) subPort() int {
+	port, err := s.settingService.GetSubPort()
+	if err != nil {
+		return 0
+	}
+	return port
+}
+
+func (s *OpsService) listen() string {
+	listen, err := s.settingService.GetListen()
+	if err != nil || listen == "" {
+		return "0.0.0.0"
+	}
+	return listen
+}
+
+func binaryDetail(binary, pattern string) string {
+	if _, err := exec.LookPath(binary); err != nil {
+		return "not installed"
+	}
+	if processRunning(pattern) {
+		return "running"
+	}
+	return "installed, stopped"
+}
+
+func coreCheck(name, pattern string, running bool) OpsCheck {
+	if running {
+		return OpsCheck{Level: "ok", Title: name, Detail: "running"}
+	}
+	return OpsCheck{Level: "warn", Title: name, Detail: "not running"}
+}
+
+func processRunning(pattern string) bool {
+	out, err := exec.Command("ps", "-ef").Output()
+	if err != nil {
+		return false
+	}
+	for _, line := range strings.Split(string(out), "\n") {
+		if strings.Contains(line, pattern) && !strings.Contains(line, "grep") && !strings.Contains(line, "ps -ef") {
+			return true
+		}
+	}
+	return false
+}
+
+func opsListenOverlaps(a, b string) bool {
+	any := func(value string) bool { return value == "" || value == "0.0.0.0" || value == "::" || value == "*" }
+	return any(a) || any(b) || a == b
+}
+
+func firstCertFile(stream string) string {
+	var payload struct {
+		TLSSettings struct {
+			Certificates []struct {
+				CertificateFile string `json:"certificateFile"`
+			} `json:"certificates"`
+		} `json:"tlsSettings"`
+	}
+	if err := json.Unmarshal([]byte(stream), &payload); err != nil {
+		return ""
+	}
+	if len(payload.TLSSettings.Certificates) == 0 {
+		return ""
+	}
+	return payload.TLSSettings.Certificates[0].CertificateFile
+}
+
+func readCertificate(owner, path string) OpsCert {
+	cert := OpsCert{Owner: owner, Path: path}
+	encoded, err := os.ReadFile(path)
+	if err != nil {
+		cert.Error = err.Error()
+		return cert
+	}
+	block, _ := pem.Decode(encoded)
+	if block == nil {
+		cert.Error = "not a PEM certificate"
+		return cert
+	}
+	parsed, err := x509.ParseCertificate(block.Bytes)
+	if err != nil {
+		cert.Error = err.Error()
+		return cert
+	}
+	cert.Subject = parsed.Subject.CommonName
+	cert.Issuer = parsed.Issuer.CommonName
+	cert.NotAfter = parsed.NotAfter.Format(time.RFC3339)
+	cert.Days = int(time.Until(parsed.NotAfter).Hours() / 24)
+	return cert
+}
+
+func tailFile(path string, lines int) []string {
+	encoded, err := os.ReadFile(path)
+	if err != nil {
+		return nil
+	}
+	parts := strings.Split(strings.TrimRight(string(encoded), "\n"), "\n")
+	if len(parts) > lines {
+		parts = parts[len(parts)-lines:]
+	}
+	return parts
+}
+
+func snapshotDir() string {
+	return filepath.Join(config.GetDBFolderPath(), "snapshots")
+}

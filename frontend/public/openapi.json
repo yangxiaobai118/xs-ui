@@ -6096,6 +6096,10 @@
     {
       "name": "Nginx",
       "description": "Manage the optional nginx 443 SNI front: front settings, explicit routes and reload lifecycle."
+    },
+    {
+      "name": "Operations",
+      "description": "Operational views for cores, ports, certificates, logs, snapshots and the SNI topology."
     }
   ],
   "paths": {
@@ -20682,6 +20686,537 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/ops/cores": {
+      "get": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Report the panel, xray, sing-box and nginx core states.",
+        "operationId": "get_panel_api_ops_cores",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/ops/cores/{name}/restart": {
+      "post": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Restart one core: xray, sing-box or nginx.",
+        "operationId": "post_panel_api_ops_cores_name_restart",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "Core name.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/ops/ports": {
+      "get": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "List every listening port grouped by owner and flag conflicts.",
+        "operationId": "get_panel_api_ops_ports",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/ops/certs": {
+      "get": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Parse the certificates in use and report expiry.",
+        "operationId": "get_panel_api_ops_certs",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/ops/logs": {
+      "get": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Tail the panel, xray, sing-box or nginx log.",
+        "operationId": "get_panel_api_ops_logs",
+        "parameters": [
+          {
+            "name": "service",
+            "in": "path",
+            "required": true,
+            "description": "panel, xray, sing-box or nginx.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/ops/doctor": {
+      "get": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Run the operational checks: cores, nginx config, certs, ports and database.",
+        "operationId": "get_panel_api_ops_doctor",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/ops/snapshots": {
+      "get": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "List the configuration snapshots.",
+        "operationId": "get_panel_api_ops_snapshots",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Capture xray, sing-box and nginx configuration into a snapshot.",
+        "operationId": "post_panel_api_ops_snapshots",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/ops/snapshots/restore/{name}": {
+      "post": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Restore one snapshot.",
+        "operationId": "post_panel_api_ops_snapshots_restore_name",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "Snapshot file name.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/ops/snapshots/{name}": {
+      "delete": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Delete one snapshot.",
+        "operationId": "delete_panel_api_ops_snapshots_name",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "Snapshot file name.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/ops/snapshots/{name}/download": {
+      "get": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Download one snapshot JSON.",
+        "operationId": "get_panel_api_ops_snapshots_name_download",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "Snapshot file name.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/ops/audit": {
+      "get": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "List recent operator actions recorded by the ops page.",
+        "operationId": "get_panel_api_ops_audit",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/ops/alerts": {
+      "get": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Read the alert webhook configuration.",
+        "operationId": "get_panel_api_ops_alerts",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Save the alert webhook URL.",
+        "operationId": "post_panel_api_ops_alerts",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/ops/alerts/test": {
+      "post": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Send a test payload to the configured webhook.",
+        "operationId": "post_panel_api_ops_alerts_test",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/ops/topology": {
+      "get": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "List the SNI routes that feed the 443 front.",
+        "operationId": "get_panel_api_ops_topology",
         "responses": {
           "200": {
             "description": "Successful response",

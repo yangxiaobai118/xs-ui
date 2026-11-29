@@ -1,0 +1,124 @@
+package controller
+
+import (
+	"strconv"
+
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service"
+
+	"github.com/gin-gonic/gin"
+)
+
+// OpsController exposes the operational views used by the ops page.
+type OpsController struct {
+	svc service.OpsService
+}
+
+func NewOpsController(g *gin.RouterGroup) *OpsController {
+	a := &OpsController{}
+	a.initRouter(g)
+	return a
+}
+
+func (a *OpsController) initRouter(g *gin.RouterGroup) {
+	g.GET("/cores", a.cores)
+	g.POST("/cores/:name/restart", a.restartCore)
+
+	g.GET("/ports", a.ports)
+	g.GET("/certs", a.certs)
+	g.GET("/logs", a.logs)
+	g.GET("/doctor", a.doctor)
+
+	g.GET("/snapshots", a.snapshots)
+	g.POST("/snapshots", a.createSnapshot)
+	g.POST("/snapshots/restore/:name", a.restoreSnapshot)
+	g.DELETE("/snapshots/:name", a.deleteSnapshot)
+	g.GET("/snapshots/:name/download", a.downloadSnapshot)
+
+	g.GET("/audit", a.audit)
+	g.GET("/alerts", a.alerts)
+	g.POST("/alerts", a.saveAlerts)
+	g.POST("/alerts/test", a.testAlerts)
+
+	g.GET("/topology", a.topology)
+}
+
+func (a *OpsController) cores(c *gin.Context) {
+	jsonObj(c, a.svc.Cores(), nil)
+}
+
+func (a *OpsController) restartCore(c *gin.Context) {
+	jsonMsg(c, "restart "+c.Param("name"), a.svc.RestartCore(c.Param("name")))
+}
+
+func (a *OpsController) ports(c *gin.Context) {
+	jsonObj(c, a.svc.Ports(), nil)
+}
+
+func (a *OpsController) certs(c *gin.Context) {
+	jsonObj(c, a.svc.Certificates(), nil)
+}
+
+func (a *OpsController) logs(c *gin.Context) {
+	lines, _ := strconv.Atoi(c.DefaultQuery("lines", "200"))
+	entries, err := a.svc.Logs(c.Query("service"), lines)
+	jsonObj(c, entries, err)
+}
+
+func (a *OpsController) doctor(c *gin.Context) {
+	jsonObj(c, a.svc.Doctor(), nil)
+}
+
+func (a *OpsController) snapshots(c *gin.Context) {
+	entries, err := a.svc.Snapshots()
+	jsonObj(c, entries, err)
+}
+
+func (a *OpsController) createSnapshot(c *gin.Context) {
+	snapshot, err := a.svc.CreateSnapshot()
+	jsonMsgObj(c, "create snapshot", snapshot, err)
+}
+
+func (a *OpsController) restoreSnapshot(c *gin.Context) {
+	jsonMsg(c, "restore snapshot", a.svc.RestoreSnapshot(c.Param("name")))
+}
+
+func (a *OpsController) deleteSnapshot(c *gin.Context) {
+	jsonMsg(c, "delete snapshot", a.svc.DeleteSnapshot(c.Param("name")))
+}
+
+func (a *OpsController) downloadSnapshot(c *gin.Context) {
+	path, err := a.svc.SnapshotPath(c.Param("name"))
+	if err != nil {
+		jsonMsg(c, "download snapshot", err)
+		return
+	}
+	c.FileAttachment(path, c.Param("name"))
+}
+
+func (a *OpsController) audit(c *gin.Context) {
+	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "200"))
+	jsonObj(c, a.svc.Audit(limit), nil)
+}
+
+func (a *OpsController) alerts(c *gin.Context) {
+	jsonObj(c, gin.H{"webhook": a.svc.Webhook()}, nil)
+}
+
+func (a *OpsController) saveAlerts(c *gin.Context) {
+	var payload struct {
+		Webhook string `json:"webhook"`
+	}
+	if err := c.ShouldBindJSON(&payload); err != nil {
+		jsonMsg(c, "save alerts", err)
+		return
+	}
+	jsonMsg(c, "save alerts", a.svc.SetWebhook(payload.Webhook))
+}
+
+func (a *OpsController) testAlerts(c *gin.Context) {
+	jsonMsg(c, "send test alert", a.svc.TestWebhook())
+}
+
+func (a *OpsController) topology(c *gin.Context) {
+	jsonObj(c, a.svc.Topology(), nil)
+}

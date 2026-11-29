@@ -81,6 +81,7 @@ export const PALETTE_KEYWORDS: Record<string, string[]> = {
   '/hosts': ['hosts', 'sni', 'domains'],
   '/singbox': ['sing-box', 'anytls', 'hysteria2', 'tuic', 'shadowtls', 'naive', 'snell', 'sidecar'],
   '/nginx': ['nginx', '443', 'sni', 'front', 'reverse proxy', 'tls'],
+  '/ops': ['ops', 'operations', 'cores', 'logs', 'certificates', 'snapshots'],
   '/outbound': ['outbounds', 'freedom', 'blackhole', 'socks', 'http', 'warp', 'nord', 'pia'],
   '/routing': ['routing', 'rules', 'geoip', 'geosite', 'direct', 'block'],
   '/settings': ['settings', 'config', 'port', 'password', 'ssl', 'telegram'],

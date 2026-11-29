@@ -249,6 +249,7 @@ func (a *APIController) initRouter(g *gin.RouterGroup, router http.Handler) {
 	// sing-box sidecar management and the nginx 443 SNI front.
 	NewSingboxController(api.Group("/singbox"))
 	NewNginxController(api.Group("/nginx"))
+	NewOpsController(api.Group("/ops"))
 
 	// Subscription balancers — client-side balancers for the JSON sub output
 	NewSubBalancerController(api)

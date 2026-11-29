@@ -3491,4 +3491,122 @@ export const sections: readonly Section[] = [
       },
     ],
   },
+  {
+    id: 'ops',
+    title: 'Operations',
+    description: 'Operational views for cores, ports, certificates, logs, snapshots and the SNI topology.',
+    endpoints: [
+      {
+        method: 'GET',
+        path: '/panel/api/ops/cores',
+        summary:
+          'Report the panel, xray, sing-box and nginx core states.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/ops/cores/:name/restart',
+        summary:
+          'Restart one core: xray, sing-box or nginx.',
+        params: [
+          { name: 'name', in: 'path', type: 'string', desc: 'Core name.' },
+        ],
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/ops/ports',
+        summary:
+          'List every listening port grouped by owner and flag conflicts.',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/ops/certs',
+        summary:
+          'Parse the certificates in use and report expiry.',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/ops/logs',
+        summary:
+          'Tail the panel, xray, sing-box or nginx log.',
+        params: [
+          { name: 'service', in: 'path', type: 'string', desc: 'panel, xray, sing-box or nginx.' },
+        ],
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/ops/doctor',
+        summary:
+          'Run the operational checks: cores, nginx config, certs, ports and database.',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/ops/snapshots',
+        summary:
+          'List the configuration snapshots.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/ops/snapshots',
+        summary:
+          'Capture xray, sing-box and nginx configuration into a snapshot.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/ops/snapshots/restore/:name',
+        summary:
+          'Restore one snapshot.',
+        params: [
+          { name: 'name', in: 'path', type: 'string', desc: 'Snapshot file name.' },
+        ],
+      },
+      {
+        method: 'DELETE',
+        path: '/panel/api/ops/snapshots/:name',
+        summary:
+          'Delete one snapshot.',
+        params: [
+          { name: 'name', in: 'path', type: 'string', desc: 'Snapshot file name.' },
+        ],
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/ops/snapshots/:name/download',
+        summary:
+          'Download one snapshot JSON.',
+        params: [
+          { name: 'name', in: 'path', type: 'string', desc: 'Snapshot file name.' },
+        ],
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/ops/audit',
+        summary:
+          'List recent operator actions recorded by the ops page.',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/ops/alerts',
+        summary:
+          'Read the alert webhook configuration.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/ops/alerts',
+        summary:
+          'Save the alert webhook URL.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/ops/alerts/test',
+        summary:
+          'Send a test payload to the configured webhook.',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/ops/topology',
+        summary:
+          'List the SNI routes that feed the 443 front.',
+      },
+    ],
+  },
 ];
