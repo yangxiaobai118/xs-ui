@@ -2120,8 +2120,15 @@ install_singbox() {
     local sb_url="https://github.com/SagerNet/sing-box/releases/download/v${sb_tag}/${sb_pkg}.tar.gz"
     local sb_tmp
     sb_tmp=$(mktemp -d)
+    local sb_size
+    sb_size=$(curl -fsSLI --retry 3 --connect-timeout 15 "${sb_url}" 2>/dev/null | tr -d '\r' | awk 'tolower($1)=="content-length:" {print $2}' | tail -n 1)
+    if [ -n "${sb_size}" ]; then
+        echo -e "Package size: $(awk -v s="${sb_size}" 'BEGIN {printf "%.1f MB", s/1048576}')"
+    fi
     echo -e "Downloading sing-box ${sb_tag} (${sb_pkg}.tar.gz)..."
-    if ! curl -fL --progress-bar --retry 3 --retry-delay 3 --connect-timeout 15 -o "${sb_tmp}/sing-box.tar.gz" "${sb_url}"; then
+    # Default curl meter shows percentage, total size and speed; a stalled
+    # transfer aborts after 30s and retries instead of hanging forever.
+    if ! curl -fL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 15 --speed-time 30 --speed-limit 1024 --max-time 1800 -o "${sb_tmp}/sing-box.tar.gz" "${sb_url}"; then
         rm -rf "${sb_tmp}"
         echo -e "${yellow}Downloading sing-box failed; install it later from the Sing-box page.${plain}"
         return 0
