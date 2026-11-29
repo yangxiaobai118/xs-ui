@@ -13,7 +13,9 @@ import (
 
 func initSingboxServiceTest(t *testing.T) {
 	t.Helper()
-	dbtest.InitDB(t, filepath.Join(t.TempDir(), "x-ui.db"))
+	dir := t.TempDir()
+	dbtest.InitDB(t, filepath.Join(dir, "x-ui.db"))
+	t.Setenv("XUI_SINGBOX_CONFIG_PATH", filepath.Join(dir, "singbox-config.json"))
 	previousApply := singboxApply
 	previousInstalled := singboxInstalled
 	singboxApply = func([]byte) error { return nil }
