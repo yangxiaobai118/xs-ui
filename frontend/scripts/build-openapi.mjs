@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 import { writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -16,14 +16,14 @@ const websocketEvents = buildWebSocketEvents(EXAMPLES);
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const outPath = join(__dirname, '..', 'public', 'openapi.json');
 
-const PANEL_VERSION = process.env.XSUI_VERSION || '3.x';
+const PANEL_VERSION = process.env.XSUI_VERSION || '1.0.0';
 
 const SECURITY_SCHEMES = {
   bearerAuth: {
     type: 'http',
     scheme: 'bearer',
     description:
-      'Scoped API token from Settings → Security → API Token. Send as `Authorization: Bearer <token>`.',
+      'Scoped API token from Settings 鈫?Security 鈫?API Token. Send as `Authorization: Bearer <token>`.',
   },
   cookieAuth: {
     type: 'apiKey',
@@ -113,7 +113,7 @@ function paramToOpenApi(p) {
 }
 
 // A `responses` entry that $refs a generated schema takes its example from the
-// Go `example:` tags, the same source responseSchema uses — never hand-written.
+// Go `example:` tags, the same source responseSchema uses 鈥?never hand-written.
 function withGeneratedExample(ep, code, res) {
   const json = res.content?.['application/json'];
   const name = json?.schema?.$ref?.replace('#/components/schemas/', '');
@@ -342,7 +342,7 @@ export function buildSpec() {
       title: 'XS-UI Panel API',
       version: PANEL_VERSION,
       description:
-        'Programmatic interface to a XS-UI panel. Authenticate either by logging in (cookie) or with a scoped API token from Settings → Security → API Token (Bearer). Token access is limited by its admin, monitor, node-sync, or node-admin scope; treat admin tokens like the panel password.',
+        'Programmatic interface to a XS-UI panel. Authenticate either by logging in (cookie) or with a scoped API token from Settings 鈫?Security 鈫?API Token (Bearer). Token access is limited by its admin, monitor, node-sync, or node-admin scope; treat admin tokens like the panel password.',
     },
     servers: [{ url: '/', description: 'Current panel (basePath aware)' }],
     components: {

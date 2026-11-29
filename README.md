@@ -95,10 +95,10 @@ Sing-box traffic on the page is read from the bundled `clash_api` (`127.0.0.1:90
 bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/xs-ui/xs-ui/install.sh)
 ```
 
-To install a specific version, append its tag (e.g. `v3.7.0`):
+To install a specific version, append its tag (e.g. `v1.0.0`):
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/xs-ui/xs-ui/install.sh) v3.7.0
+bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/xs-ui/xs-ui/install.sh) v1.0.0
 ```
 
 To install the rolling **dev** build (latest per-commit pre-release from `main`, not a stable release), pass `dev-latest`:

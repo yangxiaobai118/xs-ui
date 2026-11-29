@@ -77,10 +77,10 @@
 bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/xs-ui/xs-ui/install.sh)
 ```
 
-لتثبيت إصدار محدد، أضِف وسمه (مثل `v3.7.0`):
+لتثبيت إصدار محدد، أضِف وسمه (مثل `v1.0.0`):
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/xs-ui/xs-ui/install.sh) v3.7.0
+bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/xs-ui/xs-ui/install.sh) v1.0.0
 ```
 
 لتثبيت بنية **dev** المتجددة (أحدث إصدار أولي لكل التزام (commit) من `main`، وليس إصدارًا مستقرًا)، مرّر `dev-latest`:

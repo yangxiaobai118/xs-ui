@@ -77,10 +77,10 @@
 bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/xs-ui/xs-ui/install.sh)
 ```
 
-Чтобы установить конкретную версию, добавьте её тег (например, `v3.7.0`):
+Чтобы установить конкретную версию, добавьте её тег (например, `v1.0.0`):
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/xs-ui/xs-ui/install.sh) v3.7.0
+bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/xs-ui/xs-ui/install.sh) v1.0.0
 ```
 
 Чтобы установить скользящую **dev**-сборку (новейший предварительный релиз по каждому коммиту из ветки `main`, а не стабильный релиз), передайте `dev-latest`:
