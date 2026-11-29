@@ -8,6 +8,7 @@ import {
   ConfigProvider,
   Input,
   InputNumber,
+  message,
   Layout,
   Modal,
   Row,
