@@ -49,33 +49,6 @@ func GetBaseVersion() string {
 	return strings.TrimSpace(version)
 }
 
-// PromoteLegacyEnv copies legacy XUI_* variables to XSUI_* when the modern
-// name is unset, so service files written before the rename keep working.
-func PromoteLegacyEnv() {
-	for _, pair := range os.Environ() {
-		key, value, ok := strings.Cut(pair, "=")
-		if !ok || !strings.HasPrefix(key, "XUI_") {
-			continue
-		}
-		modern := "XSUI_" + strings.TrimPrefix(key, "XUI_")
-		if os.Getenv(modern) == "" {
-			_ = os.Setenv(modern, value)
-		}
-	}
-}
-
-// preferExistingDir keeps a pre-rename installation working without a manual
-// move: the legacy folder wins only when the modern one does not exist yet.
-func preferExistingDir(modern, legacy string) string {
-	if _, err := os.Stat(modern); err == nil {
-		return modern
-	}
-	if _, err := os.Stat(legacy); err == nil {
-		return legacy
-	}
-	return modern
-}
-
 // GetName returns the name of the xs-ui application.
 func GetName() string {
 	return strings.TrimSpace(name)
@@ -188,21 +161,11 @@ func GetDBFolderPath() string {
 	if runtime.GOOS == "windows" {
 		return getBaseDir()
 	}
-	return preferExistingDir("/etc/xs-ui", "/etc/x-ui")
+	return "/etc/xs-ui"
 }
 
-// GetDBPath returns the full path to the database file, preferring a legacy
-// x-ui.db that the installer has not migrated yet.
 func GetDBPath() string {
-	folder := GetDBFolderPath()
-	path := filepath.Join(folder, GetName()+".db")
-	if _, err := os.Stat(path); err != nil {
-		legacy := filepath.Join(folder, "x-ui.db")
-		if _, legacyErr := os.Stat(legacy); legacyErr == nil {
-			return legacy
-		}
-	}
-	return path
+	return filepath.Join(GetDBFolderPath(), GetName()+".db")
 }
 
 // GetUpdateStatusFilePath returns the path to the panel self-update status
@@ -241,7 +204,7 @@ func GetNodeTokenKeyFile() string {
 	if p := strings.TrimSpace(os.Getenv("XSUI_NODE_TOKEN_KEY_FILE")); p != "" {
 		return p
 	}
-	return preferExistingDir("/etc/xs-ui/node_token_key.json", "/etc/x-ui/node_token_key.json")
+	return "/etc/xs-ui/node_token_key.json"
 }
 
 // GetNodeTokenKeyEnv returns the name of the env var holding a single base64
@@ -260,9 +223,6 @@ func GetEnvFilePaths() []string {
 		"/etc/default/xs-ui",
 		"/etc/conf.d/xs-ui",
 		"/etc/sysconfig/xs-ui",
-		"/etc/default/x-ui",
-		"/etc/conf.d/x-ui",
-		"/etc/sysconfig/x-ui",
 	}
 }
 
@@ -281,7 +241,7 @@ func GetLogFolder() string {
 	if runtime.GOOS == "windows" {
 		return filepath.Join(".", "log")
 	}
-	return preferExistingDir("/var/log/xs-ui", "/var/log/x-ui")
+	return "/var/log/xs-ui"
 }
 
 func copyFile(src, dst string) error {

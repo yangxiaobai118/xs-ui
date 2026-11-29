@@ -1,16 +1,5 @@
 #!/bin/bash
 
-# Legacy XUI_* variables keep working after the xs-ui rename.
-for _xsui_env in $(compgen -e); do
-    case "${_xsui_env}" in
-        XUI_*)
-            _xsui_new="XSUI_${_xsui_env#XUI_}"
-            eval "[ -n \"\${${_xsui_new}:-}\" ]" || export "${_xsui_new}=${!_xsui_env}"
-            ;;
-    esac
-done
-unset _xsui_env _xsui_new
-
 red='\033[0;31m'
 green='\033[0;32m'
 blue='\033[0;34m'

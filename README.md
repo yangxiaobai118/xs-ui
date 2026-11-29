@@ -123,10 +123,6 @@ zero prompts, generating random credentials and writing them to
 - [Cloud-init user-data](deploy/cloud-init/) — unattended install on any cloud (Hetzner/AWS/DO/Vultr/GCP/Azure/Oracle)
 - [Hetzner Cloud notes](deploy/marketplace/hetzner/) — cloud-init deployment on Hetzner
 
-## Upgrading from x-ui
-
-The panel's runtime identity is now `xs-ui`: the binary, systemd unit, install and data folders, database file, CLI and environment-variable prefix all use `xs-ui` / `XSUI_`. Run the installer once on an existing `x-ui` host; it stops the old unit, moves `/usr/local/x-ui`, `/etc/x-ui`, `/var/log/x-ui` and `/usr/bin/x-ui` to their `xs-ui` names, renames the database, and installs the new unit. A process started without the installer still finds the old folders and `x-ui.db`, and every `XUI_*` variable keeps working as a fallback to `XSUI_*`, so old service files do not need edits.
-
 ## Supported Platforms
 
 **Operating systems:** Ubuntu, Debian, Armbian, Fedora, CentOS, RHEL, AlmaLinux, Rocky Linux, Oracle Linux, Amazon Linux, Virtuozzo, Arch, Manjaro, Parch, openSUSE (Tumbleweed / Leap), Alpine, and Windows.

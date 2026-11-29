@@ -1,23 +1,5 @@
 #!/bin/sh
 
-# Legacy XUI_* variables keep working after the xs-ui rename.
-for _xsui_pair in $(env | grep '^XUI_' || true); do
-    _xsui_key=${_xsui_pair%%=*}
-    _xsui_val=${_xsui_pair#*=}
-    _xsui_new="XSUI_${_xsui_key#XUI_}"
-    eval "[ -n \"\${${_xsui_new}:-}\" ]" || export "${_xsui_new}=${_xsui_val}"
-done
-unset _xsui_pair _xsui_key _xsui_val _xsui_new
-
-# Keep pre-rename container volumes usable.
-if [ -d /etc/x-ui ] && [ ! -e /etc/xs-ui ]; then
-    mv /etc/x-ui /etc/xs-ui
-fi
-if [ -d /usr/local/x-ui ] && [ ! -e /usr/local/xs-ui ]; then
-    mv /usr/local/x-ui /usr/local/xs-ui
-fi
-
-
 # Start fail2ban with the 3x-ipl jail
 if [ "$XSUI_ENABLE_FAIL2BAN" = "true" ]; then
     LOG_FOLDER="${XSUI_LOG_FOLDER:-/var/log/xs-ui}"

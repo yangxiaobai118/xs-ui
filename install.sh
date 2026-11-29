@@ -6,17 +6,6 @@ blue='\033[0;34m'
 yellow='\033[0;33m'
 plain='\033[0m'
 
-# Legacy XUI_* variables keep working after the xs-ui rename.
-for _xsui_env in $(compgen -e); do
-    case "${_xsui_env}" in
-        XUI_*)
-            _xsui_new="XSUI_${_xsui_env#XUI_}"
-            eval "[ -n \"\${${_xsui_new}:-}\" ]" || export "${_xsui_new}=${!_xsui_env}"
-            ;;
-    esac
-done
-unset _xsui_env _xsui_new
-
 xui_folder="${XSUI_MAIN_FOLDER:=/usr/local/xs-ui}"
 xui_service="${XSUI_SERVICE:=/etc/systemd/system}"
 
@@ -2150,69 +2139,7 @@ install_singbox() {
     fi
 }
 
-migrate_legacy_layout() {
-    local legacy_main="/usr/local/x-ui"
-    local legacy_bin="/usr/bin/x-ui"
-    local migrated=0
-    local legacy_unit=0
-
-    if [ -f "${xui_service}/x-ui.service" ] || [ -f "/etc/init.d/x-ui" ]; then
-        legacy_unit=1
-        echo -e "${yellow}Stopping the legacy x-ui service${plain}"
-        systemctl stop x-ui > /dev/null 2>&1 || true
-        rc-service x-ui stop > /dev/null 2>&1 || true
-        systemctl disable x-ui > /dev/null 2>&1 || true
-        rc-update del x-ui default > /dev/null 2>&1 || true
-    fi
-
-    if [ -d "${legacy_main}" ] && [ ! -d "${xui_folder}" ]; then
-        echo -e "${yellow}Migrating ${legacy_main} -> ${xui_folder}${plain}"
-        mv "${legacy_main}" "${xui_folder}" && migrated=1
-    fi
-    if [ -d "/etc/x-ui" ] && [ ! -d "/etc/xs-ui" ]; then
-        echo -e "${yellow}Migrating /etc/x-ui -> /etc/xs-ui${plain}"
-        mv "/etc/x-ui" "/etc/xs-ui" && migrated=1
-    fi
-    if [ -d "/var/log/x-ui" ] && [ ! -d "/var/log/xs-ui" ]; then
-        mv "/var/log/x-ui" "/var/log/xs-ui" && migrated=1
-    fi
-    if [ -e "${legacy_bin}" ]; then
-        if [ ! -e "/usr/bin/xs-ui" ]; then
-            mv "${legacy_bin}" "/usr/bin/xs-ui"
-        else
-            rm -f "${legacy_bin}"
-        fi
-        migrated=1
-    fi
-    if [ -f "/etc/xs-ui/x-ui.db" ] && [ ! -f "/etc/xs-ui/xs-ui.db" ]; then
-        echo -e "${yellow}Renaming database to xs-ui.db${plain}"
-        mv "/etc/xs-ui/x-ui.db" "/etc/xs-ui/xs-ui.db"
-        for suffix in -wal -shm; do
-            if [ -f "/etc/xs-ui/x-ui.db${suffix}" ]; then
-                mv "/etc/xs-ui/x-ui.db${suffix}" "/etc/xs-ui/xs-ui.db${suffix}"
-            fi
-        done
-    fi
-    for old_env in /etc/default/x-ui /etc/conf.d/x-ui /etc/sysconfig/x-ui; do
-        [ -f "${old_env}" ] || continue
-        case "${old_env}" in
-            /etc/default/x-ui) new_env="/etc/default/xs-ui" ;;
-            /etc/conf.d/x-ui) new_env="/etc/conf.d/xs-ui" ;;
-            /etc/sysconfig/x-ui) new_env="/etc/sysconfig/xs-ui" ;;
-        esac
-        [ -e "${new_env}" ] || mv "${old_env}" "${new_env}"
-    done
-    if [ "${legacy_unit}" = "1" ] || [ "${migrated}" = "1" ]; then
-        rm -f "${xui_service}/x-ui.service"
-        rm -rf "${xui_service}/x-ui.service.d"
-        rm -f /etc/init.d/x-ui
-        systemctl daemon-reload > /dev/null 2>&1 || true
-        echo -e "${green}Legacy x-ui layout migrated to xs-ui.${plain}"
-    fi
-}
-
 echo -e "${green}Running...${plain}"
-migrate_legacy_layout
 install_base
 install_xs-ui $1
 install_singbox
