@@ -756,6 +756,7 @@ status() {
     else
         systemctl status xs-ui -l
     fi
+    show_singbox_status
     if [[ $# == 0 ]]; then
         before_show_menu
     fi
@@ -1075,6 +1076,7 @@ show_status() {
             ;;
     esac
     show_xray_status
+    show_singbox_status
     show_mtproto_status
 }
 
@@ -1107,6 +1109,23 @@ show_xray_status() {
     else
         echo -e "xray state: ${red}Not Running${plain}"
     fi
+}
+
+check_singbox_status() {
+    [[ -x "${xsui_folder}/bin/sing-box" ]] || return 2
+    if ps -ef 2> /dev/null | grep -F "sing-box run" | grep -v grep > /dev/null 2>&1; then
+        return 0
+    fi
+    return 1
+}
+
+show_singbox_status() {
+    check_singbox_status
+    case $? in
+        0) echo -e "sing-box state: ${green}Running${plain}" ;;
+        1) echo -e "sing-box state: ${red}Not Running${plain}" ;;
+        2) echo -e "sing-box state: ${yellow}Not Installed${plain}" ;;
+    esac
 }
 
 # show_mtproto_status reports each mtproto inbound's mtg sidecar (one process per
