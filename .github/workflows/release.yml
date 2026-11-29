@@ -415,7 +415,6 @@ jobs:
           path: |
             ./sing-box-linux-${{ matrix.platform }}.tar.gz
             ./sing-box-linux-${{ matrix.platform }}.tar.gz.sha256
-      - name: Upload files to GH release
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -460,7 +459,6 @@ jobs:
           path: |
             ./sing-box-windows-amd64.zip
             ./sing-box-windows-amd64.zip.sha256
-      - name: Upload files to GH release
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
         shell: pwsh
         env:
@@ -475,6 +473,29 @@ jobs:
           gh release upload $env:TAG sing-box-windows-amd64.zip sing-box-windows-amd64.zip.sha256 --clobber
           overwrite: true
           prerelease: true
+  publish-singbox:
+    needs: [create-release, build-singbox, build-singbox-windows]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: singbox-assets
+          merge-multiple: true
+          pattern: sing-box-*
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          for _ in $(seq 1 20); do
+            gh release view "$TAG" >/dev/null 2>&1 && break
+            sleep 3
+          done
+          ls -l singbox-assets
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --prerelease --title "$TAG" --notes "Release $TAG"
+          gh release upload "$TAG" singbox-assets/* --clobber
+
   publish-dev:
     name: Publish rolling dev release
     needs: [build, build-windows]
