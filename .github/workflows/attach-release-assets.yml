@@ -1,4 +1,4 @@
-name: Attach Release Assets
+﻿name: Attach Release Assets
 
 on:
   workflow_dispatch:
@@ -32,4 +32,4 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           ls -l assets
-          gh release upload "${{ inputs.tag }}" assets/* --clobber
+          gh release upload "${{ inputs.tag }}" assets/* --clobber -R "${GITHUB_REPOSITORY}"
