@@ -2097,6 +2097,35 @@ install_xs-ui() {
 └───────────────────────────────────────────────────────┘"
 }
 
+install_bundled_singbox() {
+    local arch="$1" tag="$2" tmp version
+    [ -n "${tag}" ] || return 1
+    tag="${tag#v}"
+    tmp=$(mktemp -d) || return 1
+    local url="https://github.com/yangxiaobai118/xs-ui/releases/download/v${tag}/sing-box-linux-${arch}.tar.gz"
+    echo -e "Downloading bundled sing-box ${tag} for ${arch}..."
+    if ! curl -fL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 15 --speed-time 30 --speed-limit 1024 --max-time 1800 -o "${tmp}/sing-box.tar.gz" "${url}"; then
+        rm -rf "${tmp}"
+        return 1
+    fi
+    if ! tar -xzf "${tmp}/sing-box.tar.gz" -C "${tmp}" 2>/dev/null || [ ! -f "${tmp}/sing-box" ]; then
+        rm -rf "${tmp}"
+        return 1
+    fi
+    mkdir -p "${xsui_folder}/bin"
+    cp "${tmp}/sing-box" "${xsui_folder}/bin/sing-box"
+    chmod 755 "${xsui_folder}/bin/sing-box"
+    if [ -f "${tmp}/sing-box.version" ]; then
+        cp "${tmp}/sing-box.version" "${xsui_folder}/bin/sing-box.version"
+    else
+        echo "1.14.6" > "${xsui_folder}/bin/sing-box.version"
+    fi
+    version=$(cat "${xsui_folder}/bin/sing-box.version")
+    rm -rf "${tmp}"
+    echo -e "${green}sing-box ${version} installed to ${xsui_folder}/bin/sing-box${plain}"
+    return 0
+}
+
 install_singbox() {
     if [ "${XSUI_SKIP_SINGBOX:-0}" = "1" ]; then
         return 0
@@ -2109,6 +2138,13 @@ install_singbox() {
         *) echo -e "${yellow}Unsupported CPU for sing-box; install it later from the Sing-box page.${plain}"; return 0 ;;
     esac
     echo -e "${yellow}Installing the sing-box sidecar...${plain}"
+    if install_bundled_singbox "${sb_arch}" "${tag_version:-}"; then
+        if ! command -v nginx > /dev/null 2>&1; then
+            echo -e "${yellow}nginx is not installed; install it to use the 443 SNI front (apt install nginx).${plain}"
+        fi
+        return 0
+    fi
+    echo -e "Bundled sing-box not found; falling back to the upstream release."
     echo -e "Resolving the latest sing-box release..."
     local sb_tag
     sb_tag=$(curl -fsSL --retry 3 --connect-timeout 15 "https://api.github.com/repos/SagerNet/sing-box/releases/latest" 2>/dev/null | sed -n 's/.*"tag_name": *"v\?\([^"]*\)".*/\1/p' | head -n 1)

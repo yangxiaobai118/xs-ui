@@ -17,6 +17,25 @@ import (
 	"time"
 )
 
+// BundledVersion is the sing-box build shipped with xs-ui releases; keep it in
+// sync with SINGBOX_VERSION in .github/workflows/release.yml.
+const BundledVersion = "1.14.6"
+
+// bundledAssetName maps the runtime to the asset built by the xs-ui release.
+func bundledAssetName() (string, bool) {
+	if runtime.GOOS == "windows" && runtime.GOARCH == "amd64" {
+		return "sing-box-windows-amd64.zip", true
+	}
+	if runtime.GOOS != "linux" {
+		return "", false
+	}
+	switch runtime.GOARCH {
+	case "amd64", "arm64", "386", "s390x":
+		return "sing-box-linux-" + runtime.GOARCH + ".tar.gz", true
+	}
+	return "", false
+}
+
 // Install downloads the sing-box release for this platform next to the panel
 // binary and records its version; an empty version means "latest".
 func Install(ctx context.Context, version string, force bool) (string, error) {
@@ -24,6 +43,22 @@ func Install(ctx context.Context, version string, force bool) (string, error) {
 		if recorded := ReadVersionFile(); recorded != "" && (version == "" || strings.TrimPrefix(version, "v") == recorded) {
 			if _, err := os.Stat(BinPath()); err == nil {
 				return recorded, nil
+			}
+		}
+	}
+	if version == "" {
+		if name, ok := bundledAssetName(); ok {
+			url := "https://github.com/yangxiaobai118/xs-ui/releases/latest/download/" + name
+			if archive, err := download(ctx, url); err == nil {
+				if binary, err := extractBinary(archive, name, goos()); err == nil {
+					if err := os.MkdirAll(filepath.Dir(BinPath()), 0o755); err == nil {
+						if err := os.WriteFile(BinPath(), binary, 0o755); err == nil {
+							if err := WriteVersionFile(BundledVersion); err == nil {
+								return BundledVersion, nil
+							}
+						}
+					}
+				}
 			}
 		}
 	}
