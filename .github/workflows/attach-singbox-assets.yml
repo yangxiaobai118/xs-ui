@@ -1,4 +1,4 @@
-name: Attach sing-box assets
+﻿name: Attach sing-box assets
 
 on:
   workflow_dispatch:
@@ -30,7 +30,7 @@ jobs:
         run: |
           ls -l assets
           for _ in $(seq 1 10); do
-            gh release view "$TAG" >/dev/null 2>&1 && break
+            gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break
             sleep 3
           done
-          gh release upload "$TAG" assets/* --clobber
+          gh release upload "$TAG" assets/* --clobber -R "$GITHUB_REPOSITORY"
