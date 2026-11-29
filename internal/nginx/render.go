@@ -1,7 +1,9 @@
 package nginx
 
 import (
+	"encoding/json"
 	"fmt"
+	"net/url"
 	"sort"
 	"strings"
 
@@ -91,6 +93,59 @@ func RenderHTTP(d FrontData) (string, error) {
 		b.WriteString(tls)
 		fmt.Fprintf(&b, "    location ^~ %s {\n        proxy_pass http://%s:%d;\n        proxy_set_header Host $host;\n        proxy_set_header X-Real-IP $remote_addr;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n        proxy_set_header X-Forwarded-Proto $scheme;\n        proxy_buffering off;\n        add_header Cache-Control \"no-store\" always;\n    }\n    location / { return 404; }\n}\n\n", subPath, proxyHost(subHost), d.SubPort)
 	}
+	sites, err := renderHTTPSites(d, tls, internal)
+	if err != nil {
+		return "", err
+	}
+	b.WriteString(sites)
+	return b.String(), nil
+}
+
+// Location is one path-level reverse proxy inside an http route.
+type Location struct {
+	Path        string `json:"path"`
+	Target      string `json:"target"`
+	WebSocket   bool   `json:"websocket"`
+	RewriteHost bool   `json:"rewriteHost"`
+}
+
+func renderHTTPSites(d FrontData, tls string, internal int) (string, error) {
+	var b strings.Builder
+	for _, route := range sortedRoutes(d.Routes) {
+		if !route.Enable || route.Kind != "http" || route.Domain == "" {
+			continue
+		}
+		var locations []Location
+		if strings.TrimSpace(route.Locations) != "" {
+			if err := json.Unmarshal([]byte(route.Locations), &locations); err != nil {
+				return "", fmt.Errorf("route %s locations: %w", route.Domain, err)
+			}
+		}
+		fmt.Fprintf(&b, "server {\n    listen 127.0.0.1:%d ssl;\n    server_name %s;\n", internal, route.Domain)
+		b.WriteString(tls)
+		if d.Front.HSTS {
+			b.WriteString("    add_header Strict-Transport-Security \"max-age=31536000; includeSubDomains\" always;\n")
+		}
+		if route.Backend != "" {
+			fmt.Fprintf(&b, "    location / {\n        proxy_pass http://%s;\n        proxy_set_header Host $host;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n    }\n", route.Backend)
+		} else {
+			b.WriteString("    location / { return 404; }\n")
+		}
+		for _, location := range locations {
+			host := "$host"
+			if location.RewriteHost {
+				if parsed, err := url.Parse(location.Target); err == nil && parsed.Host != "" {
+					host = parsed.Host
+				}
+			}
+			fmt.Fprintf(&b, "    location %s {\n        proxy_pass %s;\n        proxy_set_header Host %s;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n", location.Path, location.Target, host)
+			if location.WebSocket {
+				b.WriteString("        proxy_http_version 1.1;\n        proxy_set_header Upgrade $http_upgrade;\n        proxy_set_header Connection $xs_ui_connection_upgrade;\n")
+			}
+			b.WriteString("    }\n")
+		}
+		b.WriteString("}\n\n")
+	}
 	return b.String(), nil
 }
 
@@ -125,6 +180,9 @@ func RenderStream(d FrontData) (string, error) {
 		fmt.Fprintf(&b, "    %s 127.0.0.1:%d;\n", d.Front.SubDomain, internal)
 	}
 	for _, route := range sortedRoutes(d.Routes) {
+		if route.Kind == "http" {
+			continue
+		}
 		if !route.Enable || route.Domain == "" || route.Backend == "" {
 			continue
 		}

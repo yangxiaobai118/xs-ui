@@ -26,6 +26,7 @@ type NginxRoute struct {
 	Domain    string `json:"domain" form:"domain" gorm:"uniqueIndex" validate:"required" example:"hy.example.com"`
 	Backend   string `json:"backend" form:"backend" validate:"required" example:"127.0.0.1:20443"`
 	Kind      string `json:"kind" form:"kind" gorm:"default:custom" example:"inbound"`
+	Locations string `json:"locations" form:"locations" gorm:"column:locations"`
 	Note      string `json:"note" form:"note"`
 	Enable    bool   `json:"enable" form:"enable" gorm:"default:true" example:"true"`
 	CreatedAt int64  `json:"createdAt" gorm:"autoCreateTime:milli" example:"1700000000"`

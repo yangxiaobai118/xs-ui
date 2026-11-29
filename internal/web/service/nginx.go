@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -101,7 +102,7 @@ func (s *NginxService) UpdateRoute(id int, route *model.NginxRoute) (*model.Ngin
 		return nil, err
 	}
 	route.Id = id
-	if err := database.GetDB().Model(&model.NginxRoute{}).Where("id = ?", id).Select([]string{"domain", "backend", "note"}).Updates(route).Error; err != nil {
+	if err := database.GetDB().Model(&model.NginxRoute{}).Where("id = ?", id).Select([]string{"domain", "backend", "kind", "locations", "note", "enable"}).Updates(route).Error; err != nil {
 		return nil, err
 	}
 	if err := s.applyIfEnabled(); err != nil {
@@ -300,14 +301,44 @@ func validateRoute(route *model.NginxRoute) error {
 	}
 	route.Domain = strings.TrimSpace(route.Domain)
 	route.Backend = strings.TrimSpace(route.Backend)
+	route.Kind = strings.TrimSpace(route.Kind)
+	if route.Kind == "" {
+		route.Kind = "custom"
+	}
 	if route.Domain == "" {
 		return fmt.Errorf("domain is required")
 	}
 	if strings.ContainsAny(route.Domain, " /;{}") {
 		return fmt.Errorf("domain must be a plain hostname")
 	}
-	if route.Backend == "" || strings.ContainsAny(route.Backend, " ;{}") {
+	if route.Backend == "" && route.Kind != "http" {
 		return fmt.Errorf("backend must be host:port")
+	}
+	if strings.ContainsAny(route.Backend, " ;{}") {
+		return fmt.Errorf("backend must be host:port")
+	}
+	if strings.TrimSpace(route.Locations) != "" {
+		if route.Kind != "http" {
+			return fmt.Errorf("locations are only supported on http routes")
+		}
+		var locations []struct {
+			Path   string `json:"path"`
+			Target string `json:"target"`
+		}
+		if err := json.Unmarshal([]byte(route.Locations), &locations); err != nil {
+			return fmt.Errorf("locations must be a JSON array of {path, target}")
+		}
+		for _, location := range locations {
+			if !strings.HasPrefix(location.Path, "/") {
+				return fmt.Errorf("location path must start with /")
+			}
+			if !strings.HasPrefix(location.Target, "http://") && !strings.HasPrefix(location.Target, "https://") {
+				return fmt.Errorf("location target must be an http(s) URL")
+			}
+			if strings.ContainsAny(location.Path+location.Target, " ;{}") {
+				return fmt.Errorf("location path or target contains invalid characters")
+			}
+		}
 	}
 	return nil
 }

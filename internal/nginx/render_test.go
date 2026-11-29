@@ -113,3 +113,27 @@ func TestValidateRejectsClashingPorts(t *testing.T) {
 		t.Fatal("internal TLS port must differ from the public https port")
 	}
 }
+
+func TestRenderHTTPRouteLocations(t *testing.T) {
+	front := model.NginxFront{HTTPPort: 80, HTTPSPort: 443, InternalTLSPort: 8443, CertFile: "/c.pem", KeyFile: "/k.pem", PanelDomain: "panel.test"}
+	routes := []model.NginxRoute{{
+		Domain: "app.test", Kind: "http", Enable: true,
+		Locations: `[{"path":"/api/","target":"http://127.0.0.1:3000","websocket":true}]`,
+	}}
+	httpConf, err := RenderHTTP(FrontData{Front: front, PanelHost: "127.0.0.1", PanelPort: 2053, Routes: routes})
+	if err != nil {
+		t.Fatalf("RenderHTTP: %v", err)
+	}
+	for _, want := range []string{"server_name app.test;", "location /api/ {", "proxy_pass http://127.0.0.1:3000;", "Upgrade $http_upgrade"} {
+		if !strings.Contains(httpConf, want) {
+			t.Fatalf("HTTP config missing %q\n%s", want, httpConf)
+		}
+	}
+	stream, err := RenderStream(FrontData{Front: front, Routes: routes})
+	if err != nil {
+		t.Fatalf("RenderStream: %v", err)
+	}
+	if strings.Contains(stream, "app.test") {
+		t.Fatalf("http route leaked into the stream map\n%s", stream)
+	}
+}

@@ -11,6 +11,7 @@ import {
   Layout,
   Modal,
   Row,
+  Select,
   Space,
   Switch,
   Table,
@@ -58,6 +59,7 @@ interface NginxRoute {
   domain: string;
   backend: string;
   kind: string;
+  locations: string;
   note: string;
   enable: boolean;
 }
@@ -308,7 +310,7 @@ export default function NginxPage() {
               type="primary"
               icon={<PlusOutlined />}
               style={{ marginBottom: 12 }}
-              onClick={() => setRouteDraft({ domain: '', backend: '127.0.0.1:', note: '' })}
+              onClick={() => setRouteDraft({ domain: '', backend: '', kind: 'http', locations: '' })}
             >
               {t('add')}
             </Button>
@@ -336,6 +338,25 @@ export default function NginxPage() {
               value={routeDraft.backend}
               onChange={(event) => setRouteDraft({ ...routeDraft, backend: event.target.value })}
             />
+            <Select
+              value={routeDraft.kind ?? 'http'}
+              onChange={(kind) => setRouteDraft({ ...routeDraft, kind })}
+              options={[
+                { value: 'http', label: 'HTTP site (locations)' },
+                { value: 'custom', label: 'TCP / SNI route' },
+              ]}
+            />
+            {routeDraft.kind === 'http' && (
+              <Input.TextArea
+                rows={5}
+                placeholder={'[{"path":"/api/","target":"http://127.0.0.1:3000","websocket":true}]'}
+                value={routeDraft.locations}
+                onChange={(event) =>
+                  setRouteDraft({ ...routeDraft, locations: event.target.value })
+                }
+              />
+            )}
+            <Typography.Text type="secondary">{t('pages.nginx.locationsHint')}</Typography.Text>
             <Input
               placeholder={t('pages.nginx.note')}
               value={routeDraft.note}
