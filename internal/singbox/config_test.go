@@ -169,6 +169,23 @@ func TestBuildConfigRejectsIllegalProtocolSecurityPair(t *testing.T) {
 	}
 }
 
+func TestBuildConfigTLSAlpn(t *testing.T) {
+	inbound := &model.SingboxInbound{
+		Id: 30, Tag: "tls-alpn", Protocol: "anytls", Enable: true, Port: 20443, Security: "tls",
+		Sni: "vpn.example.com", Alpn: "h2, http/1.1", CertFile: "/c.pem", KeyFile: "/k.pem",
+	}
+
+	data, err := BuildConfig([]*model.SingboxInbound{inbound}, nil, Options{})
+	if err != nil {
+		t.Fatalf("BuildConfig: %v", err)
+	}
+	got := inboundByTag(t, decodeConfig(t, data), "tls-alpn")
+	tls, _ := got["tls"].(map[string]any)
+	if !reflect.DeepEqual(tls["alpn"], []any{"h2", "http/1.1"}) {
+		t.Fatalf("alpn = %#v", tls["alpn"])
+	}
+}
+
 func TestBuildConfigIncludesStatsEndpoints(t *testing.T) {
 	inbound := &model.SingboxInbound{Id: 12, Tag: "socks-in", Protocol: "socks", Enable: true, Port: 1080}
 	clients := map[int][]model.SingboxClient{12: {{Id: 8, InboundId: 12, Name: "alice", Password: "pw", Enable: true}}}

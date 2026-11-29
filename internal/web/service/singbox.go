@@ -54,9 +54,12 @@ type SingboxStatusView struct {
 	Version    string `json:"version" example:"1.13.0"`
 	ConfigPath string `json:"configPath"`
 	LogPath    string `json:"logPath"`
-	StatsAddr  string `json:"statsAddr" example:"127.0.0.1:10086"`
+	StatsAddr  string `json:"statsAddr" example:"127.0.0.1:9090"`
 	StartedAt  int64  `json:"startedAt" example:"1700000000"`
 	LastError  string `json:"lastError"`
+	// Panel certificate paths are the fallback for TLS inbounds without files.
+	PanelCertFile string `json:"panelCertFile"`
+	PanelKeyFile  string `json:"panelKeyFile"`
 }
 
 // ListInbounds returns every row in id order.
@@ -128,7 +131,7 @@ func (s *SingboxService) UpdateInbound(id int, in *model.SingboxInbound) (*model
 	}
 	columns := []string{
 		"tag", "protocol", "listen", "port", "front_domain", "security", "network", "path",
-		"host_header", "sni", "cert_file", "key_file", "reality_dest", "reality_private_key",
+		"host_header", "sni", "alpn", "cert_file", "key_file", "reality_dest", "reality_private_key",
 		"reality_short_ids", "method", "password", "up_mbps", "down_mbps", "obfs_type",
 		"obfs_password", "congestion_control", "zero_rtt", "handshake_server", "handshake_port",
 		"version", "wildcard_sni", "strict_mode", "tun_address", "tun_mtu", "tun_stack",
@@ -383,6 +386,9 @@ func (s *SingboxService) Status() SingboxStatusView {
 	if version, err := singbox.Version(); err == nil {
 		view.Version = version
 	}
+	options := s.options()
+	view.PanelCertFile = options.CertFile
+	view.PanelKeyFile = options.KeyFile
 	return view
 }
 

@@ -42,6 +42,7 @@ interface SingboxInboundView {
   security: string;
   network: string;
   sni: string;
+  alpn: string;
   enable: boolean;
   clientCount: number;
   up: number;
@@ -57,6 +58,8 @@ interface SingboxStatus {
   logPath: string;
   statsAddr: string;
   lastError: string;
+  panelCertFile: string;
+  panelKeyFile: string;
 }
 
 interface SingboxClient {
@@ -79,6 +82,7 @@ type InboundDraft = Partial<SingboxInboundView> & {
   network: string;
   path: string;
   hostHeader: string;
+  alpn: string;
   certFile: string;
   keyFile: string;
   realityDest: string;
@@ -99,6 +103,7 @@ function emptyDraft(): InboundDraft {
     network: 'tcp',
     path: '',
     hostHeader: '',
+    alpn: '',
     certFile: '',
     keyFile: '',
     realityDest: '',
@@ -454,6 +459,7 @@ export default function SingboxPage() {
               <Col span={8}>
                 <Typography.Text>{t('pages.singbox.certFile')}</Typography.Text>
                 <Input
+                  placeholder={status?.panelCertFile ?? ''}
                   value={draft.certFile}
                   onChange={(event) => setDraft({ ...draft, certFile: event.target.value })}
                 />
@@ -461,9 +467,37 @@ export default function SingboxPage() {
               <Col span={8}>
                 <Typography.Text>{t('pages.singbox.keyFile')}</Typography.Text>
                 <Input
+                  placeholder={status?.panelKeyFile ?? ''}
                   value={draft.keyFile}
                   onChange={(event) => setDraft({ ...draft, keyFile: event.target.value })}
                 />
+              </Col>
+            </Row>
+            <Row gutter={12}>
+              <Col span={8}>
+                <Typography.Text>ALPN</Typography.Text>
+                <Input
+                  placeholder="h2,http/1.1"
+                  value={draft.alpn}
+                  onChange={(event) => setDraft({ ...draft, alpn: event.target.value })}
+                />
+              </Col>
+              <Col span={16}>
+                <Typography.Text type="secondary">{t('pages.singbox.tlsHint')}</Typography.Text>
+                <div style={{ marginTop: 4 }}>
+                  <Button
+                    size="small"
+                    onClick={() =>
+                      setDraft({
+                        ...draft,
+                        certFile: status?.panelCertFile ?? '',
+                        keyFile: status?.panelKeyFile ?? '',
+                      })
+                    }
+                  >
+                    {t('pages.singbox.usePanelCert')}
+                  </Button>
+                </div>
               </Col>
             </Row>
             {draft.security === 'reality' && (

@@ -2710,7 +2710,9 @@
       "name": "Name",
       "uuid": "UUID",
       "flow": "Flow",
-      "subId": "Subscription ID"
+      "subId": "Subscription ID",
+      "usePanelCert": "Use panel certificate",
+      "tlsHint": "Leave the certificate and key empty to use the panel TLS certificate configured in Settings."
     },
     "nginx": {
       "domainName": "Domain",

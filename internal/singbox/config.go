@@ -277,8 +277,12 @@ func buildTLS(ib *model.SingboxInbound, opts Options) (map[string]any, error) {
 	if ib.Sni != "" {
 		tls["server_name"] = ib.Sni
 	}
-	if ib.Network == "h2" {
-		tls["alpn"] = []string{"h2", "http/1.1"}
+	alpn := splitCSV(ib.Alpn)
+	if len(alpn) == 0 && ib.Network == "h2" {
+		alpn = []string{"h2", "http/1.1"}
+	}
+	if len(alpn) > 0 {
+		tls["alpn"] = alpn
 	}
 	if ib.Security == "reality" {
 		dest := ib.RealityDest

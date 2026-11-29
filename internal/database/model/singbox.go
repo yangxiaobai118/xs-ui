@@ -16,6 +16,7 @@ type SingboxInbound struct {
 	Path       string `json:"path" form:"path" example:"/ws"`
 	HostHeader string `json:"hostHeader" form:"hostHeader" gorm:"column:host_header"`
 	Sni        string `json:"sni" form:"sni" example:"hy.example.com"`
+	Alpn       string `json:"alpn" form:"alpn" example:"h2,http/1.1"`
 	CertFile   string `json:"certFile" form:"certFile" gorm:"column:cert_file"`
 	KeyFile    string `json:"keyFile" form:"keyFile" gorm:"column:key_file"`
 
