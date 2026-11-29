@@ -1,4 +1,4 @@
-name: Docs Deploy (GitHub Pages)
+﻿name: Docs Deploy (GitHub Pages)
 
 # Static-export deploy of docs/ to GitHub Pages. Pages must be enabled in repo
 # settings (Source: GitHub Actions) and the docs.sanaei.dev custom domain
@@ -6,7 +6,7 @@ name: Docs Deploy (GitHub Pages)
 # docs/lib/shared.ts, so NEXT_PUBLIC_SITE_URL is optional.
 on:
   push:
-    branches: [main]
+    branches: [xs-ui]
     paths:
       - 'docs/**'
       - 'frontend/src/components/**'
@@ -50,7 +50,7 @@ jobs:
       - name: Mirror default locale (en) to the site root
         # hideLocale makes most English links unprefixed (/, /docs/...), but the
         # language switcher still targets /en/... . The export emits pages only
-        # under /en/, and there is no i18n middleware on a static host — so copy
+        # under /en/, and there is no i18n middleware on a static host 鈥?so copy
         # the English build to the root (data files included) while KEEPING /en/
         # in place. That way both /docs/... and /en/docs/... resolve. Other
         # locales stay under /fa, /ru, /zh.
