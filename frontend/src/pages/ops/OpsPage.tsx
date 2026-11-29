@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next';
 import {
   Alert,
   Button,
+  ConfigProvider,
   Input,
+  Layout,
   Popconfirm,
   Select,
   Space,
@@ -14,6 +16,7 @@ import {
   message,
 } from 'antd';
 import { useTheme } from '@/hooks/useTheme';
+import AppSidebar from '@/layouts/AppSidebar';
 import { HttpUtil } from '@/utils';
 
 interface OpsCore {
@@ -369,21 +372,26 @@ export default function OpsPage() {
   );
 
   return (
-    <div className="ops-page" style={{ padding: 16 }} data-theme={antdThemeConfig ? 'auto' : 'light'}>
-      <Typography.Title level={4}>{t('pages.ops.title')}</Typography.Title>
-      <Tabs
-        items={[
-          { key: 'cores', label: t('pages.ops.tabCores'), children: coresTab },
-          { key: 'ports', label: t('pages.ops.tabPorts'), children: portsTab },
-          { key: 'certs', label: t('pages.ops.tabCerts'), children: certsTab },
-          { key: 'logs', label: t('pages.ops.tabLogs'), children: logsTab },
-          { key: 'doctor', label: t('pages.ops.tabDoctor'), children: doctorTab },
-          { key: 'snapshots', label: t('pages.ops.tabSnapshots'), children: snapshotsTab },
-          { key: 'audit', label: t('pages.ops.tabAudit'), children: auditTab },
-          { key: 'alerts', label: t('pages.ops.tabAlerts'), children: alertsTab },
-          { key: 'topology', label: t('pages.ops.tabTopology'), children: topologyTab },
-        ]}
-      />
-    </div>
+    <ConfigProvider theme={antdThemeConfig}>
+      <Layout style={{ minHeight: '100vh' }}>
+        <AppSidebar />
+        <Layout.Content style={{ padding: 16 }}>
+          <Typography.Title level={4}>{t('pages.ops.title')}</Typography.Title>
+          <Tabs
+            items={[
+              { key: 'cores', label: t('pages.ops.tabCores'), children: coresTab },
+              { key: 'ports', label: t('pages.ops.tabPorts'), children: portsTab },
+              { key: 'certs', label: t('pages.ops.tabCerts'), children: certsTab },
+              { key: 'logs', label: t('pages.ops.tabLogs'), children: logsTab },
+              { key: 'doctor', label: t('pages.ops.tabDoctor'), children: doctorTab },
+              { key: 'snapshots', label: t('pages.ops.tabSnapshots'), children: snapshotsTab },
+              { key: 'audit', label: t('pages.ops.tabAudit'), children: auditTab },
+              { key: 'alerts', label: t('pages.ops.tabAlerts'), children: alertsTab },
+              { key: 'topology', label: t('pages.ops.tabTopology'), children: topologyTab },
+            ]}
+          />
+        </Layout.Content>
+      </Layout>
+    </ConfigProvider>
   );
 }

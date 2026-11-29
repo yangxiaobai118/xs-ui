@@ -2126,6 +2126,33 @@ install_bundled_singbox() {
     return 0
 }
 
+install_nginx() {
+    if command -v nginx > /dev/null 2>&1; then
+        echo -e "${green}nginx is already installed${plain}"
+        return 0
+    fi
+    echo -e "${yellow}Installing nginx...${plain}"
+    if command -v apt-get > /dev/null 2>&1; then
+        apt-get update -qq > /dev/null 2>&1
+        DEBIAN_FRONTEND=noninteractive apt-get install -y nginx
+    elif command -v dnf > /dev/null 2>&1; then
+        dnf install -y nginx
+    elif command -v yum > /dev/null 2>&1; then
+        yum install -y nginx
+    elif command -v apk > /dev/null 2>&1; then
+        apk add --no-cache nginx
+    else
+        echo -e "${yellow}No supported package manager found; install nginx manually.${plain}"
+        return 0
+    fi
+    if command -v nginx > /dev/null 2>&1; then
+        echo -e "${green}nginx installed successfully${plain}"
+        systemctl enable nginx > /dev/null 2>&1 || true
+    else
+        echo -e "${yellow}nginx installation failed; install it manually.${plain}"
+    fi
+}
+
 install_singbox() {
     if [ "${XSUI_SKIP_SINGBOX:-0}" = "1" ]; then
         return 0
@@ -2189,4 +2216,5 @@ install_singbox() {
 echo -e "${green}Running...${plain}"
 install_base
 install_xs-ui $1
+install_nginx
 install_singbox

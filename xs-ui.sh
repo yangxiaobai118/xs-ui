@@ -757,6 +757,7 @@ status() {
         systemctl status xs-ui -l
     fi
     show_singbox_status
+    show_nginx_status
     if [[ $# == 0 ]]; then
         before_show_menu
     fi
@@ -1077,6 +1078,7 @@ show_status() {
     esac
     show_xray_status
     show_singbox_status
+    show_nginx_status
     show_mtproto_status
 }
 
@@ -1125,6 +1127,23 @@ show_singbox_status() {
         0) echo -e "sing-box state: ${green}Running${plain}" ;;
         1) echo -e "sing-box state: ${red}Not Running${plain}" ;;
         2) echo -e "sing-box state: ${yellow}Not Installed${plain}" ;;
+    esac
+}
+
+check_nginx_status() {
+    command -v nginx > /dev/null 2>&1 || return 2
+    if ps -ef 2> /dev/null | grep -F "nginx: master process" | grep -v grep > /dev/null 2>&1; then
+        return 0
+    fi
+    return 1
+}
+
+show_nginx_status() {
+    check_nginx_status
+    case $? in
+        0) echo -e "nginx state: ${green}Running${plain}" ;;
+        1) echo -e "nginx state: ${red}Not Running${plain}" ;;
+        2) echo -e "nginx state: ${yellow}Not Installed${plain}" ;;
     esac
 }
 
