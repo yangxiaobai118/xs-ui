@@ -56,6 +56,7 @@ type SingboxClient struct {
 	Id        int    `json:"id" form:"id" gorm:"primaryKey;autoIncrement" example:"1"`
 	InboundId int    `json:"inboundId" form:"inboundId" gorm:"index;index:idx_singbox_client_name,priority:1" example:"1"`
 	Name      string `json:"name" form:"name" gorm:"index:idx_singbox_client_name,priority:2" validate:"required" example:"user1"`
+	SubId     string `json:"subId" form:"subId" gorm:"column:sub_id;index" example:"i7tvdpeffi0hvvf1"`
 	UUID      string `json:"uuid" form:"uuid" gorm:"column:uuid" example:"6f4a…"`
 	Password  string `json:"password" form:"password"`
 	Flow      string `json:"flow" form:"flow"`

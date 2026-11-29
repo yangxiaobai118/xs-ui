@@ -14,13 +14,13 @@ import (
 	"gorm.io/gorm"
 )
 
-// singboxStatsAddress is the loopback v2ray_api listener every generated
-// config enables; it must not collide with the Xray API port (10085).
+// singboxStatsAddress is the loopback clash_api listener every generated
+// config enables; official release builds do not ship the v2ray stats API.
 func singboxStatsAddress() string {
 	if override := strings.TrimSpace(os.Getenv("XUI_SINGBOX_STATS_LISTEN")); override != "" {
 		return override
 	}
-	return "127.0.0.1:10086"
+	return "127.0.0.1:9090"
 }
 
 // singboxApply is the process boundary; tests replace it to observe configs.
@@ -221,7 +221,7 @@ func (s *SingboxService) UpdateClient(id int, in *model.SingboxClient) (*model.S
 	if err := s.ensureClientNameFree(existing.InboundId, in.Name, id); err != nil {
 		return nil, err
 	}
-	columns := []string{"name", "uuid", "password", "flow", "expiry_time"}
+	columns := []string{"name", "uuid", "password", "flow", "expiry_time", "sub_id"}
 	if err := database.GetDB().Model(&model.SingboxClient{}).Where("id = ?", id).Select(columns).Updates(in).Error; err != nil {
 		return nil, err
 	}
@@ -291,11 +291,11 @@ func (s *SingboxService) InboundsWithTraffic(ctx context.Context) ([]SingboxInbo
 	return views, nil
 }
 
-// Traffic reads the v2ray stats the generated config exposes.
+// Traffic reads the live counters of the clash_api the generated config exposes.
 func (s *SingboxService) Traffic(ctx context.Context) ([]singbox.Traffic, error) {
 	queryCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	return singbox.QueryStats(queryCtx, singboxStatsAddress())
+	return singbox.ClashTraffic(queryCtx, singboxStatsAddress())
 }
 
 // StartOnBoot re-applies the stored config so the sidecar comes back with
@@ -430,10 +430,10 @@ func (s *SingboxService) options() singbox.Options {
 	certFile, _ := setting.GetCertFile()
 	keyFile, _ := setting.GetKeyFile()
 	return singbox.Options{
-		LogLevel:       "warn",
-		V2rayAPIListen: singboxStatsAddress(),
-		CertFile:       certFile,
-		KeyFile:        keyFile,
+		LogLevel:  "warn",
+		ClashPort: 9090,
+		CertFile:  certFile,
+		KeyFile:   keyFile,
 	}
 }
 

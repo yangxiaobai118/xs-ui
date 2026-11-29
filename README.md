@@ -39,6 +39,12 @@ Built as an enhanced fork of the original X-UI project, XS-UI adds broader proto
 5. TCP inbounds that declare a front domain are routed automatically. QUIC protocols (Hysteria2, TUIC) keep their own UDP port — nginx's stream module only multiplexes TCP.
 
 The **Sing-box** page installs the core on demand (`Install`), renders `config.json` from the inbounds and restarts the sidecar only when the content changed; the panel reinstalls the process on boot and keeps it alive.
+
+### Subscriptions and sing-box clients
+
+Give a sing-box client a **Subscription ID**; the raw subscription (`/sub/<id>`) then serves its links together with the Xray clients of the same id, and the subscription page folds in the sing-box counters. The JSON and Clash outputs stay Xray/mihomo-shaped, so sing-box-only protocols (AnyTLS, naive, Snell, ShadowTLS) appear in the raw output and the per-inbound **Links** action.
+
+Sing-box traffic on the page is read from the bundled `clash_api` (`127.0.0.1:9090`, override with `XUI_SINGBOX_STATS_LISTEN`) and reflects the currently active connections. Official sing-box releases do not ship the v2ray stats API, so per-user accounting needs a core built with `-tags with_v2ray_api`.
 - **Modern transports & security** — TCP (Raw), mKCP, WebSocket, gRPC, HTTPUpgrade, and XHTTP, secured with TLS, XTLS, and REALITY.
 - **AmneziaWG built in** — DPI-resistant WireGuard runs inside the panel on a userspace network stack, with no kernel module, DKMS, or extra packages to install.
 - **Native TUIC v5 server** — In-process Go QUIC server with Xray routing and per-client traffic accounting; BBR and New Reno are available server-side. CUBIC is preserved in the client profile but currently falls back to New Reno on the server.

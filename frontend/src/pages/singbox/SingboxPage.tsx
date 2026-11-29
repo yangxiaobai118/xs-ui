@@ -66,6 +66,7 @@ interface SingboxClient {
   uuid: string;
   password: string;
   flow: string;
+  subId: string;
   enable: boolean;
 }
 
@@ -538,7 +539,7 @@ export default function SingboxPage() {
           <Button
             type="primary"
             icon={<PlusOutlined />}
-            onClick={() => setClientDraft({ name: '', uuid: '', password: '', flow: '' })}
+            onClick={() => setClientDraft({ name: '', uuid: '', password: '', flow: '', subId: '' })}
           >
             {t('add')}
           </Button>
@@ -573,6 +574,11 @@ export default function SingboxPage() {
               placeholder={t('pages.singbox.flow')}
               value={clientDraft.flow}
               onChange={(event) => setClientDraft({ ...clientDraft, flow: event.target.value })}
+            />
+            <Input
+              placeholder={t('pages.singbox.subId')}
+              value={clientDraft.subId}
+              onChange={(event) => setClientDraft({ ...clientDraft, subId: event.target.value })}
             />
           </Space>
         )}

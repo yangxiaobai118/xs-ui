@@ -584,7 +584,9 @@ func (s *SubService) getSubs(subId string) ([]string, []string, int64, xray.Clie
 		return nil, nil, 0, traffic, err
 	}
 
-	if len(inbounds) == 0 && len(externalLinks) == 0 {
+	sbLinks, sbEmails, _, sbTraffic := s.singboxSubLinks(subId, s.address)
+
+	if len(inbounds) == 0 && len(externalLinks) == 0 && len(sbLinks) == 0 {
 		return nil, nil, 0, traffic, nil
 	}
 
@@ -683,6 +685,16 @@ func (s *SubService) getSubs(subId string) ([]string, []string, int64, xray.Clie
 		}
 	}
 
+	for _, link := range sbLinks {
+		if s.keepLink(link) {
+			result = append(result, link)
+		}
+	}
+	for _, email := range sbEmails {
+		emails = append(emails, email)
+		seenEmails[email] = struct{}{}
+	}
+
 	uniqueEmails := make([]string, 0, len(seenEmails))
 	for e := range seenEmails {
 		uniqueEmails = append(uniqueEmails, e)
@@ -690,6 +702,12 @@ func (s *SubService) getSubs(subId string) ([]string, []string, int64, xray.Clie
 	slices.Sort(uniqueEmails)
 	traffic, lastOnline := s.AggregateTrafficByEmails(uniqueEmails)
 	traffic.Enable = hasEnabledClient
+	traffic.Up += sbTraffic.Up
+	traffic.Down += sbTraffic.Down
+	if sbTraffic.ExpiryTime > 0 && (traffic.ExpiryTime == 0 || sbTraffic.ExpiryTime < traffic.ExpiryTime) {
+		traffic.ExpiryTime = sbTraffic.ExpiryTime
+	}
+	traffic.Enable = traffic.Enable || sbTraffic.Enable
 
 	if mode, remark := s.resolveInfoNodeRemark(subId, uniqueEmails, traffic, len(result) > 0); mode != infoNodeNone {
 		dummyLink := (statusNode{remark: remark}).link()

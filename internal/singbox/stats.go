@@ -2,71 +2,67 @@ package singbox
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"net/http"
 	"strings"
-
-	statsService "github.com/xtls/xray-core/app/stats/command"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
-// Traffic is one aggregated counter from the v2ray stats API the sing-box
-// v2ray_api service exposes: inbound>>><tag> or user>>><name>.
+// Traffic is one aggregated counter row: an inbound tag and its live bytes.
 type Traffic struct {
 	Name string `json:"name"`
 	Up   int64  `json:"up"`
 	Down int64  `json:"down"`
 }
 
-// QueryStats reads every counter once; callers map names onto inbound tags.
-func QueryStats(ctx context.Context, addr string) ([]Traffic, error) {
-	if strings.TrimSpace(addr) == "" {
-		return nil, fmt.Errorf("stats address is empty")
+// ClashTraffic sums the active connections the clash_api reports per inbound
+// tag; official sing-box builds ship clash_api but not the v2ray stats API.
+func ClashTraffic(ctx context.Context, addr string) ([]Traffic, error) {
+	addr = strings.TrimSpace(addr)
+	if addr == "" {
+		return nil, fmt.Errorf("clash api address is empty")
 	}
-	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+addr+"/connections", nil)
 	if err != nil {
-		return nil, fmt.Errorf("connect sing-box stats: %w", err)
+		return nil, err
 	}
-	defer conn.Close()
-	client := statsService.NewStatsServiceClient(conn)
-	resp, err := client.QueryStats(ctx, &statsService.QueryStatsRequest{Pattern: "", Reset_: false})
+	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("query sing-box stats: %w", err)
+		return nil, fmt.Errorf("query clash api: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("query clash api: HTTP %d", resp.StatusCode)
+	}
+	var payload struct {
+		Connections []struct {
+			Metadata struct {
+				Inbound string `json:"inbound"`
+			} `json:"metadata"`
+			Upload   int64 `json:"upload"`
+			Download int64 `json:"download"`
+		} `json:"connections"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
+		return nil, fmt.Errorf("decode clash api: %w", err)
 	}
 	byName := map[string]*Traffic{}
-	for _, stat := range resp.GetStat() {
-		scope, name, direction, ok := parseStatName(stat.GetName())
+	for _, conn := range payload.Connections {
+		tag := strings.TrimSpace(conn.Metadata.Inbound)
+		if tag == "" {
+			tag = "unknown"
+		}
+		entry, ok := byName[tag]
 		if !ok {
-			continue
+			entry = &Traffic{Name: tag}
+			byName[tag] = entry
 		}
-		key := scope + ":" + name
-		entry, exists := byName[key]
-		if !exists {
-			entry = &Traffic{Name: name}
-			byName[key] = entry
-		}
-		if direction == "uplink" {
-			entry.Up += stat.GetValue()
-		} else {
-			entry.Down += stat.GetValue()
-		}
+		entry.Up += conn.Upload
+		entry.Down += conn.Download
 	}
 	out := make([]Traffic, 0, len(byName))
 	for _, entry := range byName {
 		out = append(out, *entry)
 	}
 	return out, nil
-}
-
-// parseStatName splits inbound>>>tag>>>traffic>>>uplink style counter names.
-func parseStatName(name string) (scope, target, direction string, ok bool) {
-	parts := strings.Split(name, ">>>")
-	if len(parts) != 4 || parts[2] != "traffic" {
-		return "", "", "", false
-	}
-	switch parts[0] {
-	case "inbound", "user":
-		return parts[0], parts[1], parts[3], true
-	}
-	return "", "", "", false
 }

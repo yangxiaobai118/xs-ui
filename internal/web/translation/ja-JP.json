@@ -2719,7 +2719,8 @@
       "password": "Password",
       "name": "Name",
       "uuid": "UUID",
-      "flow": "Flow"
+      "flow": "Flow",
+      "subId": "Subscription ID"
     },
     "nginx": {
       "domainName": "Domain",
