@@ -528,7 +528,13 @@ update_xs-ui() {
     # The unit files are only fetched when the release tarball lacks them, so
     # they are checked at that point instead of here.
     [[ $release == "alpine" ]] && require_repo_files "${script_ref}" "xs-ui.rc"
-    ${curl_bin} -fLRo ${xsui_folder}-linux-$(arch).tar.gz https://github.com/yangxiaobai118/xs-ui/releases/download/${tag_version}/xs-ui-linux-$(arch).tar.gz 2> /dev/null
+    local archive_url="https://github.com/yangxiaobai118/xs-ui/releases/download/${tag_version}/xs-ui-linux-$(arch).tar.gz"
+local archive_size
+archive_size=$(${curl_bin} -fsSLI --retry 3 --connect-timeout 15 "${archive_url}" 2>/dev/null | tr -d '\r' | awk 'tolower($1)=="content-length:" {print $2}' | tail -n 1)
+if [ -n "${archive_size}" ]; then
+    echo -e "Package size: $(awk -v s="${archive_size}" 'BEGIN {printf "%.1f MB", s/1048576}')"
+fi
+${curl_bin} -fL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 15 --speed-time 30 --speed-limit 1024 --max-time 1800 -o ${xsui_folder}-linux-$(arch).tar.gz "${archive_url}"
     if [[ $? -ne 0 ]]; then
         _fail "ERROR: Failed to download xs-ui, please be sure that your server can access GitHub"
     fi
