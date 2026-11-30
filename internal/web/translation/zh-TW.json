@@ -2720,7 +2720,8 @@
       "realityPublicKey": "公钥",
       "realityShortIds": "Short IDs",
       "generateKeys": "生成密钥",
-      "random": "随机"
+      "random": "随机",
+      "tls": "TLS"
     },
     "nginx": {
       "domainName": "Domain",

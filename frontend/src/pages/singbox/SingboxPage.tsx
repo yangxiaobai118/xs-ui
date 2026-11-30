@@ -16,6 +16,7 @@ import {
   Space,
   Switch,
   Table,
+  Tabs,
   Tag,
   Typography,
 } from 'antd';
@@ -44,6 +45,7 @@ interface SingboxInboundView {
   network: string;
   sni: string;
   alpn: string;
+  tlsId?: number;
   enable: boolean;
   clientCount: number;
   up: number;
@@ -73,6 +75,44 @@ interface SingboxClient {
   subId: string;
   enable: boolean;
 }
+
+interface SingboxTLS {
+  id: number;
+  name: string;
+  server: string;
+  client: string;
+}
+
+interface TLSForm {
+  id?: number;
+  name: string;
+  mode: 'tls' | 'reality';
+  sni: string;
+  alpn: string[];
+  certFile: string;
+  keyFile: string;
+  handshakeServer: string;
+  handshakePort: number;
+  privateKey: string;
+  publicKey: string;
+  shortIds: string;
+  fingerprint: string;
+}
+
+const emptyTLSForm = (): TLSForm => ({
+  name: '',
+  mode: 'tls',
+  sni: '',
+  alpn: ['h2', 'http/1.1'],
+  certFile: '',
+  keyFile: '',
+  handshakeServer: 'www.microsoft.com',
+  handshakePort: 443,
+  privateKey: '',
+  publicKey: '',
+  shortIds: '',
+  fingerprint: 'chrome',
+});
 
 type InboundDraft = Partial<SingboxInboundView> & {
   protocol: string;
@@ -124,6 +164,9 @@ export default function SingboxPage() {
   const { antdThemeConfig } = useTheme();
   const [status, setStatus] = useState<SingboxStatus | null>(null);
   const [realityPublic, setRealityPublic] = useState('');
+  const [templates, setTemplates] = useState<SingboxTLS[]>([]);
+  const [tlsForm, setTlsForm] = useState<TLSForm | null>(null);
+  const [tlsListOpen, setTlsListOpen] = useState(false);
   const [inbounds, setInbounds] = useState<SingboxInboundView[]>([]);
   const [protocols, setProtocols] = useState<ProtocolSpec[]>([]);
   const [draft, setDraft] = useState<InboundDraft | null>(null);
@@ -148,6 +191,109 @@ export default function SingboxPage() {
     if (msg.success && msg.obj) setInbounds(msg.obj);
   }, []);
 
+  const loadTemplates = useCallback(async () => {
+    const msg = await HttpUtil.get<SingboxTLS[]>('/panel/api/singbox/tls', undefined, { silent: true });
+    if (msg.success && msg.obj) setTemplates(msg.obj);
+  }, []);
+
+  const openTemplate = (template?: SingboxTLS) => {
+    if (!template) {
+      setTlsForm({ ...emptyTLSForm(), certFile: status?.panelCertFile ?? '', keyFile: status?.panelKeyFile ?? '' });
+      setTlsListOpen(false);
+      return;
+    }
+    try {
+      const server = JSON.parse(template.server || '{}');
+      const reality = Boolean(server.reality?.enabled);
+      setTlsForm({
+        ...emptyTLSForm(),
+        id: template.id,
+        name: template.name,
+        mode: reality ? 'reality' : 'tls',
+        sni: server.server_name ?? '',
+        alpn: server.alpn ?? ['h2', 'http/1.1'],
+        certFile: server.certificate_path ?? '',
+        keyFile: server.key_path ?? '',
+        handshakeServer: server.reality?.handshake?.server ?? 'www.microsoft.com',
+        handshakePort: server.reality?.handshake?.server_port ?? 443,
+        privateKey: server.reality?.private_key ?? '',
+        publicKey: server.reality?.public_key ?? '',
+        shortIds: (server.reality?.short_id ?? []).join(','),
+        fingerprint: 'chrome',
+      });
+      setTlsListOpen(false);
+    } catch {
+      message.error(t('pages.ops.actionFailed'));
+    }
+  };
+
+  const saveTemplate = async () => {
+    if (!tlsForm || !tlsForm.name.trim()) return;
+    const isReality = tlsForm.mode === 'reality';
+    const shortIds = tlsForm.shortIds.split(',').map((item) => item.trim()).filter(Boolean);
+    const server = isReality
+      ? {
+          enabled: true,
+          server_name: tlsForm.sni,
+          alpn: tlsForm.alpn,
+          reality: {
+            enabled: true,
+            handshake: { server: tlsForm.handshakeServer, server_port: tlsForm.handshakePort },
+            private_key: tlsForm.privateKey,
+            short_id: shortIds,
+          },
+        }
+      : {
+          enabled: true,
+          server_name: tlsForm.sni,
+          alpn: tlsForm.alpn,
+          certificate_path: tlsForm.certFile,
+          key_path: tlsForm.keyFile,
+        };
+    const client = {
+      enabled: true,
+      server_name: tlsForm.sni,
+      alpn: tlsForm.alpn,
+      utls: { enabled: true, fingerprint: tlsForm.fingerprint },
+      ...(isReality
+        ? { reality: { enabled: true, public_key: tlsForm.publicKey, short_id: shortIds[0] ?? '' } }
+        : {}),
+    };
+    const msg = await HttpUtil.post<SingboxTLS>('/panel/api/singbox/tls', {
+      ...(tlsForm.id ? { id: tlsForm.id } : {}),
+      name: tlsForm.name,
+      server: JSON.stringify(server),
+      client: JSON.stringify(client),
+    });
+    if (msg.success) {
+      setTlsForm(null);
+      await loadTemplates();
+      await loadInbounds();
+    } else {
+      message.error(msg.msg ?? t('pages.ops.actionFailed'));
+    }
+  };
+
+  const generateTLSRealityKeys = async () => {
+    const msg = await HttpUtil.get<{ privateKey: string; publicKey: string }>(
+      '/panel/api/singbox/reality-keypair',
+      undefined,
+      { silent: true },
+    );
+    const pair = msg?.success ? msg.obj : undefined;
+    if (pair) {
+      setTlsForm((current) =>
+        current ? { ...current, privateKey: pair.privateKey, publicKey: pair.publicKey } : current,
+      );
+    }
+  };
+
+  const removeTemplate = async (row: SingboxTLS) => {
+    const msg = await HttpUtil.post(`/panel/api/singbox/tls/del/${row.id}`);
+    if (msg.success) await loadTemplates();
+    else message.error(msg.msg ?? t('pages.ops.actionFailed'));
+  };
+
   const loadClients = useCallback(async (inboundId: number) => {
     const msg = await HttpUtil.get<SingboxClient[]>(
       `/panel/api/singbox/inbounds/${inboundId}/clients`,
@@ -160,6 +306,7 @@ export default function SingboxPage() {
   useEffect(() => {
     void loadStatus();
     void loadInbounds();
+    void loadTemplates();
     void HttpUtil.get<ProtocolSpec[]>('/panel/api/singbox/protocols', undefined, {
       silent: true,
     }).then((msg) => {
@@ -392,14 +539,18 @@ export default function SingboxPage() {
                 }
               />
             )}
-            <Button
-              type="primary"
-              icon={<PlusOutlined />}
-              style={{ marginBottom: 12 }}
-              onClick={() => setDraft(emptyDraft())}
-            >
-              {t('pages.singbox.addInbound')}
-            </Button>
+            <Space style={{ marginBottom: 12 }}>
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                onClick={() => setDraft(emptyDraft())}
+              >
+                {t('pages.singbox.addInbound')}
+              </Button>
+              <Button icon={<SettingOutlined />} onClick={() => setTlsListOpen(true)}>
+                {t('pages.singbox.tls')}
+              </Button>
+            </Space>
             <Table rowKey="id" size="small" columns={columns} dataSource={inbounds} pagination={false} />
           </Card>
         </Layout.Content>
@@ -414,6 +565,20 @@ export default function SingboxPage() {
       >
         {draft && (
           <Space direction="vertical" style={{ width: '100%' }}>
+            <Row gutter={12}>
+              <Col span={12}>
+                <Typography.Text>{t('pages.singbox.tls')}</Typography.Text>
+                <Select
+                  allowClear
+                  style={{ width: '100%' }}
+                  value={draft.tlsId ?? undefined}
+                  options={templates.map((item) => ({ value: item.id, label: item.name }))}
+                  onChange={(value) =>
+                    setDraft({ ...draft, tlsId: value ?? undefined, security: value ? 'tls' : draft.security })
+                  }
+                />
+              </Col>
+            </Row>
             <Row gutter={12}>
               <Col span={8}>
                 <Typography.Text>{t('protocol')}</Typography.Text>
@@ -716,6 +881,173 @@ export default function SingboxPage() {
         onCancel={() => setLogs(null)}
       >
         <Input.TextArea rows={24} value={(logs ?? []).join('\n')} readOnly />
+      </Modal>
+      <Modal
+        open={tlsListOpen}
+        title={t('pages.singbox.tls')}
+        width={720}
+        footer={null}
+        onCancel={() => setTlsListOpen(false)}
+      >
+        <Space direction="vertical" style={{ width: '100%' }}>
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => openTemplate()}>
+            {t('pages.singbox.addInbound')}
+          </Button>
+          <Table
+            rowKey="id"
+            size="small"
+            dataSource={templates}
+            pagination={false}
+            columns={[
+              { title: t('pages.singbox.name'), dataIndex: 'name' },
+              {
+                title: '',
+                key: 'actions',
+                render: (_: unknown, row: SingboxTLS) => (
+                  <Space>
+                    <Button size="small" onClick={() => openTemplate(row)}>
+                      {t('edit')}
+                    </Button>
+                    <Button size="small" danger onClick={() => void removeTemplate(row)}>
+                      {t('delete')}
+                    </Button>
+                  </Space>
+                ),
+              },
+            ]}
+          />
+        </Space>
+      </Modal>
+
+      <Modal
+        open={tlsForm !== null}
+        title={t('pages.singbox.tls')}
+        width={760}
+        onCancel={() => setTlsForm(null)}
+        onOk={() => void saveTemplate()}
+      >
+        {tlsForm && (
+          <Space direction="vertical" style={{ width: '100%' }}>
+            <Input
+              placeholder={t('pages.singbox.name')}
+              value={tlsForm.name}
+              onChange={(event) => setTlsForm({ ...tlsForm, name: event.target.value })}
+            />
+            <Tabs
+              activeKey={tlsForm.mode}
+              onChange={(mode) => setTlsForm({ ...tlsForm, mode: mode as 'tls' | 'reality' })}
+              items={[
+                {
+                  key: 'tls',
+                  label: 'TLS',
+                  children: (
+                    <Space direction="vertical" style={{ width: '100%' }}>
+                      <Input
+                        placeholder={t('pages.singbox.sni')}
+                        value={tlsForm.sni}
+                        onChange={(event) => setTlsForm({ ...tlsForm, sni: event.target.value })}
+                      />
+                      <Select
+                        mode="multiple"
+                        style={{ width: '100%' }}
+                        placeholder={t('pages.singbox.alpn')}
+                        value={tlsForm.alpn}
+                        options={['h3', 'h2', 'http/1.1'].map((value) => ({ value, label: value }))}
+                        onChange={(values) => setTlsForm({ ...tlsForm, alpn: values })}
+                      />
+                      <Input
+                        placeholder={t('pages.singbox.certFile')}
+                        value={tlsForm.certFile}
+                        onChange={(event) => setTlsForm({ ...tlsForm, certFile: event.target.value })}
+                      />
+                      <Input
+                        placeholder={t('pages.singbox.keyFile')}
+                        value={tlsForm.keyFile}
+                        onChange={(event) => setTlsForm({ ...tlsForm, keyFile: event.target.value })}
+                      />
+                      <Button
+                        size="small"
+                        onClick={() =>
+                          setTlsForm({
+                            ...tlsForm,
+                            certFile: status?.panelCertFile ?? '',
+                            keyFile: status?.panelKeyFile ?? '',
+                          })
+                        }
+                      >
+                        {t('pages.singbox.usePanelCert')}
+                      </Button>
+                    </Space>
+                  ),
+                },
+                {
+                  key: 'reality',
+                  label: 'Reality',
+                  children: (
+                    <Space direction="vertical" style={{ width: '100%' }}>
+                      <Input
+                        placeholder={t('pages.singbox.sni')}
+                        value={tlsForm.sni}
+                        onChange={(event) => setTlsForm({ ...tlsForm, sni: event.target.value })}
+                      />
+                      <Space.Compact style={{ width: '100%' }}>
+                        <Input
+                          placeholder={t('pages.singbox.realityDest')}
+                          value={tlsForm.handshakeServer}
+                          onChange={(event) =>
+                            setTlsForm({ ...tlsForm, handshakeServer: event.target.value })
+                          }
+                        />
+                        <InputNumber
+                          style={{ width: 120 }}
+                          value={tlsForm.handshakePort}
+                          onChange={(value) =>
+                            setTlsForm({ ...tlsForm, handshakePort: Number(value ?? 443) })
+                          }
+                        />
+                      </Space.Compact>
+                      <Space.Compact style={{ width: '100%' }}>
+                        <Input
+                          placeholder={t('pages.singbox.realityPrivateKey')}
+                          value={tlsForm.privateKey}
+                          onChange={(event) =>
+                            setTlsForm({ ...tlsForm, privateKey: event.target.value })
+                          }
+                        />
+                        <Button icon={<SyncOutlined />} onClick={() => void generateTLSRealityKeys()} />
+                      </Space.Compact>
+                      <Input
+                        readOnly
+                        placeholder={t('pages.singbox.realityPublicKey')}
+                        value={tlsForm.publicKey}
+                      />
+                      <Space.Compact style={{ width: '100%' }}>
+                        <Input
+                          placeholder={t('pages.singbox.realityShortIds')}
+                          value={tlsForm.shortIds}
+                          onChange={(event) => setTlsForm({ ...tlsForm, shortIds: event.target.value })}
+                        />
+                        <Button
+                          icon={<SyncOutlined />}
+                          onClick={() => setTlsForm({ ...tlsForm, shortIds: randomHex(16) })}
+                        />
+                      </Space.Compact>
+                      <Select
+                        style={{ width: '100%' }}
+                        value={tlsForm.fingerprint}
+                        options={['chrome', 'firefox', 'safari', 'edge', 'random'].map((value) => ({
+                          value,
+                          label: value,
+                        }))}
+                        onChange={(value) => setTlsForm({ ...tlsForm, fingerprint: value })}
+                      />
+                    </Space>
+                  ),
+                },
+              ]}
+            />
+          </Space>
+        )}
       </Modal>
     </ConfigProvider>
   );

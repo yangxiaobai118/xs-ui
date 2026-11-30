@@ -2720,7 +2720,8 @@
       "realityPublicKey": "Public key",
       "realityShortIds": "Short IDs",
       "generateKeys": "Generate keys",
-      "random": "Random"
+      "random": "Random",
+      "tls": "TLS"
     },
     "nginx": {
       "domainName": "Domain",

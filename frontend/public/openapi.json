@@ -19780,6 +19780,105 @@
         }
       }
     },
+    "/panel/api/singbox/tls": {
+      "get": {
+        "tags": [
+          "Sing-box"
+        ],
+        "summary": "List the reusable sing-box TLS templates.",
+        "operationId": "get_panel_api_singbox_tls",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Sing-box"
+        ],
+        "summary": "Create or update a sing-box TLS template (server and client options).",
+        "operationId": "post_panel_api_singbox_tls",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/singbox/tls/del/{id}": {
+      "post": {
+        "tags": [
+          "Sing-box"
+        ],
+        "summary": "Delete a TLS template that no inbound references.",
+        "operationId": "post_panel_api_singbox_tls_del_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Template ID.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/api/singbox/protocols": {
       "get": {
         "tags": [
