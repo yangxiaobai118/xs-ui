@@ -174,14 +174,26 @@ export default function OpsPage() {
     </OpsRow>
   ));
 
-  const portsBody = ports.map((port) => (
-    <OpsRow
-      key={`${port.owner}-${port.label}-${port.port}`}
-      title={`${port.owner} 路 ${port.label}`}
-      description={`${port.listen}:${port.port}`}
-    >
-      {port.conflict ? <Tag color="red">{t('pages.ops.conflict')}</Tag> : <Tag>ok</Tag>}
-    </OpsRow>
+  const portGroups = ports.reduce<Record<string, OpsPort[]>>((acc, port) => {
+    (acc[port.owner] ??= []).push(port);
+    return acc;
+  }, {});
+
+  const portsBody = Object.entries(portGroups).map(([owner, entries]) => (
+    <div key={owner}>
+      <Typography.Text strong style={{ display: 'block', marginTop: 12 }}>
+        {owner}
+      </Typography.Text>
+      {entries.map((port) => (
+        <OpsRow
+          key={`${port.owner}-${port.label}-${port.port}`}
+          title={port.label}
+          description={`${port.listen}:${port.port}`}
+        >
+          {port.conflict ? <Tag color="red">{t('pages.ops.conflict')}</Tag> : <Tag>ok</Tag>}
+        </OpsRow>
+      ))}
+    </div>
   ));
 
   const issueCertificate = async () => {

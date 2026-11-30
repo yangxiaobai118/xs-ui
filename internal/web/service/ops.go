@@ -265,6 +265,16 @@ func (s *OpsService) Ports() []OpsPort {
 	ports = append(ports, OpsPort{Owner: "panel", Label: "subscription", Listen: s.listen(), Port: s.subPort()})
 	ports = append(ports, OpsPort{Owner: "nginx", Label: "https", Listen: "0.0.0.0", Port: front.HTTPSPort})
 	ports = append(ports, OpsPort{Owner: "nginx", Label: "http", Listen: "0.0.0.0", Port: front.HTTPPort})
+	if front.InternalTLSPort > 0 {
+		ports = append(ports, OpsPort{Owner: "nginx", Label: "internal tls", Listen: "127.0.0.1", Port: front.InternalTLSPort})
+	}
+	if addr := singboxStatsAddress(); addr != "" {
+		if idx := strings.LastIndex(addr, ":"); idx > 0 {
+			if statsPort, err := strconv.Atoi(addr[idx+1:]); err == nil {
+				ports = append(ports, OpsPort{Owner: "sing-box", Label: "clash api", Listen: addr[:idx], Port: statsPort})
+			}
+		}
+	}
 	for _, inbound := range inbounds {
 		if inbound.Enable {
 			ports = append(ports, OpsPort{Owner: "xray", Label: inbound.Remark, Listen: inbound.Listen, Port: inbound.Port})
@@ -282,7 +292,14 @@ func (s *OpsService) Ports() []OpsPort {
 			}
 		}
 	}
-	sort.SliceStable(ports, func(i, j int) bool { return ports[i].Port < ports[j].Port })
+	ownerRank := map[string]int{"nginx": 0, "xray": 1, "sing-box": 2, "panel": 3}
+	sort.SliceStable(ports, func(i, j int) bool {
+		ri, rj := ownerRank[ports[i].Owner], ownerRank[ports[j].Owner]
+		if ri != rj {
+			return ri < rj
+		}
+		return ports[i].Port < ports[j].Port
+	})
 	return ports
 }
 
