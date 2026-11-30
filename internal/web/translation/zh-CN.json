@@ -2802,7 +2802,11 @@
       "certIssue": "申请证书",
       "certOutput": "acme.sh 输出",
       "emptyTopology": "暂无拓扑数据。请启用 nginx 前置并配置域名或路由。",
-      "emptyAlerts": "当前没有告警。"
+      "emptyAlerts": "当前没有告警。",
+      "certStatus": "证书状态",
+      "noCerts": "未检测到证书。请先在面板设置中配置证书，或在下方申请。",
+      "certsFound": "共 {count} 张证书，其中 {expiring} 张 30 天内到期",
+      "certStatusOk": "正常"
     }
   },
   "tgbot": {

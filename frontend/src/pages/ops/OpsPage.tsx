@@ -282,19 +282,36 @@ export default function OpsPage() {
     </>
   );
 
-  const certsBody = certs.map((cert) => (
-    <OpsRow
-      key={cert.path}
-      title={cert.owner}
-      description={cert.error || `${cert.subject} 路 ${cert.issuer}`}
-    >
-      {cert.error ? (
-        <Tag color="red">{cert.error}</Tag>
-      ) : (
-        <Tag color={cert.days < 30 ? 'orange' : 'green'}>{cert.notAfter}</Tag>
-      )}
-    </OpsRow>
-  ));
+  const expiring = certs.filter((cert) => cert.days < 30).length;
+  const certsBody = (
+    <>
+      <OpsRow
+        title={t('pages.ops.certStatus')}
+        description={
+          certs.length === 0
+            ? t('pages.ops.noCerts')
+            : t('pages.ops.certsFound', { count: certs.length, expiring })
+        }
+      >
+        <Tag color={certs.length === 0 ? 'red' : expiring > 0 ? 'orange' : 'green'}>
+          {certs.length === 0 ? t('pages.ops.noCerts') : t('pages.ops.certStatusOk')}
+        </Tag>
+      </OpsRow>
+      {certs.map((cert) => (
+        <OpsRow
+          key={cert.path}
+          title={cert.owner}
+          description={cert.error || `${cert.subject} · ${cert.issuer}`}
+        >
+          {cert.error ? (
+            <Tag color="red">{cert.error}</Tag>
+          ) : (
+            <Tag color={cert.days < 30 ? 'orange' : 'green'}>{cert.notAfter}</Tag>
+          )}
+        </OpsRow>
+      ))}
+    </>
+  );
 
   const logsBody = (
     <>
