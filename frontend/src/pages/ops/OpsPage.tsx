@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+﻿import { useCallback, useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Alert,
@@ -7,75 +8,68 @@ import {
   ConfigProvider,
   Input,
   Layout,
-  Popconfirm,
   Select,
   Space,
-  Table,
+  Tabs,
   Tag,
   Typography,
   message,
 } from 'antd';
-import { useLocation } from 'react-router';
+import {
+  ApartmentOutlined,
+  AuditOutlined,
+  BellOutlined,
+  CameraOutlined,
+  CloudServerOutlined,
+  DashboardOutlined,
+  FileTextOutlined,
+  SafetyCertificateOutlined,
+  SyncOutlined,
+  ToolOutlined,
+} from '@ant-design/icons';
 import { useTheme } from '@/hooks/useTheme';
 import AppSidebar from '@/layouts/AppSidebar';
 import { HttpUtil } from '@/utils';
 
-interface OpsCore {
-  name: string;
-  state: string;
-  version: string;
-  detail: string;
-}
-interface OpsPort {
-  owner: string;
-  label: string;
-  listen: string;
-  port: number;
-  conflict: boolean;
-}
-interface OpsCert {
-  owner: string;
-  path: string;
-  subject: string;
-  issuer: string;
-  notAfter: string;
-  days: number;
-  error: string;
-}
-interface OpsCheck {
-  level: string;
-  title: string;
-  detail: string;
-}
-interface OpsSnapshot {
-  name: string;
-  size: number;
-  createdAt: number;
-}
-interface OpsAudit {
-  id: number;
-  at: number;
-  actor: string;
-  action: string;
-  detail: string;
-}
-interface OpsTopology {
-  domain: string;
-  backend: string;
-  kind: string;
-  enabled: boolean;
-}
+interface OpsCore { name: string; state: string; version: string; detail: string }
+interface OpsPort { owner: string; label: string; listen: string; port: number; conflict: boolean }
+interface OpsCert { owner: string; path: string; subject: string; issuer: string; notAfter: string; days: number; error: string }
+interface OpsCheck { level: string; title: string; detail: string }
+interface OpsSnapshot { name: string; size: number; createdAt: number }
+interface OpsAudit { id: number; at: number; actor: string; action: string; detail: string }
+interface OpsTopology { domain: string; backend: string; kind: string; enabled: boolean }
 
-const stateColor = (state: string) =>
-  state === 'running' ? 'green' : state === 'stopped' ? 'red' : 'default';
 const levelType = (level: string) =>
   level === 'error' ? 'error' : level === 'warn' ? 'warning' : 'success';
+
+function OpsRow({ title, description, children }: { title: string; description?: string; children?: ReactNode }) {
+  return (
+    <div
+      style={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        gap: 16,
+        padding: '14px 0',
+        borderBottom: '1px solid var(--ant-color-border-secondary)',
+      }}
+    >
+      <div style={{ maxWidth: '62%' }}>
+        <Typography.Text strong>{title}</Typography.Text>
+        {description ? (
+          <div>
+            <Typography.Text type="secondary">{description}</Typography.Text>
+          </div>
+        ) : null}
+      </div>
+      <div style={{ minWidth: 220, display: 'flex', justifyContent: 'flex-end' }}>{children}</div>
+    </div>
+  );
+}
 
 export default function OpsPage() {
   const { t } = useTranslation();
   const { antdThemeConfig } = useTheme();
-  const location = useLocation();
-  const section = location.hash.replace(/^#/, '') || 'cores';
   const [cores, setCores] = useState<OpsCore[]>([]);
   const [ports, setPorts] = useState<OpsPort[]>([]);
   const [certs, setCerts] = useState<OpsCert[]>([]);
@@ -88,13 +82,10 @@ export default function OpsPage() {
   const [logLines, setLogLines] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const get = useCallback(
-    async <T,>(url: string): Promise<T | undefined> => {
-      const msg = await HttpUtil.get<T>(url, undefined, { silent: true });
-      return msg?.success ? (msg.obj as T) : undefined;
-    },
-    [],
-  );
+  const get = useCallback(async <T,>(url: string): Promise<T | undefined> => {
+    const msg = await HttpUtil.get<T>(url, undefined, { silent: true });
+    return msg?.success ? (msg.obj as T) : undefined;
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -117,9 +108,9 @@ export default function OpsPage() {
     void load();
   }, [load]);
 
-  const restart = async (name: string) => {
-    const msg = await HttpUtil.post(`/panel/api/ops/cores/${name}/restart`);
-    if (msg?.success) message.success(t('pages.ops.restarted'));
+  const coreAction = async (name: string, action: 'restart' | 'stop') => {
+    const msg = await HttpUtil.post(`/panel/api/ops/cores/${name}/${action}`);
+    if (msg?.success) message.success(t('pages.ops.actionDone'));
     else message.error(msg?.msg ?? t('pages.ops.actionFailed'));
     await load();
   };
@@ -159,240 +150,192 @@ export default function OpsPage() {
     else message.error(msg?.msg ?? t('pages.ops.actionFailed'));
   };
 
-  const coresTab = (
-    <Table
-      size="small"
-      rowKey="name"
-      loading={loading}
-      dataSource={cores}
-      pagination={false}
-      columns={[
-        { title: t('pages.ops.coreName'), dataIndex: 'name' },
-        {
-          title: t('pages.ops.state'),
-          dataIndex: 'state',
-          render: (state: string) => <Tag color={stateColor(state)}>{state}</Tag>,
-        },
-        { title: t('pages.ops.version'), dataIndex: 'version' },
-        { title: t('pages.ops.detail'), dataIndex: 'detail' },
-        {
-          title: '',
-          key: 'action',
-          render: (_: unknown, row: OpsCore) => (
+  const coresBody = cores.map((core) => (
+    <OpsRow key={core.name} title={core.name} description={`${core.version} ${core.detail}`.trim()}>
+      <Space>
+        <Tag color={core.state === 'running' ? 'green' : 'red'}>{core.state}</Tag>
+        <Button
+          size="small"
+          disabled={core.name === 'panel'}
+          onClick={() => void coreAction(core.name, 'restart')}
+        >
+          {t('pages.ops.restart')}
+        </Button>
+        <Button
+          size="small"
+          danger
+          disabled={core.name === 'panel'}
+          onClick={() => void coreAction(core.name, 'stop')}
+        >
+          {t('pages.ops.stop')}
+        </Button>
+      </Space>
+    </OpsRow>
+  ));
+
+  const portsBody = ports.map((port) => (
+    <OpsRow
+      key={`${port.owner}-${port.label}-${port.port}`}
+      title={`${port.owner} 路 ${port.label}`}
+      description={`${port.listen}:${port.port}`}
+    >
+      {port.conflict ? <Tag color="red">{t('pages.ops.conflict')}</Tag> : <Tag>ok</Tag>}
+    </OpsRow>
+  ));
+
+  const certsBody = certs.map((cert) => (
+    <OpsRow
+      key={cert.path}
+      title={cert.owner}
+      description={cert.error || `${cert.subject} 路 ${cert.issuer}`}
+    >
+      {cert.error ? (
+        <Tag color="red">{cert.error}</Tag>
+      ) : (
+        <Tag color={cert.days < 30 ? 'orange' : 'green'}>{cert.notAfter}</Tag>
+      )}
+    </OpsRow>
+  ));
+
+  const logsBody = (
+    <>
+      <OpsRow title={t('pages.ops.tabLogs')}>
+        <Space>
+          <Select
+            value={service}
+            style={{ width: 150 }}
+            onChange={setService}
+            options={['panel', 'xray', 'sing-box', 'nginx'].map((value) => ({ value }))}
+          />
+          <Button icon={<SyncOutlined />} onClick={() => void loadLogs()}>
+            {t('pages.ops.refresh')}
+          </Button>
+        </Space>
+      </OpsRow>
+      <Input.TextArea
+        style={{ marginTop: 12, fontFamily: 'monospace' }}
+        rows={18}
+        value={logLines}
+        readOnly
+      />
+    </>
+  );
+
+  const doctorBody = (
+    <>
+      <OpsRow title={t('pages.ops.tabDoctor')}>
+        <Button icon={<ToolOutlined />} onClick={() => void load()}>
+          {t('pages.ops.runCheck')}
+        </Button>
+      </OpsRow>
+      {checks.map((check) => (
+        <OpsRow
+          key={`${check.level}-${check.title}`}
+          title={check.title}
+          description={check.detail}
+        >
+          <Alert type={levelType(check.level)} showIcon message={check.level} />
+        </OpsRow>
+      ))}
+    </>
+  );
+
+  const snapshotsBody = (
+    <>
+      <OpsRow title={t('pages.ops.tabSnapshots')}>
+        <Button type="primary" icon={<CameraOutlined />} onClick={() => void createSnapshot()}>
+          {t('pages.ops.createSnapshot')}
+        </Button>
+      </OpsRow>
+      {snapshots.map((snapshot) => (
+        <OpsRow
+          key={snapshot.name}
+          title={snapshot.name}
+          description={`${new Date(snapshot.createdAt).toLocaleString()} 路 ${snapshot.size} B`}
+        >
+          <Space>
             <Button
               size="small"
-              disabled={row.name === 'panel'}
-              onClick={() => void restart(row.name)}
+              onClick={() => void snapshotAction(`/panel/api/ops/snapshots/restore/${snapshot.name}`)}
             >
-              {t('pages.ops.restart')}
+              {t('pages.ops.restore')}
             </Button>
-          ),
-        },
-      ]}
-    />
-  );
-
-  const portsTab = (
-    <Table
-      size="small"
-      rowKey={(row) => `${row.owner}-${row.label}-${row.port}`}
-      dataSource={ports}
-      pagination={false}
-      columns={[
-        { title: t('pages.ops.owner'), dataIndex: 'owner' },
-        { title: t('pages.ops.label'), dataIndex: 'label' },
-        { title: t('pages.ops.listen'), dataIndex: 'listen' },
-        { title: t('pages.ops.port'), dataIndex: 'port' },
-        {
-          title: '',
-          dataIndex: 'conflict',
-          render: (conflict: boolean) =>
-            conflict ? <Tag color="red">{t('pages.ops.conflict')}</Tag> : null,
-        },
-      ]}
-    />
-  );
-
-  const certsTab = (
-    <Table
-      size="small"
-      rowKey="path"
-      dataSource={certs}
-      pagination={false}
-      columns={[
-        { title: t('pages.ops.owner'), dataIndex: 'owner' },
-        { title: t('pages.ops.subject'), dataIndex: 'subject' },
-        { title: t('pages.ops.issuer'), dataIndex: 'issuer' },
-        { title: t('pages.ops.notAfter'), dataIndex: 'notAfter' },
-        {
-          title: t('pages.ops.days'),
-          dataIndex: 'days',
-          render: (days: number, row: OpsCert) =>
-            row.error ? <Tag color="red">{row.error}</Tag> : <Tag color={days < 30 ? 'orange' : 'green'}>{days}</Tag>,
-        },
-        { title: t('pages.ops.path'), dataIndex: 'path' },
-      ]}
-    />
-  );
-
-  const logsTab = (
-    <Space direction="vertical" style={{ width: '100%' }}>
-      <Space>
-        <Select
-          value={service}
-          style={{ width: 160 }}
-          onChange={setService}
-          options={['panel', 'xray', 'sing-box', 'nginx'].map((value) => ({ value }))}
-        />
-        <Button onClick={() => void loadLogs()}>{t('pages.ops.refresh')}</Button>
-      </Space>
-      <Input.TextArea value={logLines} readOnly rows={18} style={{ fontFamily: 'monospace' }} />
-    </Space>
-  );
-
-  const doctorTab = (
-    <Space direction="vertical" style={{ width: '100%' }}>
-      <Button onClick={() => void load()}>{t('pages.ops.runCheck')}</Button>
-      {checks.map((check) => (
-        <Alert
-          key={`${check.level}-${check.title}`}
-          type={levelType(check.level)}
-          showIcon
-          message={check.title}
-          description={check.detail}
-        />
+            <Button
+              size="small"
+              onClick={() => window.open(`/panel/api/ops/snapshots/${snapshot.name}/download`)}
+            >
+              {t('pages.ops.download')}
+            </Button>
+            <Button
+              size="small"
+              danger
+              onClick={() => void snapshotAction(`/panel/api/ops/snapshots/${snapshot.name}`)}
+            >
+              {t('pages.ops.delete')}
+            </Button>
+          </Space>
+        </OpsRow>
       ))}
-    </Space>
+    </>
   );
 
-  const snapshotsTab = (
-    <Space direction="vertical" style={{ width: '100%' }}>
-      <Button type="primary" onClick={() => void createSnapshot()}>
-        {t('pages.ops.createSnapshot')}
-      </Button>
-      <Table
-        size="small"
-        rowKey="name"
-        dataSource={snapshots}
-        pagination={false}
-        columns={[
-          { title: t('pages.ops.name'), dataIndex: 'name' },
-          {
-            title: t('pages.ops.createdAt'),
-            dataIndex: 'createdAt',
-            render: (value: number) => new Date(value).toLocaleString(),
-          },
-          { title: t('pages.ops.size'), dataIndex: 'size' },
-          {
-            title: '',
-            key: 'actions',
-            render: (_: unknown, row: OpsSnapshot) => (
-              <Space>
-                <Popconfirm
-                  title={t('pages.ops.confirmRestore')}
-                  onConfirm={() =>
-                    void snapshotAction(`/panel/api/ops/snapshots/restore/${row.name}`)
-                  }
-                >
-                  <Button size="small">{t('pages.ops.restore')}</Button>
-                </Popconfirm>
-                <Button
-                  size="small"
-                  onClick={() => window.open(`/panel/api/ops/snapshots/${row.name}/download`)}
-                >
-                  {t('pages.ops.download')}
-                </Button>
-                <Popconfirm
-                  title={t('pages.ops.confirmDelete')}
-                  onConfirm={() =>
-                    void snapshotAction(`/panel/api/ops/snapshots/${row.name}`)
-                  }
-                >
-                  <Button size="small" danger>
-                    {t('pages.ops.delete')}
-                  </Button>
-                </Popconfirm>
-              </Space>
-            ),
-          },
-        ]}
-      />
-    </Space>
-  );
-
-  const auditTab = (
-    <Table
-      size="small"
-      rowKey="id"
-      dataSource={audit}
-      pagination={{ pageSize: 30 }}
-      columns={[
-        {
-          title: t('pages.ops.createdAt'),
-          dataIndex: 'at',
-          render: (value: number) => new Date(value).toLocaleString(),
-        },
-        { title: t('pages.ops.actor'), dataIndex: 'actor' },
-        { title: t('pages.ops.action'), dataIndex: 'action' },
-        { title: t('pages.ops.detail'), dataIndex: 'detail' },
-      ]}
+  const auditBody = audit.map((entry) => (
+    <OpsRow
+      key={entry.id}
+      title={`${new Date(entry.at).toLocaleString()} 路 ${entry.action}`}
+      description={`${entry.actor} 路 ${entry.detail}`}
     />
+  ));
+
+  const alertsBody = (
+    <>
+      <OpsRow title={t('pages.ops.webhookHint')}>
+        <Space.Compact>
+          <Input
+            style={{ width: 320 }}
+            value={webhook}
+            onChange={(event) => setWebhook(event.target.value)}
+            placeholder="https://example.com/webhook"
+          />
+          <Button onClick={() => void saveWebhook()}>{t('pages.ops.save')}</Button>
+        </Space.Compact>
+      </OpsRow>
+      <OpsRow title={t('pages.ops.testWebhook')}>
+        <Button onClick={() => void testWebhook()}>{t('pages.ops.testWebhook')}</Button>
+      </OpsRow>
+    </>
   );
 
-  const alertsTab = (
-    <Space direction="vertical" style={{ width: '100%', maxWidth: 640 }}>
-      <Typography.Text>{t('pages.ops.webhookHint')}</Typography.Text>
-      <Space.Compact style={{ width: '100%' }}>
-        <Input
-          value={webhook}
-          onChange={(event) => setWebhook(event.target.value)}
-          placeholder="https://example.com/webhook"
-        />
-        <Button onClick={() => void saveWebhook()}>{t('pages.ops.save')}</Button>
-      </Space.Compact>
-      <Button onClick={() => void testWebhook()}>{t('pages.ops.testWebhook')}</Button>
-    </Space>
-  );
-
-  const topologyTab = (
-    <Table
-      size="small"
-      rowKey="domain"
-      dataSource={topology}
-      pagination={false}
-      columns={[
-        { title: t('pages.ops.domain'), dataIndex: 'domain' },
-        { title: t('pages.ops.backend'), dataIndex: 'backend' },
-        { title: t('pages.ops.kind'), dataIndex: 'kind' },
-        {
-          title: t('pages.ops.enabled'),
-          dataIndex: 'enabled',
-          render: (enabled: boolean) =>
-            enabled ? <Tag color="green">on</Tag> : <Tag>off</Tag>,
-        },
-      ]}
-    />
-  );
-
-  const bodies = {
-    cores: coresTab,
-    ports: portsTab,
-    certs: certsTab,
-    logs: logsTab,
-    doctor: doctorTab,
-    snapshots: snapshotsTab,
-    audit: auditTab,
-    alerts: alertsTab,
-    topology: topologyTab,
-  };
+  const topologyBody = topology.map((entry) => (
+    <OpsRow
+      key={entry.domain}
+      title={entry.domain}
+      description={`${entry.kind} 路 ${entry.backend}`}
+    >
+      <Tag color={entry.enabled ? 'green' : 'default'}>{entry.enabled ? 'on' : 'off'}</Tag>
+    </OpsRow>
+  ));
 
   return (
     <ConfigProvider theme={antdThemeConfig}>
       <Layout style={{ minHeight: '100vh' }}>
         <AppSidebar />
         <Layout.Content style={{ padding: 16 }}>
-          <Typography.Title level={4}>{t('pages.ops.title')}</Typography.Title>
-          <Card>{bodies[section as keyof typeof bodies] ?? coresTab}</Card>
+          <Card loading={loading}>
+            <Tabs
+              items={[
+                { key: 'cores', label: t('pages.ops.tabCores'), icon: <DashboardOutlined />, children: coresBody },
+                { key: 'ports', label: t('pages.ops.tabPorts'), icon: <CloudServerOutlined />, children: portsBody },
+                { key: 'certs', label: t('pages.ops.tabCerts'), icon: <SafetyCertificateOutlined />, children: certsBody },
+                { key: 'logs', label: t('pages.ops.tabLogs'), icon: <FileTextOutlined />, children: logsBody },
+                { key: 'doctor', label: t('pages.ops.tabDoctor'), icon: <ToolOutlined />, children: doctorBody },
+                { key: 'snapshots', label: t('pages.ops.tabSnapshots'), icon: <CameraOutlined />, children: snapshotsBody },
+                { key: 'audit', label: t('pages.ops.tabAudit'), icon: <AuditOutlined />, children: auditBody },
+                { key: 'alerts', label: t('pages.ops.tabAlerts'), icon: <BellOutlined />, children: alertsBody },
+                { key: 'topology', label: t('pages.ops.tabTopology'), icon: <ApartmentOutlined />, children: topologyBody },
+              ]}
+            />
+          </Card>
         </Layout.Content>
       </Layout>
     </ConfigProvider>
