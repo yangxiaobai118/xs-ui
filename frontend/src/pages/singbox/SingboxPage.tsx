@@ -26,6 +26,7 @@ import { PlusOutlined, ReloadOutlined, SettingOutlined, SyncOutlined } from '@an
 import AppSidebar from '@/layouts/AppSidebar';
 import { useTheme } from '@/hooks/useTheme';
 import { HttpUtil } from '@/utils';
+import { coreVersion } from '@/lib/coreVersion';
 
 interface ProtocolSpec {
   name: string;
@@ -519,8 +520,8 @@ export default function SingboxPage() {
                   background: status?.running ? '#52c41a' : '#ff4d4f',
                 }}
               />
-              sing-box · {status?.running ? '运行中' : '已停止'}
-              {status?.version ? ` v${status.version}` : ''}
+              sing-box · {status?.running ? t('pages.ops.runningState') : t('pages.ops.stoppedState')}
+              {coreVersion(status?.version) ? ` v${coreVersion(status?.version)}` : ''}
             </span>
             <Button size="small" onClick={() => void coreAction('restart')}>
               {t('pages.ops.restart')}

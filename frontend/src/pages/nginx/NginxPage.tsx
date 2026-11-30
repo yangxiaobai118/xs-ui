@@ -25,6 +25,7 @@ import { PlusOutlined, ReloadOutlined, SyncOutlined } from '@ant-design/icons';
 import AppSidebar from '@/layouts/AppSidebar';
 import { useTheme } from '@/hooks/useTheme';
 import { HttpUtil } from '@/utils';
+import { coreVersion } from '@/lib/coreVersion';
 
 interface NginxStatus {
   installed: boolean;
@@ -252,8 +253,8 @@ export default function NginxPage() {
                   background: status?.running ? '#52c41a' : '#ff4d4f',
                 }}
               />
-              nginx · {status?.running ? '运行中' : '已停止'}
-              {status?.version ? ` v${status.version}` : ''}
+              nginx · {status?.running ? t('pages.ops.runningState') : t('pages.ops.stoppedState')}
+              {coreVersion(status?.version) ? ` v${coreVersion(status?.version)}` : ''}
             </span>
             <Button size="small" onClick={() => void coreAction('restart')}>
               {t('pages.ops.restart')}

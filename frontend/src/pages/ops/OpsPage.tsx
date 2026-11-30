@@ -32,6 +32,7 @@ import { useTheme } from '@/hooks/useTheme';
 import AppSidebar from '@/layouts/AppSidebar';
 import { HttpUtil } from '@/utils';
 import { withBasePath } from '@/api/http-init';
+import { coreVersion } from '@/lib/coreVersion';
 
 interface OpsCore { name: string; state: string; version: string; detail: string }
 interface OpsPort { owner: string; label: string; listen: string; port: number; conflict: boolean }
@@ -185,8 +186,8 @@ export default function OpsPage() {
               background: core.state === 'running' ? '#52c41a' : '#ff4d4f',
             }}
           />
-          {core.name} · {core.state === 'running' ? '运行中' : '已停止'}
-          {core.version ? ` v${core.version}` : ''}
+          {core.name} · {t('pages.ops.runningState')}
+          {coreVersion(core.version) ? ` v${coreVersion(core.version)}` : ''}
         </span>
         <Button
           size="small"

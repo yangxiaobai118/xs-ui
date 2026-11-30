@@ -2806,7 +2806,9 @@
       "certStatus": "Certificate status",
       "noCerts": "No certificate detected. Configure the panel certificate or issue one below.",
       "certsFound": "{count} certificate(s), {expiring} expiring within 30 days",
-      "certStatusOk": "ok"
+      "certStatusOk": "ok",
+      "runningState": "Running",
+      "stoppedState": "Stopped"
     }
   },
   "tgbot": {
