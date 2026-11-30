@@ -24,7 +24,7 @@ jobs:
         uses: docker/metadata-action@v6
         with:
           images: |
-            hsanaeii/xs-ui
+            yangxiaobai118/xs-ui
             ghcr.io/yangxiaobai118/xs-ui
           tags: |
             type=ref,event=branch
