@@ -706,6 +706,8 @@ export default function SingboxPage() {
                 />
               </Col>
             </Row>
+            {!draft.tlsId && (
+              <>
             <Row gutter={12}>
               <Col span={8}>
                 <Typography.Text>{t('pages.singbox.sni')}</Typography.Text>
@@ -817,6 +819,8 @@ export default function SingboxPage() {
                     <Input readOnly value={realityPublic} placeholder={t('pages.singbox.generateKeys')} />
                   </Col>
                 </Row>
+              </>
+            )}
               </>
             )}
             <Row gutter={12}>
