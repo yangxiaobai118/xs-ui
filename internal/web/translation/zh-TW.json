@@ -2808,7 +2808,8 @@
       "certsFound": "共 {count} 张证书，其中 {expiring} 张 30 天内到期",
       "certStatusOk": "正常",
       "runningState": "运行中",
-      "stoppedState": "已停止"
+      "stoppedState": "已停止",
+      "noPorts": "该分组暂无端口。"
     }
   },
   "tgbot": {

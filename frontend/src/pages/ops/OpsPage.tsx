@@ -5,9 +5,11 @@ import {
   Alert,
   Button,
   Card,
+  Col,
   ConfigProvider,
   Input,
   Layout,
+  Row,
   Select,
   Space,
   Switch,
@@ -208,27 +210,57 @@ export default function OpsPage() {
     </OpsRow>
   ));
 
+  const portOwners = ['nginx', 'xray', 'sing-box', 'panel', 'other'];
   const portGroups = ports.reduce<Record<string, OpsPort[]>>((acc, port) => {
     (acc[port.owner] ??= []).push(port);
     return acc;
   }, {});
 
-  const portsBody = Object.entries(portGroups).map(([owner, entries]) => (
-    <div key={owner}>
-      <Typography.Text strong style={{ display: 'block', marginTop: 12 }}>
-        {owner}
-      </Typography.Text>
-      {entries.map((port) => (
-        <OpsRow
-          key={`${port.owner}-${port.label}-${port.port}`}
-          title={port.label}
-          description={`${port.listen}:${port.port}`}
-        >
-          {port.conflict ? <Tag color="red">{t('pages.ops.conflict')}</Tag> : <Tag>ok</Tag>}
-        </OpsRow>
-      ))}
-    </div>
-  ));
+  const portsBody = (
+    <Row gutter={[16, 16]}>
+      {portOwners.map((owner) => {
+        const entries = portGroups[owner] ?? [];
+        return (
+          <Col key={owner} xs={24} md={12} xl={8}>
+            <Card
+              size="small"
+              title={
+                <Space>
+                  <span>{owner}</span>
+                  <Tag>{entries.length}</Tag>
+                </Space>
+              }
+              styles={{ body: { padding: entries.length === 0 ? 12 : '4px 12px' } }}
+            >
+              {entries.length === 0 ? (
+                <Typography.Text type="secondary">{t('pages.ops.noPorts')}</Typography.Text>
+              ) : (
+                entries.map((port) => (
+                  <div
+                    key={`${port.owner}-${port.label}-${port.port}`}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      padding: '6px 0',
+                      borderBottom: '1px solid var(--ant-color-border)',
+                    }}
+                  >
+                    <span style={{ fontFamily: 'monospace', minWidth: 56 }}>{port.port}</span>
+                    <span style={{ flex: 1 }}>{port.label}</span>
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      {port.listen}
+                    </Typography.Text>
+                    {port.conflict ? <Tag color="red">{t('pages.ops.conflict')}</Tag> : <Tag>ok</Tag>}
+                  </div>
+                ))
+              )}
+            </Card>
+          </Col>
+        );
+      })}
+    </Row>
+  );
 
   const issueCertificate = async () => {
     const msg = await HttpUtil.post<{ output: string }>('/panel/api/ops/cert/issue', {

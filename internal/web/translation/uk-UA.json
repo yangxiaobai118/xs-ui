@@ -2808,7 +2808,8 @@
       "certsFound": "{count} certificate(s), {expiring} expiring within 30 days",
       "certStatusOk": "ok",
       "runningState": "Running",
-      "stoppedState": "Stopped"
+      "stoppedState": "Stopped",
+      "noPorts": "No ports in this group."
     }
   },
   "tgbot": {
