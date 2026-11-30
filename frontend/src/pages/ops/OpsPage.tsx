@@ -184,6 +184,22 @@ export default function OpsPage() {
     </OpsRow>
   ));
 
+  const issueCertificate = async () => {
+    const msg = await HttpUtil.post<{ output: string }>('/panel/api/ops/cert/issue', {
+      domain: certDomain,
+      email: certEmail,
+      webroot: certWebroot,
+      staging: certStaging,
+    });
+    if (msg?.success) {
+      message.success(t('pages.ops.actionDone'));
+      setCertOutput(msg.obj?.output ?? '');
+      await load();
+    } else {
+      message.error(msg?.msg ?? t('pages.ops.actionFailed'));
+    }
+  };
+
   const certFormBody = (
     <>
       <OpsRow title={t('pages.ops.certDomain')}>
