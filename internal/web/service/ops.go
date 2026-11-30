@@ -116,6 +116,13 @@ func (s *OpsService) RestartCore(name string) error {
 		_ = manager.Stop()
 		return manager.EnsureRunning()
 	case "nginx":
+		if err := exec.Command("systemctl", "is-active", "--quiet", "nginx").Run(); err != nil {
+			output, startErr := exec.Command("systemctl", "start", "nginx").CombinedOutput()
+			if startErr != nil {
+				return fmt.Errorf("start nginx: %s", strings.TrimSpace(string(output)))
+			}
+			return nil
+		}
 		env, err := nginx.Detect()
 		if err != nil {
 			return err
