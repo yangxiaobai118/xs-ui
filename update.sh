@@ -767,6 +767,9 @@ ${curl_bin} -fL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 1
         systemctl start xs-ui > /dev/null 2>&1
     fi
 
+    ensure_nginx
+    ensure_singbox
+
     config_after_update
 
     echo -e "${green}xs-ui ${tag_version}${plain} updating finished, it is running now..."
@@ -789,6 +792,71 @@ ${curl_bin} -fL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 1
 │  ${blue}xs-ui install${plain}      - Install                          │
 │  ${blue}xs-ui uninstall${plain}    - Uninstall                        │
 └───────────────────────────────────────────────────────┘"
+}
+
+ensure_nginx() {
+    if command -v nginx > /dev/null 2>&1; then
+        echo -e "${green}nginx 已安装，检查运行状态...${plain}"
+    else
+        echo -e "${yellow}未检测到 nginx，正在安装...${plain}"
+        if command -v apt-get > /dev/null 2>&1; then
+            apt-get update -qq > /dev/null 2>&1
+            DEBIAN_FRONTEND=noninteractive apt-get install -y nginx > /dev/null 2>&1
+        elif command -v dnf > /dev/null 2>&1; then
+            dnf install -y nginx > /dev/null 2>&1
+        elif command -v yum > /dev/null 2>&1; then
+            yum install -y nginx > /dev/null 2>&1
+        elif command -v apk > /dev/null 2>&1; then
+            apk add --no-cache nginx > /dev/null 2>&1
+        elif command -v zypper > /dev/null 2>&1; then
+            zypper -q install -y nginx > /dev/null 2>&1
+        else
+            echo -e "${red}没有可用的包管理器，nginx 安装失败${plain}"
+            return 1
+        fi
+    fi
+    if command -v systemctl > /dev/null 2>&1; then
+        systemctl enable nginx > /dev/null 2>&1 || true
+        systemctl start nginx > /dev/null 2>&1 || systemctl restart nginx > /dev/null 2>&1 || true
+    elif command -v rc-service > /dev/null 2>&1; then
+        rc-service nginx start > /dev/null 2>&1 || rc-service nginx restart > /dev/null 2>&1 || true
+    fi
+    if command -v nginx > /dev/null 2>&1; then
+        echo -e "${green}nginx 已启动${plain}"
+    fi
+}
+
+ensure_singbox() {
+    local bin="${xsui_folder}/bin/sing-box"
+    if [[ -x "$bin" ]]; then
+        echo -e "${green}sing-box 已安装，随面板启动${plain}"
+    else
+        local arch
+        case "$(uname -m)" in
+            x86_64 | amd64) arch="amd64" ;;
+            aarch64 | arm64) arch="arm64" ;;
+            armv7l | armv7) arch="armv7" ;;
+            armv6l | armv6) arch="armv6" ;;
+            i386 | i686) arch="386" ;;
+            s390x) arch="s390x" ;;
+            *) arch="amd64" ;;
+        esac
+        local url="https://github.com/yangxiaobai118/xs-ui/releases/download/v${tag_version}/sing-box-linux-${arch}.tar.gz"
+        echo -e "${yellow}未检测到 sing-box，正在下载 ${arch} 版本...${plain}"
+        if curl -fL "$url" -o /tmp/sing-box-update.tar.gz > /dev/null 2>&1; then
+            tar -xzf /tmp/sing-box-update.tar.gz -C "${xsui_folder}/bin" sing-box sing-box.version > /dev/null 2>&1 || true
+            chmod +x "${xsui_folder}/bin/sing-box" > /dev/null 2>&1 || true
+            rm -f /tmp/sing-box-update.tar.gz
+            if [[ -x "$bin" ]]; then
+                echo -e "${green}sing-box 已安装${plain}"
+                systemctl restart xs-ui > /dev/null 2>&1 || rc-service xs-ui restart > /dev/null 2>&1 || true
+            else
+                echo -e "${red}sing-box 解压失败${plain}"
+            fi
+        else
+            echo -e "${red}sing-box 下载失败：${url}${plain}"
+        fi
+    fi
 }
 
 echo -e "${green}Running...${plain}"
