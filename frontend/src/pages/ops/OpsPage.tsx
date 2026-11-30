@@ -154,7 +154,28 @@ export default function OpsPage() {
   const coresBody = cores.map((core) => (
     <OpsRow key={core.name} title={core.name} description={`${core.version} ${core.detail}`.trim()}>
       <Space>
-        <Tag color={core.state === 'running' ? 'green' : 'red'}>{core.state}</Tag>
+        <span
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+            border: '1px solid var(--ant-color-border)',
+            borderRadius: 999,
+            padding: '2px 10px',
+            fontSize: 12,
+          }}
+        >
+          <span
+            style={{
+              width: 8,
+              height: 8,
+              borderRadius: '50%',
+              background: core.state === 'running' ? '#52c41a' : '#ff4d4f',
+            }}
+          />
+          {core.name} · {core.state === 'running' ? '运行中' : '已停止'}
+          {core.version ? ` v${core.version}` : ''}
+        </span>
         <Button
           size="small"
           disabled={core.name === 'panel'}

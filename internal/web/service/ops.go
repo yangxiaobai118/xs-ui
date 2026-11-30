@@ -96,6 +96,7 @@ func (s *OpsService) Cores() []OpsCore {
 	if processRunning("xray") {
 		cores[1].State = "running"
 	}
+	cores[1].Version = xrayCoreVersion()
 	sb := singbox.GetManager().Status()
 	cores[2].Version = singbox.ReadVersionFile()
 	if sb.Running {
@@ -104,7 +105,53 @@ func (s *OpsService) Cores() []OpsCore {
 	if processRunning("nginx") {
 		cores[3].State = "running"
 	}
+	cores[3].Version = nginxCoreVersion()
 	return cores
+}
+
+// xrayCoreVersion reports the managed xray binary version.
+func xrayCoreVersion() string {
+	binDir := config.GetBinFolderPath()
+	entries, err := os.ReadDir(binDir)
+	if err != nil {
+		return ""
+	}
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.HasPrefix(entry.Name(), "xray") {
+			continue
+		}
+		out, err := exec.Command(filepath.Join(binDir, entry.Name()), "-version").CombinedOutput()
+		if err != nil {
+			continue
+		}
+		fields := strings.Fields(string(out))
+		if len(fields) >= 2 {
+			return fields[1]
+		}
+	}
+	return ""
+}
+
+// nginxCoreVersion reports the installed nginx version.
+func nginxCoreVersion() string {
+	env, err := nginx.Detect()
+	if err != nil {
+		return ""
+	}
+	out, err := exec.Command(env.Binary, "-v").CombinedOutput()
+	if err != nil {
+		return ""
+	}
+	text := string(out)
+	idx := strings.Index(text, "nginx/")
+	if idx < 0 {
+		return ""
+	}
+	fields := strings.Fields(text[idx+len("nginx/"):])
+	if len(fields) == 0 {
+		return ""
+	}
+	return strings.Trim(fields[0], ",;")
 }
 
 func (s *OpsService) RestartCore(name string) error {
