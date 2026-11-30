@@ -59,6 +59,15 @@ func (s *NginxService) SaveFront(front *model.NginxFront) (model.NginxFront, err
 	if err := nginx.Validate(*front); err != nil {
 		return *front, err
 	}
+	if front.Mode == "http" {
+		var count int64
+		if err := database.GetDB().Model(&model.NginxRoute{}).Where("enable = ? AND kind <> ?", true, "http").Count(&count).Error; err != nil {
+			return *front, err
+		}
+		if count > 0 {
+			return *front, fmt.Errorf("http mode cannot serve enabled TCP/SNI routes; disable them first")
+		}
+	}
 	db := database.GetDB()
 	if err := db.Save(front).Error; err != nil {
 		return *front, err

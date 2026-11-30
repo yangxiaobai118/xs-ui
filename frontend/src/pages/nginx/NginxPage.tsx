@@ -42,6 +42,7 @@ interface NginxStatus {
 interface NginxFront {
   id: number;
   enable: boolean;
+  mode: string;
   httpPort: number;
   httpsPort: number;
   internalTlsPort: number;
@@ -79,6 +80,7 @@ interface NginxLocation {
 const defaultFront: NginxFront = {
   id: 1,
   enable: false,
+  mode: 'stream',
   httpPort: 80,
   httpsPort: 443,
   internalTlsPort: 8443,
@@ -290,6 +292,18 @@ export default function NginxPage() {
                 </div>
               </Col>
               <Col span={6}>
+                <Typography.Text>{t('pages.nginx.mode')}</Typography.Text>
+                <Select
+                  style={{ width: '100%' }}
+                  value={front.mode || 'stream'}
+                  options={[
+                    { value: 'stream', label: t('pages.nginx.modeStream') },
+                    { value: 'http', label: t('pages.nginx.modeHttp') },
+                  ]}
+                  onChange={(mode) => setFront({ ...front, mode })}
+                />
+              </Col>
+              <Col span={6}>
                 <Typography.Text>{t('pages.nginx.httpsPort')}</Typography.Text>
                 <InputNumber
                   style={{ width: '100%' }}
@@ -299,17 +313,21 @@ export default function NginxPage() {
               </Col>
               <Col span={6}>
                 <Typography.Text>{t('pages.nginx.internalPort')}</Typography.Text>
-                <Space.Compact style={{ width: '100%' }}>
-                  <InputNumber
-                    style={{ width: '100%' }}
-                    value={front.internalTlsPort}
-                    onChange={(value) => setFront({ ...front, internalTlsPort: Number(value ?? 8443) })}
-                  />
-                  <Button
-                    icon={<SyncOutlined />}
-                    onClick={() => setFront({ ...front, internalTlsPort: 20000 + Math.floor(Math.random() * 40000) })}
-                  />
-                </Space.Compact>
+                {front.mode === 'http' ? (
+                  <Typography.Text type="secondary">{t('pages.nginx.httpModeHint')}</Typography.Text>
+                ) : (
+                  <Space.Compact style={{ width: '100%' }}>
+                    <InputNumber
+                      style={{ width: '100%' }}
+                      value={front.internalTlsPort}
+                      onChange={(value) => setFront({ ...front, internalTlsPort: Number(value ?? 8443) })}
+                    />
+                    <Button
+                      icon={<SyncOutlined />}
+                      onClick={() => setFront({ ...front, internalTlsPort: 20000 + Math.floor(Math.random() * 40000) })}
+                    />
+                  </Space.Compact>
+                )}
               </Col>
               <Col span={6}>
                 <Typography.Text>{t('pages.nginx.hsts')}</Typography.Text>

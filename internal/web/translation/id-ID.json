@@ -2760,7 +2760,11 @@
       "root": "Site root",
       "addLocation": "Add location",
       "extraSites": "Extra server blocks",
-      "topology": "443 topology"
+      "topology": "443 topology",
+      "mode": "Mode",
+      "modeStream": "stream (SNI passthrough)",
+      "modeHttp": "http (TLS on 443)",
+      "httpModeHint": "http mode serves 443 directly; use stream for non-HTTP inbounds."
     },
     "ops": {
       "title": "Operations",

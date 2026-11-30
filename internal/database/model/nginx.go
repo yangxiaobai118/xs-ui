@@ -5,6 +5,7 @@ package model
 type NginxFront struct {
 	Id              int    `json:"id" form:"id" gorm:"primaryKey" example:"1"`
 	Enable          bool   `json:"enable" form:"enable" example:"true"`
+	Mode            string `json:"mode" form:"mode" gorm:"default:stream" example:"stream"`
 	HTTPPort        int    `json:"httpPort" form:"httpPort" gorm:"column:http_port;default:80" example:"80"`
 	HTTPSPort       int    `json:"httpsPort" form:"httpsPort" gorm:"column:https_port;default:443" example:"443"`
 	InternalTLSPort int    `json:"internalTlsPort" form:"internalTlsPort" gorm:"column:internal_tls_port;default:8443" example:"8443"`

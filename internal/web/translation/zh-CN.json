@@ -2760,7 +2760,11 @@
       "root": "站点根目录",
       "addLocation": "添加 location",
       "extraSites": "自定义 server 配置",
-      "topology": "443 拓扑"
+      "topology": "443 拓扑",
+      "mode": "模式",
+      "modeStream": "stream（SNI 转发）",
+      "modeHttp": "http（直接监听 443）",
+      "httpModeHint": "http 模式下 443 由 http 直接处理；非 HTTP 入站请用 stream。"
     },
     "ops": {
       "title": "运维",

@@ -27,6 +27,25 @@ const managedHeader = "# managed by xs-ui - do not edit; changes are overwritten
 
 func (d FrontData) httpPort() int  { return 80 }
 func (d FrontData) httpsPort() int { return 443 }
+func (d FrontData) httpMode() bool { return d.Front.Mode == "http" }
+
+func (d FrontData) tlsListen(defaultServer bool) string {
+	if d.httpMode() {
+		port := d.Front.HTTPSPort
+		if port == 0 {
+			port = d.httpsPort()
+		}
+		if defaultServer {
+			return fmt.Sprintf("    listen %d ssl default_server;", port)
+		}
+		return fmt.Sprintf("    listen %d ssl;", port)
+	}
+	port := d.Front.InternalTLSPort
+	if defaultServer {
+		return fmt.Sprintf("    listen 127.0.0.1:%d ssl default_server;", port)
+	}
+	return fmt.Sprintf("    listen 127.0.0.1:%d ssl;", port)
+}
 
 // RenderHTTP builds the http-context file: ACME on 80, TLS on the internal
 // loopback port for the panel and subscription hosts, then a fallback site.
@@ -35,7 +54,7 @@ func RenderHTTP(d FrontData) (string, error) {
 		return "", fmt.Errorf("a certificate and key are required for the 443 front")
 	}
 	internal := d.Front.InternalTLSPort
-	if internal == 0 {
+	if !d.httpMode() && internal == 0 {
 		return "", fmt.Errorf("internal TLS port is required")
 	}
 	var b strings.Builder
@@ -55,13 +74,13 @@ func RenderHTTP(d FrontData) (string, error) {
 	b.WriteString("    location / { return 301 https://$host$request_uri; }\n}\n\n")
 
 	tls := fmt.Sprintf("    ssl_certificate     %s;\n    ssl_certificate_key %s;\n    ssl_protocols TLSv1.2 TLSv1.3;\n", d.Front.CertFile, d.Front.KeyFile)
-	fmt.Fprintf(&b, "server {\n    listen 127.0.0.1:%d ssl default_server;\n    server_name _;\n", internal)
+	fmt.Fprintf(&b, "server {\n%s\n    server_name _;\n", d.tlsListen(true))
 	b.WriteString(tls)
 	b.WriteString(fallbackBody(d, "    "))
 	b.WriteString("}\n\n")
 
 	if d.Front.PanelDomain != "" {
-		fmt.Fprintf(&b, "server {\n    listen 127.0.0.1:%d ssl;\n    server_name %s;\n", internal, d.Front.PanelDomain)
+		fmt.Fprintf(&b, "server {\n%s\n    server_name %s;\n", d.tlsListen(false), d.Front.PanelDomain)
 		b.WriteString(tls)
 		if d.Front.HSTS {
 			b.WriteString("    add_header Strict-Transport-Security \"max-age=31536000; includeSubDomains\" always;\n")
@@ -89,7 +108,7 @@ func RenderHTTP(d FrontData) (string, error) {
 		if subHost == "" {
 			subHost = "127.0.0.1"
 		}
-		fmt.Fprintf(&b, "server {\n    listen 127.0.0.1:%d ssl;\n    server_name %s;\n", internal, d.Front.SubDomain)
+		fmt.Fprintf(&b, "server {\n%s\n    server_name %s;\n", d.tlsListen(false), d.Front.SubDomain)
 		b.WriteString(tls)
 		fmt.Fprintf(&b, "    location ^~ %s {\n        proxy_pass http://%s:%d;\n        proxy_set_header Host $host;\n        proxy_set_header X-Real-IP $remote_addr;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n        proxy_set_header X-Forwarded-Proto $scheme;\n        proxy_buffering off;\n        add_header Cache-Control \"no-store\" always;\n    }\n    location / { return 404; }\n}\n\n", subPath, proxyHost(subHost), d.SubPort)
 	}
@@ -123,7 +142,7 @@ func renderHTTPSites(d FrontData, tls string, internal int) (string, error) {
 				return "", fmt.Errorf("route %s locations: %w", route.Domain, err)
 			}
 		}
-		fmt.Fprintf(&b, "server {\n    listen 127.0.0.1:%d ssl;\n    server_name %s;\n", internal, route.Domain)
+		fmt.Fprintf(&b, "server {\n%s\n    server_name %s;\n", d.tlsListen(false), route.Domain)
 		b.WriteString(tls)
 		if d.Front.HSTS {
 			b.WriteString("    add_header Strict-Transport-Security \"max-age=31536000; includeSubDomains\" always;\n")
@@ -192,6 +211,9 @@ func fallbackBody(d FrontData, indent string) string {
 // RenderStream builds the stream-context include: one 443 listener whose
 // backend is chosen by the client SNI.
 func RenderStream(d FrontData) (string, error) {
+	if d.httpMode() {
+		return managedHeader + "\n# http mode: 443 is served by the managed http file\n", nil
+	}
 	internal := d.Front.InternalTLSPort
 	if internal == 0 {
 		return "", fmt.Errorf("internal TLS port is required")
@@ -258,6 +280,9 @@ func proxyHost(host string) string {
 
 // Validate checks the numeric and domain fields the renderer depends on.
 func Validate(front model.NginxFront) error {
+	if front.Mode != "" && front.Mode != "stream" && front.Mode != "http" {
+		return fmt.Errorf("nginx mode must be stream or http")
+	}
 	if front.Enable && (front.CertFile == "" || front.KeyFile == "") {
 		return fmt.Errorf("the 443 front needs a certificate and key")
 	}
@@ -266,7 +291,10 @@ func Validate(front model.NginxFront) error {
 			return fmt.Errorf("%s port %d is out of range", name, port)
 		}
 	}
-	if front.InternalTLSPort == front.HTTPSPort || front.InternalTLSPort == front.HTTPPort {
+	if front.HTTPPort != 0 && front.HTTPPort == front.HTTPSPort {
+		return fmt.Errorf("http and https ports must differ")
+	}
+	if front.InternalTLSPort != 0 && (front.InternalTLSPort == front.HTTPSPort || front.InternalTLSPort == front.HTTPPort) {
 		return fmt.Errorf("internal TLS port must differ from the public ports")
 	}
 	return nil

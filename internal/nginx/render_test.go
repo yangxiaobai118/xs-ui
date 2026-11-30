@@ -137,3 +137,21 @@ func TestRenderHTTPRouteLocations(t *testing.T) {
 		t.Fatalf("http route leaked into the stream map\n%s", stream)
 	}
 }
+
+func TestRenderHTTPModeListensOn443(t *testing.T) {
+	front := model.NginxFront{Mode: "http", HTTPPort: 80, HTTPSPort: 443, CertFile: "/c.pem", KeyFile: "/k.pem", PanelDomain: "panel.test"}
+	httpConf, err := RenderHTTP(FrontData{Front: front, PanelHost: "127.0.0.1", PanelPort: 2053})
+	if err != nil {
+		t.Fatalf("RenderHTTP: %v", err)
+	}
+	if !strings.Contains(httpConf, "listen 443 ssl;") {
+		t.Fatalf("http mode must listen on 443\n%s", httpConf)
+	}
+	stream, err := RenderStream(FrontData{Front: front})
+	if err != nil {
+		t.Fatalf("RenderStream: %v", err)
+	}
+	if strings.Contains(stream, "listen 443") {
+		t.Fatalf("http mode must not keep the stream listener\n%s", stream)
+	}
+}
