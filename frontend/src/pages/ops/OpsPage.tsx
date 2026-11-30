@@ -31,6 +31,7 @@ import {
 import { useTheme } from '@/hooks/useTheme';
 import AppSidebar from '@/layouts/AppSidebar';
 import { HttpUtil } from '@/utils';
+import { withBasePath } from '@/api/http-init';
 
 interface OpsCore { name: string; state: string; version: string; detail: string }
 interface OpsPort { owner: string; label: string; listen: string; port: number; conflict: boolean }
@@ -138,6 +139,13 @@ export default function OpsPage() {
 
   const snapshotAction = async (path: string) => {
     const msg = await HttpUtil.post(path);
+    if (msg?.success) message.success(t('pages.ops.actionDone'));
+    else message.error(msg?.msg ?? t('pages.ops.actionFailed'));
+    await load();
+  };
+
+  const deleteSnapshot = async (name: string) => {
+    const msg = await HttpUtil.delete(`/panel/api/ops/snapshots/${name}`);
     if (msg?.success) message.success(t('pages.ops.actionDone'));
     else message.error(msg?.msg ?? t('pages.ops.actionFailed'));
     await load();
@@ -377,14 +385,14 @@ export default function OpsPage() {
             </Button>
             <Button
               size="small"
-              onClick={() => window.open(`/panel/api/ops/snapshots/${snapshot.name}/download`)}
+              onClick={() => window.open(withBasePath(`/panel/api/ops/snapshots/${snapshot.name}/download`))}
             >
               {t('pages.ops.download')}
             </Button>
             <Button
               size="small"
               danger
-              onClick={() => void snapshotAction(`/panel/api/ops/snapshots/${snapshot.name}`)}
+              onClick={() => void deleteSnapshot(snapshot.name)}
             >
               {t('pages.ops.delete')}
             </Button>
