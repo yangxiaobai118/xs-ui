@@ -3895,50 +3895,57 @@ ports_menu() {
 show_menu() {
     local panel_version=""
     if [[ -x "${xsui_folder}/bin/xs-ui" ]]; then
-        panel_version=$("${xsui_folder}/bin/xs-ui" -v 2> /dev/null | head -n1)
+        panel_version=$("${xsui_folder}/bin/xs-ui" -v 2> /dev/null | head -n1 | tr -d '[:space:]')
     fi
+    if [[ -z "$panel_version" && -f "${xsui_folder}/bin/xs-ui.version" ]]; then
+        panel_version=$(head -n1 "${xsui_folder}/bin/xs-ui.version" 2> /dev/null | tr -d '[:space:]')
+    fi
+    [[ -z "$panel_version" ]] && panel_version="unknown"
     echo -e "
- ${green}XS-UI 面板管理脚本${plain}  ${yellow}${panel_version}${plain}
- ${green}0.${plain} 退出脚本
- ${green}====== 面板 ======${plain}
- ${green}1.${plain} 查看当前设置
- ${green}2.${plain} 修改面板端口
- ${green}3.${plain} 重置 Web 基础路径
- ${green}4.${plain} 重置用户名和密码
- ${green}5.${plain} 重置设置
- ${green}====== 服务 ======${plain}
- ${green}6.${plain} 启动
- ${green}7.${plain} 停止
- ${green}8.${plain} 重启
- ${green}9.${plain} 查看状态
- ${green}10.${plain} 日志管理
- ${green}11.${plain} 开机自启
- ${green}12.${plain} 关闭自启
- ${green}====== 内核 ======${plain}
- ${green}13.${plain} 重启 Xray
- ${green}14.${plain} Sing-box 管理
- ${green}15.${plain} Nginx 管理
- ${green}====== 配置 ======${plain}
- ${green}16.${plain} 体检 / 校验
- ${green}17.${plain} 备份配置与数据库
- ${green}18.${plain} 恢复备份
- ${green}19.${plain} 监听端口
- ${green}====== 其他 ======${plain}
- ${green}20.${plain} SSL 证书管理
- ${green}21.${plain} Cloudflare SSL 证书
- ${green}22.${plain} IP 限制管理
- ${green}23.${plain} 防火墙管理
- ${green}24.${plain} SSH 端口转发
- ${green}25.${plain} PostgreSQL 管理
- ${green}26.${plain} 启用 BBR
- ${green}27.${plain} 更新 Geo 文件
- ${green}28.${plain} Speedtest 测速
- ${green}29.${plain} 更新菜单
- ${green}30.${plain} 切换到开发通道
- ${green}31.${plain} 安装
- ${green}32.${plain} 更新
- ${green}33.${plain} 卸载
- ${green}34.${plain} 历史版本"
++--------------------------------------------------------+
+|  XS-UI 面板管理脚本  ${yellow}v${panel_version}${plain}
++--------------------------------------------------------+
+|  ${green}0.${plain} 退出脚本
++---------------------- 面板 ----------------------------+
+|  ${green}1.${plain} 查看当前设置
+|  ${green}2.${plain} 修改面板端口
+|  ${green}3.${plain} 重置 Web 基础路径
+|  ${green}4.${plain} 重置用户名和密码
+|  ${green}5.${plain} 重置设置
++---------------------- 服务 ----------------------------+
+|  ${green}6.${plain} 启动
+|  ${green}7.${plain} 停止
+|  ${green}8.${plain} 重启
+|  ${green}9.${plain} 查看状态
+|  ${green}10.${plain} 日志管理
+|  ${green}11.${plain} 开机自启
+|  ${green}12.${plain} 关闭自启
++---------------------- 内核 ----------------------------+
+|  ${green}13.${plain} 重启 Xray
+|  ${green}14.${plain} Sing-box 管理
+|  ${green}15.${plain} Nginx 管理
++---------------------- 配置 ----------------------------+
+|  ${green}16.${plain} 体检 / 校验
+|  ${green}17.${plain} 备份配置与数据库
+|  ${green}18.${plain} 恢复备份
+|  ${green}19.${plain} 监听端口
++---------------------- 其他 ----------------------------+
+|  ${green}20.${plain} SSL 证书管理
+|  ${green}21.${plain} Cloudflare SSL 证书
+|  ${green}22.${plain} IP 限制管理
+|  ${green}23.${plain} 防火墙管理
+|  ${green}24.${plain} SSH 端口转发
+|  ${green}25.${plain} PostgreSQL 管理
+|  ${green}26.${plain} 启用 BBR
+|  ${green}27.${plain} 更新 Geo 文件
+|  ${green}28.${plain} Speedtest 测速
+|  ${green}29.${plain} 更新菜单
+|  ${green}30.${plain} 切换到开发通道
+|  ${green}31.${plain} 安装
+|  ${green}32.${plain} 更新
+|  ${green}33.${plain} 卸载
+|  ${green}34.${plain} 历史版本
++--------------------------------------------------------+"
     show_status
     echo && read -rp "请输入选项 [0-34]: " num
 
