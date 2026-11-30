@@ -2722,7 +2722,15 @@
       "generateKeys": "Generate keys",
       "random": "Random",
       "tls": "TLS",
-      "tlsTemplateHint": "When a TLS template is selected, the inline TLS fields below are overridden by the template."
+      "tlsTemplateHint": "When a TLS template is selected, the inline TLS fields below are overridden by the template.",
+      "certPathMode": "External file path",
+      "certContentMode": "Inline certificate content",
+      "certContent": "Certificate content (PEM)",
+      "keyContent": "Private key content (PEM)",
+      "disableSni": "Disable SNI",
+      "allowInsecure": "Allow insecure",
+      "ech": "Enable ECH",
+      "echKey": "ECH key (one per line)"
     },
     "nginx": {
       "domainName": "Domain",

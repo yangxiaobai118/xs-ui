@@ -97,6 +97,13 @@ interface TLSForm {
   publicKey: string;
   shortIds: string;
   fingerprint: string;
+  certMode: 'path' | 'content';
+  certContent: string;
+  keyContent: string;
+  disableSni: boolean;
+  allowInsecure: boolean;
+  echEnabled: boolean;
+  echKey: string;
 }
 
 const emptyTLSForm = (): TLSForm => ({
@@ -106,6 +113,13 @@ const emptyTLSForm = (): TLSForm => ({
   alpn: ['h2', 'http/1.1'],
   certFile: '',
   keyFile: '',
+  certMode: 'path',
+  certContent: '',
+  keyContent: '',
+  disableSni: false,
+  allowInsecure: false,
+  echEnabled: false,
+  echKey: '',
   handshakeServer: 'www.microsoft.com',
   handshakePort: 443,
   privateKey: '',
@@ -215,6 +229,13 @@ export default function SingboxPage() {
         alpn: server.alpn ?? ['h2', 'http/1.1'],
         certFile: server.certificate_path ?? '',
         keyFile: server.key_path ?? '',
+        certMode: Array.isArray(server.certificate) && server.certificate.length ? 'content' : 'path',
+        certContent: (server.certificate ?? []).join('\n'),
+        keyContent: (server.key ?? []).join('\n'),
+        disableSni: Boolean(client.disable_sni),
+        allowInsecure: Boolean(client.insecure),
+        echEnabled: Boolean(server.ech?.enabled),
+        echKey: (server.ech?.key ?? client.ech?.config ?? []).join('\n'),
         handshakeServer: server.reality?.handshake?.server ?? 'www.microsoft.com',
         handshakePort: server.reality?.handshake?.server_port ?? 443,
         privateKey: server.reality?.private_key ?? '',
@@ -248,14 +269,26 @@ export default function SingboxPage() {
           enabled: true,
           server_name: tlsForm.sni,
           alpn: tlsForm.alpn,
-          certificate_path: tlsForm.certFile,
-          key_path: tlsForm.keyFile,
+          ...(tlsForm.certMode === 'content'
+            ? {
+                certificate: tlsForm.certContent.split('\n').filter(Boolean),
+                key: tlsForm.keyContent.split('\n').filter(Boolean),
+              }
+            : { certificate_path: tlsForm.certFile, key_path: tlsForm.keyFile }),
+          ...(tlsForm.echEnabled
+            ? { ech: { enabled: true, key: tlsForm.echKey.split('\n').filter(Boolean) } }
+            : {}),
         };
     const client = {
       enabled: true,
       server_name: tlsForm.sni,
       alpn: tlsForm.alpn,
+      disable_sni: tlsForm.disableSni,
+      insecure: tlsForm.allowInsecure,
       utls: { enabled: true, fingerprint: tlsForm.fingerprint },
+      ...(tlsForm.echEnabled
+        ? { ech: { enabled: true, config: tlsForm.echKey.split('\n').filter(Boolean) } }
+        : {}),
       ...(isReality
         ? { reality: { enabled: true, public_key: tlsForm.publicKey, short_id: shortIds[0] ?? '' } }
         : {}),
@@ -967,28 +1000,95 @@ export default function SingboxPage() {
                         options={['h3', 'h2', 'http/1.1'].map((value) => ({ value, label: value }))}
                         onChange={(values) => setTlsForm({ ...tlsForm, alpn: values })}
                       />
-                      <Input
-                        placeholder={t('pages.singbox.certFile')}
-                        value={tlsForm.certFile}
-                        onChange={(event) => setTlsForm({ ...tlsForm, certFile: event.target.value })}
-                      />
-                      <Input
-                        placeholder={t('pages.singbox.keyFile')}
-                        value={tlsForm.keyFile}
-                        onChange={(event) => setTlsForm({ ...tlsForm, keyFile: event.target.value })}
-                      />
-                      <Button
-                        size="small"
-                        onClick={() =>
-                          setTlsForm({
-                            ...tlsForm,
-                            certFile: status?.panelCertFile ?? '',
-                            keyFile: status?.panelKeyFile ?? '',
-                          })
+                      <Select
+                        style={{ width: '100%' }}
+                        value={tlsForm.certMode}
+                        options={[
+                          { value: 'path', label: t('pages.singbox.certPathMode') },
+                          { value: 'content', label: t('pages.singbox.certContentMode') },
+                        ]}
+                        onChange={(value) =>
+                          setTlsForm({ ...tlsForm, certMode: value as 'path' | 'content' })
                         }
-                      >
-                        {t('pages.singbox.usePanelCert')}
-                      </Button>
+                      />
+                      {tlsForm.certMode === 'path' ? (
+                        <>
+                          <Input
+                            placeholder={t('pages.singbox.certFile')}
+                            value={tlsForm.certFile}
+                            onChange={(event) =>
+                              setTlsForm({ ...tlsForm, certFile: event.target.value })
+                            }
+                          />
+                          <Input
+                            placeholder={t('pages.singbox.keyFile')}
+                            value={tlsForm.keyFile}
+                            onChange={(event) =>
+                              setTlsForm({ ...tlsForm, keyFile: event.target.value })
+                            }
+                          />
+                          <Button
+                            size="small"
+                            onClick={() =>
+                              setTlsForm({
+                                ...tlsForm,
+                                certFile: status?.panelCertFile ?? '',
+                                keyFile: status?.panelKeyFile ?? '',
+                              })
+                            }
+                          >
+                            {t('pages.singbox.usePanelCert')}
+                          </Button>
+                        </>
+                      ) : (
+                        <>
+                          <Input.TextArea
+                            rows={4}
+                            placeholder={t('pages.singbox.certContent')}
+                            value={tlsForm.certContent}
+                            onChange={(event) =>
+                              setTlsForm({ ...tlsForm, certContent: event.target.value })
+                            }
+                          />
+                          <Input.TextArea
+                            rows={4}
+                            placeholder={t('pages.singbox.keyContent')}
+                            value={tlsForm.keyContent}
+                            onChange={(event) =>
+                              setTlsForm({ ...tlsForm, keyContent: event.target.value })
+                            }
+                          />
+                        </>
+                      )}
+                      <Space>
+                        <Switch
+                          checked={tlsForm.disableSni}
+                          onChange={(checked) => setTlsForm({ ...tlsForm, disableSni: checked })}
+                        />
+                        <Typography.Text>{t('pages.singbox.disableSni')}</Typography.Text>
+                      </Space>
+                      <Space>
+                        <Switch
+                          checked={tlsForm.allowInsecure}
+                          onChange={(checked) => setTlsForm({ ...tlsForm, allowInsecure: checked })}
+                        />
+                        <Typography.Text>{t('pages.singbox.allowInsecure')}</Typography.Text>
+                      </Space>
+                      <Space>
+                        <Switch
+                          checked={tlsForm.echEnabled}
+                          onChange={(checked) => setTlsForm({ ...tlsForm, echEnabled: checked })}
+                        />
+                        <Typography.Text>{t('pages.singbox.ech')}</Typography.Text>
+                      </Space>
+                      {tlsForm.echEnabled && (
+                        <Input.TextArea
+                          rows={3}
+                          placeholder={t('pages.singbox.echKey')}
+                          value={tlsForm.echKey}
+                          onChange={(event) => setTlsForm({ ...tlsForm, echKey: event.target.value })}
+                        />
+                      )}
                     </Space>
                   ),
                 },

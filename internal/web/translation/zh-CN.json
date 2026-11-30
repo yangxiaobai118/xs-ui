@@ -2722,7 +2722,15 @@
       "generateKeys": "生成密钥",
       "random": "随机",
       "tls": "TLS",
-      "tlsTemplateHint": "使用 TLS 模板时，下方内联 TLS 字段会被模板覆盖。"
+      "tlsTemplateHint": "使用 TLS 模板时，下方内联 TLS 字段会被模板覆盖。",
+      "certPathMode": "使用外部路径",
+      "certContentMode": "使用文件内容",
+      "certContent": "证书内容 (PEM)",
+      "keyContent": "私钥内容 (PEM)",
+      "disableSni": "禁用 SNI",
+      "allowInsecure": "允许不安全",
+      "ech": "启用 ECH",
+      "echKey": "ECH 密钥（每行一个）"
     },
     "nginx": {
       "domainName": "Domain",
