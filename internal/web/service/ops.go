@@ -165,6 +165,36 @@ type CertIssueResult struct {
 	KeyFile  string `json:"keyFile"`
 }
 
+// ensureACME returns acme.sh, installing it from the official script when missing.
+func ensureACME(ctx context.Context, email string) (string, string, error) {
+	if path, err := exec.LookPath("acme.sh"); err == nil {
+		return path, "", nil
+	}
+	home, _ := os.UserHomeDir()
+	candidate := filepath.Join(home, ".acme.sh", "acme.sh")
+	if _, err := os.Stat(candidate); err == nil {
+		return candidate, "", nil
+	}
+	if _, err := exec.LookPath("curl"); err != nil {
+		return "", "", fmt.Errorf("acme.sh is not installed and curl is unavailable")
+	}
+	installCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+	defer cancel()
+	script := `curl -fsSL https://get.acme.sh | sh -s email="$1"`
+	output, err := exec.CommandContext(installCtx, "sh", "-c", script, "sh", email).CombinedOutput()
+	text := strings.TrimSpace(string(output))
+	if err != nil {
+		return "", text, fmt.Errorf("install acme.sh: %s", text)
+	}
+	if _, err := os.Stat(candidate); err == nil {
+		return candidate, text, nil
+	}
+	if path, err := exec.LookPath("acme.sh"); err == nil {
+		return path, text, nil
+	}
+	return "", text, fmt.Errorf("acme.sh installed but not found at %s", candidate)
+}
+
 // IssueCertificate runs acme.sh and installs the certificate into the panel paths.
 func (s *OpsService) IssueCertificate(ctx context.Context, req CertIssueRequest) (CertIssueResult, error) {
 	result := CertIssueResult{}
@@ -180,16 +210,11 @@ func (s *OpsService) IssueCertificate(ctx context.Context, req CertIssueRequest)
 	if strings.ContainsAny(email, " \n\r;|&`$()") {
 		return result, fmt.Errorf("invalid email")
 	}
-	acme, err := exec.LookPath("acme.sh")
+	acme, installOutput, err := ensureACME(ctx, email)
 	if err != nil {
-		home, _ := os.UserHomeDir()
-		candidate := filepath.Join(home, ".acme.sh", "acme.sh")
-		if _, statErr := os.Stat(candidate); statErr == nil {
-			acme = candidate
-		} else {
-			return result, fmt.Errorf("acme.sh is not installed")
-		}
+		return result, err
 	}
+	result.Output = installOutput
 	args := []string{"--issue", "-d", domain}
 	if webroot != "" {
 		args = append(args, "--webroot", webroot)
