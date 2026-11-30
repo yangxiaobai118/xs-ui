@@ -3741,141 +3741,240 @@ show_usage() {
 └────────────────────────────────────────────────────────────────┘"
 }
 
+
+singbox_status_line() {
+    show_singbox_status
+}
+
+nginx_require() {
+    if ! command -v nginx > /dev/null 2>&1; then
+        LOGE "nginx is not installed. Choose 1 in this menu to install it."
+        return 1
+    fi
+}
+
+nginx_install_menu() {
+    if command -v nginx > /dev/null 2>&1; then
+        LOGI "nginx is already installed."
+        return 0
+    fi
+    LOGI "Installing nginx..."
+    if command -v apt-get > /dev/null 2>&1; then
+        apt-get update -qq > /dev/null 2>&1
+        DEBIAN_FRONTEND=noninteractive apt-get install -y nginx
+    elif command -v dnf > /dev/null 2>&1; then
+        dnf install -y nginx
+    elif command -v yum > /dev/null 2>&1; then
+        yum install -y nginx
+    elif command -v apk > /dev/null 2>&1; then
+        apk add --no-cache nginx
+    else
+        LOGE "No supported package manager found."
+        return 1
+    fi
+}
+
+nginx_menu() {
+    while true; do
+        echo -e "
+ ${green}Nginx management${plain}
+ ${green}1.${plain} Install nginx
+ ${green}2.${plain} Start
+ ${green}3.${plain} Stop
+ ${green}4.${plain} Restart
+ ${green}5.${plain} Status
+ ${green}6.${plain} Test config (nginx -t)
+ ${green}7.${plain} Logs
+ ${green}0.${plain} Back"
+        read -rp "Please enter your selection [0-7]: " nginx_choice
+        case "${nginx_choice}" in
+            1) nginx_install_menu ;;
+            2) nginx_require && systemctl start nginx && LOGI "nginx started" ;;
+            3) nginx_require && systemctl stop nginx && LOGI "nginx stopped" ;;
+            4) nginx_require && systemctl restart nginx && LOGI "nginx restarted" ;;
+            5) nginx_require && systemctl status nginx -l --no-pager ;;
+            6) nginx_require && nginx -t ;;
+            7) command -v journalctl > /dev/null 2>&1 && journalctl -u nginx -n 100 --no-pager || LOGE "journalctl not available" ;;
+            0) return 0 ;;
+            *) LOGE "Please enter the correct number [0-7]" ;;
+        esac
+        echo && read -rp "Press enter to continue: " _
+    done
+}
+
+singbox_menu() {
+    while true; do
+        show_singbox_status
+        echo -e "
+ ${green}Sing-box management${plain}
+ ${green}1.${plain} Show status
+ ${green}2.${plain} Restart (through the panel)
+ ${green}3.${plain} Stop
+ ${green}4.${plain} Start (through the panel)
+ ${green}5.${plain} Logs
+ ${green}0.${plain} Back"
+        read -rp "Please enter your selection [0-5]: " sb_choice
+        case "${sb_choice}" in
+            1) show_singbox_status ;;
+            2|4) systemctl restart xs-ui && LOGI "Panel restarted, sing-box follows it." ;;
+            3) pkill -f "${xsui_folder}/bin/sing-box" && LOGI "sing-box stopped." || LOGE "No sing-box process found." ;;
+            5) local sb_log="${XSUI_DB_FOLDER:-/etc/xs-ui}/singbox/sing-box.log"; if [[ -f "${sb_log}" ]]; then tail -n 100 "${sb_log}"; else journalctl -u xs-ui -n 100 --no-pager; fi ;;
+            0) return 0 ;;
+            *) LOGE "Please enter the correct number [0-5]" ;;
+        esac
+        echo && read -rp "Press enter to continue: " _
+    done
+}
+
+doctor_menu() {
+    echo -e "${yellow}Running checks...${plain}"
+    if command -v nginx > /dev/null 2>&1; then
+        if nginx -t > /dev/null 2>&1; then LOGI "nginx config: OK"; else LOGE "nginx config: FAILED"; nginx -t; fi
+    else
+        LOGE "nginx: not installed"
+    fi
+    if [[ -x "${xsui_folder}/bin/sing-box" ]]; then
+        local sb_conf="${XSUI_DB_FOLDER:-/etc/xs-ui}/singbox/config.json"
+        if "${xsui_folder}/bin/sing-box" check -c "${sb_conf}" > /dev/null 2>&1; then LOGI "sing-box config: OK"; else LOGE "sing-box config: FAILED"; "${xsui_folder}/bin/sing-box" check -c "${sb_conf}" 2>&1 | tail -n 20; fi
+    else
+        LOGE "sing-box: not installed"
+    fi
+    show_status
+    if command -v ss > /dev/null 2>&1; then
+        echo -e "${green}Listening ports:${plain}"
+        ss -lntp 2> /dev/null | head -n 40
+    fi
+}
+
+backup_menu() {
+    local dir="/root/xs-ui-backups"
+    mkdir -p "${dir}"
+    local file="${dir}/xs-ui-backup-$(date +%Y%m%d%H%M%S).tar.gz"
+    local db="${XSUI_DB_FOLDER:-/etc/xs-ui}"
+    if tar -czf "${file}" -C / "${db#/}" 2> /dev/null || tar -czf "${file}" "${db}" 2> /dev/null; then
+        LOGI "Backup written: ${file}"
+    else
+        LOGE "Backup failed."
+    fi
+}
+
+restore_menu() {
+    local dir="/root/xs-ui-backups"
+    local files=()
+    while IFS= read -r line; do files+=("${line}"); done < <(ls -1t "${dir}"/*.tar.gz 2> /dev/null)
+    if [[ ${#files[@]} -eq 0 ]]; then
+        LOGE "No backups found in ${dir}."
+        return 1
+    fi
+    local i=1
+    for f in "${files[@]}"; do echo " ${i}. ${f}"; i=$((i + 1)); done
+    read -rp "Choose a backup to restore [1]: " pick
+    pick="${pick:-1}"
+    local target="${files[$((pick - 1))]}"
+    [[ -f "${target}" ]] || { LOGE "Invalid selection."; return 1; }
+    confirm "Restore ${target}? It will stop the panel first." "n" || return 0
+    stop 0
+    if tar -xzf "${target}" -C /; then
+        LOGI "Restored ${target}"
+        start 0
+    else
+        LOGE "Restore failed."
+    fi
+}
+
+ports_menu() {
+    if command -v ss > /dev/null 2>&1; then
+        ss -lntp
+    elif command -v netstat > /dev/null 2>&1; then
+        netstat -lntp
+    else
+        LOGE "Neither ss nor netstat is available."
+    fi
+}
+
 show_menu() {
     echo -e "
-╔────────────────────────────────────────────────╗
-│  ${green}XS-UI Panel Management Script${plain}                │
-│  ${green}0.${plain} Exit Script                               │
-│────────────────────────────────────────────────│
-│  ${green}1.${plain} Install                                   │
-│  ${green}2.${plain} Update                                    │
-│  ${green}3.${plain} Update to Dev Channel (latest commit)     │
-│  ${green}4.${plain} Update Menu                               │
-│  ${green}5.${plain} Legacy Version                            │
-│  ${green}6.${plain} Uninstall                                 │
-│────────────────────────────────────────────────│
-│  ${green}7.${plain} Reset Username & Password                 │
-│  ${green}8.${plain} Reset Web Base Path                       │
-│  ${green}9.${plain} Reset Settings                            │
-│  ${green}10.${plain} Change Port                              │
-│  ${green}11.${plain} View Current Settings                    │
-│────────────────────────────────────────────────│
-│  ${green}12.${plain} Start                                    │
-│  ${green}13.${plain} Stop                                     │
-│  ${green}14.${plain} Restart                                  │
-|  ${green}15.${plain} Restart Xray                             │
-│  ${green}16.${plain} Check Status                             │
-│  ${green}17.${plain} Logs Management                          │
-│────────────────────────────────────────────────│
-│  ${green}18.${plain} Enable Autostart                         │
-│  ${green}19.${plain} Disable Autostart                        │
-│────────────────────────────────────────────────│
-│  ${green}20.${plain} SSL Certificate Management               │
-│  ${green}21.${plain} Cloudflare SSL Certificate               │
-│  ${green}22.${plain} IP Limit Management                      │
-│  ${green}23.${plain} Firewall Management                      │
-│  ${green}24.${plain} SSH Port Forwarding Management           │
-│  ${green}25.${plain} PostgreSQL Management                    │
-│────────────────────────────────────────────────│
-│  ${green}26.${plain} Enable BBR                               │
-│  ${green}27.${plain} Update Geo Files                         │
-│  ${green}28.${plain} Speedtest by Ookla                       │
-╚────────────────────────────────────────────────╝
-"
+ ${green}XS-UI Panel Management Script${plain}
+ ${green}0.${plain} Exit Script
+ $(printf '%s' "閳光偓閳光偓") Panel
+ ${green}1.${plain} View current settings
+ ${green}2.${plain} Change panel port
+ ${green}3.${plain} Reset web base path
+ ${green}4.${plain} Reset username & password
+ ${green}5.${plain} Reset settings
+ $(printf '%s' "閳光偓閳光偓") Service
+ ${green}6.${plain} Start
+ ${green}7.${plain} Stop
+ ${green}8.${plain} Restart
+ ${green}9.${plain} Check status
+ ${green}10.${plain} Logs management
+ ${green}11.${plain} Enable autostart
+ ${green}12.${plain} Disable autostart
+ $(printf '%s' "閳光偓閳光偓") Cores
+ ${green}13.${plain} Restart Xray
+ ${green}14.${plain} Sing-box management
+ ${green}15.${plain} Nginx management
+ $(printf '%s' "閳光偓閳光偓") Config
+ ${green}16.${plain} Doctor / validate
+ ${green}17.${plain} Backup configuration and database
+ ${green}18.${plain} Restore backup
+ ${green}19.${plain} Listening ports
+ $(printf '%s' "閳光偓閳光偓") Other
+ ${green}20.${plain} SSL certificate management
+ ${green}21.${plain} Cloudflare SSL certificate
+ ${green}22.${plain} IP limit management
+ ${green}23.${plain} Firewall management
+ ${green}24.${plain} SSH port forwarding
+ ${green}25.${plain} PostgreSQL management
+ ${green}26.${plain} Enable BBR
+ ${green}27.${plain} Update geo files
+ ${green}28.${plain} Speedtest by Ookla
+ ${green}29.${plain} Update menu
+ ${green}30.${plain} Update to dev channel
+ ${green}31.${plain} Install
+ ${green}32.${plain} Update
+ ${green}33.${plain} Uninstall
+ ${green}34.${plain} Legacy version"
     show_status
-    echo && read -rp "Please enter your selection [0-28]: " num
+    echo && read -rp "Please enter your selection [0-34]: " num
 
     case "${num}" in
-        0)
-            exit 0
-            ;;
-        1)
-            check_uninstall && install
-            ;;
-        2)
-            check_install && update
-            ;;
-        3)
-            check_install && update_dev
-            ;;
-        4)
-            check_install && update_menu
-            ;;
-        5)
-            check_install && legacy_version
-            ;;
-        6)
-            check_install && uninstall
-            ;;
-        7)
-            check_install && reset_user
-            ;;
-        8)
-            check_install && reset_webbasepath
-            ;;
-        9)
-            check_install && reset_config
-            ;;
-        10)
-            check_install && set_port
-            ;;
-        11)
-            check_install && check_config
-            ;;
-        12)
-            check_install && start
-            ;;
-        13)
-            check_install && stop
-            ;;
-        14)
-            check_install && restart
-            ;;
-        15)
-            check_install && restart_xray
-            ;;
-        16)
-            check_install && status
-            ;;
-        17)
-            check_install && show_log
-            ;;
-        18)
-            check_install && enable
-            ;;
-        19)
-            check_install && disable
-            ;;
-        20)
-            ssl_cert_issue_main
-            ;;
-        21)
-            ssl_cert_issue_CF
-            ;;
-        22)
-            iplimit_main
-            ;;
-        23)
-            firewall_menu
-            ;;
-        24)
-            SSH_port_forwarding
-            ;;
-        25)
-            postgresql_menu
-            ;;
-        26)
-            bbr_menu
-            ;;
-        27)
-            update_geo
-            ;;
-        28)
-            run_speedtest
-            ;;
-        *)
-            LOGE "Please enter the correct number [0-28]"
-            ;;
+        0) exit 0 ;;
+        1) check_install && check_config ;;
+        2) check_install && set_port ;;
+        3) check_install && reset_webbasepath ;;
+        4) check_install && reset_user ;;
+        5) check_install && reset_config ;;
+        6) check_install && start ;;
+        7) check_install && stop ;;
+        8) check_install && restart ;;
+        9) check_install && status ;;
+        10) check_install && show_log ;;
+        11) check_install && enable ;;
+        12) check_install && disable ;;
+        13) check_install && restart_xray ;;
+        14) check_install && singbox_menu ;;
+        15) nginx_menu ;;
+        16) check_install && doctor_menu ;;
+        17) check_install && backup_menu ;;
+        18) check_install && restore_menu ;;
+        19) ports_menu ;;
+        20) ssl_cert_issue_main ;;
+        21) ssl_cert_issue_CF ;;
+        22) iplimit_main ;;
+        23) firewall_menu ;;
+        24) SSH_port_forwarding ;;
+        25) postgresql_menu ;;
+        26) bbr_menu ;;
+        27) update_geo ;;
+        28) run_speedtest ;;
+        29) check_install && update_menu ;;
+        30) check_install && update_dev ;;
+        31) check_uninstall && install ;;
+        32) check_install && update ;;
+        33) check_install && uninstall ;;
+        34) check_install && legacy_version ;;
+        *) LOGE "Please enter the correct number [0-34]" ;;
     esac
 }
 
