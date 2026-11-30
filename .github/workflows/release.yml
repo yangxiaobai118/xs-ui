@@ -36,7 +36,6 @@ jobs:
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --prerelease --title "$TAG" --notes "Release $TAG"
 
   build:
-    needs: create-release
     permissions:
       contents: write
     strategy:
@@ -216,7 +215,6 @@ jobs:
   #  Windows Build
   # =================================
   build-windows:
-    needs: create-release
     name: Build for Windows
     permissions:
       contents: write
@@ -363,7 +361,6 @@ jobs:
   # it keeps releases/latest pointing at the real stable tag, so the stable
   # channel is unaffected.
   build-singbox:
-    needs: create-release
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -416,7 +413,6 @@ jobs:
             ./sing-box-linux-${{ matrix.platform }}.tar.gz
             ./sing-box-linux-${{ matrix.platform }}.tar.gz.sha256
   build-singbox-windows:
-    needs: create-release
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
