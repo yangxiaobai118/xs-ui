@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os/exec"
 	"strings"
 
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
@@ -111,7 +112,7 @@ func (s *NginxService) UpdateRoute(id int, route *model.NginxRoute) (*model.Ngin
 		return nil, err
 	}
 	route.Id = id
-	if err := database.GetDB().Model(&model.NginxRoute{}).Where("id = ?", id).Select([]string{"domain", "backend", "kind", "root", "locations", "note", "enable"}).Updates(route).Error; err != nil {
+	if err := database.GetDB().Model(&model.NginxRoute{}).Where("id = ?", id).Select([]string{"domain", "backend", "kind", "root", "cert_file", "key_file", "locations", "note", "enable"}).Updates(route).Error; err != nil {
 		return nil, err
 	}
 	if err := s.applyIfEnabled(); err != nil {
@@ -224,6 +225,34 @@ func (s *NginxService) Preview() (map[string]string, error) {
 	return map[string]string{"http": httpConf, "stream": streamConf}, nil
 }
 
+// nginxHTTP2Legacy reports whether nginx needs the legacy listen http2 flag.
+func nginxHTTP2Legacy() bool {
+	env, err := nginx.Detect()
+	if err != nil {
+		return true
+	}
+	out, err := exec.CommandContext(context.Background(), env.Binary, "-v").CombinedOutput()
+	if err != nil {
+		return true
+	}
+	text := string(out)
+	idx := strings.Index(text, "nginx/")
+	if idx < 0 {
+		return true
+	}
+	var major, minor, patch int
+	if _, err := fmt.Sscanf(text[idx+len("nginx/"):], "%d.%d.%d", &major, &minor, &patch); err != nil {
+		return true
+	}
+	if major != 1 {
+		return major < 1
+	}
+	if minor != 25 {
+		return minor < 25
+	}
+	return patch < 1
+}
+
 // Status reports nginx facts and the managed file locations.
 func (s *NginxService) Status() NginxStatusView {
 	view := NginxStatusView{}
@@ -301,6 +330,7 @@ func (s *NginxService) frontData(front model.NginxFront) (nginx.FrontData, error
 		Front: front, PanelHost: listen, PanelPort: port,
 		SubHost: subListen, SubPort: subPort, SubPath: subPath,
 		Routes: routes, ACMEWebroot: front.FallbackRoot,
+		HTTP2Legacy: nginxHTTP2Legacy(),
 	}, nil
 }
 

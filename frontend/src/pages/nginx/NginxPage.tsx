@@ -66,6 +66,8 @@ interface NginxRoute {
   backend: string;
   kind: string;
   root: string;
+  certFile: string;
+  keyFile: string;
   locations: string;
   note: string;
   enable: boolean;
@@ -512,6 +514,16 @@ export default function NginxPage() {
                   placeholder={t('pages.nginx.root')}
                   value={routeDraft.root}
                   onChange={(event) => setRouteDraft({ ...routeDraft, root: event.target.value })}
+                />
+                <Input
+                  placeholder={t('pages.nginx.certFile')}
+                  value={routeDraft.certFile ?? ''}
+                  onChange={(event) => setRouteDraft({ ...routeDraft, certFile: event.target.value })}
+                />
+                <Input
+                  placeholder={t('pages.nginx.keyFile')}
+                  value={routeDraft.keyFile ?? ''}
+                  onChange={(event) => setRouteDraft({ ...routeDraft, keyFile: event.target.value })}
                 />
                 {locations.map((location, index) => (
                   <Space key={index} wrap style={{ width: '100%' }}>

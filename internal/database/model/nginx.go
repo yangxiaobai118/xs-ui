@@ -32,6 +32,8 @@ type NginxRoute struct {
 	Backend   string `json:"backend" form:"backend" validate:"required" example:"127.0.0.1:20443"`
 	Kind      string `json:"kind" form:"kind" gorm:"default:custom" example:"inbound"`
 	Root      string `json:"root" form:"root" gorm:"column:root"`
+	CertFile  string `json:"certFile" form:"certFile" gorm:"column:cert_file"`
+	KeyFile   string `json:"keyFile" form:"keyFile" gorm:"column:key_file"`
 	Locations string `json:"locations" form:"locations" gorm:"column:locations"`
 	Note      string `json:"note" form:"note"`
 	Enable    bool   `json:"enable" form:"enable" gorm:"default:true" example:"true"`

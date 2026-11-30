@@ -21,6 +21,7 @@ type FrontData struct {
 	SubPath     string
 	Routes      []model.NginxRoute
 	ACMEWebroot string
+	HTTP2Legacy bool
 }
 
 const managedHeader = "# managed by xs-ui - do not edit; changes are overwritten on the next apply"
@@ -34,17 +35,22 @@ func (d FrontData) tlsListen(defaultServer bool) string {
 	if defaultServer {
 		suffix += " default_server"
 	}
+	extra := ""
 	if d.Front.HTTP2 {
-		suffix += " http2"
+		if d.HTTP2Legacy {
+			suffix += " http2"
+		} else {
+			extra = "\n    http2 on;"
+		}
 	}
 	if d.httpMode() {
 		port := d.Front.HTTPSPort
 		if port == 0 {
 			port = d.httpsPort()
 		}
-		return fmt.Sprintf("    listen %d%s;", port, suffix)
+		return fmt.Sprintf("    listen %d%s;%s", port, suffix, extra)
 	}
-	return fmt.Sprintf("    listen 127.0.0.1:%d%s;", d.Front.InternalTLSPort, suffix)
+	return fmt.Sprintf("    listen 127.0.0.1:%d%s;%s", d.Front.InternalTLSPort, suffix, extra)
 }
 
 // RenderHTTP builds the http-context file: ACME on 80, TLS on the internal
@@ -78,10 +84,7 @@ func RenderHTTP(d FrontData) (string, error) {
 	fmt.Fprintf(&b, "    location ^~ /.well-known/acme-challenge/ {\n        root %s;\n        default_type text/plain;\n        try_files $uri =404;\n    }\n", webroot)
 	b.WriteString("    location / { return 301 https://$host$request_uri; }\n}\n\n")
 
-	tls := fmt.Sprintf("    ssl_certificate     %s;\n    ssl_certificate_key %s;\n    ssl_protocols TLSv1.2 TLSv1.3;\n    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384;\n    ssl_prefer_server_ciphers on;\n    ssl_session_cache shared:SSL:10m;\n    ssl_session_timeout 1d;\n    ssl_session_tickets off;\n", d.Front.CertFile, d.Front.KeyFile)
-	if d.Front.OCSP {
-		tls += "    ssl_stapling on;\n    ssl_stapling_verify on;\n    resolver 1.1.1.1 8.8.8.8 valid=300s;\n    resolver_timeout 5s;\n"
-	}
+	tls := renderTLS(d.Front, d.Front.CertFile, d.Front.KeyFile)
 	fmt.Fprintf(&b, "server {\n%s\n    server_name _;\n", d.tlsListen(true))
 	b.WriteString(tls)
 	b.WriteString(fallbackBody(d, "    "))
@@ -132,6 +135,15 @@ func RenderHTTP(d FrontData) (string, error) {
 	return b.String(), nil
 }
 
+// renderTLS builds the TLS options block for one certificate pair.
+func renderTLS(front model.NginxFront, cert, key string) string {
+	block := fmt.Sprintf("    ssl_certificate     %s;\n    ssl_certificate_key %s;\n    ssl_protocols TLSv1.2 TLSv1.3;\n    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384;\n    ssl_prefer_server_ciphers on;\n    ssl_session_cache shared:SSL:10m;\n    ssl_session_timeout 1d;\n    ssl_session_tickets off;\n", cert, key)
+	if front.OCSP {
+		block += "    ssl_stapling on;\n    ssl_stapling_verify on;\n    resolver 1.1.1.1 8.8.8.8 valid=300s;\n    resolver_timeout 5s;\n"
+	}
+	return block
+}
+
 // Location is one path-level reverse proxy inside an http route.
 type Location struct {
 	Path        string `json:"path"`
@@ -156,7 +168,11 @@ func renderHTTPSites(d FrontData, tls string, internal int) (string, error) {
 			}
 		}
 		fmt.Fprintf(&b, "server {\n%s\n    server_name %s;\n", d.tlsListen(false), route.Domain)
-		b.WriteString(tls)
+		routeTLS := tls
+		if route.CertFile != "" && route.KeyFile != "" {
+			routeTLS = renderTLS(d.Front, route.CertFile, route.KeyFile)
+		}
+		b.WriteString(routeTLS)
 		if d.Front.HSTS {
 			b.WriteString("    add_header Strict-Transport-Security \"max-age=31536000; includeSubDomains\" always;\n")
 		}
