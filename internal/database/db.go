@@ -66,6 +66,7 @@ func allModels() []any {
 		&model.User{},
 		&model.Inbound{},
 		&model.AuditLog{},
+		&model.SingboxTLS{},
 		&model.OutboundTraffics{},
 		&model.Setting{},
 		&model.InboundClientIps{},

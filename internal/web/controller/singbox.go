@@ -24,6 +24,9 @@ func NewSingboxController(g *gin.RouterGroup) *SingboxController {
 func (a *SingboxController) initRouter(g *gin.RouterGroup) {
 	g.GET("/status", a.status)
 	g.GET("/reality-keypair", a.realityKeypair)
+	g.GET("/tls", a.listTLS)
+	g.POST("/tls", a.saveTLS)
+	g.POST("/tls/del/:id", a.delTLS)
 	g.GET("/protocols", a.protocols)
 	g.GET("/config", a.config)
 	g.POST("/apply", a.apply)
@@ -52,6 +55,30 @@ func (a *SingboxController) status(c *gin.Context) {
 func (a *SingboxController) realityKeypair(c *gin.Context) {
 	pair, err := a.svc.RealityKeypair()
 	jsonObj(c, pair, err)
+}
+
+func (a *SingboxController) listTLS(c *gin.Context) {
+	rows, err := a.svc.ListTLS()
+	jsonObj(c, rows, err)
+}
+
+func (a *SingboxController) saveTLS(c *gin.Context) {
+	var tls model.SingboxTLS
+	if err := c.ShouldBindJSON(&tls); err != nil {
+		jsonMsg(c, "save tls template", err)
+		return
+	}
+	saved, err := a.svc.SaveTLS(&tls)
+	jsonMsgObj(c, "save tls template", saved, err)
+}
+
+func (a *SingboxController) delTLS(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		jsonMsg(c, "delete tls template", err)
+		return
+	}
+	jsonMsg(c, "delete tls template", a.svc.DeleteTLS(id))
 }
 
 func (a *SingboxController) protocols(c *gin.Context) {

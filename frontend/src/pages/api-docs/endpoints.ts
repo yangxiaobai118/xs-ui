@@ -3288,6 +3288,24 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'GET',
+        path: '/panel/api/singbox/tls',
+        summary: 'List the reusable sing-box TLS templates.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/singbox/tls',
+        summary: 'Create or update a sing-box TLS template (server and client options).',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/singbox/tls/del/:id',
+        summary: 'Delete a TLS template that no inbound references.',
+        params: [
+          { name: 'id', in: 'path', type: 'integer', desc: 'Template ID.' },
+        ],
+      },
+      {
+        method: 'GET',
         path: '/panel/api/singbox/protocols',
         summary:
           'List the sing-box protocol matrix with allowed transports and securities.',

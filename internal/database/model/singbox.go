@@ -5,6 +5,7 @@ package model
 type SingboxInbound struct {
 	Id          int    `json:"id" form:"id" gorm:"primaryKey;autoIncrement" example:"1"`
 	Tag         string `json:"tag" form:"tag" gorm:"uniqueIndex" validate:"required" example:"sb-anytls-20443"`
+	TlsId       *int   `json:"tlsId" form:"tlsId" gorm:"column:tls_id;index"`
 	Protocol    string `json:"protocol" form:"protocol" gorm:"index" validate:"required" example:"anytls"`
 	Listen      string `json:"listen" form:"listen" example:"127.0.0.1"`
 	Port        int    `json:"port" form:"port" gorm:"index" validate:"omitempty,gte=0,lte=65535" example:"20443"`

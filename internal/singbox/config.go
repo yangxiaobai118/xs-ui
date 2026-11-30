@@ -14,6 +14,7 @@ type Options struct {
 	LogLevel       string
 	LogOutput      string
 	ClashPort      int
+	TLS            map[int]map[string]any
 	V2rayAPIListen string
 	CertFile       string
 	KeyFile        string
@@ -273,6 +274,16 @@ func needsTLS(protocol string) bool {
 }
 
 func buildTLS(ib *model.SingboxInbound, opts Options) (map[string]any, error) {
+	if ib.TlsId != nil {
+		if template, ok := opts.TLS[*ib.TlsId]; ok && template != nil {
+			tls := make(map[string]any, len(template)+1)
+			for key, value := range template {
+				tls[key] = value
+			}
+			tls["enabled"] = true
+			return tls, nil
+		}
+	}
 	tls := map[string]any{"enabled": true}
 	if ib.Sni != "" {
 		tls["server_name"] = ib.Sni

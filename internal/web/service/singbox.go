@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"os"
 	"strings"
@@ -134,7 +135,7 @@ func (s *SingboxService) UpdateInbound(id int, in *model.SingboxInbound) (*model
 	}
 	columns := []string{
 		"tag", "protocol", "listen", "port", "front_domain", "security", "network", "path",
-		"host_header", "sni", "alpn", "cert_file", "key_file", "reality_dest", "reality_private_key",
+		"host_header", "sni", "alpn", "tls_id", "cert_file", "key_file", "reality_dest", "reality_private_key",
 		"reality_short_ids", "method", "password", "up_mbps", "down_mbps", "obfs_type",
 		"obfs_password", "congestion_control", "zero_rtt", "handshake_server", "handshake_port",
 		"version", "wildcard_sni", "strict_mode", "tun_address", "tun_mtu", "tun_stack",
@@ -454,12 +455,63 @@ func (s *SingboxService) options() singbox.Options {
 	setting := &SettingService{}
 	certFile, _ := setting.GetCertFile()
 	keyFile, _ := setting.GetKeyFile()
+	templates := map[int]map[string]any{}
+	var rows []model.SingboxTLS
+	if err := database.GetDB().Find(&rows).Error; err == nil {
+		for _, row := range rows {
+			var server map[string]any
+			if json.Unmarshal([]byte(row.Server), &server) == nil {
+				templates[row.Id] = server
+			}
+		}
+	}
 	return singbox.Options{
 		LogLevel:  "warn",
 		ClashPort: 9090,
 		CertFile:  certFile,
 		KeyFile:   keyFile,
+		TLS:       templates,
 	}
+}
+
+// ListTLS returns the reusable TLS templates.
+func (s *SingboxService) ListTLS() ([]model.SingboxTLS, error) {
+	var rows []model.SingboxTLS
+	err := database.GetDB().Order("name").Find(&rows).Error
+	return rows, err
+}
+
+// SaveTLS creates or updates a TLS template.
+func (s *SingboxService) SaveTLS(in *model.SingboxTLS) (*model.SingboxTLS, error) {
+	if strings.TrimSpace(in.Name) == "" {
+		return nil, fmt.Errorf("tls template name is required")
+	}
+	var server map[string]any
+	if err := json.Unmarshal([]byte(in.Server), &server); err != nil {
+		return nil, fmt.Errorf("tls server must be a JSON object")
+	}
+	if err := database.GetDB().Save(in).Error; err != nil {
+		return nil, err
+	}
+	if err := s.Apply(); err != nil {
+		return nil, err
+	}
+	return in, nil
+}
+
+// DeleteTLS removes a template that no inbound references.
+func (s *SingboxService) DeleteTLS(id int) error {
+	var count int64
+	if err := database.GetDB().Model(&model.SingboxInbound{}).Where("tls_id = ?", id).Count(&count).Error; err != nil {
+		return err
+	}
+	if count > 0 {
+		return fmt.Errorf("tls template is in use")
+	}
+	if err := database.GetDB().Delete(&model.SingboxTLS{}, id).Error; err != nil {
+		return err
+	}
+	return s.Apply()
 }
 
 func (s *SingboxService) ensureTagFree(tag string, excludeID int) error {
