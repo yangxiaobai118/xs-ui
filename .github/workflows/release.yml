@@ -443,7 +443,7 @@ jobs:
             ./sing-box-windows-amd64.zip
             ./sing-box-windows-amd64.zip.sha256
   publish-singbox:
-    needs: [create-release, build-singbox, build-singbox-windows]
+    needs: [build-singbox, build-singbox-windows]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     steps:
