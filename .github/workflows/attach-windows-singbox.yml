@@ -13,24 +13,18 @@ jobs:
   attach:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v6
-        with:
-          go-version: stable
-      - name: Build sing-box for Windows
+      - name: Fetch the official Windows sing-box build
         shell: pwsh
         env:
           SINGBOX_VERSION: "1.14.6"
         run: |
-          git clone --depth 1 --branch "v$env:SINGBOX_VERSION" https://github.com/SagerNet/sing-box.git "$env:RUNNER_TEMP\sing-box-src"
-          Set-Location "$env:RUNNER_TEMP\sing-box-src"
-          New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\sing-box-out" | Out-Null
-          $env:CGO_ENABLED = "0"
-          $env:GOOS = "windows"
-          $env:GOARCH = "amd64"
-          go build -trimpath -tags "with_clash_api,with_v2ray_api,with_quic,with_utls,with_acme,with_gvisor,with_wireguard,with_grpc" -ldflags "-s -w" -o "$env:RUNNER_TEMP\sing-box-out\sing-box.exe" ./cmd/sing-box
-          Set-Content -Path "$env:RUNNER_TEMP\sing-box-out\sing-box.version" -Value $env:SINGBOX_VERSION
-          Compress-Archive -Path "$env:RUNNER_TEMP\sing-box-out\*" -DestinationPath "sing-box-windows-amd64.zip"
+          $src = "https://github.com/SagerNet/sing-box/releases/download/v$env:SINGBOX_VERSION/sing-box-$env:SINGBOX_VERSION-windows-amd64.zip"
+          Invoke-WebRequest -Uri $src -OutFile "$env:RUNNER_TEMP\official.zip"
+          Expand-Archive -Path "$env:RUNNER_TEMP\official.zip" -DestinationPath "$env:RUNNER_TEMP\official" -Force
+          $exe = Get-ChildItem -Path "$env:RUNNER_TEMP\official" -Recurse -Filter sing-box.exe | Select-Object -First 1
+          Copy-Item $exe.FullName .\sing-box.exe
+          Set-Content -Path .\sing-box.version -Value $env:SINGBOX_VERSION
+          Compress-Archive -Path .\sing-box.exe, .\sing-box.version -DestinationPath "sing-box-windows-amd64.zip" -Force
           $hash = (Get-FileHash sing-box-windows-amd64.zip -Algorithm SHA256).Hash.ToLower()
           [IO.File]::WriteAllText("$PWD\sing-box-windows-amd64.zip.sha256", "$hash  sing-box-windows-amd64.zip`n")
       - name: Upload to the release
