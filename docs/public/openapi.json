@@ -19750,6 +19750,36 @@
         }
       }
     },
+    "/panel/api/singbox/reality-keypair": {
+      "get": {
+        "tags": [
+          "Sing-box"
+        ],
+        "summary": "Generate an X25519 keypair for a REALITY inbound.",
+        "operationId": "get_panel_api_singbox_reality_keypair",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/api/singbox/protocols": {
       "get": {
         "tags": [
@@ -20716,6 +20746,47 @@
         ],
         "summary": "Report the panel, xray, sing-box and nginx core states.",
         "operationId": "get_panel_api_ops_cores",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/ops/cores/{name}/stop": {
+      "post": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Stop one core: xray, sing-box or nginx.",
+        "operationId": "post_panel_api_ops_cores_name_stop",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "Core name.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful response",

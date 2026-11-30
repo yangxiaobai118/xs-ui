@@ -19750,6 +19750,36 @@
         }
       }
     },
+    "/panel/api/singbox/reality-keypair": {
+      "get": {
+        "tags": [
+          "Sing-box"
+        ],
+        "summary": "Generate an X25519 keypair for a REALITY inbound.",
+        "operationId": "get_panel_api_singbox_reality_keypair",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/api/singbox/protocols": {
       "get": {
         "tags": [

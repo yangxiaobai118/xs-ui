@@ -23,6 +23,7 @@ func NewSingboxController(g *gin.RouterGroup) *SingboxController {
 
 func (a *SingboxController) initRouter(g *gin.RouterGroup) {
 	g.GET("/status", a.status)
+	g.GET("/reality-keypair", a.realityKeypair)
 	g.GET("/protocols", a.protocols)
 	g.GET("/config", a.config)
 	g.POST("/apply", a.apply)
@@ -46,6 +47,11 @@ func (a *SingboxController) initRouter(g *gin.RouterGroup) {
 
 func (a *SingboxController) status(c *gin.Context) {
 	jsonObj(c, a.svc.Status(), nil)
+}
+
+func (a *SingboxController) realityKeypair(c *gin.Context) {
+	pair, err := a.svc.RealityKeypair()
+	jsonObj(c, pair, err)
 }
 
 func (a *SingboxController) protocols(c *gin.Context) {

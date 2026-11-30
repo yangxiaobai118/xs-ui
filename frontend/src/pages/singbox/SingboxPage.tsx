@@ -20,7 +20,7 @@ import {
   Typography,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { PlusOutlined, ReloadOutlined, SettingOutlined } from '@ant-design/icons';
+import { PlusOutlined, ReloadOutlined, SettingOutlined, SyncOutlined } from '@ant-design/icons';
 
 import AppSidebar from '@/layouts/AppSidebar';
 import { useTheme } from '@/hooks/useTheme';
@@ -116,10 +116,14 @@ function emptyDraft(): InboundDraft {
   };
 }
 
+const randomHex = (length: number) =>
+  Array.from({ length }, () => Math.floor(Math.random() * 16).toString(16)).join('');
+
 export default function SingboxPage() {
   const { t } = useTranslation();
   const { antdThemeConfig } = useTheme();
   const [status, setStatus] = useState<SingboxStatus | null>(null);
+  const [realityPublic, setRealityPublic] = useState('');
   const [inbounds, setInbounds] = useState<SingboxInboundView[]>([]);
   const [protocols, setProtocols] = useState<ProtocolSpec[]>([]);
   const [draft, setDraft] = useState<InboundDraft | null>(null);
@@ -283,6 +287,19 @@ export default function SingboxPage() {
     },
   ];
 
+  const generateRealityKeys = async () => {
+    const msg = await HttpUtil.get<{ privateKey: string; publicKey: string }>(
+      '/panel/api/singbox/reality-keypair',
+      undefined,
+      { silent: true },
+    );
+    const pair = msg?.success ? msg.obj : undefined;
+    if (pair) {
+      setRealityPublic(pair.publicKey);
+      setDraft((current) => (current ? { ...current, realityPrivateKey: pair.privateKey } : current));
+    }
+  };
+
   const coreAction = async (action: 'restart' | 'stop') => {
     const msg = await HttpUtil.post(`/panel/api/ops/cores/sing-box/${action}`);
     if (msg?.success) message.success(t('pages.ops.actionDone'));
@@ -417,18 +434,32 @@ export default function SingboxPage() {
               </Col>
               <Col span={8}>
                 <Typography.Text>{t('pages.singbox.tag')}</Typography.Text>
-                <Input
-                  value={draft.tag}
-                  onChange={(event) => setDraft({ ...draft, tag: event.target.value })}
-                />
+                <Space.Compact style={{ width: '100%' }}>
+                  <Input
+                    value={draft.tag}
+                    onChange={(event) => setDraft({ ...draft, tag: event.target.value })}
+                  />
+                  <Button
+                    icon={<SyncOutlined />}
+                    title={t('pages.singbox.random')}
+                    onClick={() => setDraft({ ...draft, tag: `sb-${randomHex(6)}` })}
+                  />
+                </Space.Compact>
               </Col>
               <Col span={4}>
                 <Typography.Text>{t('pages.singbox.port')}</Typography.Text>
-                <InputNumber
-                  style={{ width: '100%' }}
-                  value={draft.port}
-                  onChange={(value) => setDraft({ ...draft, port: Number(value ?? 0) })}
-                />
+                <Space.Compact style={{ width: '100%' }}>
+                  <InputNumber
+                    style={{ width: '100%' }}
+                    value={draft.port}
+                    onChange={(value) => setDraft({ ...draft, port: Number(value ?? 0) })}
+                  />
+                  <Button
+                    icon={<SyncOutlined />}
+                    title={t('pages.singbox.random')}
+                    onClick={() => setDraft({ ...draft, port: 20000 + Math.floor(Math.random() * 40000) })}
+                  />
+                </Space.Compact>
               </Col>
               <Col span={4}>
                 <Typography.Text>{t('pages.singbox.listen')}</Typography.Text>
@@ -468,10 +499,17 @@ export default function SingboxPage() {
             <Row gutter={12}>
               <Col span={8}>
                 <Typography.Text>{t('pages.singbox.sni')}</Typography.Text>
-                <Input
-                  value={draft.sni}
-                  onChange={(event) => setDraft({ ...draft, sni: event.target.value })}
-                />
+                <Space.Compact style={{ width: '100%' }}>
+                  <Input
+                    value={draft.sni}
+                    onChange={(event) => setDraft({ ...draft, sni: event.target.value })}
+                  />
+                  <Button
+                    icon={<SyncOutlined />}
+                    title={t('pages.singbox.random')}
+                    onClick={() => setDraft({ ...draft, sni: `${randomHex(8)}.com` })}
+                  />
+                </Space.Compact>
               </Col>
               <Col span={8}>
                 <Typography.Text>{t('pages.singbox.certFile')}</Typography.Text>
@@ -492,11 +530,14 @@ export default function SingboxPage() {
             </Row>
             <Row gutter={12}>
               <Col span={8}>
-                <Typography.Text>ALPN</Typography.Text>
-                <Input
-                  placeholder="h2,http/1.1"
-                  value={draft.alpn}
-                  onChange={(event) => setDraft({ ...draft, alpn: event.target.value })}
+                <Typography.Text>{t('pages.singbox.alpn')}</Typography.Text>
+                <Select
+                  mode="multiple"
+                  style={{ width: '100%' }}
+                  placeholder="h3, h2, http/1.1"
+                  value={draft.alpn ? draft.alpn.split(',').map((item) => item.trim()).filter(Boolean) : []}
+                  options={['h3', 'h2', 'http/1.1'].map((value) => ({ value, label: value }))}
+                  onChange={(values) => setDraft({ ...draft, alpn: values.join(',') })}
                 />
               </Col>
               <Col span={16}>
@@ -518,33 +559,55 @@ export default function SingboxPage() {
               </Col>
             </Row>
             {draft.security === 'reality' && (
-              <Row gutter={12}>
-                <Col span={8}>
-                  <Typography.Text>reality dest</Typography.Text>
-                  <Input
-                    value={draft.realityDest}
-                    onChange={(event) => setDraft({ ...draft, realityDest: event.target.value })}
-                  />
-                </Col>
-                <Col span={8}>
-                  <Typography.Text>reality private key</Typography.Text>
-                  <Input
-                    value={draft.realityPrivateKey}
-                    onChange={(event) =>
-                      setDraft({ ...draft, realityPrivateKey: event.target.value })
-                    }
-                  />
-                </Col>
-                <Col span={8}>
-                  <Typography.Text>reality short ids</Typography.Text>
-                  <Input
-                    value={draft.realityShortIds}
-                    onChange={(event) =>
-                      setDraft({ ...draft, realityShortIds: event.target.value })
-                    }
-                  />
-                </Col>
-              </Row>
+              <>
+                <Row gutter={12}>
+                  <Col span={8}>
+                    <Typography.Text>{t('pages.singbox.realityDest')}</Typography.Text>
+                    <Input
+                      value={draft.realityDest}
+                      onChange={(event) => setDraft({ ...draft, realityDest: event.target.value })}
+                    />
+                  </Col>
+                  <Col span={8}>
+                    <Typography.Text>{t('pages.singbox.realityPrivateKey')}</Typography.Text>
+                    <Space.Compact style={{ width: '100%' }}>
+                      <Input
+                        value={draft.realityPrivateKey}
+                        onChange={(event) =>
+                          setDraft({ ...draft, realityPrivateKey: event.target.value })
+                        }
+                      />
+                      <Button
+                        icon={<SyncOutlined />}
+                        title={t('pages.singbox.generateKeys')}
+                        onClick={() => void generateRealityKeys()}
+                      />
+                    </Space.Compact>
+                  </Col>
+                  <Col span={8}>
+                    <Typography.Text>{t('pages.singbox.realityShortIds')}</Typography.Text>
+                    <Space.Compact style={{ width: '100%' }}>
+                      <Input
+                        value={draft.realityShortIds}
+                        onChange={(event) =>
+                          setDraft({ ...draft, realityShortIds: event.target.value })
+                        }
+                      />
+                      <Button
+                        icon={<SyncOutlined />}
+                        title={t('pages.singbox.random')}
+                        onClick={() => setDraft({ ...draft, realityShortIds: randomHex(16) })}
+                      />
+                    </Space.Compact>
+                  </Col>
+                </Row>
+                <Row gutter={12}>
+                  <Col span={8}>
+                    <Typography.Text>{t('pages.singbox.realityPublicKey')}</Typography.Text>
+                    <Input readOnly value={realityPublic} placeholder={t('pages.singbox.generateKeys')} />
+                  </Col>
+                </Row>
+              </>
             )}
             <Row gutter={12}>
               <Col span={8}>

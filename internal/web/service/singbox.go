@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/base64"
 	"fmt"
 	"os"
 	"strings"
@@ -11,6 +13,7 @@ import (
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/singbox"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/common"
+	"golang.org/x/crypto/curve25519"
 	"gorm.io/gorm"
 )
 
@@ -368,6 +371,22 @@ func (s *SingboxService) Preview() (string, error) {
 		return "", err
 	}
 	return string(data), nil
+}
+
+// RealityKeypair generates a fresh X25519 pair for a REALITY inbound.
+func (s *SingboxService) RealityKeypair() (map[string]string, error) {
+	private := make([]byte, 32)
+	if _, err := rand.Read(private); err != nil {
+		return nil, err
+	}
+	public, err := curve25519.X25519(private, curve25519.Basepoint)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]string{
+		"privateKey": base64.RawURLEncoding.EncodeToString(private),
+		"publicKey":  base64.RawURLEncoding.EncodeToString(public),
+	}, nil
 }
 
 // Status reports the sidecar facts.

@@ -3283,6 +3283,11 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'GET',
+        path: '/panel/api/singbox/reality-keypair',
+        summary: 'Generate an X25519 keypair for a REALITY inbound.',
+      },
+      {
+        method: 'GET',
         path: '/panel/api/singbox/protocols',
         summary:
           'List the sing-box protocol matrix with allowed transports and securities.',

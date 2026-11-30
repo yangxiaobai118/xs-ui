@@ -2713,7 +2713,14 @@
       "flow": "Flow",
       "subId": "Subscription ID",
       "usePanelCert": "Use panel certificate",
-      "tlsHint": "Leave the certificate and key empty to use the panel TLS certificate configured in Settings."
+      "tlsHint": "Leave the certificate and key empty to use the panel TLS certificate configured in Settings.",
+      "alpn": "ALPN",
+      "realityDest": "Handshake server",
+      "realityPrivateKey": "Private key",
+      "realityPublicKey": "Public key",
+      "realityShortIds": "Short IDs",
+      "generateKeys": "Generate keys",
+      "random": "Random"
     },
     "nginx": {
       "domainName": "Domain",
