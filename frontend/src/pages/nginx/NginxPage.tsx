@@ -55,6 +55,9 @@ interface NginxFront {
   fallbackUpstream: string;
   extraSites: string;
   hsts: boolean;
+  http2: boolean;
+  gzip: boolean;
+  ocsp: boolean;
 }
 
 interface NginxRoute {
@@ -75,6 +78,7 @@ interface NginxLocation {
   root: string;
   websocket: boolean;
   rewriteHost: boolean;
+  rewriteBody: boolean;
 }
 
 const defaultFront: NginxFront = {
@@ -93,6 +97,9 @@ const defaultFront: NginxFront = {
   fallbackUpstream: '',
   extraSites: '',
   hsts: true,
+  http2: true,
+  gzip: true,
+  ocsp: false,
 };
 
 export default function NginxPage() {
@@ -151,6 +158,7 @@ export default function NginxPage() {
         root: item.root.trim(),
         websocket: item.websocket,
         rewriteHost: item.rewriteHost,
+        rewriteBody: item.rewriteBody,
       }));
     const url = routeDraft.id
       ? `/panel/api/nginx/routes/update/${routeDraft.id}`
@@ -333,6 +341,24 @@ export default function NginxPage() {
                 <Typography.Text>{t('pages.nginx.hsts')}</Typography.Text>
                 <div>
                   <Switch checked={front.hsts} onChange={(value) => setFront({ ...front, hsts: value })} />
+                </div>
+              </Col>
+              <Col span={6}>
+                <Typography.Text>{t('pages.nginx.http2')}</Typography.Text>
+                <div>
+                  <Switch checked={front.http2} onChange={(value) => setFront({ ...front, http2: value })} />
+                </div>
+              </Col>
+              <Col span={6}>
+                <Typography.Text>{t('pages.nginx.gzip')}</Typography.Text>
+                <div>
+                  <Switch checked={front.gzip} onChange={(value) => setFront({ ...front, gzip: value })} />
+                </div>
+              </Col>
+              <Col span={6}>
+                <Typography.Text>{t('pages.nginx.ocsp')}</Typography.Text>
+                <div>
+                  <Switch checked={front.ocsp} onChange={(value) => setFront({ ...front, ocsp: value })} />
                 </div>
               </Col>
               <Col span={12}>
@@ -569,6 +595,19 @@ export default function NginxPage() {
                     </Button>
                     <Button
                       size="small"
+                      type={location.rewriteBody ? 'primary' : 'default'}
+                      onClick={() =>
+                        setLocations((current) =>
+                          current.map((item, itemIndex) =>
+                            itemIndex === index ? { ...item, rewriteBody: !item.rewriteBody } : item,
+                          ),
+                        )
+                      }
+                    >
+                      Body
+                    </Button>
+                    <Button
+                      size="small"
                       danger
                       onClick={() => setLocations((current) => current.filter((_, i) => i !== index))}
                     >
@@ -582,7 +621,7 @@ export default function NginxPage() {
                   onClick={() =>
                     setLocations((current) => [
                       ...current,
-                      { match: 'prefix', path: '/', target: '', root: '', websocket: false, rewriteHost: false },
+                      { match: 'prefix', path: '/', target: '', root: '', websocket: false, rewriteHost: false, rewriteBody: false },
                     ])
                   }
                 >

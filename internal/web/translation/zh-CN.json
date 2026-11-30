@@ -2762,7 +2762,10 @@
       "mode": "模式",
       "modeStream": "stream（SNI 转发）",
       "modeHttp": "http（直接监听 443）",
-      "httpModeHint": "http 模式下 443 由 http 直接处理；非 HTTP 入站请用 stream。"
+      "httpModeHint": "http 模式下 443 由 http 直接处理；非 HTTP 入站请用 stream。",
+      "http2": "HTTP/2",
+      "gzip": "gzip 压缩",
+      "ocsp": "OCSP 装订"
     },
     "ops": {
       "restarted": "内核已重启",

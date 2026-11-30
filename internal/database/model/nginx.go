@@ -18,6 +18,9 @@ type NginxFront struct {
 	FallbackUpstr   string `json:"fallbackUpstream" form:"fallbackUpstream" gorm:"column:fallback_upstream" example:"https://www.bing.com"`
 	ExtraSites      string `json:"extraSites" form:"extraSites" gorm:"column:extra_sites;type:text"`
 	HSTS            bool   `json:"hsts" form:"hsts" example:"true"`
+	HTTP2           bool   `json:"http2" form:"http2" gorm:"default:true" example:"true"`
+	Gzip            bool   `json:"gzip" form:"gzip" gorm:"default:true" example:"true"`
+	OCSP            bool   `json:"ocsp" form:"ocsp" gorm:"default:false" example:"false"`
 	UpdatedAt       int64  `json:"updatedAt" gorm:"autoUpdateTime:milli"`
 }
 

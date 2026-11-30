@@ -2762,7 +2762,10 @@
       "mode": "Mode",
       "modeStream": "stream (SNI passthrough)",
       "modeHttp": "http (TLS on 443)",
-      "httpModeHint": "http mode serves 443 directly; use stream for non-HTTP inbounds."
+      "httpModeHint": "http mode serves 443 directly; use stream for non-HTTP inbounds.",
+      "http2": "HTTP/2",
+      "gzip": "gzip",
+      "ocsp": "OCSP stapling"
     },
     "ops": {
       "restarted": "Core restarted",

@@ -30,21 +30,21 @@ func (d FrontData) httpsPort() int { return 443 }
 func (d FrontData) httpMode() bool { return d.Front.Mode == "http" }
 
 func (d FrontData) tlsListen(defaultServer bool) string {
+	suffix := " ssl"
+	if defaultServer {
+		suffix += " default_server"
+	}
+	if d.Front.HTTP2 {
+		suffix += " http2"
+	}
 	if d.httpMode() {
 		port := d.Front.HTTPSPort
 		if port == 0 {
 			port = d.httpsPort()
 		}
-		if defaultServer {
-			return fmt.Sprintf("    listen %d ssl default_server;", port)
-		}
-		return fmt.Sprintf("    listen %d ssl;", port)
+		return fmt.Sprintf("    listen %d%s;", port, suffix)
 	}
-	port := d.Front.InternalTLSPort
-	if defaultServer {
-		return fmt.Sprintf("    listen 127.0.0.1:%d ssl default_server;", port)
-	}
-	return fmt.Sprintf("    listen 127.0.0.1:%d ssl;", port)
+	return fmt.Sprintf("    listen 127.0.0.1:%d%s;", d.Front.InternalTLSPort, suffix)
 }
 
 // RenderHTTP builds the http-context file: ACME on 80, TLS on the internal
@@ -60,6 +60,11 @@ func RenderHTTP(d FrontData) (string, error) {
 	var b strings.Builder
 	b.WriteString(managedHeader + "\n\n")
 	b.WriteString("map $http_upgrade $xs_ui_connection_upgrade {\n    default upgrade;\n    ''      close;\n}\n\n")
+	b.WriteString("server_tokens off;\nclient_max_body_size 64m;\n")
+	if d.Front.Gzip {
+		b.WriteString("gzip on;\ngzip_min_length 1024;\ngzip_types text/plain text/css text/xml application/json application/javascript application/xml image/svg+xml;\n")
+	}
+	b.WriteString("\n")
 
 	httpPort := d.Front.HTTPPort
 	if httpPort == 0 {
@@ -73,7 +78,10 @@ func RenderHTTP(d FrontData) (string, error) {
 	fmt.Fprintf(&b, "    location ^~ /.well-known/acme-challenge/ {\n        root %s;\n        default_type text/plain;\n        try_files $uri =404;\n    }\n", webroot)
 	b.WriteString("    location / { return 301 https://$host$request_uri; }\n}\n\n")
 
-	tls := fmt.Sprintf("    ssl_certificate     %s;\n    ssl_certificate_key %s;\n    ssl_protocols TLSv1.2 TLSv1.3;\n", d.Front.CertFile, d.Front.KeyFile)
+	tls := fmt.Sprintf("    ssl_certificate     %s;\n    ssl_certificate_key %s;\n    ssl_protocols TLSv1.2 TLSv1.3;\n    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384;\n    ssl_prefer_server_ciphers on;\n    ssl_session_cache shared:SSL:10m;\n    ssl_session_timeout 1d;\n    ssl_session_tickets off;\n", d.Front.CertFile, d.Front.KeyFile)
+	if d.Front.OCSP {
+		tls += "    ssl_stapling on;\n    ssl_stapling_verify on;\n    resolver 1.1.1.1 8.8.8.8 valid=300s;\n    resolver_timeout 5s;\n"
+	}
 	fmt.Fprintf(&b, "server {\n%s\n    server_name _;\n", d.tlsListen(true))
 	b.WriteString(tls)
 	b.WriteString(fallbackBody(d, "    "))
@@ -110,6 +118,10 @@ func RenderHTTP(d FrontData) (string, error) {
 		}
 		fmt.Fprintf(&b, "server {\n%s\n    server_name %s;\n", d.tlsListen(false), d.Front.SubDomain)
 		b.WriteString(tls)
+		trimmedSubPath := strings.TrimSuffix(subPath, "/")
+		if trimmedSubPath != "" && trimmedSubPath != "/" {
+			fmt.Fprintf(&b, "    location = %s { return 301 %s; }\n", trimmedSubPath, subPath)
+		}
 		fmt.Fprintf(&b, "    location ^~ %s {\n        proxy_pass http://%s:%d;\n        proxy_set_header Host $host;\n        proxy_set_header X-Real-IP $remote_addr;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n        proxy_set_header X-Forwarded-Proto $scheme;\n        proxy_buffering off;\n        add_header Cache-Control \"no-store\" always;\n    }\n    location / { return 404; }\n}\n\n", subPath, proxyHost(subHost), d.SubPort)
 	}
 	sites, err := renderHTTPSites(d, tls, internal)
@@ -128,6 +140,7 @@ type Location struct {
 	Match       string `json:"match"`
 	WebSocket   bool   `json:"websocket"`
 	RewriteHost bool   `json:"rewriteHost"`
+	RewriteBody bool   `json:"rewriteBody"`
 }
 
 func renderHTTPSites(d FrontData, tls string, internal int) (string, error) {
@@ -151,7 +164,7 @@ func renderHTTPSites(d FrontData, tls string, internal int) (string, error) {
 		case route.Root != "":
 			fmt.Fprintf(&b, "    root %s;\n    index index.html;\n    location / { try_files $uri $uri/ =404; }\n", route.Root)
 		case route.Backend != "":
-			fmt.Fprintf(&b, "    location / {\n        proxy_pass %s;\n        proxy_set_header Host $host;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n    }\n", proxyTarget(route.Backend))
+			fmt.Fprintf(&b, "    location / {\n        proxy_pass %s;\n        proxy_set_header Host $host;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n%s    }\n", proxyTarget(route.Backend), proxySSL(proxyTarget(route.Backend)))
 		default:
 			b.WriteString("    location / { return 404; }\n")
 		}
@@ -173,7 +186,10 @@ func renderHTTPSites(d FrontData, tls string, internal int) (string, error) {
 						host = parsed.Host
 					}
 				}
-				fmt.Fprintf(&b, "        proxy_pass %s;\n        proxy_set_header Host %s;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n", proxyTarget(location.Target), host)
+				fmt.Fprintf(&b, "        proxy_pass %s;\n        proxy_set_header Host %s;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n%s", proxyTarget(location.Target), host, proxySSL(proxyTarget(location.Target)))
+				if location.RewriteBody {
+					b.WriteString(subFilter(location.Target))
+				}
 				if location.WebSocket {
 					b.WriteString("        proxy_http_version 1.1;\n        proxy_set_header Upgrade $http_upgrade;\n        proxy_set_header Connection $xs_ui_connection_upgrade;\n")
 				}
@@ -198,9 +214,29 @@ func proxyTarget(raw string) string {
 	return "http://" + raw
 }
 
+// proxySSL enables SNI for https upstreams so virtual hosts resolve correctly.
+func proxySSL(target string) string {
+	if !strings.HasPrefix(target, "https://") {
+		return ""
+	}
+	host := strings.TrimPrefix(target, "https://")
+	host = strings.SplitN(host, "/", 2)[0]
+	return fmt.Sprintf("        proxy_ssl_server_name on;\n        proxy_ssl_name %s;\n", host)
+}
+
+// subFilter rewrites the upstream host in HTML bodies to the public host.
+func subFilter(target string) string {
+	raw := strings.TrimPrefix(strings.TrimPrefix(target, "https://"), "http://")
+	host := strings.SplitN(raw, "/", 2)[0]
+	if host == "" {
+		return ""
+	}
+	return fmt.Sprintf("        proxy_set_header Accept-Encoding \"\";\n        sub_filter \"%s\" \"$host\";\n        sub_filter_once off;\n", host)
+}
+
 func fallbackBody(d FrontData, indent string) string {
 	if d.Front.FallbackUpstr != "" {
-		return fmt.Sprintf("%slocation / {\n%s    proxy_pass %s;\n%s    proxy_set_header Host $host;\n%s    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n%s}\n", indent, indent, d.Front.FallbackUpstr, indent, indent, indent)
+		return fmt.Sprintf("%slocation / {\n%s    proxy_pass %s;\n%s    proxy_set_header Host $host;\n%s    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n%s%s}\n", indent, indent, d.Front.FallbackUpstr, indent, indent, proxySSL(d.Front.FallbackUpstr), indent)
 	}
 	if d.Front.FallbackRoot != "" {
 		return fmt.Sprintf("%sroot %s;\n%sindex index.html;\n%slocation / { try_files $uri $uri/ =404; }\n", indent, d.Front.FallbackRoot, indent, indent)
