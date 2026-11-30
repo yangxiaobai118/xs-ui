@@ -346,6 +346,7 @@ func (s *SingboxService) Apply() error {
 	if err != nil {
 		return err
 	}
+	(&OpsService{}).AutoSnapshot()
 	clientsByInbound, err := s.clientsByInbound()
 	if err != nil {
 		return err

@@ -180,6 +180,7 @@ func (s *NginxService) Apply() (nginx.Applied, error) {
 	if err != nil {
 		return nginx.Applied{}, err
 	}
+	(&OpsService{}).AutoSnapshot()
 	front, err := s.GetFront()
 	if err != nil {
 		return nginx.Applied{}, err

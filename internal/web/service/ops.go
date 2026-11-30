@@ -437,7 +437,24 @@ func (s *OpsService) CreateSnapshot() (OpsSnapshot, error) {
 		return OpsSnapshot{}, err
 	}
 	s.logAction("snapshot.create", name)
+	s.pruneSnapshots(20)
 	return OpsSnapshot{Name: name, Size: int64(len(encoded)), CreatedAt: data.CreatedAt}, nil
+}
+
+// AutoSnapshot keeps a rollback point before a configuration apply.
+func (s *OpsService) AutoSnapshot() {
+	_, _ = s.CreateSnapshot()
+}
+
+// pruneSnapshots keeps the newest snapshots and removes the rest.
+func (s *OpsService) pruneSnapshots(keep int) {
+	entries, err := s.Snapshots()
+	if err != nil {
+		return
+	}
+	for i := keep; i < len(entries); i++ {
+		_ = os.Remove(filepath.Join(snapshotDir(), entries[i].Name))
+	}
 }
 
 func (s *OpsService) RestoreSnapshot(name string) error {
@@ -466,6 +483,14 @@ func (s *OpsService) RestoreSnapshot(name string) error {
 		if err := singbox.WriteConfig([]byte(data.Singbox)); err != nil {
 			return err
 		}
+		manager := singbox.GetManager()
+		_ = manager.Stop()
+		if err := manager.EnsureRunning(); err != nil {
+			s.logAction("snapshot.restore", name+" (sing-box reload: "+err.Error()+")")
+		}
+	}
+	if data.XrayConfig != "" {
+		_ = s.serverService.RestartXrayService()
 	}
 	env, _ := nginx.Detect()
 	if data.NginxHTTP != "" {
@@ -477,6 +502,9 @@ func (s *OpsService) RestoreSnapshot(name string) error {
 		if err := os.WriteFile(env.IncludePath, []byte(data.NginxSNI), 0o644); err != nil {
 			return err
 		}
+	}
+	if (data.NginxHTTP != "" || data.NginxSNI != "") && env.Binary != "" {
+		_ = (&nginx.Manager{}).Reload(context.Background(), env)
 	}
 	s.logAction("snapshot.restore", name)
 	return nil
