@@ -270,6 +270,21 @@ export default function AppSidebar() {
     setOpenKeys([...openKeys, openSubmenu]);
   }
 
+  const opsChildren = useMemo<NonNullable<MenuProps['items']>>(
+    () => [
+      { key: '/ops#cores', label: t('pages.ops.tabCores') },
+      { key: '/ops#ports', label: t('pages.ops.tabPorts') },
+      { key: '/ops#certs', label: t('pages.ops.tabCerts') },
+      { key: '/ops#logs', label: t('pages.ops.tabLogs') },
+      { key: '/ops#doctor', label: t('pages.ops.tabDoctor') },
+      { key: '/ops#snapshots', label: t('pages.ops.tabSnapshots') },
+      { key: '/ops#audit', label: t('pages.ops.tabAudit') },
+      { key: '/ops#alerts', label: t('pages.ops.tabAlerts') },
+      { key: '/ops#topology', label: t('pages.ops.tabTopology') },
+    ],
+    [t],
+  );
+
   const toMenuItems = useCallback(
     (items: typeof tabs): MenuProps['items'] =>
       items.map((tab) => {
@@ -282,6 +297,14 @@ export default function AppSidebar() {
             children: settingsChildren,
           };
         }
+        if (tab.key === '/ops') {
+          return {
+            key: tab.key,
+            icon: <Icon aria-hidden />,
+            label: tab.title,
+            children: opsChildren,
+          };
+        }
         if (tab.key === '/xray') {
           return {
             key: tab.key,
@@ -292,7 +315,7 @@ export default function AppSidebar() {
         }
         return { key: tab.key, icon: <Icon aria-hidden />, label: tab.title, title: '' };
       }),
-    [settingsChildren, xrayChildren],
+    [settingsChildren, xrayChildren, opsChildren],
   );
 
   const openLink = useCallback(

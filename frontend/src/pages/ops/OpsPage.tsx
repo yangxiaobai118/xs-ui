@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import {
   Alert,
   Button,
+  Card,
   ConfigProvider,
   Input,
   Layout,
@@ -10,11 +11,11 @@ import {
   Select,
   Space,
   Table,
-  Tabs,
   Tag,
   Typography,
   message,
 } from 'antd';
+import { useLocation } from 'react-router';
 import { useTheme } from '@/hooks/useTheme';
 import AppSidebar from '@/layouts/AppSidebar';
 import { HttpUtil } from '@/utils';
@@ -73,6 +74,8 @@ const levelType = (level: string) =>
 export default function OpsPage() {
   const { t } = useTranslation();
   const { antdThemeConfig } = useTheme();
+  const location = useLocation();
+  const section = location.hash.replace(/^#/, '') || 'cores';
   const [cores, setCores] = useState<OpsCore[]>([]);
   const [ports, setPorts] = useState<OpsPort[]>([]);
   const [certs, setCerts] = useState<OpsCert[]>([]);
@@ -371,25 +374,25 @@ export default function OpsPage() {
     />
   );
 
+  const bodies = {
+    cores: coresTab,
+    ports: portsTab,
+    certs: certsTab,
+    logs: logsTab,
+    doctor: doctorTab,
+    snapshots: snapshotsTab,
+    audit: auditTab,
+    alerts: alertsTab,
+    topology: topologyTab,
+  };
+
   return (
     <ConfigProvider theme={antdThemeConfig}>
       <Layout style={{ minHeight: '100vh' }}>
         <AppSidebar />
         <Layout.Content style={{ padding: 16 }}>
           <Typography.Title level={4}>{t('pages.ops.title')}</Typography.Title>
-          <Tabs
-            items={[
-              { key: 'cores', label: t('pages.ops.tabCores'), children: coresTab },
-              { key: 'ports', label: t('pages.ops.tabPorts'), children: portsTab },
-              { key: 'certs', label: t('pages.ops.tabCerts'), children: certsTab },
-              { key: 'logs', label: t('pages.ops.tabLogs'), children: logsTab },
-              { key: 'doctor', label: t('pages.ops.tabDoctor'), children: doctorTab },
-              { key: 'snapshots', label: t('pages.ops.tabSnapshots'), children: snapshotsTab },
-              { key: 'audit', label: t('pages.ops.tabAudit'), children: auditTab },
-              { key: 'alerts', label: t('pages.ops.tabAlerts'), children: alertsTab },
-              { key: 'topology', label: t('pages.ops.tabTopology'), children: topologyTab },
-            ]}
-          />
+          <Card>{bodies[section as keyof typeof bodies] ?? coresTab}</Card>
         </Layout.Content>
       </Layout>
     </ConfigProvider>
