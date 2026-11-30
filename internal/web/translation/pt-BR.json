@@ -2756,7 +2756,11 @@
       "addRoute": "Add route",
       "locationsHint": "HTTP route: optional locations JSON, e.g. [{\"path\":\"/api/\",\"target\":\"http://127.0.0.1:3000\",\"websocket\":true}]",
       "fallbackUpstream": "Fallback site upstream",
-      "routesCount": "{count} routes"
+      "routesCount": "{count} routes",
+      "root": "Site root",
+      "addLocation": "Add location",
+      "extraSites": "Extra server blocks",
+      "topology": "443 topology"
     },
     "ops": {
       "title": "Operations",

@@ -102,7 +102,7 @@ func (s *NginxService) UpdateRoute(id int, route *model.NginxRoute) (*model.Ngin
 		return nil, err
 	}
 	route.Id = id
-	if err := database.GetDB().Model(&model.NginxRoute{}).Where("id = ?", id).Select([]string{"domain", "backend", "kind", "locations", "note", "enable"}).Updates(route).Error; err != nil {
+	if err := database.GetDB().Model(&model.NginxRoute{}).Where("id = ?", id).Select([]string{"domain", "backend", "kind", "root", "locations", "note", "enable"}).Updates(route).Error; err != nil {
 		return nil, err
 	}
 	if err := s.applyIfEnabled(); err != nil {
@@ -317,6 +317,10 @@ func validateRoute(route *model.NginxRoute) error {
 	if strings.ContainsAny(route.Backend, " ;{}") {
 		return fmt.Errorf("backend must be host:port")
 	}
+	route.Root = strings.TrimSpace(route.Root)
+	if route.Kind == "http" && route.Backend == "" && route.Root == "" && strings.TrimSpace(route.Locations) == "" {
+		return fmt.Errorf("http route needs a backend, root or locations")
+	}
 	if strings.TrimSpace(route.Locations) != "" {
 		if route.Kind != "http" {
 			return fmt.Errorf("locations are only supported on http routes")
@@ -324,19 +328,26 @@ func validateRoute(route *model.NginxRoute) error {
 		var locations []struct {
 			Path   string `json:"path"`
 			Target string `json:"target"`
+			Root   string `json:"root"`
+			Match  string `json:"match"`
 		}
 		if err := json.Unmarshal([]byte(route.Locations), &locations); err != nil {
-			return fmt.Errorf("locations must be a JSON array of {path, target}")
+			return fmt.Errorf("locations must be a JSON array of {path, target|root, match}")
 		}
 		for _, location := range locations {
 			if !strings.HasPrefix(location.Path, "/") {
 				return fmt.Errorf("location path must start with /")
 			}
-			if !strings.HasPrefix(location.Target, "http://") && !strings.HasPrefix(location.Target, "https://") {
-				return fmt.Errorf("location target must be an http(s) URL")
+			switch location.Match {
+			case "", "prefix", "exact", "regex":
+			default:
+				return fmt.Errorf("location match must be prefix, exact or regex")
 			}
 			if strings.ContainsAny(location.Path+location.Target, " ;{}") {
 				return fmt.Errorf("location path or target contains invalid characters")
+			}
+			if location.Root == "" && !strings.HasPrefix(location.Target, "http://") && !strings.HasPrefix(location.Target, "https://") {
+				return fmt.Errorf("location target must be an http(s) URL")
 			}
 		}
 	}

@@ -105,6 +105,8 @@ func RenderHTTP(d FrontData) (string, error) {
 type Location struct {
 	Path        string `json:"path"`
 	Target      string `json:"target"`
+	Root        string `json:"root"`
+	Match       string `json:"match"`
 	WebSocket   bool   `json:"websocket"`
 	RewriteHost bool   `json:"rewriteHost"`
 }
@@ -126,27 +128,55 @@ func renderHTTPSites(d FrontData, tls string, internal int) (string, error) {
 		if d.Front.HSTS {
 			b.WriteString("    add_header Strict-Transport-Security \"max-age=31536000; includeSubDomains\" always;\n")
 		}
-		if route.Backend != "" {
-			fmt.Fprintf(&b, "    location / {\n        proxy_pass http://%s;\n        proxy_set_header Host $host;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n    }\n", route.Backend)
-		} else {
+		switch {
+		case route.Root != "":
+			fmt.Fprintf(&b, "    root %s;\n    index index.html;\n    location / { try_files $uri $uri/ =404; }\n", route.Root)
+		case route.Backend != "":
+			fmt.Fprintf(&b, "    location / {\n        proxy_pass %s;\n        proxy_set_header Host $host;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n    }\n", proxyTarget(route.Backend))
+		default:
 			b.WriteString("    location / { return 404; }\n")
 		}
 		for _, location := range locations {
-			host := "$host"
-			if location.RewriteHost {
-				if parsed, err := url.Parse(location.Target); err == nil && parsed.Host != "" {
-					host = parsed.Host
-				}
+			modifier := ""
+			switch location.Match {
+			case "exact":
+				modifier = "= "
+			case "regex":
+				modifier = "~ "
 			}
-			fmt.Fprintf(&b, "    location %s {\n        proxy_pass %s;\n        proxy_set_header Host %s;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n", location.Path, location.Target, host)
-			if location.WebSocket {
-				b.WriteString("        proxy_http_version 1.1;\n        proxy_set_header Upgrade $http_upgrade;\n        proxy_set_header Connection $xs_ui_connection_upgrade;\n")
+			fmt.Fprintf(&b, "    location %s%s {\n", modifier, location.Path)
+			if location.Root != "" {
+				fmt.Fprintf(&b, "        root %s;\n        try_files $uri $uri/ =404;\n", location.Root)
+			} else {
+				host := "$host"
+				if location.RewriteHost {
+					if parsed, err := url.Parse(location.Target); err == nil && parsed.Host != "" {
+						host = parsed.Host
+					}
+				}
+				fmt.Fprintf(&b, "        proxy_pass %s;\n        proxy_set_header Host %s;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n", proxyTarget(location.Target), host)
+				if location.WebSocket {
+					b.WriteString("        proxy_http_version 1.1;\n        proxy_set_header Upgrade $http_upgrade;\n        proxy_set_header Connection $xs_ui_connection_upgrade;\n")
+				}
 			}
 			b.WriteString("    }\n")
 		}
 		b.WriteString("}\n\n")
 	}
+	if strings.TrimSpace(d.Front.ExtraSites) != "" {
+		b.WriteString("# extra sites (raw nginx http context)\n")
+		b.WriteString(strings.TrimSpace(d.Front.ExtraSites))
+		b.WriteString("\n\n")
+	}
 	return b.String(), nil
+}
+
+// proxyTarget accepts both host:port and full http(s) URLs.
+func proxyTarget(raw string) string {
+	if strings.HasPrefix(raw, "http://") || strings.HasPrefix(raw, "https://") {
+		return raw
+	}
+	return "http://" + raw
 }
 
 func fallbackBody(d FrontData, indent string) string {

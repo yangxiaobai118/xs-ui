@@ -52,6 +52,7 @@ interface NginxFront {
   keyFile: string;
   fallbackRoot: string;
   fallbackUpstream: string;
+  extraSites: string;
   hsts: boolean;
 }
 
@@ -60,9 +61,19 @@ interface NginxRoute {
   domain: string;
   backend: string;
   kind: string;
+  root: string;
   locations: string;
   note: string;
   enable: boolean;
+}
+
+interface NginxLocation {
+  match: string;
+  path: string;
+  target: string;
+  root: string;
+  websocket: boolean;
+  rewriteHost: boolean;
 }
 
 const defaultFront: NginxFront = {
@@ -78,6 +89,7 @@ const defaultFront: NginxFront = {
   keyFile: '',
   fallbackRoot: '/var/www/html',
   fallbackUpstream: '',
+  extraSites: '',
   hsts: true,
 };
 
@@ -88,6 +100,7 @@ export default function NginxPage() {
   const [front, setFront] = useState<NginxFront>(defaultFront);
   const [routes, setRoutes] = useState<NginxRoute[]>([]);
   const [routeDraft, setRouteDraft] = useState<Partial<NginxRoute> | null>(null);
+  const [locations, setLocations] = useState<NginxLocation[]>([]);
   const [preview, setPreview] = useState<{ http?: string; stream?: string } | null>(null);
 
   const loadStatus = useCallback(async () => {
@@ -127,10 +140,24 @@ export default function NginxPage() {
 
   const saveRoute = async () => {
     if (!routeDraft) return;
+    const serialized = locations
+      .filter((item) => item.path.trim())
+      .map((item) => ({
+        match: item.match || 'prefix',
+        path: item.path.trim(),
+        target: item.target.trim(),
+        root: item.root.trim(),
+        websocket: item.websocket,
+        rewriteHost: item.rewriteHost,
+      }));
     const url = routeDraft.id
       ? `/panel/api/nginx/routes/update/${routeDraft.id}`
       : '/panel/api/nginx/routes/add';
-    const msg = await HttpUtil.post<NginxRoute>(url, { ...routeDraft, enable: true });
+    const msg = await HttpUtil.post<NginxRoute>(url, {
+      ...routeDraft,
+      locations: JSON.stringify(serialized),
+      enable: true,
+    });
     if (msg.success) {
       setRouteDraft(null);
       await loadRoutes();
@@ -151,7 +178,17 @@ export default function NginxPage() {
       title: t('more'),
       render: (_, row) => (
         <Space>
-          <Button size="small" onClick={() => setRouteDraft({ ...row })}>
+          <Button
+            size="small"
+            onClick={() => {
+              setRouteDraft({ ...row });
+              try {
+                setLocations(row.locations ? JSON.parse(row.locations) : []);
+              } catch {
+                setLocations([]);
+              }
+            }}
+          >
             {t('edit')}
           </Button>
           <Button
@@ -337,6 +374,15 @@ export default function NginxPage() {
                 />
               </Col>
               <Col span={24}>
+                <Typography.Text>{t('pages.nginx.extraSites')}</Typography.Text>
+                <Input.TextArea
+                  rows={5}
+                  placeholder={'server {\n    server_name example.com;\n    root /var/www/example;\n}'}
+                  value={front.extraSites}
+                  onChange={(event) => setFront({ ...front, extraSites: event.target.value })}
+                />
+              </Col>
+              <Col span={24}>
                 <Button type="primary" onClick={() => void saveFront()}>
                   {t('save')}
                 </Button>
@@ -349,12 +395,43 @@ export default function NginxPage() {
               type="primary"
               icon={<PlusOutlined />}
               style={{ marginBottom: 12 }}
-              onClick={() => setRouteDraft({ domain: '', backend: '', kind: 'http', locations: '' })}
+              onClick={() => {
+                setLocations([]);
+                setRouteDraft({ domain: '', backend: '', kind: 'http', locations: '', root: '' });
+              }}
             >
               {t('add')}
             </Button>
             <Table rowKey="id" size="small" columns={columns} dataSource={routes} pagination={false} />
             <Typography.Text type="secondary">{t('pages.nginx.inboundHint')}</Typography.Text>
+          </Card>
+
+          <Card style={{ marginTop: 16 }} title={t('pages.nginx.topology')}>
+            <Table
+              rowKey="key"
+              size="small"
+              pagination={false}
+              dataSource={[
+                ...(front.panelDomain
+                  ? [{ key: 'panel', domain: front.panelDomain, backend: `127.0.0.1:${front.internalTlsPort}`, kind: 'panel' }]
+                  : []),
+                ...(front.subDomain
+                  ? [{ key: 'sub', domain: front.subDomain, backend: `127.0.0.1:${front.internalTlsPort}`, kind: 'subscription' }]
+                  : []),
+                ...routes.map((route) => ({
+                  key: `route-${route.id}`,
+                  domain: route.domain,
+                  backend:
+                    route.kind === 'http' ? route.root || route.backend || '(http site)' : route.backend,
+                  kind: route.kind,
+                })),
+              ]}
+              columns={[
+                { title: t('pages.nginx.domainName'), dataIndex: 'domain' },
+                { title: t('pages.nginx.backend'), dataIndex: 'backend' },
+                { title: t('pages.nginx.kind'), dataIndex: 'kind' },
+              ]}
+            />
           </Card>
         </Layout.Content>
       </Layout>
@@ -386,14 +463,114 @@ export default function NginxPage() {
               ]}
             />
             {routeDraft.kind === 'http' && (
-              <Input.TextArea
-                rows={5}
-                placeholder={'[{"path":"/api/","target":"http://127.0.0.1:3000","websocket":true}]'}
-                value={routeDraft.locations}
-                onChange={(event) =>
-                  setRouteDraft({ ...routeDraft, locations: event.target.value })
-                }
-              />
+              <>
+                <Input
+                  placeholder={t('pages.nginx.root')}
+                  value={routeDraft.root}
+                  onChange={(event) => setRouteDraft({ ...routeDraft, root: event.target.value })}
+                />
+                {locations.map((location, index) => (
+                  <Space key={index} wrap style={{ width: '100%' }}>
+                    <Select
+                      style={{ width: 110 }}
+                      value={location.match || 'prefix'}
+                      options={[
+                        { value: 'prefix', label: 'prefix' },
+                        { value: 'exact', label: '= exact' },
+                        { value: 'regex', label: '~ regex' },
+                      ]}
+                      onChange={(value) =>
+                        setLocations((current) =>
+                          current.map((item, itemIndex) =>
+                            itemIndex === index ? { ...item, match: value } : item,
+                          ),
+                        )
+                      }
+                    />
+                    <Input
+                      style={{ width: 130 }}
+                      placeholder="/api/"
+                      value={location.path}
+                      onChange={(event) =>
+                        setLocations((current) =>
+                          current.map((item, itemIndex) =>
+                            itemIndex === index ? { ...item, path: event.target.value } : item,
+                          ),
+                        )
+                      }
+                    />
+                    <Input
+                      style={{ width: 220 }}
+                      placeholder="http://127.0.0.1:3000"
+                      value={location.target}
+                      onChange={(event) =>
+                        setLocations((current) =>
+                          current.map((item, itemIndex) =>
+                            itemIndex === index ? { ...item, target: event.target.value } : item,
+                          ),
+                        )
+                      }
+                    />
+                    <Input
+                      style={{ width: 160 }}
+                      placeholder={t('pages.nginx.root')}
+                      value={location.root}
+                      onChange={(event) =>
+                        setLocations((current) =>
+                          current.map((item, itemIndex) =>
+                            itemIndex === index ? { ...item, root: event.target.value } : item,
+                          ),
+                        )
+                      }
+                    />
+                    <Button
+                      size="small"
+                      type={location.websocket ? 'primary' : 'default'}
+                      onClick={() =>
+                        setLocations((current) =>
+                          current.map((item, itemIndex) =>
+                            itemIndex === index ? { ...item, websocket: !item.websocket } : item,
+                          ),
+                        )
+                      }
+                    >
+                      WS
+                    </Button>
+                    <Button
+                      size="small"
+                      type={location.rewriteHost ? 'primary' : 'default'}
+                      onClick={() =>
+                        setLocations((current) =>
+                          current.map((item, itemIndex) =>
+                            itemIndex === index ? { ...item, rewriteHost: !item.rewriteHost } : item,
+                          ),
+                        )
+                      }
+                    >
+                      Host
+                    </Button>
+                    <Button
+                      size="small"
+                      danger
+                      onClick={() => setLocations((current) => current.filter((_, i) => i !== index))}
+                    >
+                      ×
+                    </Button>
+                  </Space>
+                ))}
+                <Button
+                  size="small"
+                  icon={<PlusOutlined />}
+                  onClick={() =>
+                    setLocations((current) => [
+                      ...current,
+                      { match: 'prefix', path: '/', target: '', root: '', websocket: false, rewriteHost: false },
+                    ])
+                  }
+                >
+                  {t('pages.nginx.addLocation')}
+                </Button>
+              </>
             )}
             <Typography.Text type="secondary">{t('pages.nginx.locationsHint')}</Typography.Text>
             <Input

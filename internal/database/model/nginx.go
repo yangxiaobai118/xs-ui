@@ -15,6 +15,7 @@ type NginxFront struct {
 	KeyFile         string `json:"keyFile" form:"keyFile" gorm:"column:key_file"`
 	FallbackRoot    string `json:"fallbackRoot" form:"fallbackRoot" gorm:"column:fallback_root" example:"/usr/local/xs-ui/fallback"`
 	FallbackUpstr   string `json:"fallbackUpstream" form:"fallbackUpstream" gorm:"column:fallback_upstream" example:"https://www.bing.com"`
+	ExtraSites      string `json:"extraSites" form:"extraSites" gorm:"column:extra_sites;type:text"`
 	HSTS            bool   `json:"hsts" form:"hsts" example:"true"`
 	UpdatedAt       int64  `json:"updatedAt" gorm:"autoUpdateTime:milli"`
 }
@@ -26,6 +27,7 @@ type NginxRoute struct {
 	Domain    string `json:"domain" form:"domain" gorm:"uniqueIndex" validate:"required" example:"hy.example.com"`
 	Backend   string `json:"backend" form:"backend" validate:"required" example:"127.0.0.1:20443"`
 	Kind      string `json:"kind" form:"kind" gorm:"default:custom" example:"inbound"`
+	Root      string `json:"root" form:"root" gorm:"column:root"`
 	Locations string `json:"locations" form:"locations" gorm:"column:locations"`
 	Note      string `json:"note" form:"note"`
 	Enable    bool   `json:"enable" form:"enable" gorm:"default:true" example:"true"`
