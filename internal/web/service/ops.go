@@ -394,7 +394,13 @@ func (s *OpsService) Logs(service string, lines int) ([]string, error) {
 	case "nginx":
 		return tailFile("/var/log/nginx/error.log", lines), nil
 	case "panel", "sub", "":
-		return tailFile(filepath.Join(config.GetLogFolder(), "xs-ui.log"), lines), nil
+		entries := tailFile(filepath.Join(config.GetLogFolder(), "xs-ui.log"), lines)
+		if len(entries) == 0 {
+			if out, err := exec.Command("journalctl", "-u", "xs-ui", "-n", strconv.Itoa(lines), "--no-pager").Output(); err == nil {
+				entries = strings.Split(strings.TrimRight(string(out), "\n"), "\n")
+			}
+		}
+		return entries, nil
 	default:
 		return nil, fmt.Errorf("unknown service %q", service)
 	}

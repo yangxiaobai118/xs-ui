@@ -125,6 +125,10 @@ export default function OpsPage() {
     setLogLines((msg?.obj ?? []).join('\n'));
   };
 
+  useEffect(() => {
+    if (activeTab === 'logs') void loadLogs();
+  }, [activeTab]);
+
   const createSnapshot = async () => {
     const msg = await HttpUtil.post('/panel/api/ops/snapshots');
     if (msg?.success) message.success(t('pages.ops.snapshotCreated'));
@@ -308,8 +312,7 @@ export default function OpsPage() {
         </Space>
       </OpsRow>
       <Input.TextArea
-        style={{ marginTop: 12, fontFamily: 'monospace' }}
-        rows={18}
+        style={{ marginTop: 12, fontFamily: 'monospace', height: 'calc(100vh - 240px)', minHeight: 360 }}
         value={logLines}
         readOnly
       />
