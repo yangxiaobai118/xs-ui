@@ -388,7 +388,26 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version: stable
+      - name: Reuse a cached sing-box build
+        id: cache
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SINGBOX_VERSION: "1.14.6"
+        run: |
+          set -eu
+          asset="sing-box-linux-${{ matrix.platform }}.tar.gz"
+          source=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq ".[] | select(.draft == false) | select(any(.assets[]; .name == \"$asset\")) | .tag_name" | head -n1)
+          [ -n "$source" ] || exit 0
+          gh release download "$source" --pattern "$asset" --pattern "$asset.sha256" --dir . --clobber
+          cached=$(tar -xOzf "$asset" sing-box.version 2>/dev/null || true)
+          if [ "$cached" = "$SINGBOX_VERSION" ]; then
+            echo "hit=true" >> "$GITHUB_OUTPUT"
+          else
+            rm -f "$asset" "$asset.sha256"
+          fi
       - name: Build sing-box
+        if: steps.cache.outputs.hit != 'true'
         env:
           SINGBOX_VERSION: "1.14.6"
           GOARCH: ${{ matrix.goarch }}
@@ -419,7 +438,27 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version: stable
+      - name: Reuse a cached sing-box build
+        id: cache
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SINGBOX_VERSION: "1.14.6"
+        run: |
+          $asset = "sing-box-windows-amd64.zip"
+          $source = gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.draft == false) | select(any(.assets[]; .name == `"$asset`")) | .tag_name" | Select-Object -First 1
+          if (-not $source) { exit 0 }
+          gh release download $source --pattern $asset --pattern "$asset.sha256" --dir . --clobber
+          $tmp = Join-Path $env:RUNNER_TEMP "cached-singbox"
+          Expand-Archive -Path $asset -DestinationPath $tmp -Force
+          $cached = Get-Content (Join-Path $tmp "sing-box.version")
+          if ($cached -eq $env:SINGBOX_VERSION) {
+            "hit=true" >> $env:GITHUB_OUTPUT
+          } else {
+            Remove-Item $asset, "$asset.sha256" -ErrorAction SilentlyContinue
+          }
       - name: Build sing-box for Windows
+        if: steps.cache.outputs.hit != 'true'
         shell: pwsh
         env:
           SINGBOX_VERSION: "1.14.6"
