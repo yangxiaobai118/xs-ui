@@ -21,9 +21,35 @@ type ClientLink struct {
 // BuildLinks renders the standard share URI for every client the protocol
 // can express; protocols without a standard URI (snell, shadowtls, tun,
 // cloudflared, direct) return the sing-box outbound JSON instead.
-func BuildLinks(inbound *model.SingboxInbound, clients []model.SingboxClient, host string) []ClientLink {
+// withTemplateTLS folds a TLS template's client options into a link without
+// mutating the stored inbound.
+func withTemplateTLS(inbound *model.SingboxInbound, tls map[string]any) *model.SingboxInbound {
+	clone := *inbound
+	if sni, ok := tls["server_name"].(string); ok && sni != "" {
+		clone.Sni = sni
+	}
+	if reality, ok := tls["reality"].(map[string]any); ok {
+		if enabled, _ := reality["enabled"].(bool); enabled {
+			clone.Security = "reality"
+			if key, ok := reality["public_key"].(string); ok && key != "" {
+				clone.RealityPrivateKey = key
+			}
+			if sid, ok := reality["short_id"].(string); ok && sid != "" {
+				clone.RealityShortIds = sid
+			}
+			return &clone
+		}
+	}
+	clone.Security = "tls"
+	return &clone
+}
+
+func BuildLinks(inbound *model.SingboxInbound, clients []model.SingboxClient, host string, tlsTemplates ...map[string]any) []ClientLink {
 	if inbound == nil {
 		return nil
+	}
+	if len(tlsTemplates) > 0 && tlsTemplates[0] != nil {
+		inbound = withTemplateTLS(inbound, tlsTemplates[0])
 	}
 	if host == "" {
 		host = inbound.FrontDomain

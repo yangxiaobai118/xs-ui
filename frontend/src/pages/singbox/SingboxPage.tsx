@@ -376,6 +376,12 @@ export default function SingboxPage() {
       dataIndex: 'frontDomain',
       render: (value: string) => value || '—',
     },
+    {
+      title: t('pages.singbox.tls'),
+      key: 'tls',
+      render: (_: unknown, row: SingboxInboundView) =>
+        templates.find((item) => item.id === row.tlsId)?.name ?? '—',
+    },
     { title: t('clients'), dataIndex: 'clientCount' },
     {
       title: t('enable'),
@@ -577,6 +583,11 @@ export default function SingboxPage() {
                     setDraft({ ...draft, tlsId: value ?? undefined, security: value ? 'tls' : draft.security })
                   }
                 />
+                {draft.tlsId ? (
+                  <Typography.Text type="secondary">
+                    {t('pages.singbox.tlsTemplateHint')}
+                  </Typography.Text>
+                ) : null}
               </Col>
             </Row>
             <Row gutter={12}>

@@ -2721,7 +2721,8 @@
       "realityShortIds": "Short IDs",
       "generateKeys": "Generate keys",
       "random": "Random",
-      "tls": "TLS"
+      "tls": "TLS",
+      "tlsTemplateHint": "When a TLS template is selected, the inline TLS fields below are overridden by the template."
     },
     "nginx": {
       "domainName": "Domain",

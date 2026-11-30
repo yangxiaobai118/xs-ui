@@ -1,6 +1,7 @@
 package sub
 
 import (
+	"encoding/json"
 	"strings"
 
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
@@ -46,7 +47,14 @@ func (s *SubService) singboxSubLinks(subId, host string) ([]string, []string, in
 		if inbound == nil || !inbound.Enable {
 			continue
 		}
-		for _, entry := range singbox.BuildLinks(inbound, []model.SingboxClient{client}, host) {
+		var tlsClient map[string]any
+		if inbound.TlsId != nil {
+			var row model.SingboxTLS
+			if err := database.GetDB().First(&row, *inbound.TlsId).Error; err == nil {
+				_ = json.Unmarshal([]byte(row.Client), &tlsClient)
+			}
+		}
+		for _, entry := range singbox.BuildLinks(inbound, []model.SingboxClient{client}, host, tlsClient) {
 			if entry.Link == "" {
 				continue
 			}

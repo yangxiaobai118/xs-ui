@@ -2721,7 +2721,8 @@
       "realityShortIds": "Short IDs",
       "generateKeys": "生成密钥",
       "random": "随机",
-      "tls": "TLS"
+      "tls": "TLS",
+      "tlsTemplateHint": "使用 TLS 模板时，下方内联 TLS 字段会被模板覆盖。"
     },
     "nginx": {
       "domainName": "Domain",

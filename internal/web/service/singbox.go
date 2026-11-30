@@ -264,7 +264,14 @@ func (s *SingboxService) ClientLinks(id int, host string) ([]singbox.ClientLink,
 	if err != nil {
 		return nil, err
 	}
-	return singbox.BuildLinks(inbound, clients, host), nil
+	var tlsClient map[string]any
+	if inbound.TlsId != nil {
+		var row model.SingboxTLS
+		if err := database.GetDB().First(&row, *inbound.TlsId).Error; err == nil {
+			_ = json.Unmarshal([]byte(row.Client), &tlsClient)
+		}
+	}
+	return singbox.BuildLinks(inbound, clients, host, tlsClient), nil
 }
 
 // InboundsWithTraffic annotates each inbound with its live counters.
