@@ -2754,7 +2754,9 @@
       "routes": "SNI routes",
       "inboundHint": "Inbounds with a front domain are routed automatically.",
       "addRoute": "Add route",
-      "locationsHint": "HTTP route: optional locations JSON, e.g. [{\"path\":\"/api/\",\"target\":\"http://127.0.0.1:3000\",\"websocket\":true}]"
+      "locationsHint": "HTTP route: optional locations JSON, e.g. [{\"path\":\"/api/\",\"target\":\"http://127.0.0.1:3000\",\"websocket\":true}]",
+      "fallbackUpstream": "Fallback site upstream",
+      "routesCount": "{count} routes"
     },
     "ops": {
       "title": "Operations",

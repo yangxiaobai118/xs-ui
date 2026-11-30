@@ -20,7 +20,7 @@ import {
   Typography,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { PlusOutlined, ReloadOutlined } from '@ant-design/icons';
+import { PlusOutlined, ReloadOutlined, SyncOutlined } from '@ant-design/icons';
 
 import AppSidebar from '@/layouts/AppSidebar';
 import { useTheme } from '@/hooks/useTheme';
@@ -202,7 +202,7 @@ export default function NginxPage() {
               message={
                 !status.installed
                   ? t('pages.nginx.notInstalled')
-                  : `${status.version || 'nginx'} · ${status.testOk ? t('pages.nginx.testOk') : t('fail')} · ${status.routeCount} routes`
+                  : `${status.version || 'nginx'} · ${status.testOk ? t('pages.nginx.testOk') : t('fail')} · ${t('pages.nginx.routesCount', { count: status.routeCount })}`
               }
               description={
                 <Space direction="vertical" size={0}>
@@ -262,11 +262,17 @@ export default function NginxPage() {
               </Col>
               <Col span={6}>
                 <Typography.Text>{t('pages.nginx.internalPort')}</Typography.Text>
-                <InputNumber
-                  style={{ width: '100%' }}
-                  value={front.internalTlsPort}
-                  onChange={(value) => setFront({ ...front, internalTlsPort: Number(value ?? 8443) })}
-                />
+                <Space.Compact style={{ width: '100%' }}>
+                  <InputNumber
+                    style={{ width: '100%' }}
+                    value={front.internalTlsPort}
+                    onChange={(value) => setFront({ ...front, internalTlsPort: Number(value ?? 8443) })}
+                  />
+                  <Button
+                    icon={<SyncOutlined />}
+                    onClick={() => setFront({ ...front, internalTlsPort: 20000 + Math.floor(Math.random() * 40000) })}
+                  />
+                </Space.Compact>
               </Col>
               <Col span={6}>
                 <Typography.Text>{t('pages.nginx.hsts')}</Typography.Text>
@@ -311,9 +317,23 @@ export default function NginxPage() {
               </Col>
               <Col span={6}>
                 <Typography.Text>{t('pages.nginx.subPath')}</Typography.Text>
+                <Space.Compact style={{ width: '100%' }}>
+                  <Input
+                    value={front.subPath}
+                    onChange={(event) => setFront({ ...front, subPath: event.target.value })}
+                  />
+                  <Button
+                    icon={<SyncOutlined />}
+                    onClick={() => setFront({ ...front, subPath: `/sub-${Math.random().toString(16).slice(2, 8)}/` })}
+                  />
+                </Space.Compact>
+              </Col>
+              <Col span={12}>
+                <Typography.Text>{t('pages.nginx.fallbackUpstream')}</Typography.Text>
                 <Input
-                  value={front.subPath}
-                  onChange={(event) => setFront({ ...front, subPath: event.target.value })}
+                  placeholder="https://www.bing.com"
+                  value={front.fallbackUpstream}
+                  onChange={(event) => setFront({ ...front, fallbackUpstream: event.target.value })}
                 />
               </Col>
               <Col span={24}>
