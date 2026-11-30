@@ -204,6 +204,7 @@ export default function SingboxPage() {
     }
     try {
       const server = JSON.parse(template.server || '{}');
+      const client = JSON.parse(template.client || '{}');
       const reality = Boolean(server.reality?.enabled);
       setTlsForm({
         ...emptyTLSForm(),
@@ -217,9 +218,9 @@ export default function SingboxPage() {
         handshakeServer: server.reality?.handshake?.server ?? 'www.microsoft.com',
         handshakePort: server.reality?.handshake?.server_port ?? 443,
         privateKey: server.reality?.private_key ?? '',
-        publicKey: server.reality?.public_key ?? '',
+        publicKey: client.reality?.public_key ?? '',
         shortIds: (server.reality?.short_id ?? []).join(','),
-        fingerprint: 'chrome',
+        fingerprint: client.utls?.fingerprint ?? 'chrome',
       });
       setTlsListOpen(false);
     } catch {
