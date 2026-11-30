@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -10,6 +10,7 @@ import {
   Layout,
   Select,
   Space,
+  Switch,
   Tabs,
   Tag,
   Typography,
@@ -80,7 +81,12 @@ export default function OpsPage() {
   const [webhook, setWebhook] = useState('');
   const [service, setService] = useState('panel');
   const [logLines, setLogLines] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState('cores');
+  const [certDomain, setCertDomain] = useState('');
+  const [certEmail, setCertEmail] = useState('');
+  const [certWebroot, setCertWebroot] = useState('/var/www/html');
+  const [certStaging, setCertStaging] = useState(false);
+  const [certOutput, setCertOutput] = useState('');
 
   const get = useCallback(async <T,>(url: string): Promise<T | undefined> => {
     const msg = await HttpUtil.get<T>(url, undefined, { silent: true });
@@ -88,9 +94,7 @@ export default function OpsPage() {
   }, []);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      setCores((await get<OpsCore[]>('/panel/api/ops/cores')) ?? []);
+    setCores((await get<OpsCore[]>('/panel/api/ops/cores')) ?? []);
       setPorts((await get<OpsPort[]>('/panel/api/ops/ports')) ?? []);
       setCerts((await get<OpsCert[]>('/panel/api/ops/certs')) ?? []);
       setChecks((await get<OpsCheck[]>('/panel/api/ops/doctor')) ?? []);
@@ -99,9 +103,6 @@ export default function OpsPage() {
       setTopology((await get<OpsTopology[]>('/panel/api/ops/topology')) ?? []);
       const alerts = await get<{ webhook: string }>('/panel/api/ops/alerts');
       setWebhook(alerts?.webhook ?? '');
-    } finally {
-      setLoading(false);
-    }
   }, [get]);
 
   useEffect(() => {
@@ -182,6 +183,51 @@ export default function OpsPage() {
       {port.conflict ? <Tag color="red">{t('pages.ops.conflict')}</Tag> : <Tag>ok</Tag>}
     </OpsRow>
   ));
+
+  const certFormBody = (
+    <>
+      <OpsRow title={t('pages.ops.certDomain')}>
+        <Input
+          style={{ width: 320 }}
+          value={certDomain}
+          onChange={(event) => setCertDomain(event.target.value)}
+          placeholder="example.com"
+        />
+      </OpsRow>
+      <OpsRow title={t('pages.ops.certEmail')}>
+        <Input
+          style={{ width: 320 }}
+          value={certEmail}
+          onChange={(event) => setCertEmail(event.target.value)}
+          placeholder="admin@example.com"
+        />
+      </OpsRow>
+      <OpsRow title={t('pages.ops.certWebroot')}>
+        <Input
+          style={{ width: 320 }}
+          value={certWebroot}
+          onChange={(event) => setCertWebroot(event.target.value)}
+          placeholder="/var/www/html"
+        />
+      </OpsRow>
+      <OpsRow title={t('pages.ops.certStaging')}>
+        <Switch checked={certStaging} onChange={setCertStaging} />
+      </OpsRow>
+      <OpsRow title={t('pages.ops.certIssue')}>
+        <Button type="primary" onClick={() => void issueCertificate()}>
+          {t('pages.ops.certIssue')}
+        </Button>
+      </OpsRow>
+      {certOutput ? (
+        <Input.TextArea
+          style={{ marginTop: 12, fontFamily: 'monospace' }}
+          rows={8}
+          value={certOutput}
+          readOnly
+        />
+      ) : null}
+    </>
+  );
 
   const certsBody = certs.map((cert) => (
     <OpsRow
@@ -321,12 +367,14 @@ export default function OpsPage() {
       <Layout style={{ minHeight: '100vh' }}>
         <AppSidebar />
         <Layout.Content style={{ padding: 16 }}>
-          <Card loading={loading}>
+          <Card>
             <Tabs
+              activeKey={activeTab}
+              onChange={setActiveTab}
               items={[
                 { key: 'cores', label: t('pages.ops.tabCores'), icon: <DashboardOutlined />, children: coresBody },
                 { key: 'ports', label: t('pages.ops.tabPorts'), icon: <CloudServerOutlined />, children: portsBody },
-                { key: 'certs', label: t('pages.ops.tabCerts'), icon: <SafetyCertificateOutlined />, children: certsBody },
+                { key: 'certs', label: t('pages.ops.tabCerts'), icon: <SafetyCertificateOutlined />, children: (<>{certFormBody}{certsBody}</>) },
                 { key: 'logs', label: t('pages.ops.tabLogs'), icon: <FileTextOutlined />, children: logsBody },
                 { key: 'doctor', label: t('pages.ops.tabDoctor'), icon: <ToolOutlined />, children: doctorBody },
                 { key: 'snapshots', label: t('pages.ops.tabSnapshots'), icon: <CameraOutlined />, children: snapshotsBody },

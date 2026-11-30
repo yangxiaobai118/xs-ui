@@ -21010,6 +21010,36 @@
         }
       }
     },
+    "/panel/api/ops/cert/issue": {
+      "post": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Issue a certificate with acme.sh and install it into the panel paths.",
+        "operationId": "post_panel_api_ops_cert_issue",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/api/ops/logs": {
       "get": {
         "tags": [

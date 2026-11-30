@@ -150,6 +150,83 @@ func (s *OpsService) StopCore(name string) error {
 	}
 }
 
+// CertIssueRequest describes one acme.sh issuance.
+type CertIssueRequest struct {
+	Domain  string `json:"domain"`
+	Email   string `json:"email"`
+	Webroot string `json:"webroot"`
+	Staging bool   `json:"staging"`
+}
+
+// CertIssueResult carries the acme.sh output and the installed file paths.
+type CertIssueResult struct {
+	Output   string `json:"output"`
+	CertFile string `json:"certFile"`
+	KeyFile  string `json:"keyFile"`
+}
+
+// IssueCertificate runs acme.sh and installs the certificate into the panel paths.
+func (s *OpsService) IssueCertificate(ctx context.Context, req CertIssueRequest) (CertIssueResult, error) {
+	result := CertIssueResult{}
+	domain := strings.TrimSpace(req.Domain)
+	if domain == "" || strings.ContainsAny(domain, " /;{}|\"'`$()") {
+		return result, fmt.Errorf("invalid domain")
+	}
+	webroot := strings.TrimSpace(req.Webroot)
+	if strings.ContainsAny(webroot, "\n\r;|&`$()") {
+		return result, fmt.Errorf("invalid webroot")
+	}
+	email := strings.TrimSpace(req.Email)
+	if strings.ContainsAny(email, " \n\r;|&`$()") {
+		return result, fmt.Errorf("invalid email")
+	}
+	acme, err := exec.LookPath("acme.sh")
+	if err != nil {
+		home, _ := os.UserHomeDir()
+		candidate := filepath.Join(home, ".acme.sh", "acme.sh")
+		if _, statErr := os.Stat(candidate); statErr == nil {
+			acme = candidate
+		} else {
+			return result, fmt.Errorf("acme.sh is not installed")
+		}
+	}
+	args := []string{"--issue", "-d", domain}
+	if webroot != "" {
+		args = append(args, "--webroot", webroot)
+	} else {
+		args = append(args, "--standalone")
+	}
+	if email != "" {
+		args = append(args, "--accountemail", email)
+	}
+	if req.Staging {
+		args = append(args, "--staging")
+	}
+	runCtx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+	defer cancel()
+	output, err := exec.CommandContext(runCtx, acme, args...).CombinedOutput()
+	result.Output = strings.TrimSpace(string(output))
+	if err != nil {
+		return result, fmt.Errorf("acme.sh failed: %s", result.Output)
+	}
+	cert, _ := s.settingService.GetCertFile()
+	key, _ := s.settingService.GetKeyFile()
+	if cert != "" && key != "" {
+		install := exec.CommandContext(runCtx, acme, "--install-cert", "-d", domain,
+			"--key-file", key, "--fullchain-file", cert,
+			"--reloadcmd", "systemctl reload nginx || true")
+		installOutput, installErr := install.CombinedOutput()
+		result.Output += "\n" + strings.TrimSpace(string(installOutput))
+		if installErr != nil {
+			return result, fmt.Errorf("install certificate: %s", strings.TrimSpace(string(installOutput)))
+		}
+		result.CertFile = cert
+		result.KeyFile = key
+	}
+	s.logAction("cert.issue", domain)
+	return result, nil
+}
+
 func (s *OpsService) Ports() []OpsPort {
 	db := database.GetDB()
 	var inbounds []model.Inbound

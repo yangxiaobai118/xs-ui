@@ -3555,6 +3555,11 @@ export const sections: readonly Section[] = [
           'Parse the certificates in use and report expiry.',
       },
       {
+        method: 'POST',
+        path: '/panel/api/ops/cert/issue',
+        summary: 'Issue a certificate with acme.sh and install it into the panel paths.',
+      },
+      {
         method: 'GET',
         path: '/panel/api/ops/logs',
         summary:

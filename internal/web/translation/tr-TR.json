@@ -2791,7 +2791,13 @@
       "tabAudit": "Audit",
       "tabAlerts": "Alerts",
       "tabTopology": "Topology",
-      "stop": "Stop"
+      "stop": "Stop",
+      "certDomain": "Domain",
+      "certEmail": "Email",
+      "certWebroot": "Webroot",
+      "certStaging": "Staging",
+      "certIssue": "Issue certificate",
+      "certOutput": "acme.sh output"
     }
   },
   "tgbot": {

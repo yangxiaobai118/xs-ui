@@ -2791,7 +2791,13 @@
       "tabAudit": "审计",
       "tabAlerts": "告警",
       "tabTopology": "拓扑",
-      "stop": "停止"
+      "stop": "停止",
+      "certDomain": "域名",
+      "certEmail": "邮箱",
+      "certWebroot": "网站根目录",
+      "certStaging": "测试环境 (staging)",
+      "certIssue": "申请证书",
+      "certOutput": "acme.sh 输出"
     }
   },
   "tgbot": {
