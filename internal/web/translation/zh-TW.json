@@ -2801,7 +2801,8 @@
       "certStaging": "测试环境 (staging)",
       "certIssue": "申请证书",
       "certOutput": "acme.sh 输出",
-      "emptyTopology": "暂无拓扑数据。请启用 nginx 前置并配置域名或路由。"
+      "emptyTopology": "暂无拓扑数据。请启用 nginx 前置并配置域名或路由。",
+      "emptyAlerts": "当前没有告警。"
     }
   },
   "tgbot": {

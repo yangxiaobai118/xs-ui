@@ -385,6 +385,8 @@ export default function OpsPage() {
     />
   ));
 
+  const alerts = checks.filter((check) => check.level !== 'ok');
+
   const alertsBody = (
     <>
       <OpsRow title={t('pages.ops.webhookHint')}>
@@ -401,6 +403,15 @@ export default function OpsPage() {
       <OpsRow title={t('pages.ops.testWebhook')}>
         <Button onClick={() => void testWebhook()}>{t('pages.ops.testWebhook')}</Button>
       </OpsRow>
+      {alerts.length === 0 ? (
+        <Typography.Text type="secondary">{t('pages.ops.emptyAlerts')}</Typography.Text>
+      ) : (
+        alerts.map((alert) => (
+          <OpsRow key={`${alert.title}-${alert.detail}`} title={alert.title} description={alert.detail}>
+            <Tag color={alert.level === 'error' ? 'red' : 'orange'}>{alert.level}</Tag>
+          </OpsRow>
+        ))
+      )}
     </>
   );
 
