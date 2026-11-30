@@ -2800,7 +2800,8 @@
       "certWebroot": "Webroot",
       "certStaging": "Staging",
       "certIssue": "Issue certificate",
-      "certOutput": "acme.sh output"
+      "certOutput": "acme.sh output",
+      "emptyTopology": "No topology entries yet. Enable the nginx front and add domains/routes."
     }
   },
   "tgbot": {

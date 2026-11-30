@@ -540,9 +540,27 @@ func (s *OpsService) TestWebhook() error {
 }
 
 func (s *OpsService) Topology() []OpsTopology {
+	entries := make([]OpsTopology, 0, 8)
+	var front model.NginxFront
+	if err := database.GetDB().First(&front).Error; err == nil {
+		internal := fmt.Sprintf("127.0.0.1:%d", front.InternalTLSPort)
+		if front.PanelDomain != "" {
+			entries = append(entries, OpsTopology{Domain: front.PanelDomain, Backend: internal, Kind: "panel", Enabled: front.Enable})
+		}
+		if front.SubDomain != "" {
+			entries = append(entries, OpsTopology{Domain: front.SubDomain, Backend: internal + front.SubPath, Kind: "subscription", Enabled: front.Enable})
+		}
+		fallback := front.FallbackUpstr
+		if fallback == "" {
+			fallback = front.FallbackRoot
+		}
+		if fallback == "" {
+			fallback = "return 444"
+		}
+		entries = append(entries, OpsTopology{Domain: "* (fallback)", Backend: fallback, Kind: front.Mode, Enabled: front.Enable})
+	}
 	var routes []model.NginxRoute
 	database.GetDB().Order("domain").Find(&routes)
-	entries := make([]OpsTopology, 0, len(routes))
 	for _, route := range routes {
 		entries = append(entries, OpsTopology{Domain: route.Domain, Backend: route.Backend, Kind: route.Kind, Enabled: route.Enable})
 	}

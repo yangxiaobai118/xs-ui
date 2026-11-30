@@ -380,7 +380,9 @@ export default function OpsPage() {
     </>
   );
 
-  const topologyBody = topology.map((entry) => (
+  const topologyBody = topology.length === 0 ? (
+    <Typography.Text type="secondary">{t('pages.ops.emptyTopology')}</Typography.Text>
+  ) : topology.map((entry) => (
     <OpsRow
       key={entry.domain}
       title={entry.domain}
