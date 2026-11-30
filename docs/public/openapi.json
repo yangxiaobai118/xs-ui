@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "XS-UI Panel API",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "description": "Programmatic interface to a XS-UI panel. Authenticate either by logging in (cookie) or with a scoped API token from Settings 鈫?Security 鈫?API Token (Bearer). Token access is limited by its admin, monitor, node-sync, or node-admin scope; treat admin tokens like the panel password."
   },
   "servers": [
@@ -20987,6 +20987,36 @@
         ],
         "summary": "Parse the certificates in use and report expiry.",
         "operationId": "get_panel_api_ops_certs",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/ops/cert/issue": {
+      "post": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Issue a certificate with acme.sh and install it into the panel paths.",
+        "operationId": "post_panel_api_ops_cert_issue",
         "responses": {
           "200": {
             "description": "Successful response",
