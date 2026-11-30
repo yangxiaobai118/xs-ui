@@ -115,7 +115,7 @@ confirm() {
 }
 
 confirm_restart() {
-    confirm "Restart the panel, Attention: Restarting the panel will also restart xray" "y"
+    confirm "重启 the panel, Attention: 重启ing the panel will also restart xray" "y"
     if [[ $? == 0 ]]; then
         restart
     else
@@ -412,7 +412,7 @@ reset_webbasepath() {
     echo '2. Set a custom Web Base Path'
     echo '0. Cancel'
     while true; do
-        if ! read -rp 'Please enter your selection [0-2]: ' selection; then
+        if ! read -rp '请输入选项 [0-2]: ' selection; then
             echo 'Operation canceled.'
             return 0
         fi
@@ -606,7 +606,7 @@ start() {
     else
         if [[ "${running_in_docker}" == "true" ]]; then
             LOGE "Panel process is not running inside this container."
-            LOGI "In Docker the panel is the container's main process. Restart the container to bring it back up:"
+            LOGI "In Docker the panel is the container's main process. 重启 the container to bring it back up:"
             LOGI "  docker restart <container_name>"
             if [[ $# == 0 ]]; then
                 before_show_menu
@@ -621,7 +621,7 @@ start() {
         sleep 2
         check_status
         if [[ $? == 0 ]]; then
-            LOGI "xs-ui Started Successfully"
+            LOGI "xs-ui 启动ed Successfully"
         else
             LOGE "panel Failed to start, Probably because it takes longer than two seconds to start, Please check the log information later"
         fi
@@ -671,14 +671,14 @@ restart() {
         if signal_xsui HUP; then
             sleep 1
             signal_xsui USR1
-            LOGI "Restart signal sent to the panel and xray-core."
+            LOGI "重启 signal sent to the panel and xray-core."
         else
             LOGE "Could not find the running panel process to signal."
         fi
         sleep 2
         check_status
         if [[ $? == 0 ]]; then
-            LOGI "xs-ui and xray Restarted successfully"
+            LOGI "xs-ui and xray 重启ed successfully"
         else
             LOGE "Panel restart failed, Please check the log information later"
         fi
@@ -695,7 +695,7 @@ restart() {
     local waited=0
     while (( waited < 10 )); do
         if check_status; then
-            LOGI "xs-ui and xray Restarted successfully"
+            LOGI "xs-ui and xray 重启ed successfully"
             break
         fi
         sleep 1
@@ -719,7 +719,7 @@ restart() {
 restart_xray() {
     if [[ "${running_in_docker}" == "true" ]]; then
         if signal_xsui USR1; then
-            LOGI "xray-core Restart signal sent successfully, Please check the log information to confirm whether xray restarted successfully"
+            LOGI "xray-core 重启 signal sent successfully, Please check the log information to confirm whether xray restarted successfully"
         else
             LOGE "Could not find the running panel process to signal."
         fi
@@ -735,7 +735,7 @@ restart_xray() {
     else
         systemctl reload xs-ui
     fi
-    LOGI "xray-core Restart signal sent successfully, Please check the log information to confirm whether xray restarted successfully"
+    LOGI "xray-core 重启 signal sent successfully, Please check the log information to confirm whether xray restarted successfully"
     sleep 2
     show_xray_status
     if [[ $# == 0 ]]; then
@@ -816,7 +816,7 @@ disable() {
 show_log() {
     if [[ $release == "alpine" ]]; then
         echo -e "${green}\t1.${plain} Debug Log"
-        echo -e "${green}\t0.${plain} Back to Main Menu"
+        echo -e "${green}\t0.${plain} 返回 to Main Menu"
         read -rp "Choose an option: " choice
 
         case "$choice" in
@@ -837,7 +837,7 @@ show_log() {
     else
         echo -e "${green}\t1.${plain} Debug Log"
         echo -e "${green}\t2.${plain} Clear All logs"
-        echo -e "${green}\t0.${plain} Back to Main Menu"
+        echo -e "${green}\t0.${plain} 返回 to Main Menu"
         read -rp "Choose an option: " choice
 
         case "$choice" in
@@ -853,7 +853,7 @@ show_log() {
             2)
                 sudo journalctl --rotate
                 sudo journalctl --vacuum-time=1s
-                echo "All Logs cleared."
+                echo "All 日志 cleared."
                 restart
                 ;;
             *)
@@ -867,7 +867,7 @@ show_log() {
 bbr_menu() {
     echo -e "${green}\t1.${plain} Enable BBR"
     echo -e "${green}\t2.${plain} Disable BBR"
-    echo -e "${green}\t0.${plain} Back to Main Menu"
+    echo -e "${green}\t0.${plain} 返回 to Main Menu"
     read -rp "Choose an option: " choice
     case "$choice" in
         0)
@@ -933,7 +933,7 @@ enable_bbr() {
             echo "net.ipv4.tcp_congestion_control = bbr"
         } > "/etc/sysctl.d/99-bbr-xs-ui.conf"
         if [ -f "/etc/sysctl.conf" ]; then
-            # Backup old settings from sysctl.conf, if any
+            # 返回up old settings from sysctl.conf, if any
             sed -i 's/^net.core.default_qdisc/# &/' /etc/sysctl.conf
             sed -i 's/^net.ipv4.tcp_congestion_control/# &/' /etc/sysctl.conf
         fi
@@ -1084,14 +1084,14 @@ show_status() {
 
 show_enable_status() {
     if [[ "${running_in_docker}" == "true" ]]; then
-        echo -e "Start automatically: ${green}Managed by Docker${plain}"
+        echo -e "启动 automatically: ${green}Managed by Docker${plain}"
         return
     fi
     check_enabled
     if [[ $? == 0 ]]; then
-        echo -e "Start automatically: ${green}Yes${plain}"
+        echo -e "启动 automatically: ${green}Yes${plain}"
     else
-        echo -e "Start automatically: ${red}No${plain}"
+        echo -e "启动 automatically: ${red}No${plain}"
     fi
 }
 
@@ -1181,8 +1181,8 @@ firewall_menu() {
     echo -e "${green}\t4.${plain} ${red}Delete${plain} Ports from List"
     echo -e "${green}\t5.${plain} ${green}Enable${plain} Firewall"
     echo -e "${green}\t6.${plain} ${red}Disable${plain} Firewall"
-    echo -e "${green}\t7.${plain} Firewall Status"
-    echo -e "${green}\t0.${plain} Back to Main Menu"
+    echo -e "${green}\t7.${plain} Firewall 状态"
+    echo -e "${green}\t0.${plain} 返回 to Main Menu"
     read -rp "Choose an option: " choice
     case "$choice" in
         0)
@@ -1233,7 +1233,7 @@ install_firewall() {
     fi
 
     # Check if the firewall is inactive
-    if ufw status | grep -q "Status: active"; then
+    if ufw status | grep -q "状态: active"; then
         echo "Firewall is already active"
     else
         echo "Activating firewall..."
@@ -1449,7 +1449,7 @@ update_geo() {
     echo -e "${green}\t2.${plain} chocolate4u (geoip_IR.dat, geosite_IR.dat)"
     echo -e "${green}\t3.${plain} runetfreedom (geoip_RU.dat, geosite_RU.dat)"
     echo -e "${green}\t4.${plain} All"
-    echo -e "${green}\t0.${plain} Back to Main Menu"
+    echo -e "${green}\t0.${plain} 返回 to Main Menu"
     read -rp "Choose an option: " choice
 
     case "$choice" in
@@ -1505,7 +1505,7 @@ ssl_cert_issue_main() {
     echo -e "${green}\t4.${plain} Show Existing Domains"
     echo -e "${green}\t5.${plain} Set Cert paths for the panel"
     echo -e "${green}\t6.${plain} Get SSL for IP Address (6-day cert, auto-renews)"
-    echo -e "${green}\t0.${plain} Back to Main Menu"
+    echo -e "${green}\t0.${plain} 返回 to Main Menu"
 
     read -rp "Choose an option: " choice
     case "$choice" in
@@ -1681,7 +1681,7 @@ ssl_cert_issue_main() {
 }
 
 ssl_cert_issue_for_ip() {
-    LOGI "Starting automatic SSL certificate generation for server IP..."
+    LOGI "启动ing automatic SSL certificate generation for server IP..."
     LOGI "Using Let's Encrypt shortlived profile (~6 days validity, auto-renews)"
 
     local existing_webBasePath=$(${xsui_folder}/xs-ui setting -show true | grep -Eo 'webBasePath: .+' | awk '{print $2}')
@@ -2313,14 +2313,14 @@ iplimit_main() {
     echo -e "\n${green}\t1.${plain} Install Fail2ban and configure IP Limit"
     echo -e "${green}\t2.${plain} Change Ban Duration"
     echo -e "${green}\t3.${plain} Unban Everyone"
-    echo -e "${green}\t4.${plain} Ban Logs"
+    echo -e "${green}\t4.${plain} Ban 日志"
     echo -e "${green}\t5.${plain} Ban an IP Address"
     echo -e "${green}\t6.${plain} Unban an IP Address"
-    echo -e "${green}\t7.${plain} Real-Time Logs"
-    echo -e "${green}\t8.${plain} Service Status"
-    echo -e "${green}\t9.${plain} Service Restart"
+    echo -e "${green}\t7.${plain} Real-Time 日志"
+    echo -e "${green}\t8.${plain} Service 状态"
+    echo -e "${green}\t9.${plain} Service 重启"
     echo -e "${green}\t10.${plain} Uninstall Fail2ban and IP Limit"
-    echo -e "${green}\t0.${plain} Back to Main Menu"
+    echo -e "${green}\t0.${plain} 返回 to Main Menu"
     read -rp "Choose an option: " choice
     case "$choice" in
         0)
@@ -2681,7 +2681,7 @@ remove_iplimit_jail() {
 remove_iplimit() {
     echo -e "${green}\t1.${plain} Only remove IP Limit configurations"
     echo -e "${green}\t2.${plain} Uninstall Fail2ban and IP Limit"
-    echo -e "${green}\t0.${plain} Back to Main Menu"
+    echo -e "${green}\t0.${plain} 返回 to Main Menu"
     local num uninstall_package=false
     read -rp "Choose an option (a running panel will restart to apply the change): " num
     case "$num" in
@@ -2913,7 +2913,7 @@ SSH_port_forwarding() {
     echo -e "\nChoose an option:"
     echo -e "${green}1.${plain} Set listen IP"
     echo -e "${green}2.${plain} Clear listen IP"
-    echo -e "${green}0.${plain} Back to Main Menu"
+    echo -e "${green}0.${plain} 返回 to Main Menu"
     read -rp "Choose an option: " num
 
     case "$num" in
@@ -3534,7 +3534,7 @@ migrate_to_postgres() {
 
     pg_ensure_client || LOGE "Could not install pg_dump/pg_restore (in-panel DB backup/restore may be unavailable)."
 
-    LOGI "Stopping panel to take a consistent snapshot..."
+    LOGI "停止ping panel to take a consistent snapshot..."
     stop 0 > /dev/null 2>&1
 
     echo ""
@@ -3547,7 +3547,7 @@ migrate_to_postgres() {
 
     pg_write_env "$dsn"
     LOGI "Wrote database settings to $(xsui_env_file_path) (XSUI_DB_TYPE=postgres)."
-    LOGI "Restarting panel on PostgreSQL..."
+    LOGI "重启ing panel on PostgreSQL..."
     restart 0
     sleep 1
     if check_status; then
@@ -3560,15 +3560,15 @@ migrate_to_postgres() {
 postgresql_menu() {
     echo -e "${green}\t1.${plain} ${green}Install${plain} PostgreSQL (server + client + xsui db)"
     echo -e "${green}\t2.${plain} Migrate SQLite ${green}->${plain} PostgreSQL"
-    echo -e "${green}\t3.${plain} Status (clusters & port 5432)"
-    echo -e "${green}\t4.${plain} ${green}Start${plain} PostgreSQL"
-    echo -e "${green}\t5.${plain} ${red}Stop${plain} PostgreSQL"
-    echo -e "${green}\t6.${plain} Restart PostgreSQL"
+    echo -e "${green}\t3.${plain} 状态 (clusters & port 5432)"
+    echo -e "${green}\t4.${plain} ${green}启动${plain} PostgreSQL"
+    echo -e "${green}\t5.${plain} ${red}停止${plain} PostgreSQL"
+    echo -e "${green}\t6.${plain} 重启 PostgreSQL"
     echo -e "${green}\t7.${plain} ${green}Enable${plain} Autostart on boot"
     echo -e "${green}\t8.${plain} View PostgreSQL Log"
     echo -e "${green}\t9.${plain} Convert SQLite ${green}.db <-> .dump${plain}"
     echo -e "${green}\t10.${plain} Install/Upgrade client tools (pg_dump/pg_restore)"
-    echo -e "${green}\t0.${plain} Back to Main Menu"
+    echo -e "${green}\t0.${plain} 返回 to Main Menu"
     read -rp "Choose an option: " choice
     case "$choice" in
         0)
@@ -3684,7 +3684,7 @@ migrate_db() {
         [[ -z "$output" ]] && output="${input%.*}.db"
         if [[ "$output" == "$default_db" ]] && check_status > /dev/null 2>&1; then
             LOGE "Refusing to restore into the live database (${default_db}) while xs-ui is running."
-            LOGE "Stop the panel first (xs-ui stop) or choose a different output path."
+            LOGE "停止 the panel first (xs-ui stop) or choose a different output path."
             return 1
         fi
         if [[ -f "$output" ]]; then
@@ -3720,14 +3720,14 @@ show_usage() {
 │  ${blue}xs-ui control menu usages (subcommands):${plain}                       │
 │                                                                │
 │  ${blue}xs-ui${plain}                       - Admin Management Script          │
-│  ${blue}xs-ui start${plain}                 - Start                            │
-│  ${blue}xs-ui stop${plain}                  - Stop                             │
-│  ${blue}xs-ui restart${plain}               - Restart                          │
-|  ${blue}xs-ui restart-xray${plain}          - Restart Xray                     │
-│  ${blue}xs-ui status${plain}                - Current Status                   │
+│  ${blue}xs-ui start${plain}                 - 启动                            │
+│  ${blue}xs-ui stop${plain}                  - 停止                             │
+│  ${blue}xs-ui restart${plain}               - 重启                          │
+|  ${blue}xs-ui restart-xray${plain}          - 重启 Xray                     │
+│  ${blue}xs-ui status${plain}                - Current 状态                   │
 │  ${blue}xs-ui settings${plain}              - Current Settings                 │
-│  ${blue}xs-ui enable${plain}                - Enable Autostart on OS Startup   │
-│  ${blue}xs-ui disable${plain}               - Disable Autostart on OS Startup  │
+│  ${blue}xs-ui enable${plain}                - Enable Autostart on OS 启动up   │
+│  ${blue}xs-ui disable${plain}               - Disable Autostart on OS 启动up  │
 │  ${blue}xs-ui log${plain}                   - Check logs                       │
 │  ${blue}xs-ui banlog${plain}                - Check Fail2ban ban logs          │
 │  ${blue}xs-ui update${plain}                - Update                           │
@@ -3777,16 +3777,16 @@ nginx_install_menu() {
 nginx_menu() {
     while true; do
         echo -e "
- ${green}Nginx management${plain}
- ${green}1.${plain} Install nginx
- ${green}2.${plain} Start
- ${green}3.${plain} Stop
- ${green}4.${plain} Restart
- ${green}5.${plain} Status
- ${green}6.${plain} Test config (nginx -t)
- ${green}7.${plain} Logs
- ${green}0.${plain} Back"
-        read -rp "Please enter your selection [0-7]: " nginx_choice
+ ${green}Nginx 管理${plain}
+ ${green}1.${plain} 安装 nginx
+ ${green}2.${plain} 启动
+ ${green}3.${plain} 停止
+ ${green}4.${plain} 重启
+ ${green}5.${plain} 状态
+ ${green}6.${plain} 配置测试（nginx -t）
+ ${green}7.${plain} 日志
+ ${green}0.${plain} 返回"
+        read -rp "请输入选项 [0-7]: " nginx_choice
         case "${nginx_choice}" in
             1) nginx_install_menu ;;
             2) nginx_require && systemctl start nginx && LOGI "nginx started" ;;
@@ -3796,9 +3796,9 @@ nginx_menu() {
             6) nginx_require && nginx -t ;;
             7) command -v journalctl > /dev/null 2>&1 && journalctl -u nginx -n 100 --no-pager || LOGE "journalctl not available" ;;
             0) return 0 ;;
-            *) LOGE "Please enter the correct number [0-7]" ;;
+            *) LOGE "请输入正确的序号 [0-7]" ;;
         esac
-        echo && read -rp "Press enter to continue: " _
+        echo && read -rp "按回车继续: " _
     done
 }
 
@@ -3806,23 +3806,23 @@ singbox_menu() {
     while true; do
         show_singbox_status
         echo -e "
- ${green}Sing-box management${plain}
- ${green}1.${plain} Show status
- ${green}2.${plain} Restart (through the panel)
- ${green}3.${plain} Stop
- ${green}4.${plain} Start (through the panel)
- ${green}5.${plain} Logs
- ${green}0.${plain} Back"
-        read -rp "Please enter your selection [0-5]: " sb_choice
+ ${green}Sing-box 管理${plain}
+ ${green}1.${plain} 查看状态
+ ${green}2.${plain} 重启（通过面板）
+ ${green}3.${plain} 停止
+ ${green}4.${plain} 启动（通过面板）
+ ${green}5.${plain} 日志
+ ${green}0.${plain} 返回"
+        read -rp "请输入选项 [0-5]: " sb_choice
         case "${sb_choice}" in
             1) show_singbox_status ;;
             2|4) systemctl restart xs-ui && LOGI "Panel restarted, sing-box follows it." ;;
             3) pkill -f "${xsui_folder}/bin/sing-box" && LOGI "sing-box stopped." || LOGE "No sing-box process found." ;;
             5) local sb_log="${XSUI_DB_FOLDER:-/etc/xs-ui}/singbox/sing-box.log"; if [[ -f "${sb_log}" ]]; then tail -n 100 "${sb_log}"; else journalctl -u xs-ui -n 100 --no-pager; fi ;;
             0) return 0 ;;
-            *) LOGE "Please enter the correct number [0-5]" ;;
+            *) LOGE "请输入正确的序号 [0-5]" ;;
         esac
-        echo && read -rp "Press enter to continue: " _
+        echo && read -rp "按回车继续: " _
     done
 }
 
@@ -3852,9 +3852,9 @@ backup_menu() {
     local file="${dir}/xs-ui-backup-$(date +%Y%m%d%H%M%S).tar.gz"
     local db="${XSUI_DB_FOLDER:-/etc/xs-ui}"
     if tar -czf "${file}" -C / "${db#/}" 2> /dev/null || tar -czf "${file}" "${db}" 2> /dev/null; then
-        LOGI "Backup written: ${file}"
+        LOGI "返回up written: ${file}"
     else
-        LOGE "Backup failed."
+        LOGE "返回up failed."
     fi
 }
 
@@ -3893,50 +3893,54 @@ ports_menu() {
 }
 
 show_menu() {
+    local panel_version=""
+    if [[ -x "${xsui_folder}/bin/xs-ui" ]]; then
+        panel_version=$("${xsui_folder}/bin/xs-ui" -v 2> /dev/null | head -n1)
+    fi
     echo -e "
- ${green}XS-UI Panel Management Script${plain}
- ${green}0.${plain} Exit Script
- $(printf '%s' "閳光偓閳光偓") Panel
- ${green}1.${plain} View current settings
- ${green}2.${plain} Change panel port
- ${green}3.${plain} Reset web base path
- ${green}4.${plain} Reset username & password
- ${green}5.${plain} Reset settings
- $(printf '%s' "閳光偓閳光偓") Service
- ${green}6.${plain} Start
- ${green}7.${plain} Stop
- ${green}8.${plain} Restart
- ${green}9.${plain} Check status
- ${green}10.${plain} Logs management
- ${green}11.${plain} Enable autostart
- ${green}12.${plain} Disable autostart
- $(printf '%s' "閳光偓閳光偓") Cores
- ${green}13.${plain} Restart Xray
- ${green}14.${plain} Sing-box management
- ${green}15.${plain} Nginx management
- $(printf '%s' "閳光偓閳光偓") Config
- ${green}16.${plain} Doctor / validate
- ${green}17.${plain} Backup configuration and database
- ${green}18.${plain} Restore backup
- ${green}19.${plain} Listening ports
- $(printf '%s' "閳光偓閳光偓") Other
- ${green}20.${plain} SSL certificate management
- ${green}21.${plain} Cloudflare SSL certificate
- ${green}22.${plain} IP limit management
- ${green}23.${plain} Firewall management
- ${green}24.${plain} SSH port forwarding
- ${green}25.${plain} PostgreSQL management
- ${green}26.${plain} Enable BBR
- ${green}27.${plain} Update geo files
- ${green}28.${plain} Speedtest by Ookla
- ${green}29.${plain} Update menu
- ${green}30.${plain} Update to dev channel
- ${green}31.${plain} Install
- ${green}32.${plain} Update
- ${green}33.${plain} Uninstall
- ${green}34.${plain} Legacy version"
+ ${green}XS-UI 面板管理脚本${plain}  ${yellow}${panel_version}${plain}
+ ${green}0.${plain} 退出脚本
+ ${green}====== 面板 ======${plain}
+ ${green}1.${plain} 查看当前设置
+ ${green}2.${plain} 修改面板端口
+ ${green}3.${plain} 重置 Web 基础路径
+ ${green}4.${plain} 重置用户名和密码
+ ${green}5.${plain} 重置设置
+ ${green}====== 服务 ======${plain}
+ ${green}6.${plain} 启动
+ ${green}7.${plain} 停止
+ ${green}8.${plain} 重启
+ ${green}9.${plain} 查看状态
+ ${green}10.${plain} 日志管理
+ ${green}11.${plain} 开机自启
+ ${green}12.${plain} 关闭自启
+ ${green}====== 内核 ======${plain}
+ ${green}13.${plain} 重启 Xray
+ ${green}14.${plain} Sing-box 管理
+ ${green}15.${plain} Nginx 管理
+ ${green}====== 配置 ======${plain}
+ ${green}16.${plain} 体检 / 校验
+ ${green}17.${plain} 备份配置与数据库
+ ${green}18.${plain} 恢复备份
+ ${green}19.${plain} 监听端口
+ ${green}====== 其他 ======${plain}
+ ${green}20.${plain} SSL 证书管理
+ ${green}21.${plain} Cloudflare SSL 证书
+ ${green}22.${plain} IP 限制管理
+ ${green}23.${plain} 防火墙管理
+ ${green}24.${plain} SSH 端口转发
+ ${green}25.${plain} PostgreSQL 管理
+ ${green}26.${plain} 启用 BBR
+ ${green}27.${plain} 更新 Geo 文件
+ ${green}28.${plain} Speedtest 测速
+ ${green}29.${plain} 更新菜单
+ ${green}30.${plain} 切换到开发通道
+ ${green}31.${plain} 安装
+ ${green}32.${plain} 更新
+ ${green}33.${plain} 卸载
+ ${green}34.${plain} 历史版本"
     show_status
-    echo && read -rp "Please enter your selection [0-34]: " num
+    echo && read -rp "请输入选项 [0-34]: " num
 
     case "${num}" in
         0) exit 0 ;;
@@ -3974,7 +3978,7 @@ show_menu() {
         32) check_install && update ;;
         33) check_install && uninstall ;;
         34) check_install && legacy_version ;;
-        *) LOGE "Please enter the correct number [0-34]" ;;
+        *) LOGE "请输入正确的序号 [0-34]" ;;
     esac
 }
 
