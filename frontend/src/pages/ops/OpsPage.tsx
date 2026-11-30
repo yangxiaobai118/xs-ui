@@ -177,7 +177,6 @@ export default function OpsPage() {
             border: '1px solid var(--ant-color-border)',
             borderRadius: 999,
             padding: '2px 10px',
-            fontSize: 12,
           }}
         >
           <span
@@ -192,14 +191,14 @@ export default function OpsPage() {
           {coreVersion(core.version) ? ` v${coreVersion(core.version)}` : ''}
         </span>
         <Button
-          size="small"
+         
           disabled={core.name === 'panel'}
           onClick={() => void coreAction(core.name, 'restart')}
         >
           {t('pages.ops.restart')}
         </Button>
         <Button
-          size="small"
+         
           danger
           disabled={core.name === 'panel'}
           onClick={() => void coreAction(core.name, 'stop')}
@@ -223,7 +222,7 @@ export default function OpsPage() {
         return (
           <Col key={owner} xs={24} md={12} xl={8}>
             <Card
-              size="small"
+             
               title={
                 <Space>
                   <span>{owner}</span>
@@ -246,7 +245,7 @@ export default function OpsPage() {
                       borderBottom: '1px solid var(--ant-color-border)',
                     }}
                   >
-                    <span style={{ fontFamily: 'monospace', minWidth: 56 }}>{port.port}</span>
+                    <span style={{ minWidth: 56 }}>{port.port}</span>
                     <span style={{ flex: 1 }}>{port.label}</span>
                     <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                       {port.listen}
@@ -411,19 +410,19 @@ export default function OpsPage() {
         >
           <Space>
             <Button
-              size="small"
+             
               onClick={() => void snapshotAction(`/panel/api/ops/snapshots/restore/${snapshot.name}`)}
             >
               {t('pages.ops.restore')}
             </Button>
             <Button
-              size="small"
+             
               onClick={() => window.open(withBasePath(`/panel/api/ops/snapshots/${snapshot.name}/download`))}
             >
               {t('pages.ops.download')}
             </Button>
             <Button
-              size="small"
+             
               danger
               onClick={() => void deleteSnapshot(snapshot.name)}
             >

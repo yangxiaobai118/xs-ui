@@ -242,7 +242,6 @@ export default function NginxPage() {
                 border: '1px solid var(--ant-color-border)',
                 borderRadius: 999,
                 padding: '2px 10px',
-                fontSize: 12,
               }}
             >
               <span
