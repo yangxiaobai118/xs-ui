@@ -411,7 +411,11 @@ export default function OpsPage() {
           title={check.title}
           description={check.detail}
         >
-          <Alert type={levelType(check.level)} showIcon message={check.level} />
+          <Alert
+            type={levelType(check.level)}
+            showIcon
+            message={check.level === 'ok' ? 'OK' : check.level.toUpperCase()}
+          />
         </OpsRow>
       ))}
     </>
@@ -487,7 +491,7 @@ export default function OpsPage() {
       ) : (
         alerts.map((alert) => (
           <OpsRow key={`${alert.title}-${alert.detail}`} title={alert.title} description={alert.detail}>
-            <Tag color={alert.level === 'error' ? 'red' : 'orange'}>{alert.level}</Tag>
+            <Tag color={alert.level === 'error' ? 'red' : 'orange'}>{alert.level.toUpperCase()}</Tag>
           </OpsRow>
         ))
       )}

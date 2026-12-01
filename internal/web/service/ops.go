@@ -413,29 +413,29 @@ func (s *OpsService) Doctor() []OpsCheck {
 	checks = append(checks, coreCheck("nginx", "nginx", processRunning("nginx")))
 	if env, err := nginx.Detect(); err == nil {
 		if output, err := (&nginx.Manager{}).Test(context.Background(), env); err != nil {
-			checks = append(checks, OpsCheck{Level: "error", Title: "nginx config", Detail: strings.TrimSpace(output)})
+			checks = append(checks, OpsCheck{Level: "error", Title: "Nginx config", Detail: strings.TrimSpace(output)})
 		} else {
-			checks = append(checks, OpsCheck{Level: "ok", Title: "nginx config", Detail: "nginx -t passed"})
+			checks = append(checks, OpsCheck{Level: "ok", Title: "Nginx config", Detail: "Config test passed"})
 		}
 	}
 	for _, cert := range s.Certificates() {
 		if cert.Error != "" {
-			checks = append(checks, OpsCheck{Level: "warn", Title: "certificate " + cert.Owner, Detail: cert.Error})
+			checks = append(checks, OpsCheck{Level: "warn", Title: "Certificate " + cert.Owner, Detail: cert.Error})
 		} else if cert.Days <= 30 {
-			checks = append(checks, OpsCheck{Level: "warn", Title: "certificate " + cert.Owner, Detail: fmt.Sprintf("expires in %d days", cert.Days)})
+			checks = append(checks, OpsCheck{Level: "warn", Title: "Certificate " + cert.Owner, Detail: fmt.Sprintf("Expires in %d days", cert.Days)})
 		}
 	}
 	ports := s.Ports()
 	for _, port := range ports {
 		if port.Conflict {
-			checks = append(checks, OpsCheck{Level: "error", Title: "port conflict", Detail: fmt.Sprintf("%s:%d (%s) is also used by another listener", port.Listen, port.Port, port.Owner)})
+			checks = append(checks, OpsCheck{Level: "error", Title: "Port conflict", Detail: fmt.Sprintf("%s:%d (%s) is also used by another listener", port.Listen, port.Port, port.Owner)})
 		}
 	}
 	if _, err := os.Stat(config.GetDBPath()); err != nil {
-		checks = append(checks, OpsCheck{Level: "warn", Title: "database", Detail: err.Error()})
+		checks = append(checks, OpsCheck{Level: "warn", Title: "Database", Detail: err.Error()})
 	}
 	if len(checks) == 0 {
-		checks = append(checks, OpsCheck{Level: "ok", Title: "all checks passed", Detail: ""})
+		checks = append(checks, OpsCheck{Level: "ok", Title: "All checks passed", Detail: ""})
 	}
 	return checks
 }
@@ -701,10 +701,19 @@ func binaryDetail(binary, pattern string) string {
 }
 
 func coreCheck(name, pattern string, running bool) OpsCheck {
-	if running {
-		return OpsCheck{Level: "ok", Title: name, Detail: "running"}
+	title := name
+	switch name {
+	case "xray":
+		title = "Xray"
+	case "sing-box":
+		title = "Sing-box"
+	case "nginx":
+		title = "Nginx"
 	}
-	return OpsCheck{Level: "warn", Title: name, Detail: "not running"}
+	if running {
+		return OpsCheck{Level: "ok", Title: title, Detail: "Running"}
+	}
+	return OpsCheck{Level: "warn", Title: title, Detail: "Not running"}
 }
 
 func processRunning(pattern string) bool {
