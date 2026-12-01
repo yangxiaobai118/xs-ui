@@ -2788,7 +2788,10 @@
         "remove": "Remove the 443 front config and generated managed files."
       },
       "removeConfirmTitle": "Remove the 443 front?",
-      "removeConfirmContent": "This deletes the generated Nginx config files and reloads nginx. Panel data, inbounds and certificates are kept. To only turn it off, use the Enable switch instead."
+      "removeConfirmContent": "This deletes the generated Nginx config files and reloads nginx. Panel data, inbounds and certificates are kept. To only turn it off, use the Enable switch instead.",
+      "saved": "Saved.",
+      "applySuccess": "Config rendered, validated, written and nginx reloaded.",
+      "applyFailed": "Apply failed. Check nginx -t output."
     },
     "ops": {
       "restarted": "Core restarted",

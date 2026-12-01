@@ -160,6 +160,7 @@ export default function NginxPage() {
   const saveFront = async () => {
     const msg = await HttpUtil.post<NginxFront>('/panel/api/nginx/front', front);
     if (msg.success) {
+      message.success(t('pages.nginx.saved'));
       await loadStatus();
       await loadFront();
     }
@@ -317,7 +318,15 @@ export default function NginxPage() {
                     type="primary"
                     icon={<ReloadOutlined />}
                     onClick={() =>
-                      void HttpUtil.post('/panel/api/nginx/apply').then(async () => {
+                      void HttpUtil.post<{ httpConf: string; streamConf: string; backupDir: string }>(
+                        '/panel/api/nginx/apply',
+                      ).then(async (msg) => {
+                        if (msg.success && msg.obj) {
+                          setPreview({ http: msg.obj.httpConf, stream: msg.obj.streamConf });
+                          message.success(t('pages.nginx.applySuccess'));
+                        } else {
+                          message.error(msg.msg || t('pages.nginx.applyFailed'));
+                        }
                         await loadStatus();
                         await loadFront();
                       })
