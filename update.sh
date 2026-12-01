@@ -66,12 +66,12 @@ trap 'exit 143' TERM
 trap 'exit 130' INT
 
 # check root
-[[ $EUID -ne 0 ]] && _fail "FATAL ERROR: Please run this script with root privilege."
+[[ $EUID -ne 0 ]] && _fail "致命错误：请使用 root 权限运行此脚本。"
 
 if _command_exists curl; then
     curl_bin=$(which curl)
 else
-    _fail "ERROR: Command 'curl' not found."
+    _fail "错误：未找到命令 'curl'。"
 fi
 # The panel sets XSUI_UPDATE_PROXY to its egress bridge's socks5h URL for the GitHub downloads.
 # The IP lookups use plain curl so they still report this server's own address.
@@ -85,9 +85,9 @@ elif [[ -f /usr/lib/os-release ]]; then
     source /usr/lib/os-release
     release=$ID
 else
-    _fail "Failed to check the system OS, please contact the author!"
+    _fail "无法检测系统发行版，请联系作者！"
 fi
-echo "The OS release is: $release"
+echo "当前系统发行版：$release"
 
 arch() {
     case "$(uname -m)" in
@@ -98,11 +98,11 @@ arch() {
         armv6* | armv6) echo 'armv6' ;;
         armv5* | armv5) echo 'armv5' ;;
         s390x) echo 's390x' ;;
-        *) echo -e "${red}Unsupported CPU architecture!${plain}" && rm -f "${cur_dir}/${script_name}" > /dev/null 2>&1 && exit 2 ;;
+        *) echo -e "${red}不支持的 CPU 架构！${plain}" && rm -f "${cur_dir}/${script_name}" > /dev/null 2>&1 && exit 2 ;;
     esac
 }
 
-echo "Arch: $(arch)"
+echo "架构: $(arch)"
 
 gen_random_string() {
     local length="$1"
@@ -137,7 +137,7 @@ load_xsui_env() {
 }
 
 install_base() {
-    echo -e "${green}Updating and install dependency packages...${plain}"
+    echo -e "${green}正在更新并安装依赖包...${plain}"
     case "${release}" in
         ubuntu | debian | armbian)
             apt-get update > /dev/null 2>&1 && apt-get install -y -q cron curl tar tzdata socat openssl > /dev/null 2>&1
@@ -170,7 +170,7 @@ install_base() {
 config_after_update() {
     local panel_needs_restart=0
 
-    echo -e "${yellow}xs-ui settings:${plain}"
+    echo -e "${yellow}xs-ui 配置信息:${plain}"
     ${xsui_folder}/xs-ui setting -show true
     ${xsui_folder}/xs-ui migrate
 
@@ -187,7 +187,7 @@ config_after_update() {
                 if (failed || credentials != 1 || ports != 1 || paths != 1 || (path != "" && path !~ /^\//)) exit 1
                 print path
             }'); then
-        echo -e "${red}Unable to read webBasePath; leaving existing settings unchanged.${plain}" >&2
+        echo -e "${red}无法读取 webBasePath，保持现有设置不变 (Unable to read webBasePath)。${plain}" >&2
         return 1
     fi
     existing_webBasePath=${existing_webBasePath#/}
@@ -221,12 +221,12 @@ config_after_update() {
 
     # Only an unset or default root path needs initialization.
     if [[ -z "$existing_webBasePath" ]]; then
-        echo -e "${yellow}WebBasePath is missing or set to root. Generating a new one...${plain}"
+        echo -e "${yellow}WebBasePath 缺失或设置为根路径，正在生成新的...${plain}"
         local config_webBasePath=$(gen_random_string 18)
         ${xsui_folder}/xs-ui setting -webBasePath "${config_webBasePath}"
         existing_webBasePath="${config_webBasePath}"
         panel_needs_restart=1
-        echo -e "${green}New WebBasePath: ${config_webBasePath}${plain}"
+        echo -e "${green}新的 WebBasePath: ${config_webBasePath}${plain}"
     fi
 
     # An update only updates the panel: TLS stays exactly as configured. Set it up
@@ -238,17 +238,17 @@ config_after_update() {
     fi
     echo ""
     echo -e "${green}═══════════════════════════════════════════${plain}"
-    echo -e "${green}     Panel Access Information              ${plain}"
+    echo -e "${green}               面板访问信息                ${plain}"
     echo -e "${green}═══════════════════════════════════════════${plain}"
-    echo -e "${green}Access URL: ${access_scheme}://${access_host}:${existing_port}/${existing_webBasePath}${plain}"
+    echo -e "${green}访问地址 (Access URL): ${access_scheme}://${access_host}:${existing_port}/${existing_webBasePath}${plain}"
     echo -e "${green}═══════════════════════════════════════════${plain}"
     if [[ -z "$existing_cert" ]]; then
-        echo -e "${yellow}No SSL certificate is configured; the panel is served over HTTP.${plain}"
-        echo -e "${yellow}Run 'xs-ui' and choose SSL Certificate Management to set one up.${plain}"
+        echo -e "${yellow}未配置 SSL 证书，面板通过 HTTP 提供服务。${plain}"
+        echo -e "${yellow}请运行 'xs-ui' 并选择 SSL 证书管理进行配置。${plain}"
     fi
 
     if [[ "$panel_needs_restart" -eq 1 ]]; then
-        echo -e "${yellow}Restarting panel to apply the new web base path...${plain}"
+        echo -e "${yellow}正在重启面板以应用新的 Web 基础路径...${plain}"
         systemctl restart xs-ui 2> /dev/null || rc-service xs-ui restart 2> /dev/null
     fi
 }
@@ -256,11 +256,11 @@ config_after_update() {
 # Delegate only to releases that can honor and persist the administrator's choice.
 setup_fail2ban() {
     if [[ ! -x /usr/bin/xs-ui ]] || ! grep -Fq 'setup_fail2ban_for_lifecycle()' /usr/bin/xs-ui; then
-        echo -e "${yellow}This release does not support the persistent IP Limit setup policy. Skipping automatic setup.${plain}"
+        echo -e "${yellow}此版本不支持持久化的 IP 限制策略，跳过自动配置。${plain}"
         return 0
     fi
     if ! /usr/bin/xs-ui setup-fail2ban update; then
-        echo -e "${yellow}Fail2ban setup did not finish. Use the IP Limit menu to check its configuration.${plain}"
+        echo -e "${yellow}Fail2ban 配置未完成，请使用 IP 限制菜单检查其配置。${plain}"
     fi
     return 0
 }
@@ -280,7 +280,7 @@ require_writable_update_paths() {
         # permission bit means little and the test only reflects the file mode
         # and the mount flags, not an immutable attribute or a full filesystem.
         if ! : > "$probe" 2> /dev/null; then
-            _fail "ERROR: ${dir} is not writable for this process (read-only mount, attribute or full filesystem). The panel's fallback updater cannot run inside the hardened systemd sandbox; update from the panel UI (which uses systemd-run) or run 'xs-ui update' in a shell."
+            _fail "错误：${dir} 对当前进程不可写（只读挂载、属性限制或文件系统已满）。面板的备用更新器无法在加固后的 systemd 沙箱内运行；请从面板 UI 更新（使用 systemd-run），或在 shell 中运行 'xs-ui update'。"
         fi
         rm -f "$probe"
     done
@@ -322,12 +322,12 @@ _xsui_warn_unsupported_hardening() {
         fi
     done
     [[ -n "$missing" ]] || return 0
-    echo -e "${yellow}Note: systemd ${version} ignores part of the hardening in xs-ui.service; the panel still starts.${plain}"
-    echo "      Not applied, needs a newer systemd: ${missing}."
+    echo -e "${yellow}注意：systemd ${version} 会忽略 xs-ui.service 中的部分加固项，面板仍可启动。${plain}"
+    echo "      未生效，需要更新的 systemd: ${missing}。"
     if [[ "$version" -lt 231 ]]; then
-        echo "      The panel's folders stay writable through ReadWriteDirectories=, the alias this script installs."
+        echo "      面板目录通过 ReadWriteDirectories=（本脚本安装的别名）保持可写。"
     fi
-    echo "      The rest of the hardening is in force. Upgrade systemd to apply the above."
+    echo "      其余加固项仍然生效，升级 systemd 后可应用上述项。"
     return 0
 }
 
@@ -397,9 +397,9 @@ _xsui_service_write_paths_dropin() {
         line="${line} -${escaped_path}"
     done
     if [[ -n "$whitespace_paths" ]]; then
-        echo "Warning: these folders contain whitespace and were left out of" >&2
+        echo "警告：以下目录包含空白字符，未加入" >&2
         echo "         10-xsui-sandbox.conf: $whitespace_paths" >&2
-        echo "         The panel cannot write to them under the unit's sandbox." >&2
+        echo "         在该单元的沙箱下，面板无法写入这些目录。" >&2
     fi
     line="${line# }"
     [[ -n "$line" ]] || return 1
@@ -471,8 +471,8 @@ _install_xsui_service_unit() {
         return 1
     fi
     if ! _xsui_service_write_paths_dropin; then
-        echo -e "${yellow}Warning: could not refresh ${xsui_service}/xs-ui.service.d/10-xsui-sandbox.conf.${plain}"
-        echo -e "${yellow}If XSUI_DB_FOLDER or XSUI_LOG_FOLDER points outside /etc/xs-ui and /var/log/xs-ui, the panel may not be able to write to it under ProtectSystem=full.${plain}"
+        echo -e "${yellow}警告：无法刷新 ${xsui_service}/xs-ui.service.d/10-xsui-sandbox.conf。${plain}"
+        echo -e "${yellow}若 XSUI_DB_FOLDER 或 XSUI_LOG_FOLDER 指向 /etc/xs-ui 和 /var/log/xs-ui 之外，面板在 ProtectSystem=full 下可能无法写入。${plain}"
     fi
     _xsui_warn_unsupported_hardening
     return 0
@@ -488,7 +488,7 @@ require_repo_files() {
     for name in "$@"; do
         status=$(${curl_bin} -sIL --retry 3 --connect-timeout 15 -o /dev/null -w '%{http_code}' "https://raw.githubusercontent.com/yangxiaobai118/xs-ui/${ref}/${name}")
         if [[ "${status}" != "200" ]]; then
-            _fail "ERROR: ${name} is not available for ${ref} (HTTP ${status}). Update to a release that ships it, or to 'dev-latest'. The current installation is untouched."
+            _fail "错误：${name} 在 ${ref} 中不可用（HTTP ${status}）。请更新到包含该文件的版本，或更新到 'dev-latest'。当前安装未被改动。"
         fi
     done
 }
@@ -500,25 +500,25 @@ update_xs-ui() {
 
     if [ -f "${xsui_folder}/xs-ui" ]; then
         current_xsui_version=$(${xsui_folder}/xs-ui -v)
-        echo -e "${green}Current xs-ui version: ${current_xsui_version}${plain}"
+        echo -e "${green}当前 xs-ui 版本: ${current_xsui_version}${plain}"
     else
-        _fail "ERROR: Current xs-ui version: unknown"
+        _fail "错误：无法识别当前 xs-ui 版本"
     fi
 
-    echo -e "${green}Downloading new xs-ui version...${plain}"
+    echo -e "${green}正在下载新版本 xs-ui...${plain}"
 
     # XSUI_UPDATE_TAG lets the panel target a specific release tag (e.g. the
     # rolling dev-latest pre-release). Empty keeps the default latest-stable flow.
     if [[ -n "${XSUI_UPDATE_TAG}" ]]; then
         tag_version="${XSUI_UPDATE_TAG}"
-        echo -e "${green}Using update tag: ${tag_version}${plain}"
+        echo -e "${green}使用更新标签: ${tag_version}${plain}"
     else
         tag_version=$(${curl_bin} -Ls "https://api.github.com/repos/yangxiaobai118/xs-ui/releases/latest" 2> /dev/null | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
         if [[ ! -n "$tag_version" ]]; then
-            _fail "ERROR: Failed to fetch xs-ui version, it may be due to GitHub API restrictions, please try it later"
+            _fail "错误：获取 xs-ui 版本失败，可能是 GitHub API 限制所致，请稍后重试"
         fi
     fi
-    echo -e "Got xs-ui latest version: ${tag_version}, beginning the installation..."
+    echo -e "已获取 xs-ui 最新版本: ${tag_version}，开始安装..."
     # xs-ui.rc and the unit files must come from the binary's own release; only the
     # rolling dev build tracks main. xs-ui.sh ships in the archive and needs no GitHub check.
     script_ref="${tag_version}"
@@ -532,15 +532,15 @@ update_xs-ui() {
 local archive_size
 archive_size=$(${curl_bin} -fsSLI --retry 3 --connect-timeout 15 "${archive_url}" 2>/dev/null | tr -d '\r' | awk 'tolower($1)=="content-length:" {print $2}' | tail -n 1)
 if [ -n "${archive_size}" ]; then
-    echo -e "Package size: $(awk -v s="${archive_size}" 'BEGIN {printf "%.1f MB", s/1048576}')"
+    echo -e "安装包大小: $(awk -v s="${archive_size}" 'BEGIN {printf "%.1f MB", s/1048576}')"
 fi
 ${curl_bin} -fL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 15 --speed-time 30 --speed-limit 1024 --max-time 1800 -o ${xsui_folder}-linux-$(arch).tar.gz "${archive_url}"
     if [[ $? -ne 0 ]]; then
-        _fail "ERROR: Failed to download xs-ui, please be sure that your server can access GitHub"
+        _fail "错误：下载 xs-ui 失败，请确认服务器可以访问 GitHub"
     fi
     if [[ ! -s ${xsui_folder}-linux-$(arch).tar.gz ]]; then
         rm ${xsui_folder}-linux-$(arch).tar.gz -f > /dev/null 2>&1
-        _fail "ERROR: Downloaded xs-ui release archive is empty, please be sure that your server can access GitHub"
+        _fail "错误：下载的 xs-ui 发布压缩包为空，请确认服务器可以访问 GitHub"
     fi
     # Releases publish <asset>.sha256 next to each archive. A mismatch or a
     # failed sidecar download aborts the update; only a 404 (releases
@@ -554,56 +554,56 @@ ${curl_bin} -fL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 1
         rm -f "${archive}.sha256"
         if [[ ! "${expected_sha256}" =~ ^[0-9a-f]{64}$ || "${expected_sha256}" != "${actual_sha256}" ]]; then
             rm -f "${archive}"
-            _fail "ERROR: Checksum mismatch for $(basename "${archive}"): expected ${expected_sha256:-<none>}, got ${actual_sha256}"
+            _fail "错误：$(basename "${archive}") 的校验和不匹配：期望 ${expected_sha256:-<none>}，实际 ${actual_sha256}"
         fi
-        echo -e "${green}Checksum verified: ${actual_sha256}${plain}"
+        echo -e "${green}校验和已验证: ${actual_sha256}${plain}"
     elif [[ "${sidecar_code}" == "404" ]]; then
         rm -f "${archive}.sha256"
-        echo -e "${yellow}No checksum published for this release, skipping verification${plain}"
+        echo -e "${yellow}此版本未发布校验和，跳过校验${plain}"
     else
         rm -f "${archive}.sha256" "${archive}"
-        _fail "ERROR: Failed to download the checksum for xs-ui-linux-$(arch).tar.gz (HTTP ${sidecar_code})"
+        _fail "错误：无法下载 xs-ui-linux-$(arch).tar.gz 的校验和（HTTP ${sidecar_code}）"
     fi
 
     # Download everything before xs-ui stops, because its Xray and any panel egress bridge
     # stop with it. Alpine's init script is the only file the archive lacks.
     if [[ $release == "alpine" ]]; then
-        echo -e "${green}Downloading startup unit xs-ui.rc...${plain}"
+        echo -e "${green}正在下载启动脚本 xs-ui.rc...${plain}"
         xsui_rc_temp="/etc/init.d/xs-ui.tmp.$$"
         rm -f "${xsui_rc_temp}"
         ${curl_bin} -fLRo "${xsui_rc_temp}" "https://raw.githubusercontent.com/yangxiaobai118/xs-ui/${script_ref}/xs-ui.rc" > /dev/null 2>&1
         if [[ $? -ne 0 ]]; then
             rm -f "${xsui_rc_temp}" "${archive}"
-            _fail "ERROR: Failed to download startup unit xs-ui.rc, please be sure that your server can access GitHub"
+            _fail "错误：下载启动脚本 xs-ui.rc 失败，请确认服务器可以访问 GitHub"
         fi
         if [[ ! -s "${xsui_rc_temp}" ]]; then
             rm -f "${xsui_rc_temp}" "${archive}"
-            _fail "ERROR: Downloaded startup unit xs-ui.rc is empty, please be sure that your server can access GitHub"
+            _fail "错误：下载的启动脚本 xs-ui.rc 为空，请确认服务器可以访问 GitHub"
         fi
     fi
 
     if [[ -e ${xsui_folder}/ ]]; then
-        echo -e "${green}Stopping xs-ui...${plain}"
+        echo -e "${green}正在停止 xs-ui...${plain}"
         if [[ $release == "alpine" ]]; then
             if [ -f "/etc/init.d/xs-ui" ]; then
                 rc-service xs-ui stop > /dev/null 2>&1
                 rc-update del xs-ui > /dev/null 2>&1
-                echo -e "${green}Removing old service unit version...${plain}"
+                echo -e "${green}正在移除旧的服务单元...${plain}"
                 rm -f /etc/init.d/xs-ui > /dev/null 2>&1
             else
                 rm xs-ui-linux-$(arch).tar.gz -f > /dev/null 2>&1
-                _fail "ERROR: xs-ui service unit not installed."
+                _fail "错误：未安装 xs-ui 服务单元。"
             fi
         else
             if [ -f "${xsui_service}/xs-ui.service" ]; then
                 systemctl stop xs-ui > /dev/null 2>&1
                 systemctl disable xs-ui > /dev/null 2>&1
-                echo -e "${green}Removing old systemd unit version...${plain}"
+                echo -e "${green}正在移除旧的 systemd 单元...${plain}"
                 rm ${xsui_service}/xs-ui.service -f > /dev/null 2>&1
                 systemctl daemon-reload > /dev/null 2>&1
             else
                 rm xs-ui-linux-$(arch).tar.gz -f > /dev/null 2>&1
-                _fail "ERROR: xs-ui systemd unit not installed."
+                _fail "错误：未安装 xs-ui systemd 单元。"
             fi
         fi
         # Kill any leftover mtg (MTProto) sidecars. xs-ui runs them outside its own
@@ -612,7 +612,7 @@ ${curl_bin} -fL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 1
         # The new panel respawns a clean mtg per inbound on next start.
         pkill -f 'mtg-linux-[^ ]* run ' > /dev/null 2>&1 || true
         pkill -f 'tuic-server.*-c .*bin/tuic/tuic_[0-9]+\.json' > /dev/null 2>&1 || true
-        echo -e "${green}Removing old xs-ui version...${plain}"
+        echo -e "${green}正在移除旧的 xs-ui 版本...${plain}"
         rm ${xsui_folder} -f > /dev/null 2>&1
         rm ${xsui_folder}/xs-ui.service -f > /dev/null 2>&1
         rm ${xsui_folder}/xs-ui.service.debian -f > /dev/null 2>&1
@@ -620,30 +620,30 @@ ${curl_bin} -fL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 1
         rm ${xsui_folder}/xs-ui.service.rhel -f > /dev/null 2>&1
         rm ${xsui_folder}/xs-ui -f > /dev/null 2>&1
         rm ${xsui_folder}/xs-ui.sh -f > /dev/null 2>&1
-        echo -e "${green}Removing old mtg version...${plain}"
+        echo -e "${green}正在移除旧的 mtg 版本...${plain}"
         rm ${xsui_folder}/bin/mtg-linux-$(arch) -f > /dev/null 2>&1
-        echo -e "${green}Removing old xray version...${plain}"
+        echo -e "${green}正在移除旧的 xray 版本...${plain}"
         rm ${xsui_folder}/bin/xray-linux-$(arch) -f > /dev/null 2>&1
-        echo -e "${green}Removing old README and LICENSE file...${plain}"
+        echo -e "${green}正在移除旧的 README 和 LICENSE 文件...${plain}"
         rm ${xsui_folder}/bin/README.md -f > /dev/null 2>&1
         rm ${xsui_folder}/bin/LICENSE -f > /dev/null 2>&1
         rm ${xsui_folder}/bin/tuic-server -f > /dev/null 2>&1
         rm ${xsui_folder}/bin/tuic -rf > /dev/null 2>&1
     else
         rm xs-ui-linux-$(arch).tar.gz -f > /dev/null 2>&1
-        _fail "ERROR: xs-ui not installed."
+        _fail "错误：未安装 xs-ui。"
     fi
 
-    echo -e "${green}Installing new xs-ui version...${plain}"
+    echo -e "${green}正在安装新版本 xs-ui...${plain}"
     tar zxvf xs-ui-linux-$(arch).tar.gz > /dev/null 2>&1
     if [[ $? -ne 0 ]]; then
         rm xs-ui-linux-$(arch).tar.gz -f > /dev/null 2>&1
-        _fail "ERROR: Failed to extract the xs-ui release archive -- the previous installation has already been removed, so the panel will not start until this is fixed; try running the update again"
+        _fail "错误：解压 xs-ui 发布压缩包失败 — 之前的安装已被移除，修复前面板将无法启动；请重新运行更新"
     fi
     rm xs-ui-linux-$(arch).tar.gz -f > /dev/null 2>&1
     cd xs-ui > /dev/null 2>&1
     if [[ $? -ne 0 || ! -s xs-ui ]]; then
-        _fail "ERROR: Extracted xs-ui archive is missing the xs-ui binary -- the previous installation has already been removed, so the panel will not start until this is fixed; try running the update again"
+        _fail "错误：解压出的 xs-ui 压缩包中缺少 xs-ui 二进制文件 — 之前的安装已被移除，修复前面板将无法启动；请重新运行更新"
     fi
     chmod +x xs-ui > /dev/null 2>&1
 
@@ -667,37 +667,37 @@ ${curl_bin} -fL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 1
     fi
 
     # The archive's xs-ui.sh is built from the same commit as the binary.
-    echo -e "${green}Installing xs-ui.sh script...${plain}"
+    echo -e "${green}正在安装 xs-ui.sh 脚本...${plain}"
     local xsui_script_temp="/usr/bin/xs-ui-temp.$$"
     if ! cp -f xs-ui.sh "${xsui_script_temp}" || ! mv -f "${xsui_script_temp}" /usr/bin/xs-ui; then
         rm -f "${xsui_script_temp}"
-        _fail "ERROR: Failed to install xs-ui.sh script"
+        _fail "错误：安装 xs-ui.sh 脚本失败"
     fi
 
     chmod +x ${xsui_folder}/xs-ui.sh > /dev/null 2>&1
     chmod +x /usr/bin/xs-ui > /dev/null 2>&1
     mkdir -p /var/log/xs-ui > /dev/null 2>&1
 
-    echo -e "${green}Changing owner...${plain}"
+    echo -e "${green}正在修改所有者...${plain}"
     chown -R root:root ${xsui_folder} > /dev/null 2>&1
 
     if [ -f "${xsui_folder}/bin/config.json" ]; then
-        echo -e "${green}Changing on config file permissions...${plain}"
+        echo -e "${green}正在修改配置文件权限...${plain}"
         chmod 640 ${xsui_folder}/bin/config.json > /dev/null 2>&1
     fi
 
     # Finish the schema/data migrations before the service starts, so the service and
     # config_after_update's CLI calls never run them on the same database at once (#6728).
-    echo -e "${green}Migrating database...${plain}"
+    echo -e "${green}正在迁移数据库...${plain}"
     "${xsui_folder}/xs-ui" migrate
     setup_fail2ban
 
     if [[ $release == "alpine" ]]; then
-        echo -e "${green}Installing startup unit xs-ui.rc...${plain}"
+        echo -e "${green}正在安装启动脚本 xs-ui.rc...${plain}"
         mv -f "${xsui_rc_temp}" /etc/init.d/xs-ui
         if [[ $? -ne 0 ]]; then
             rm -f "${xsui_rc_temp}"
-            _fail "ERROR: Failed to install startup unit xs-ui.rc"
+            _fail "错误：安装启动脚本 xs-ui.rc 失败"
         fi
         chmod +x /etc/init.d/xs-ui > /dev/null 2>&1
         chown root:root /etc/init.d/xs-ui > /dev/null 2>&1
@@ -705,9 +705,9 @@ ${curl_bin} -fL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 1
         rc-service xs-ui start > /dev/null 2>&1
     else
         if [ -f "xs-ui.service" ]; then
-            echo -e "${green}Installing systemd unit...${plain}"
+            echo -e "${green}正在安装 systemd 单元...${plain}"
             if ! _install_xsui_service_unit "xs-ui.service" "false"; then
-                echo -e "${red}Failed to copy xs-ui.service${plain}"
+                echo -e "${red}复制 xs-ui.service 失败${plain}"
                 exit 1
             fi
         else
@@ -715,7 +715,7 @@ ${curl_bin} -fL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 1
             case "${release}" in
                 ubuntu | debian | armbian)
                     if [ -f "xs-ui.service.debian" ]; then
-                        echo -e "${green}Installing debian-like systemd unit...${plain}"
+                        echo -e "${green}正在安装 debian 系 systemd 单元...${plain}"
                         if _install_xsui_service_unit "xs-ui.service.debian" "false"; then
                             service_installed=true
                         fi
@@ -723,7 +723,7 @@ ${curl_bin} -fL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 1
                     ;;
                 arch | manjaro | parch)
                     if [ -f "xs-ui.service.arch" ]; then
-                        echo -e "${green}Installing arch-like systemd unit...${plain}"
+                        echo -e "${green}正在安装 arch 系 systemd 单元...${plain}"
                         if _install_xsui_service_unit "xs-ui.service.arch" "false"; then
                             service_installed=true
                         fi
@@ -731,7 +731,7 @@ ${curl_bin} -fL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 1
                     ;;
                 *)
                     if [ -f "xs-ui.service.rhel" ]; then
-                        echo -e "${green}Installing rhel-like systemd unit...${plain}"
+                        echo -e "${green}正在安装 rhel 系 systemd 单元...${plain}"
                         if _install_xsui_service_unit "xs-ui.service.rhel" "false"; then
                             service_installed=true
                         fi
@@ -741,7 +741,7 @@ ${curl_bin} -fL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 1
 
             # If service file not found in tar.gz, download from GitHub
             if [ "$service_installed" = false ]; then
-                echo -e "${yellow}Service files not found in tar.gz, downloading from GitHub...${plain}"
+                echo -e "${yellow}压缩包中未找到服务文件，正在从 GitHub 下载...${plain}"
                 case "${release}" in
                     ubuntu | debian | armbian)
                         service_unit_url="https://raw.githubusercontent.com/yangxiaobai118/xs-ui/${script_ref}/xs-ui.service.debian"
@@ -755,7 +755,7 @@ ${curl_bin} -fL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 1
                 esac
 
                 if ! _install_xsui_service_unit "$service_unit_url" "true"; then
-                    echo -e "${red}Failed to install xs-ui.service from GitHub (${script_ref}) -- the release tarball did not ship one either${plain}"
+                    echo -e "${red}无法从 GitHub (${script_ref}) 安装 xs-ui.service — 发布压缩包中也未附带${plain}"
                     exit 1
                 fi
             fi
@@ -772,25 +772,25 @@ ${curl_bin} -fL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 1
 
     config_after_update
 
-    echo -e "${green}xs-ui ${tag_version}${plain} updating finished, it is running now..."
+    echo -e "${green}xs-ui ${tag_version}${plain} 更新完成，面板正在运行..."
     echo -e ""
     echo -e "┌───────────────────────────────────────────────────────┐
-│  ${blue}xs-ui control menu usages (subcommands):${plain}              │
+│  ${blue}xs-ui 控制菜单用法（子命令）:${plain}                         │
 │                                                       │
-│  ${blue}xs-ui${plain}              - Admin Management Script          │
-│  ${blue}xs-ui start${plain}        - Start                            │
-│  ${blue}xs-ui stop${plain}         - Stop                             │
-│  ${blue}xs-ui restart${plain}      - Restart                          │
-│  ${blue}xs-ui status${plain}       - Current Status                   │
-│  ${blue}xs-ui settings${plain}     - Current Settings                 │
-│  ${blue}xs-ui enable${plain}       - Enable Autostart on OS Startup   │
-│  ${blue}xs-ui disable${plain}      - Disable Autostart on OS Startup  │
-│  ${blue}xs-ui log${plain}          - Check logs                       │
-│  ${blue}xs-ui banlog${plain}       - Check Fail2ban ban logs          │
-│  ${blue}xs-ui update${plain}       - Update                           │
-│  ${blue}xs-ui legacy${plain}       - Legacy version                   │
-│  ${blue}xs-ui install${plain}      - Install                          │
-│  ${blue}xs-ui uninstall${plain}    - Uninstall                        │
+│  ${blue}xs-ui${plain}              - 管理脚本                         │
+│  ${blue}xs-ui start${plain}        - 启动                             │
+│  ${blue}xs-ui stop${plain}         - 停止                             │
+│  ${blue}xs-ui restart${plain}      - 重启                             │
+│  ${blue}xs-ui status${plain}       - 当前状态                         │
+│  ${blue}xs-ui settings${plain}     - 当前设置                         │
+│  ${blue}xs-ui enable${plain}       - 启用开机自启                     │
+│  ${blue}xs-ui disable${plain}      - 禁用开机自启                     │
+│  ${blue}xs-ui log${plain}          - 查看日志                         │
+│  ${blue}xs-ui banlog${plain}       - 查看 Fail2ban 封禁日志           │
+│  ${blue}xs-ui update${plain}       - 更新                             │
+│  ${blue}xs-ui legacy${plain}       - 旧版本                           │
+│  ${blue}xs-ui install${plain}      - 安装                             │
+│  ${blue}xs-ui uninstall${plain}    - 卸载                             │
 └───────────────────────────────────────────────────────┘"
 }
 
@@ -859,7 +859,7 @@ ensure_singbox() {
     fi
 }
 
-echo -e "${green}Running...${plain}"
+echo -e "${green}正在运行...${plain}"
 require_writable_update_paths
 install_base
 update_xs-ui $1
