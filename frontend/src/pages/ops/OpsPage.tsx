@@ -130,8 +130,18 @@ export default function OpsPage() {
   };
 
   useEffect(() => {
-    if (activeTab === 'logs') void loadLogs();
-  }, [activeTab]);
+    if (activeTab !== 'logs') return;
+    void loadLogs();
+    const timer = window.setInterval(() => {
+      void loadLogs();
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [activeTab, service]);
+
+  useEffect(() => {
+    const textarea = document.getElementById('ops-logs') as HTMLTextAreaElement | null;
+    if (textarea) textarea.scrollTop = textarea.scrollHeight;
+  }, [logLines]);
 
   const createSnapshot = async () => {
     const msg = await HttpUtil.post('/panel/api/ops/snapshots');
@@ -369,6 +379,7 @@ export default function OpsPage() {
         </Space>
       </OpsRow>
       <Input.TextArea
+        id="ops-logs"
         style={{ marginTop: 12, fontFamily: 'monospace', height: 'calc(100vh - 240px)', minHeight: 360 }}
         value={logLines}
         readOnly
