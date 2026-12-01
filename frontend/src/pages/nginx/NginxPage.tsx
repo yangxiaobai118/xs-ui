@@ -267,7 +267,7 @@ export default function NginxPage() {
                   background: status?.running ? '#52c41a' : '#ff4d4f',
                 }}
               />
-              nginx · {status?.running ? t('pages.ops.runningState') : t('pages.ops.stoppedState')}
+              Nginx · {status?.running ? t('pages.ops.runningState') : t('pages.ops.stoppedState')}
               {coreVersion(status?.version) ? ` v${coreVersion(status?.version)}` : ''}
             </span>
             <Button size="small" onClick={() => void coreAction('restart')}>

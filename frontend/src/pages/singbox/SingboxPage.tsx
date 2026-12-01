@@ -519,7 +519,7 @@ export default function SingboxPage() {
                   background: status?.running ? '#52c41a' : '#ff4d4f',
                 }}
               />
-              sing-box · {status?.running ? t('pages.ops.runningState') : t('pages.ops.stoppedState')}
+              Sing-box · {status?.running ? t('pages.ops.runningState') : t('pages.ops.stoppedState')}
               {coreVersion(status?.version) ? ` v${coreVersion(status?.version)}` : ''}
             </span>
             <Button size="small" onClick={() => void coreAction('restart')}>

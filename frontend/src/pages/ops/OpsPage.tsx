@@ -72,6 +72,13 @@ function OpsRow({ title, description, children }: { title: string; description?:
   );
 }
 
+const coreDisplayName = (name: string): string => {
+  if (name === 'xray') return 'Xray';
+  if (name === 'sing-box') return 'Sing-box';
+  if (name === 'nginx') return 'Nginx';
+  return name;
+};
+
 export default function OpsPage() {
   const { t } = useTranslation();
   const { antdThemeConfig } = useTheme();
@@ -197,7 +204,7 @@ export default function OpsPage() {
               background: core.state === 'running' ? '#52c41a' : '#ff4d4f',
             }}
           />
-          {core.name} · {t('pages.ops.runningState')}
+          {coreDisplayName(core.name)} · {t('pages.ops.runningState')}
           {coreVersion(core.version) ? ` v${coreVersion(core.version)}` : ''}
         </span>
         <Button
@@ -371,7 +378,7 @@ export default function OpsPage() {
             value={service}
             style={{ width: 150 }}
             onChange={setService}
-            options={['panel', 'xray', 'sing-box', 'nginx'].map((value) => ({ value }))}
+            options={['panel', 'xray', 'sing-box', 'nginx'].map((value) => ({ value, label: coreDisplayName(value) }))}
           />
           <Button icon={<SyncOutlined />} onClick={() => void loadLogs()}>
             {t('pages.ops.refresh')}
