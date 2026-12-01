@@ -1092,14 +1092,14 @@ show_status() {
 
 show_enable_status() {
     if [[ "${running_in_docker}" == "true" ]]; then
-        echo -e "启动 automatically: ${green}由 Docker 管理${plain}"
+        echo -e "开机自启 (Autostart): ${green}由 Docker 管理${plain}"
         return
     fi
     check_enabled
     if [[ $? == 0 ]]; then
-        echo -e "启动 automatically: ${green}是${plain}"
+        echo -e "开机自启 (Autostart): ${green}是${plain}"
     else
-        echo -e "启动 automatically: ${red}No${plain}"
+        echo -e "开机自启 (Autostart): ${red}否${plain}"
     fi
 }
 
