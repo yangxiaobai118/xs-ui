@@ -3936,7 +3936,12 @@ menu_bottom() {
 }
 
 menu_line() {
-    printf '  | %s\n' "$1"
+    local text="$1"
+    if [[ "$text" =~ ^([[:space:]]*[0-9]+\.)(.*)$ ]]; then
+        echo -e "  | ${green}${BASH_REMATCH[1]}${plain}${BASH_REMATCH[2]}"
+    else
+        printf '  | %s\n' "$text"
+    fi
 }
 
 menu_section() {
