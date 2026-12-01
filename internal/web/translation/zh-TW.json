@@ -2791,7 +2791,8 @@
       "removeConfirmContent": "将删除生成的 Nginx 配置文件并重载 Nginx；面板数据、入站、证书都不会删除。只想停用请关闭「启用」开关。",
       "saved": "已保存。",
       "applySuccess": "配置已生成、校验、写入并重载 nginx。",
-      "applyFailed": "应用失败，请查看 nginx -t 输出。"
+      "applyFailed": "应用失败，请查看 nginx -t 输出。",
+      "autoEnabled": "已根据自定义配置自动启用 443 前置。"
     },
     "ops": {
       "restarted": "内核已重启",

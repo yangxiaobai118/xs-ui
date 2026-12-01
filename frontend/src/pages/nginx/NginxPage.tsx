@@ -166,6 +166,45 @@ export default function NginxPage() {
     }
   };
 
+  const autoDetectFront = (current: NginxFront, extra: string): NginxFront => {
+    const next = { ...current };
+    const custom = extra.trim();
+    if (!custom) return next;
+    next.enable = true;
+    if (/\bstream\s*\{|ssl_preread/i.test(custom)) {
+      next.mode = 'stream';
+    } else if (/listen[^;]*443[^;]*ssl/i.test(custom)) {
+      next.mode = 'http';
+    }
+    if (/Strict-Transport-Security/i.test(custom)) next.hsts = true;
+    if (/\bhttp2\b|listen[^;]*http2/i.test(custom)) next.http2 = true;
+    if (/\bgzip\s+on\b/i.test(custom)) next.gzip = true;
+    if (/ssl_stapling\s+on/i.test(custom)) next.ocsp = true;
+    return next;
+  };
+
+  const applyFront = async () => {
+    const detected = autoDetectFront(front, front.extraSites);
+    if (detected.enable !== front.enable || detected.mode !== front.mode) {
+      const saved = await HttpUtil.post<NginxFront>('/panel/api/nginx/front', detected);
+      if (saved.success) {
+        setFront(detected);
+        message.info(t('pages.nginx.autoEnabled'));
+      }
+    }
+    const msg = await HttpUtil.post<{ httpConf: string; streamConf: string; backupDir: string }>(
+      '/panel/api/nginx/apply',
+    );
+    if (msg.success && msg.obj) {
+      setPreview({ http: msg.obj.httpConf, stream: msg.obj.streamConf });
+      message.success(t('pages.nginx.applySuccess'));
+    } else {
+      message.error(msg.msg || t('pages.nginx.applyFailed'));
+    }
+    await loadStatus();
+    await loadFront();
+  };
+
   const saveRoute = async () => {
     if (!routeDraft) return;
     const serialized = locations
@@ -314,24 +353,7 @@ export default function NginxPage() {
                   </Button>
                 </Tooltip>
                 <Tooltip title={t('pages.nginx.tips.apply')}>
-                  <Button
-                    type="primary"
-                    icon={<ReloadOutlined />}
-                    onClick={() =>
-                      void HttpUtil.post<{ httpConf: string; streamConf: string; backupDir: string }>(
-                        '/panel/api/nginx/apply',
-                      ).then(async (msg) => {
-                        if (msg.success && msg.obj) {
-                          setPreview({ http: msg.obj.httpConf, stream: msg.obj.streamConf });
-                          message.success(t('pages.nginx.applySuccess'));
-                        } else {
-                          message.error(msg.msg || t('pages.nginx.applyFailed'));
-                        }
-                        await loadStatus();
-                        await loadFront();
-                      })
-                    }
-                  >
+                  <Button type="primary" icon={<ReloadOutlined />} onClick={() => void applyFront()}>
                     {t('pages.nginx.apply')}
                   </Button>
                 </Tooltip>
