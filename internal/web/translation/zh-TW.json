@@ -2832,7 +2832,11 @@
       "certStatusOk": "正常",
       "runningState": "运行中",
       "stoppedState": "已停止",
-      "noPorts": "该分组暂无端口。"
+      "noPorts": "该分组暂无端口。",
+      "logLevelAll": "全部级别",
+      "autoUpdate": "自动更新",
+      "downloadLogs": "下载",
+      "noLogs": "当前筛选条件下没有日志。"
     }
   },
   "tgbot": {

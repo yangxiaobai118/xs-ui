@@ -2832,7 +2832,11 @@
       "certStatusOk": "ok",
       "runningState": "Running",
       "stoppedState": "Stopped",
-      "noPorts": "No ports in this group."
+      "noPorts": "No ports in this group.",
+      "logLevelAll": "All levels",
+      "autoUpdate": "Auto update",
+      "downloadLogs": "Download",
+      "noLogs": "No log lines match the current filters."
     }
   },
   "tgbot": {

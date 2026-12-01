@@ -5,6 +5,7 @@ import {
   Alert,
   Button,
   Card,
+  Checkbox,
   Col,
   ConfigProvider,
   Input,
@@ -23,6 +24,7 @@ import {
   AuditOutlined,
   BellOutlined,
   CameraOutlined,
+  DownloadOutlined,
   CloudServerOutlined,
   DashboardOutlined,
   FileTextOutlined,
@@ -92,6 +94,9 @@ export default function OpsPage() {
   const [webhook, setWebhook] = useState('');
   const [service, setService] = useState('panel');
   const [logLines, setLogLines] = useState('');
+  const [logLevel, setLogLevel] = useState('all');
+  const [logCount, setLogCount] = useState(100);
+  const [autoUpdate, setAutoUpdate] = useState(true);
   const [activeTab, setActiveTab] = useState('cores');
   const [certDomain, setCertDomain] = useState('');
   const [certEmail, setCertEmail] = useState('');
@@ -129,7 +134,7 @@ export default function OpsPage() {
 
   const loadLogs = async () => {
     const msg = await HttpUtil.get<string[]>(
-      `/panel/api/ops/logs?service=${service}&lines=300`,
+      `/panel/api/ops/logs?service=${service}&lines=${logCount}`,
       undefined,
       { silent: true },
     );
@@ -139,14 +144,15 @@ export default function OpsPage() {
   useEffect(() => {
     if (activeTab !== 'logs') return;
     void loadLogs();
+    if (!autoUpdate) return;
     const timer = window.setInterval(() => {
       void loadLogs();
     }, 5000);
     return () => window.clearInterval(timer);
-  }, [activeTab, service]);
+  }, [activeTab, service, autoUpdate, logCount]);
 
   useEffect(() => {
-    const textarea = document.getElementById('ops-logs') as HTMLTextAreaElement | null;
+    const textarea = document.getElementById('ops-logs') as HTMLElement | null;
     if (textarea) textarea.scrollTop = textarea.scrollHeight;
   }, [logLines]);
 
@@ -374,27 +380,98 @@ export default function OpsPage() {
     </>
   );
 
+  const visibleLogs = logLines
+    .split('\n')
+    .filter((line) => line.trim() !== '')
+    .filter((line) => {
+      if (logLevel === 'all') return true;
+      return line.toLowerCase().includes(logLevel);
+    });
+
+  const logColor = (line: string): string => {
+    const lower = line.toLowerCase();
+    if (lower.includes(' error ')) return '#ff7875';
+    if (lower.includes(' warning ')) return '#ffc53d';
+    if (lower.includes(' info ')) return '#69b1ff';
+    if (lower.includes(' debug ')) return '#8c8c8c';
+    return 'var(--ant-color-text)';
+  };
+
+  const downloadLogs = () => {
+    const blob = new Blob([visibleLogs.join('\n')], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `xs-ui-${service}.log`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   const logsBody = (
     <>
       <OpsRow title={t('pages.ops.tabLogs')}>
-        <Space>
+        <Space wrap>
           <Select
             value={service}
-            style={{ width: 150 }}
+            style={{ width: 140 }}
             onChange={setService}
             options={['panel', 'xray', 'sing-box', 'nginx'].map((value) => ({ value, label: coreDisplayName(value) }))}
           />
+          <Select
+            value={logLevel}
+            style={{ width: 120 }}
+            onChange={setLogLevel}
+            options={[
+              { value: 'all', label: t('pages.ops.logLevelAll') },
+              { value: 'debug', label: 'DEBUG' },
+              { value: 'info', label: 'INFO' },
+              { value: 'warning', label: 'WARNING' },
+              { value: 'error', label: 'ERROR' },
+            ]}
+          />
+          <Select
+            value={logCount}
+            style={{ width: 110 }}
+            onChange={setLogCount}
+            options={[20, 50, 100, 200, 500].map((value) => ({ value, label: `${value}` }))}
+          />
+          <Checkbox checked={autoUpdate} onChange={(event) => setAutoUpdate(event.target.checked)}>
+            {t('pages.ops.autoUpdate')}
+          </Checkbox>
           <Button icon={<SyncOutlined />} onClick={() => void loadLogs()}>
             {t('pages.ops.refresh')}
           </Button>
+          <Button icon={<DownloadOutlined />} onClick={downloadLogs}>
+            {t('pages.ops.downloadLogs')}
+          </Button>
         </Space>
       </OpsRow>
-      <Input.TextArea
+      <div
         id="ops-logs"
-        style={{ marginTop: 12, fontFamily: 'monospace', height: 'calc(100vh - 240px)', minHeight: 360 }}
-        value={logLines}
-        readOnly
-      />
+        style={{
+          marginTop: 12,
+          height: 'calc(100vh - 280px)',
+          minHeight: 360,
+          overflow: 'auto',
+          background: 'var(--ant-color-bg-container)',
+          border: '1px solid var(--ant-color-border)',
+          borderRadius: 8,
+          padding: '8px 12px',
+          fontFamily: 'monospace',
+          fontSize: 14,
+          lineHeight: 1.6,
+        }}
+      >
+        {visibleLogs.length === 0 ? (
+          <Typography.Text type="secondary">{t('pages.ops.noLogs')}</Typography.Text>
+        ) : (
+          visibleLogs.map((line, index) => (
+            <div key={`${index}-${line.slice(0, 24)}`} style={{ color: logColor(line), whiteSpace: 'pre-wrap' }}>
+              {line}
+            </div>
+          ))
+        )}
+      </div>
     </>
   );
 
