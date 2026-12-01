@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Alert,
@@ -44,9 +45,28 @@ interface SingboxInboundView {
   frontDomain: string;
   security: string;
   network: string;
+  path: string;
+  hostHeader: string;
   sni: string;
   alpn: string;
+  certFile: string;
+  keyFile: string;
+  realityDest: string;
+  realityPrivateKey: string;
+  realityShortIds: string;
   tlsId?: number;
+  method: string;
+  password: string;
+  upMbps: number;
+  downMbps: number;
+  obfsType: string;
+  obfsPassword: string;
+  congestionControl: string;
+  zeroRtt: boolean;
+  handshakeServer: string;
+  handshakePort: number;
+  version: string;
+  settings: string;
   enable: boolean;
   clientCount: number;
   up: number;
@@ -129,15 +149,19 @@ const emptyTLSForm = (): TLSForm => ({
   fingerprint: 'chrome',
 });
 
-type InboundDraft = Partial<SingboxInboundView> & {
+interface InboundDraft {
+  id?: number;
+  tlsId?: number;
   protocol: string;
   tag: string;
   port: number;
   listen: string;
+  frontDomain: string;
   security: string;
   network: string;
   path: string;
   hostHeader: string;
+  sni: string;
   alpn: string;
   certFile: string;
   keyFile: string;
@@ -146,8 +170,17 @@ type InboundDraft = Partial<SingboxInboundView> & {
   realityShortIds: string;
   method: string;
   password: string;
+  upMbps: number;
+  downMbps: number;
+  obfsType: string;
+  obfsPassword: string;
+  congestionControl: string;
+  zeroRtt: boolean;
+  handshakeServer: string;
+  handshakePort: number;
+  version: string;
   settings: string;
-};
+}
 
 function emptyDraft(): InboundDraft {
   return {
@@ -155,10 +188,12 @@ function emptyDraft(): InboundDraft {
     tag: '',
     port: 20443,
     listen: '127.0.0.1',
+    frontDomain: '',
     security: 'tls',
     network: 'tcp',
     path: '',
     hostHeader: '',
+    sni: '',
     alpn: '',
     certFile: '',
     keyFile: '',
@@ -167,12 +202,601 @@ function emptyDraft(): InboundDraft {
     realityShortIds: '',
     method: '',
     password: '',
+    upMbps: 0,
+    downMbps: 0,
+    obfsType: '',
+    obfsPassword: '',
+    congestionControl: '',
+    zeroRtt: false,
+    handshakeServer: '',
+    handshakePort: 443,
+    version: '',
     settings: '',
   };
 }
 
 const randomHex = (length: number) =>
   Array.from({ length }, () => Math.floor(Math.random() * 16).toString(16)).join('');
+
+// Protocols whose config always renders a TLS block, so their fields stay
+// visible even when no explicit security choice exists.
+const TLS_REQUIRED_PROTOCOLS = new Set(['hysteria2', 'tuic', 'anytls', 'naive', 'hysteria']);
+
+const ALPN_OPTIONS = ['h3', 'h2', 'http/1.1'];
+
+const SHADOWSOCKS_METHODS = [
+  '2022-blake3-aes-128-gcm',
+  '2022-blake3-aes-256-gcm',
+  '2022-blake3-chacha20-poly1305',
+  'aes-128-gcm',
+  'aes-192-gcm',
+  'aes-256-gcm',
+  'chacha20-ietf-poly1305',
+  'xchacha20-ietf-poly1305',
+  'none',
+];
+
+const CONGESTION_CONTROLS = ['cubic', 'new_reno', 'bbr'];
+
+const SOCKS_AUTH_HINT =
+  '入站数据模型没有用户名字段：socks / http 的用户名与密码在「客户端」中配置（用户名 = 客户端名称，密码 = 客户端密码），此处的入站密码不会生效。';
+
+interface InboundFormLayout {
+  generic: boolean;
+  transport: boolean;
+  security: boolean;
+  tls: boolean;
+  reality: boolean;
+  method: boolean;
+  password: boolean;
+  rate: boolean;
+  obfs: boolean;
+  congestion: boolean;
+  zeroRtt: boolean;
+  handshake: boolean;
+  version: boolean;
+  socksAuth: boolean;
+}
+
+function baseLayout(patch: Partial<InboundFormLayout>): InboundFormLayout {
+  return {
+    generic: false,
+    transport: false,
+    security: false,
+    tls: false,
+    reality: false,
+    method: false,
+    password: false,
+    rate: false,
+    obfs: false,
+    congestion: false,
+    zeroRtt: false,
+    handshake: false,
+    version: false,
+    socksAuth: false,
+    ...patch,
+  };
+}
+
+function inboundFormLayout(protocol: string, needs: string[] = []): InboundFormLayout {
+  const requires = (need: string) => needs.includes(need);
+  switch (protocol) {
+    case 'vless':
+    case 'vmess':
+      return baseLayout({ transport: true, security: true, tls: true, reality: true });
+    case 'trojan':
+      return baseLayout({ transport: true, security: true, tls: true, password: true });
+    case 'shadowsocks':
+      return baseLayout({ method: true, password: true });
+    case 'hysteria2':
+      return baseLayout({ password: true, rate: true, obfs: true, tls: true });
+    case 'tuic':
+      return baseLayout({ password: true, rate: true, congestion: true, zeroRtt: true, tls: true });
+    case 'shadowtls':
+      return baseLayout({ version: true, password: true, handshake: true, security: true });
+    case 'anytls':
+      return baseLayout({ password: true, tls: true });
+    case 'socks':
+    case 'http':
+      return baseLayout({ password: true, socksAuth: true });
+    default:
+      return baseLayout({
+        generic: true,
+        tls: TLS_REQUIRED_PROTOCOLS.has(protocol),
+        method: requires('method'),
+        password: requires('password') || requires('psk'),
+        version: requires('version'),
+        rate: requires('upMbps') || requires('downMbps'),
+      });
+  }
+}
+
+function fallbackTransports(protocol: string): string[] {
+  switch (protocol) {
+    case 'vless':
+    case 'vmess':
+    case 'trojan':
+      return ['tcp', 'ws', 'grpc', 'h2', 'httpupgrade'];
+    case 'hysteria2':
+    case 'tuic':
+    case 'hysteria':
+      return ['quic'];
+    default:
+      return ['tcp'];
+  }
+}
+
+function fallbackSecurities(protocol: string): string[] {
+  switch (protocol) {
+    case 'vless':
+      return ['none', 'tls', 'reality'];
+    case 'vmess':
+      return ['none', 'tls'];
+    case 'trojan':
+    case 'hysteria2':
+    case 'tuic':
+    case 'anytls':
+    case 'naive':
+    case 'hysteria':
+      return ['tls'];
+    default:
+      return ['none'];
+  }
+}
+
+interface FieldProps {
+  label?: ReactNode;
+  hint?: ReactNode;
+  span?: number;
+  children: ReactNode;
+}
+
+function Field({ label, hint, span = 8, children }: FieldProps) {
+  return (
+    <Col span={span}>
+      {label ? <Typography.Text>{label}</Typography.Text> : null}
+      {children}
+      {hint ? (
+        <div style={{ marginTop: 4 }}>
+          <Typography.Text type="secondary">{hint}</Typography.Text>
+        </div>
+      ) : null}
+    </Col>
+  );
+}
+
+interface InboundFormProps {
+  draft: InboundDraft;
+  onChange: (next: InboundDraft) => void;
+  protocols: ProtocolSpec[];
+  templates: SingboxTLS[];
+  status: SingboxStatus | null;
+  realityPublic: string;
+  onGenerateRealityKeys: () => void;
+}
+
+function InboundForm({
+  draft,
+  onChange,
+  protocols,
+  templates,
+  status,
+  realityPublic,
+  onGenerateRealityKeys,
+}: InboundFormProps) {
+  const { t } = useTranslation();
+  const update = (patch: Partial<InboundDraft>) => onChange({ ...draft, ...patch });
+  const spec = protocols.find((entry) => entry.name === draft.protocol);
+  const layout = inboundFormLayout(draft.protocol, spec?.needs ?? []);
+  const versionOptions = draft.protocol === 'shadowtls' ? ['1', '2', '3'] : ['4', '5'];
+  const transports = spec?.transports.length ? spec.transports : fallbackTransports(draft.protocol);
+  const securities = spec?.securities.length ? spec.securities : fallbackSecurities(draft.protocol);
+  const supportsTlsTemplate = securities.some((value) => value === 'tls' || value === 'reality');
+  const tlsRequired = TLS_REQUIRED_PROTOCOLS.has(draft.protocol);
+  const noTemplate = !draft.tlsId;
+  const sniVisible =
+    layout.tls &&
+    noTemplate &&
+    (draft.security === 'tls' || draft.security === 'reality' || tlsRequired);
+  const certVisible =
+    layout.tls && noTemplate && draft.security !== 'reality' && (draft.security === 'tls' || tlsRequired);
+  const realityVisible = layout.reality && noTemplate && draft.security === 'reality';
+  const pathHostVisible = layout.transport && draft.network !== 'tcp';
+
+  const changeProtocol = (value: string) => {
+    const nextSpec = protocols.find((entry) => entry.name === value);
+    const nextTransports = nextSpec?.transports.length ? nextSpec.transports : fallbackTransports(value);
+    const nextSecurities = nextSpec?.securities.length ? nextSpec.securities : fallbackSecurities(value);
+    const nextLayout = inboundFormLayout(value, nextSpec?.needs ?? []);
+    update({
+      protocol: value,
+      network: nextTransports[0] ?? 'tcp',
+      security: nextSecurities[0] ?? 'none',
+      tlsId: nextSecurities.some((item) => item === 'tls' || item === 'reality')
+        ? draft.tlsId
+        : undefined,
+      method: value === 'shadowsocks' && !draft.method ? SHADOWSOCKS_METHODS[0] ?? '' : draft.method,
+      version:
+        nextLayout.version && !draft.version ? (value === 'shadowtls' ? '3' : '5') : draft.version,
+    });
+  };
+
+  return (
+    <Space direction="vertical" style={{ width: '100%' }}>
+      <Row gutter={12}>
+        <Field span={8} label={t('protocol')}>
+          <Select
+            style={{ width: '100%' }}
+            value={draft.protocol}
+            options={protocols.map((entry) => ({ value: entry.name, label: entry.name }))}
+            onChange={changeProtocol}
+          />
+        </Field>
+        <Field span={8} label={t('pages.singbox.tag')}>
+          <Space.Compact style={{ width: '100%' }}>
+            <Input value={draft.tag} onChange={(event) => update({ tag: event.target.value })} />
+            <Button
+              icon={<SyncOutlined />}
+              title={t('pages.singbox.random')}
+              onClick={() => update({ tag: `sb-${randomHex(6)}` })}
+            />
+          </Space.Compact>
+        </Field>
+        <Field span={4} label={t('pages.singbox.port')}>
+          <Space.Compact style={{ width: '100%' }}>
+            <InputNumber
+              style={{ width: '100%' }}
+              value={draft.port}
+              onChange={(value) => update({ port: Number(value ?? 0) })}
+            />
+            <Button
+              icon={<SyncOutlined />}
+              title={t('pages.singbox.random')}
+              onClick={() => update({ port: 20000 + Math.floor(Math.random() * 40000) })}
+            />
+          </Space.Compact>
+        </Field>
+        <Field span={4} label={t('pages.singbox.listen')}>
+          <Input value={draft.listen} onChange={(event) => update({ listen: event.target.value })} />
+        </Field>
+      </Row>
+
+      <Row gutter={12}>
+        <Field span={8} label={t('pages.singbox.frontDomain')}>
+          <Input
+            value={draft.frontDomain}
+            onChange={(event) => update({ frontDomain: event.target.value })}
+          />
+        </Field>
+        {layout.transport && (
+          <Field span={8} label={t('pages.singbox.network')}>
+            <Select
+              style={{ width: '100%' }}
+              value={draft.network}
+              options={transports.map((value) => ({ value, label: value }))}
+              onChange={(value) => update({ network: value })}
+            />
+          </Field>
+        )}
+        {layout.security && (
+          <Field span={8} label={t('pages.singbox.security')}>
+            <Select
+              style={{ width: '100%' }}
+              value={draft.security}
+              options={securities.map((value) => ({ value, label: value }))}
+              onChange={(value) => update({ security: value })}
+            />
+          </Field>
+        )}
+        {supportsTlsTemplate && (
+          <Field
+            span={8}
+            label={t('pages.singbox.tls')}
+            hint={draft.tlsId ? t('pages.singbox.tlsTemplateHint') : undefined}
+          >
+            <Select
+              allowClear
+              style={{ width: '100%' }}
+              value={draft.tlsId}
+              options={templates.map((item) => ({ value: item.id, label: item.name }))}
+              onChange={(value) =>
+                update({ tlsId: value ?? undefined, security: value ? 'tls' : draft.security })
+              }
+            />
+          </Field>
+        )}
+      </Row>
+
+      {layout.generic && (
+        <Alert
+          type="info"
+          showIcon
+          message="该协议暂无专用表单"
+          description="当前只展示通用字段；协议特有参数（如 snell 版本、cloudflared token、tun 地址等）请通过下方「额外设置（JSON）」补充。"
+        />
+      )}
+
+      {layout.method && (
+        <Row gutter={12}>
+          <Field span={8} label="加密方法">
+            <Select
+              showSearch
+              allowClear
+              style={{ width: '100%' }}
+              placeholder="2022-blake3-aes-128-gcm"
+              value={draft.method || undefined}
+              options={SHADOWSOCKS_METHODS.map((value) => ({ value, label: value }))}
+              onChange={(value) => update({ method: value ?? '' })}
+            />
+          </Field>
+          {layout.password && (
+            <Field span={8} label={t('pages.singbox.password')}>
+              <Input
+                value={draft.password}
+                onChange={(event) => update({ password: event.target.value })}
+              />
+            </Field>
+          )}
+        </Row>
+      )}
+
+      {layout.password && !layout.method && !layout.version && (
+        <Row gutter={12}>
+          <Field
+            span={8}
+            label={t('pages.singbox.password')}
+            hint={layout.socksAuth ? SOCKS_AUTH_HINT : undefined}
+          >
+            <Input
+              value={draft.password}
+              onChange={(event) => update({ password: event.target.value })}
+            />
+          </Field>
+        </Row>
+      )}
+
+      {layout.rate && (
+        <Row gutter={12}>
+          <Field span={8} label="上行速率（Mbps）">
+            <InputNumber
+              min={0}
+              style={{ width: '100%' }}
+              value={draft.upMbps}
+              onChange={(value) => update({ upMbps: Number(value ?? 0) })}
+            />
+          </Field>
+          <Field span={8} label="下行速率（Mbps）">
+            <InputNumber
+              min={0}
+              style={{ width: '100%' }}
+              value={draft.downMbps}
+              onChange={(value) => update({ downMbps: Number(value ?? 0) })}
+            />
+          </Field>
+        </Row>
+      )}
+
+      {layout.obfs && (
+        <Row gutter={12}>
+          <Field span={8} label="混淆类型">
+            <Select
+              allowClear
+              style={{ width: '100%' }}
+              placeholder="salamander"
+              value={draft.obfsType || undefined}
+              options={[{ value: 'salamander', label: 'salamander' }]}
+              onChange={(value) => update({ obfsType: value ?? '' })}
+            />
+          </Field>
+          <Field span={8} label="混淆密码" hint="填写混淆密码后才会在配置中生成 obfs 段。">
+            <Input
+              value={draft.obfsPassword}
+              onChange={(event) => update({ obfsPassword: event.target.value })}
+            />
+          </Field>
+        </Row>
+      )}
+
+      {(layout.congestion || layout.zeroRtt) && (
+        <Row gutter={12}>
+          {layout.congestion && (
+            <Field span={8} label="拥塞控制">
+              <Select
+                allowClear
+                style={{ width: '100%' }}
+                placeholder="cubic"
+                value={draft.congestionControl || undefined}
+                options={CONGESTION_CONTROLS.map((value) => ({ value, label: value }))}
+                onChange={(value) => update({ congestionControl: value ?? '' })}
+              />
+            </Field>
+          )}
+          {layout.zeroRtt && (
+            <Field span={8} label="0-RTT 握手">
+              <Switch
+                checked={draft.zeroRtt}
+                onChange={(checked) => update({ zeroRtt: checked })}
+              />
+            </Field>
+          )}
+        </Row>
+      )}
+
+      {layout.version && (
+        <Row gutter={12}>
+          <Field span={4} label="版本">
+            <Select
+              style={{ width: '100%' }}
+              placeholder="3"
+              value={draft.version || undefined}
+              options={versionOptions.map((value) => ({ value, label: value }))}
+              onChange={(value) => update({ version: value })}
+            />
+          </Field>
+          {layout.password && (
+            <Field span={8} label={t('pages.singbox.password')}>
+              <Input
+                value={draft.password}
+                onChange={(event) => update({ password: event.target.value })}
+              />
+            </Field>
+          )}
+        </Row>
+      )}
+
+      {layout.handshake && (
+        <Row gutter={12}>
+          <Field span={8} label="握手服务器">
+            <Input
+              placeholder="www.bing.com"
+              value={draft.handshakeServer}
+              onChange={(event) => update({ handshakeServer: event.target.value })}
+            />
+          </Field>
+          <Field span={4} label="握手端口">
+            <InputNumber
+              min={1}
+              max={65535}
+              style={{ width: '100%' }}
+              value={draft.handshakePort}
+              onChange={(value) => update({ handshakePort: Number(value ?? 443) })}
+            />
+          </Field>
+        </Row>
+      )}
+
+      {sniVisible && (
+        <Row gutter={12}>
+          <Field span={8} label={t('pages.singbox.sni')}>
+            <Space.Compact style={{ width: '100%' }}>
+              <Input
+                value={draft.sni}
+                onChange={(event) => update({ sni: event.target.value })}
+              />
+              <Button
+                icon={<SyncOutlined />}
+                title={t('pages.singbox.random')}
+                onClick={() => update({ sni: `${randomHex(8)}.com` })}
+              />
+            </Space.Compact>
+          </Field>
+          <Field span={8} label={t('pages.singbox.alpn')}>
+            <Select
+              mode="multiple"
+              style={{ width: '100%' }}
+              placeholder="h3, h2, http/1.1"
+              value={draft.alpn ? draft.alpn.split(',').map((item) => item.trim()).filter(Boolean) : []}
+              options={ALPN_OPTIONS.map((value) => ({ value, label: value }))}
+              onChange={(values) => update({ alpn: values.join(',') })}
+            />
+          </Field>
+        </Row>
+      )}
+
+      {certVisible && (
+        <Row gutter={12}>
+          <Field span={8} label={t('pages.singbox.certFile')}>
+            <Input
+              placeholder={status?.panelCertFile ?? ''}
+              value={draft.certFile}
+              onChange={(event) => update({ certFile: event.target.value })}
+            />
+          </Field>
+          <Field span={8} label={t('pages.singbox.keyFile')}>
+            <Input
+              placeholder={status?.panelKeyFile ?? ''}
+              value={draft.keyFile}
+              onChange={(event) => update({ keyFile: event.target.value })}
+            />
+          </Field>
+          <Field span={8} hint={t('pages.singbox.tlsHint')}>
+            <Button
+              size="small"
+              onClick={() =>
+                update({
+                  certFile: status?.panelCertFile ?? '',
+                  keyFile: status?.panelKeyFile ?? '',
+                })
+              }
+            >
+              {t('pages.singbox.usePanelCert')}
+            </Button>
+          </Field>
+        </Row>
+      )}
+
+      {realityVisible && (
+        <>
+          <Row gutter={12}>
+            <Field span={8} label={t('pages.singbox.realityDest')}>
+              <Input
+                placeholder="www.bing.com:443"
+                value={draft.realityDest}
+                onChange={(event) => update({ realityDest: event.target.value })}
+              />
+            </Field>
+            <Field span={8} label={t('pages.singbox.realityPrivateKey')}>
+              <Space.Compact style={{ width: '100%' }}>
+                <Input
+                  value={draft.realityPrivateKey}
+                  onChange={(event) => update({ realityPrivateKey: event.target.value })}
+                />
+                <Button
+                  icon={<SyncOutlined />}
+                  title={t('pages.singbox.generateKeys')}
+                  onClick={onGenerateRealityKeys}
+                />
+              </Space.Compact>
+            </Field>
+            <Field span={8} label={t('pages.singbox.realityShortIds')}>
+              <Space.Compact style={{ width: '100%' }}>
+                <Input
+                  value={draft.realityShortIds}
+                  onChange={(event) => update({ realityShortIds: event.target.value })}
+                />
+                <Button
+                  icon={<SyncOutlined />}
+                  title={t('pages.singbox.random')}
+                  onClick={() => update({ realityShortIds: randomHex(16) })}
+                />
+              </Space.Compact>
+            </Field>
+          </Row>
+          <Row gutter={12}>
+            <Field span={8} label={t('pages.singbox.realityPublicKey')}>
+              <Input readOnly value={realityPublic} placeholder={t('pages.singbox.generateKeys')} />
+            </Field>
+          </Row>
+        </>
+      )}
+
+      {pathHostVisible && (
+        <Row gutter={12}>
+          <Field
+            span={8}
+            label={t('path')}
+            hint={draft.network === 'grpc' ? 'gRPC 服务名，留空时使用 grpc。' : undefined}
+          >
+            <Input value={draft.path} onChange={(event) => update({ path: event.target.value })} />
+          </Field>
+          <Field span={8} label={t('host')}>
+            <Input
+              value={draft.hostHeader}
+              onChange={(event) => update({ hostHeader: event.target.value })}
+            />
+          </Field>
+        </Row>
+      )}
+
+      <Typography.Text type="secondary">{t('pages.singbox.settingsJson')}</Typography.Text>
+      <Input.TextArea
+        rows={4}
+        value={draft.settings}
+        onChange={(event) => update({ settings: event.target.value })}
+      />
+    </Space>
+  );
+}
 
 export default function SingboxPage() {
   const { t } = useTranslation();
@@ -352,11 +976,6 @@ export default function SingboxPage() {
   useEffect(() => {
     if (clientInbound) void loadClients(clientInbound.id);
   }, [clientInbound, loadClients]);
-
-  const spec = useMemo(
-    () => protocols.find((entry) => entry.name === draft?.protocol),
-    [protocols, draft?.protocol],
-  );
 
   const saveInbound = async () => {
     if (!draft) return;
@@ -625,255 +1244,15 @@ export default function SingboxPage() {
         onOk={() => void saveInbound()}
       >
         {draft && (
-          <Space direction="vertical" style={{ width: '100%' }}>
-            <Row gutter={12}>
-              <Col span={12}>
-                <Typography.Text>{t('pages.singbox.tls')}</Typography.Text>
-                <Select
-                  allowClear
-                  style={{ width: '100%' }}
-                  value={draft.tlsId ?? undefined}
-                  options={templates.map((item) => ({ value: item.id, label: item.name }))}
-                  onChange={(value) =>
-                    setDraft({ ...draft, tlsId: value ?? undefined, security: value ? 'tls' : draft.security })
-                  }
-                />
-                {draft.tlsId ? (
-                  <Typography.Text type="secondary">
-                    {t('pages.singbox.tlsTemplateHint')}
-                  </Typography.Text>
-                ) : null}
-              </Col>
-            </Row>
-            <Row gutter={12}>
-              <Col span={8}>
-                <Typography.Text>{t('protocol')}</Typography.Text>
-                <Select
-                  style={{ width: '100%' }}
-                  value={draft.protocol}
-                  options={protocols.map((entry) => ({ value: entry.name, label: entry.name }))}
-                  onChange={(value) => {
-                    const nextSpec = protocols.find((entry) => entry.name === value);
-                    setDraft({
-                      ...draft,
-                      protocol: value,
-                      network: nextSpec?.transports[0] ?? 'tcp',
-                      security: nextSpec?.securities[0] ?? 'none',
-                    });
-                  }}
-                />
-              </Col>
-              <Col span={8}>
-                <Typography.Text>{t('pages.singbox.tag')}</Typography.Text>
-                <Space.Compact style={{ width: '100%' }}>
-                  <Input
-                    value={draft.tag}
-                    onChange={(event) => setDraft({ ...draft, tag: event.target.value })}
-                  />
-                  <Button
-                    icon={<SyncOutlined />}
-                    title={t('pages.singbox.random')}
-                    onClick={() => setDraft({ ...draft, tag: `sb-${randomHex(6)}` })}
-                  />
-                </Space.Compact>
-              </Col>
-              <Col span={4}>
-                <Typography.Text>{t('pages.singbox.port')}</Typography.Text>
-                <Space.Compact style={{ width: '100%' }}>
-                  <InputNumber
-                    style={{ width: '100%' }}
-                    value={draft.port}
-                    onChange={(value) => setDraft({ ...draft, port: Number(value ?? 0) })}
-                  />
-                  <Button
-                    icon={<SyncOutlined />}
-                    title={t('pages.singbox.random')}
-                    onClick={() => setDraft({ ...draft, port: 20000 + Math.floor(Math.random() * 40000) })}
-                  />
-                </Space.Compact>
-              </Col>
-              <Col span={4}>
-                <Typography.Text>{t('pages.singbox.listen')}</Typography.Text>
-                <Input
-                  value={draft.listen}
-                  onChange={(event) => setDraft({ ...draft, listen: event.target.value })}
-                />
-              </Col>
-            </Row>
-            <Row gutter={12}>
-              <Col span={8}>
-                <Typography.Text>{t('pages.singbox.frontDomain')}</Typography.Text>
-                <Input
-                  value={draft.frontDomain}
-                  onChange={(event) => setDraft({ ...draft, frontDomain: event.target.value })}
-                />
-              </Col>
-              <Col span={8}>
-                <Typography.Text>{t('pages.singbox.security')}</Typography.Text>
-                <Select
-                  style={{ width: '100%' }}
-                  value={draft.security}
-                  options={(spec?.securities ?? ['none']).map((value) => ({ value, label: value }))}
-                  onChange={(value) => setDraft({ ...draft, security: value })}
-                />
-              </Col>
-              <Col span={8}>
-                <Typography.Text>{t('pages.singbox.network')}</Typography.Text>
-                <Select
-                  style={{ width: '100%' }}
-                  value={draft.network}
-                  options={(spec?.transports ?? ['tcp']).map((value) => ({ value, label: value }))}
-                  onChange={(value) => setDraft({ ...draft, network: value })}
-                />
-              </Col>
-            </Row>
-            {!draft.tlsId && (
-              <>
-            <Row gutter={12}>
-              <Col span={8}>
-                <Typography.Text>{t('pages.singbox.sni')}</Typography.Text>
-                <Space.Compact style={{ width: '100%' }}>
-                  <Input
-                    value={draft.sni}
-                    onChange={(event) => setDraft({ ...draft, sni: event.target.value })}
-                  />
-                  <Button
-                    icon={<SyncOutlined />}
-                    title={t('pages.singbox.random')}
-                    onClick={() => setDraft({ ...draft, sni: `${randomHex(8)}.com` })}
-                  />
-                </Space.Compact>
-              </Col>
-              <Col span={8}>
-                <Typography.Text>{t('pages.singbox.certFile')}</Typography.Text>
-                <Input
-                  placeholder={status?.panelCertFile ?? ''}
-                  value={draft.certFile}
-                  onChange={(event) => setDraft({ ...draft, certFile: event.target.value })}
-                />
-              </Col>
-              <Col span={8}>
-                <Typography.Text>{t('pages.singbox.keyFile')}</Typography.Text>
-                <Input
-                  placeholder={status?.panelKeyFile ?? ''}
-                  value={draft.keyFile}
-                  onChange={(event) => setDraft({ ...draft, keyFile: event.target.value })}
-                />
-              </Col>
-            </Row>
-            <Row gutter={12}>
-              <Col span={8}>
-                <Typography.Text>{t('pages.singbox.alpn')}</Typography.Text>
-                <Select
-                  mode="multiple"
-                  style={{ width: '100%' }}
-                  placeholder="h3, h2, http/1.1"
-                  value={draft.alpn ? draft.alpn.split(',').map((item) => item.trim()).filter(Boolean) : []}
-                  options={['h3', 'h2', 'http/1.1'].map((value) => ({ value, label: value }))}
-                  onChange={(values) => setDraft({ ...draft, alpn: values.join(',') })}
-                />
-              </Col>
-              <Col span={16}>
-                <Typography.Text type="secondary">{t('pages.singbox.tlsHint')}</Typography.Text>
-                <div style={{ marginTop: 4 }}>
-                  <Button
-                    size="small"
-                    onClick={() =>
-                      setDraft({
-                        ...draft,
-                        certFile: status?.panelCertFile ?? '',
-                        keyFile: status?.panelKeyFile ?? '',
-                      })
-                    }
-                  >
-                    {t('pages.singbox.usePanelCert')}
-                  </Button>
-                </div>
-              </Col>
-            </Row>
-            {draft.security === 'reality' && (
-              <>
-                <Row gutter={12}>
-                  <Col span={8}>
-                    <Typography.Text>{t('pages.singbox.realityDest')}</Typography.Text>
-                    <Input
-                      value={draft.realityDest}
-                      onChange={(event) => setDraft({ ...draft, realityDest: event.target.value })}
-                    />
-                  </Col>
-                  <Col span={8}>
-                    <Typography.Text>{t('pages.singbox.realityPrivateKey')}</Typography.Text>
-                    <Space.Compact style={{ width: '100%' }}>
-                      <Input
-                        value={draft.realityPrivateKey}
-                        onChange={(event) =>
-                          setDraft({ ...draft, realityPrivateKey: event.target.value })
-                        }
-                      />
-                      <Button
-                        icon={<SyncOutlined />}
-                        title={t('pages.singbox.generateKeys')}
-                        onClick={() => void generateRealityKeys()}
-                      />
-                    </Space.Compact>
-                  </Col>
-                  <Col span={8}>
-                    <Typography.Text>{t('pages.singbox.realityShortIds')}</Typography.Text>
-                    <Space.Compact style={{ width: '100%' }}>
-                      <Input
-                        value={draft.realityShortIds}
-                        onChange={(event) =>
-                          setDraft({ ...draft, realityShortIds: event.target.value })
-                        }
-                      />
-                      <Button
-                        icon={<SyncOutlined />}
-                        title={t('pages.singbox.random')}
-                        onClick={() => setDraft({ ...draft, realityShortIds: randomHex(16) })}
-                      />
-                    </Space.Compact>
-                  </Col>
-                </Row>
-                <Row gutter={12}>
-                  <Col span={8}>
-                    <Typography.Text>{t('pages.singbox.realityPublicKey')}</Typography.Text>
-                    <Input readOnly value={realityPublic} placeholder={t('pages.singbox.generateKeys')} />
-                  </Col>
-                </Row>
-              </>
-            )}
-              </>
-            )}
-            <Row gutter={12}>
-              <Col span={8}>
-                <Typography.Text>{t('pages.singbox.password')}</Typography.Text>
-                <Input
-                  value={draft.password}
-                  onChange={(event) => setDraft({ ...draft, password: event.target.value })}
-                />
-              </Col>
-              <Col span={8}>
-                <Typography.Text>{t('path')}</Typography.Text>
-                <Input
-                  value={draft.path}
-                  onChange={(event) => setDraft({ ...draft, path: event.target.value })}
-                />
-              </Col>
-              <Col span={8}>
-                <Typography.Text>{t('host')}</Typography.Text>
-                <Input
-                  value={draft.hostHeader}
-                  onChange={(event) => setDraft({ ...draft, hostHeader: event.target.value })}
-                />
-              </Col>
-            </Row>
-            <Typography.Text type="secondary">{t('pages.singbox.settingsJson')}</Typography.Text>
-            <Input.TextArea
-              rows={4}
-              value={draft.settings}
-              onChange={(event) => setDraft({ ...draft, settings: event.target.value })}
-            />
-          </Space>
+          <InboundForm
+            draft={draft}
+            onChange={setDraft}
+            protocols={protocols}
+            templates={templates}
+            status={status}
+            realityPublic={realityPublic}
+            onGenerateRealityKeys={() => void generateRealityKeys()}
+          />
         )}
       </Modal>
 
