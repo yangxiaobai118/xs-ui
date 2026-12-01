@@ -3927,6 +3927,44 @@ xray_menu() {
     done
 }
 
+menu_width() {
+    local text="$1" chars bytes cjk
+    chars=${#text}
+    bytes=$(printf '%s' "$text" | wc -c)
+    cjk=$(( (bytes - chars) / 2 ))
+    printf '%s' $(( chars + cjk ))
+}
+
+menu_top() {
+    local title="$1" pad
+    pad=$(( 58 - $(menu_width "$title") ))
+    (( pad < 0 )) && pad=0
+    echo -e "${green}+-- ${title} $(printf '%*s' "$pad" '' | tr ' ' '-')+${plain}"
+}
+
+menu_bottom() {
+    printf '  +%s+\n' "$(printf '%*s' 62 '' | tr ' ' '-')"
+}
+
+menu_line() {
+    local text="$1" pad
+    pad=$(( 60 - $(menu_width "$text") ))
+    (( pad < 0 )) && pad=0
+    printf '  | %s%*s |\n' "$text" "$pad" ''
+}
+
+menu_section() {
+    local title="$1"
+    shift
+    menu_top "$title"
+    local line
+    for line in "$@"; do
+        menu_line "$line"
+    done
+    menu_bottom
+    echo ""
+}
+
 show_menu() {
     local panel_version=""
     if [[ -x "${xsui_folder}/xs-ui" ]]; then
@@ -3939,58 +3977,50 @@ show_menu() {
         panel_version=$(head -n1 "${xsui_folder}/bin/xs-ui.version" 2> /dev/null | tr -d '[:space:]')
     fi
     [[ -z "$panel_version" ]] && panel_version="unknown"
-    echo -e "
-+--------------------------------------------------------+
-|  ${green}XS-UI 面板管理脚本 (Panel Management Script)  v${panel_version}${plain}
-+--------------------------------------------------------+
 
-  ${green} 0.${plain} 退出脚本 (Exit)
-
-  ${green}---------------- 面板 (Panel) ----------------${plain}
-  ${green} 1.${plain} 查看当前设置 (View current settings)
-  ${green} 2.${plain} 修改面板端口 (Change panel port)
-  ${green} 3.${plain} 重置 Web 基础路径 (Reset web base path)
-  ${green} 4.${plain} 重置用户名和密码 (Reset username and password)
-  ${green} 5.${plain} 重置设置 (Reset settings)
-
-  ${green}---------------- 服务 (Service) --------------${plain}
-  ${green} 6.${plain} 启动 (Start)
-  ${green} 7.${plain} 停止 (Stop)
-  ${green} 8.${plain} 重启 (Restart)
-  ${green} 9.${plain} 查看状态 (Check status)
-  ${green}10.${plain} 日志管理 (Logs)
-  ${green}11.${plain} 开机自启 (Enable autostart)
-  ${green}12.${plain} 关闭自启 (Disable autostart)
-
-  ${green}---------------- 内核 (Cores) ----------------${plain}
-  ${green}13.${plain} Xray 管理 (Xray management)
-  ${green}14.${plain} Sing-box 管理 (Sing-box management)
-  ${green}15.${plain} Nginx 管理 (Nginx management)
-
-  ${green}---------------- 配置 (Config) ---------------${plain}
-  ${green}16.${plain} 体检 / 校验 (Doctor / validate)
-  ${green}17.${plain} 备份配置与数据库 (Backup config and database)
-  ${green}18.${plain} 恢复备份 (Restore backup)
-  ${green}19.${plain} 监听端口 (Listening ports)
-
-  ${green}---------------- 其他 (Other) ----------------${plain}
-  ${green}20.${plain} SSL 证书管理 (SSL certificate management)
-  ${green}21.${plain} Cloudflare SSL 证书 (Cloudflare SSL certificate)
-  ${green}22.${plain} IP 限制管理 (IP limit management)
-  ${green}23.${plain} 防火墙管理 (Firewall management)
-  ${green}24.${plain} SSH 端口转发 (SSH port forwarding)
-  ${green}25.${plain} PostgreSQL 管理 (PostgreSQL management)
-  ${green}26.${plain} 启用 BBR (Enable BBR)
-  ${green}27.${plain} 更新 Geo 文件 (Update geo files)
-  ${green}28.${plain} Speedtest 测速 (Speedtest)
-  ${green}29.${plain} 更新菜单 (Update menu)
-  ${green}30.${plain} 切换到开发通道 (Switch to dev channel)
-  ${green}31.${plain} 安装 (Install)
-  ${green}32.${plain} 更新 (Update)
-  ${green}33.${plain} 卸载 (Uninstall)
-  ${green}34.${plain} 历史版本 (Legacy version)
-
-+--------------------------------------------------------+"
+    menu_top "XS-UI 面板管理脚本 (Panel Management Script)  v${panel_version}"
+    menu_line "  0. 退出脚本 (Exit)"
+    menu_bottom
+    echo ""
+    menu_section "面板 (Panel)" \
+        "  1. 查看当前设置 (View current settings)" \
+        "  2. 修改面板端口 (Change panel port)" \
+        "  3. 重置 Web 基础路径 (Reset web base path)" \
+        "  4. 重置用户名和密码 (Reset username and password)" \
+        "  5. 重置设置 (Reset settings)"
+    menu_section "服务 (Service)" \
+        "  6. 启动 (Start)" \
+        "  7. 停止 (Stop)" \
+        "  8. 重启 (Restart)" \
+        "  9. 查看状态 (Check status)" \
+        " 10. 日志管理 (Logs)" \
+        " 11. 开机自启 (Enable autostart)" \
+        " 12. 关闭自启 (Disable autostart)"
+    menu_section "内核 (Cores)" \
+        " 13. Xray 管理 (Xray management)" \
+        " 14. Sing-box 管理 (Sing-box management)" \
+        " 15. Nginx 管理 (Nginx management)"
+    menu_section "配置 (Config)" \
+        " 16. 体检 / 校验 (Doctor / validate)" \
+        " 17. 备份配置与数据库 (Backup config and database)" \
+        " 18. 恢复备份 (Restore backup)" \
+        " 19. 监听端口 (Listening ports)"
+    menu_section "其他 (Other)" \
+        " 20. SSL 证书管理 (SSL certificate management)" \
+        " 21. Cloudflare SSL 证书 (Cloudflare SSL certificate)" \
+        " 22. IP 限制管理 (IP limit management)" \
+        " 23. 防火墙管理 (Firewall management)" \
+        " 24. SSH 端口转发 (SSH port forwarding)" \
+        " 25. PostgreSQL 管理 (PostgreSQL management)" \
+        " 26. 启用 BBR (Enable BBR)" \
+        " 27. 更新 Geo 文件 (Update geo files)" \
+        " 28. Speedtest 测速 (Speedtest)" \
+        " 29. 更新菜单 (Update menu)" \
+        " 30. 切换到开发通道 (Switch to dev channel)" \
+        " 31. 安装 (Install)" \
+        " 32. 更新 (Update)" \
+        " 33. 卸载 (Uninstall)" \
+        " 34. 历史版本 (Legacy version)"
     show_status
     echo && read -e -rp "请输入选项 [0-34]: " num
 
