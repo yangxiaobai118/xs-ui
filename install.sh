@@ -111,7 +111,7 @@ select_panel_port() {
         [[ -z "${XSUI_PANEL_PORT+x}" ]] || confirm=y
     else
         while true; do
-            if ! IFS= read -rp "是否自定义面板端口？（直接回车则随机生成）[y/N]: " confirm; then
+            if ! IFS= read -e -rp "是否自定义面板端口？（直接回车则随机生成）[y/N]: " confirm; then
                 echo 'Cannot read the panel port confirmation; aborting.' >&2
                 return 1
             fi
@@ -144,7 +144,7 @@ select_panel_port() {
     while true; do
         if [[ "$NONINTERACTIVE" == 1 ]]; then
             port="$XSUI_PANEL_PORT"
-        elif ! read -rp '请输入面板端口: ' port; then
+        elif ! read -e -rp '请输入面板端口: ' port; then
             echo 'Cannot read the custom panel port; aborting.' >&2
             return 1
         fi
@@ -201,14 +201,14 @@ gen_random_string() {
 # prompt_or_default VARNAME "prompt text" "default" [ENV_NAME]
 # Interactive: read into VARNAME. Non-interactive: VARNAME = ${ENV_NAME:-default}.
 # ENV_NAME defaults to VARNAME when omitted. Keeps every interactive prompt
-# string byte-for-byte identical to the original `read -rp`.
+# string byte-for-byte identical to the original `read -e -rp`.
 prompt_or_default() {
     local __var="$1" __prompt="$2" __default="$3" __env="${4:-$1}"
     if [[ "$NONINTERACTIVE" == "1" ]]; then
         printf -v "$__var" '%s' "${!__env:-$__default}"
     else
         # shellcheck disable=SC2229
-        read -rp "$__prompt" "$__var"
+        read -e -rp "$__prompt" "$__var"
     fi
 }
 
@@ -629,7 +629,7 @@ setup_ip_certificate() {
                 echo -e "${red}Port ${WebPort} is busy; cannot proceed in non-interactive mode.${plain}"
                 return 1
             fi
-            read -rp "请输入 acme.sh standalone 使用的备用端口（留空中止）: " alt_port
+            read -e -rp "请输入 acme.sh standalone 使用的备用端口（留空中止）: " alt_port
             alt_port="${alt_port// /}"
             if [[ -z "${alt_port}" ]]; then
                 echo -e "${red}Port ${WebPort} is busy; cannot proceed.${plain}"
@@ -747,7 +747,7 @@ ssl_cert_issue() {
         fi
     else
         while true; do
-            read -rp "请输入域名: " domain
+            read -e -rp "请输入域名: " domain
             domain="${domain// /}" # Trim whitespace
 
             if [[ -z "$domain" ]]; then
@@ -841,13 +841,13 @@ ssl_cert_issue() {
     if [[ "$NONINTERACTIVE" == "1" ]]; then
         setReloadcmd="n"
     else
-        read -rp "是否修改 ACME 的 --reloadcmd？(y/n): " setReloadcmd
+        read -e -rp "是否修改 ACME 的 --reloadcmd？(y/n): " setReloadcmd
     fi
     if [[ "$setReloadcmd" == "y" || "$setReloadcmd" == "Y" ]]; then
         echo -e "\n${green}\t1.${plain} Preset: systemctl reload nginx ; systemctl restart xs-ui"
         echo -e "${green}\t2.${plain} Input your own command"
         echo -e "${green}\t0.${plain} Keep default reloadcmd"
-        read -rp "请选择: " choice
+        read -e -rp "请选择: " choice
         case "$choice" in
             1)
                 echo -e "${green}Reloadcmd is: systemctl reload nginx ; systemctl restart xs-ui${plain}"
@@ -855,7 +855,7 @@ ssl_cert_issue() {
                 ;;
             2)
                 echo -e "${yellow}It's recommended to put xs-ui restart at the end${plain}"
-                read -rp "请输入自定义 reloadcmd: " reloadCmd
+                read -e -rp "请输入自定义 reloadcmd: " reloadCmd
                 echo -e "${green}Reloadcmd is: ${reloadCmd}${plain}"
                 ;;
             *)
@@ -911,7 +911,7 @@ ssl_cert_issue() {
     if [[ "$NONINTERACTIVE" == "1" ]]; then
         setPanel="y"
     else
-        read -rp "是否将此证书设为面板证书？(y/n): " setPanel
+        read -e -rp "是否将此证书设为面板证书？(y/n): " setPanel
     fi
     if [[ "$setPanel" == "y" || "$setPanel" == "Y" ]]; then
         local webCertFile="/root/cert/${domain}/fullchain.pem"
@@ -964,7 +964,7 @@ prompt_and_setup_ssl() {
                 ;;
         esac
     else
-        read -rp "请选择（默认 2 为 IP 证书）: " ssl_choice
+        read -e -rp "请选择（默认 2 为 IP 证书）: " ssl_choice
         ssl_choice="${ssl_choice// /}" # Trim whitespace
 
         # Default to 2 (IP cert) if input is empty or invalid (not 1, 3 or 4)
@@ -1003,11 +1003,11 @@ prompt_and_setup_ssl() {
             # routing / multi-WAN the echo services can return a transit address.
             if [[ "$NONINTERACTIVE" != "1" ]]; then
                 local ip_confirm=""
-                read -rp "确认 ${server_ip} 是本机公网 IPv4？[默认 y]: " ip_confirm
+                read -e -rp "确认 ${server_ip} 是本机公网 IPv4？[默认 y]: " ip_confirm
                 if [[ -n "$ip_confirm" && "$ip_confirm" != "y" && "$ip_confirm" != "Y" ]]; then
                     server_ip=""
                     while [[ -z "$server_ip" ]]; do
-                        read -rp "请输入服务器公网 IPv4: " server_ip
+                        read -e -rp "请输入服务器公网 IPv4: " server_ip
                         server_ip="${server_ip// /}"
                         if [[ ! "$server_ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
                             echo -e "${red}Invalid IPv4 address. Please try again.${plain}"
@@ -1046,12 +1046,12 @@ prompt_and_setup_ssl() {
             local custom_domain=""
 
             # 3.1 Request Domain to compose Panel URL later
-            read -rp "请输入证书对应的域名: " custom_domain
+            read -e -rp "请输入证书对应的域名: " custom_domain
             custom_domain="${custom_domain// /}" # Remove spaces
 
             # 3.2 Loop for Certificate Path
             while true; do
-                read -rp "请输入证书路径（关键字 .crt / fullchain）: " custom_cert
+                read -e -rp "请输入证书路径（关键字 .crt / fullchain）: " custom_cert
                 # Strip quotes if present
                 custom_cert=$(echo "$custom_cert" | tr -d '"' | tr -d "'")
 
@@ -1068,7 +1068,7 @@ prompt_and_setup_ssl() {
 
             # 3.3 Loop for Private Key Path
             while true; do
-                read -rp "请输入私钥路径（关键字 .key / privatekey）: " custom_key
+                read -e -rp "请输入私钥路径（关键字 .key / privatekey）: " custom_key
                 # Strip quotes if present
                 custom_key=$(echo "$custom_key" | tr -d '"' | tr -d "'")
 
@@ -1115,7 +1115,7 @@ prompt_and_setup_ssl() {
                 # Cloud images must stay reachable on their public interface.
                 bind_local="n"
             else
-                read -rp "是否只监听 127.0.0.1？（推荐，通过 SSH 隧道/反代访问）[y/N]: " bind_local
+                read -e -rp "是否只监听 127.0.0.1？（推荐，通过 SSH 隧道/反代访问）[y/N]: " bind_local
             fi
             if [[ "$bind_local" == "y" || "$bind_local" == "Y" ]]; then
                 ${xsui_folder}/xs-ui setting -listenIP "127.0.0.1" > /dev/null 2>&1
@@ -1192,7 +1192,7 @@ config_after_install() {
         else
             echo -e "${yellow}Could not auto-detect server IP from any provider.${plain}"
             while [[ -z "$server_ip" ]]; do
-                read -rp "请输入服务器公网 IPv4: " server_ip
+                read -e -rp "请输入服务器公网 IPv4: " server_ip
                 server_ip="${server_ip// /}"
                 if [[ ! "$server_ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
                     echo -e "${red}Invalid IPv4 address. Please try again.${plain}"
@@ -1223,7 +1223,7 @@ config_after_install() {
                     db_choice="1"
                 fi
             else
-                read -rp "请选择 [1]: " db_choice
+                read -e -rp "请选择 [1]: " db_choice
                 db_choice="${db_choice:-1}"
             fi
             if [[ "$db_choice" == "2" ]]; then
@@ -1261,11 +1261,11 @@ config_after_install() {
                     echo ""
                     echo -e "  1) 本机安装 PostgreSQL 并创建专用用户/数据库（推荐）"
                     echo -e "  2) 使用已有 PostgreSQL 服务器（输入 DSN）"
-                    read -rp "请选择 [1]: " pg_mode
+                    read -e -rp "请选择 [1]: " pg_mode
                     pg_mode="${pg_mode:-1}"
                     if [[ "$pg_mode" == "2" ]]; then
                         while [[ -z "$xsui_dsn" ]]; do
-                            read -rp "请输入 PostgreSQL DSN（postgres://user:pass@host:port/dbname?sslmode=disable）: " xsui_dsn
+                            read -e -rp "请输入 PostgreSQL DSN（postgres://user:pass@host:port/dbname?sslmode=disable）: " xsui_dsn
                             xsui_dsn="${xsui_dsn// /}"
                         done
                         db_label="PostgreSQL (external)"
@@ -1294,7 +1294,7 @@ config_after_install() {
                             echo -e "  2) Enter an external DSN instead"
                             echo -e "  3) Abort install"
                             echo -e "  4) Fall back to SQLite"
-                            read -rp "请选择 [1]: " pg_fail
+                            read -e -rp "请选择 [1]: " pg_fail
                             pg_fail="${pg_fail:-1}"
                             case "$pg_fail" in
                                 2) pg_mode="2" ;;

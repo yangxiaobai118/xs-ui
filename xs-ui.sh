@@ -100,12 +100,12 @@ iplimit_banned_log_path="${log_folder}/3xipl-banned.log"
 
 confirm() {
     if [[ $# -gt 1 ]]; then
-        echo && read -rp "$1 [Default $2]: " temp
+        echo && read -e -rp "$1 [Default $2]: " temp
         if [[ "${temp}" == "" ]]; then
             temp=$2
         fi
     else
-        read -rp "$1 [y/n]: " temp
+        read -e -rp "$1 [y/n]: " temp
     fi
     if [[ "${temp}" == "y" || "${temp}" == "Y" ]]; then
         return 0
@@ -338,12 +338,12 @@ reset_user() {
         return 0
     fi
 
-    read -rp "Please set the login username [default is a random username]: " config_account
+    read -e -rp "Please set the login username [default is a random username]: " config_account
     [[ -z $config_account ]] && config_account=$(gen_random_string 10)
-    read -rp "Please set the login password [default is a random password]: " config_password
+    read -e -rp "Please set the login password [default is a random password]: " config_password
     [[ -z $config_password ]] && config_password=$(gen_random_string 18)
 
-    read -rp "Do you want to disable currently configured two-factor authentication? (y/n): " twoFactorConfirm
+    read -e -rp "Do you want to disable currently configured two-factor authentication? (y/n): " twoFactorConfirm
     if [[ $twoFactorConfirm != "y" && $twoFactorConfirm != "Y" ]]; then
         ${xsui_folder}/xs-ui setting -username "${config_account}" -password "${config_password}" > /dev/null 2>&1
     else
@@ -374,7 +374,7 @@ normalize_menu_webbasepath() {
 confirm_menu_webbasepath() {
     local answer
     while true; do
-        IFS= read -rp "$1 (y/N): " answer || return 1
+        IFS= read -e -rp "$1 (y/N): " answer || return 1
         answer="${answer#"${answer%%[![:space:]]*}"}"
         answer="${answer%"${answer##*[![:space:]]}"}"
         case "$answer" in
@@ -412,7 +412,7 @@ reset_webbasepath() {
     echo '2. Set a custom Web Base Path'
     echo '0. Cancel'
     while true; do
-        if ! read -rp '请输入选项 [0-2]: ' selection; then
+        if ! read -e -rp '请输入选项 [0-2]: ' selection; then
             echo 'Operation canceled.'
             return 0
         fi
@@ -427,7 +427,7 @@ reset_webbasepath() {
                 ;;
             2)
                 while true; do
-                    if ! IFS= read -rp 'Enter your custom Web Base Path: ' config_webBasePath; then
+                    if ! IFS= read -e -rp 'Enter your custom Web Base Path: ' config_webBasePath; then
                         echo 'Operation canceled.'
                         return 0
                     fi
@@ -531,7 +531,7 @@ check_config() {
     if [[ -z "$server_ip" ]]; then
         echo -e "${yellow}Could not auto-detect server IP from any provider.${plain}"
         while [[ -z "$server_ip" ]]; do
-            read -rp "Please enter your server's public IPv4 address: " server_ip
+            read -e -rp "Please enter your server's public IPv4 address: " server_ip
             server_ip="${server_ip// /}"
             if [[ ! "$server_ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
                 echo -e "${red}Invalid IPv4 address. Please try again.${plain}"
@@ -565,7 +565,7 @@ check_config() {
     else
         echo -e "${red}⚠ WARNING: No SSL certificate configured!${plain}"
         echo -e "${yellow}You can get a Let's Encrypt certificate for your IP address (valid ~6 days, auto-renews).${plain}"
-        read -rp "Generate SSL certificate for IP now? [y/N]: " gen_ssl
+        read -e -rp "Generate SSL certificate for IP now? [y/N]: " gen_ssl
         if [[ "$gen_ssl" == "y" || "$gen_ssl" == "Y" ]]; then
             stop 0 > /dev/null 2>&1
             ssl_cert_issue_for_ip
@@ -817,7 +817,7 @@ show_log() {
     if [[ $release == "alpine" ]]; then
         echo -e "${green}\t1.${plain} Debug Log"
         echo -e "${green}\t0.${plain} 返回 to Main Menu"
-        read -rp "Choose an option: " choice
+        read -e -rp "Choose an option: " choice
 
         case "$choice" in
             0)
@@ -838,7 +838,7 @@ show_log() {
         echo -e "${green}\t1.${plain} Debug Log"
         echo -e "${green}\t2.${plain} Clear All logs"
         echo -e "${green}\t0.${plain} 返回 to Main Menu"
-        read -rp "Choose an option: " choice
+        read -e -rp "Choose an option: " choice
 
         case "$choice" in
             0)
@@ -868,7 +868,7 @@ bbr_menu() {
     echo -e "${green}\t1.${plain} Enable BBR"
     echo -e "${green}\t2.${plain} Disable BBR"
     echo -e "${green}\t0.${plain} 返回 to Main Menu"
-    read -rp "Choose an option: " choice
+    read -e -rp "Choose an option: " choice
     case "$choice" in
         0)
             show_menu
@@ -1183,7 +1183,7 @@ firewall_menu() {
     echo -e "${green}\t6.${plain} ${red}Disable${plain} Firewall"
     echo -e "${green}\t7.${plain} Firewall 状态"
     echo -e "${green}\t0.${plain} 返回 to Main Menu"
-    read -rp "Choose an option: " choice
+    read -e -rp "Choose an option: " choice
     case "$choice" in
         0)
             show_menu
@@ -1251,7 +1251,7 @@ install_firewall() {
 
 open_ports() {
     # Prompt the user to enter the ports they want to open
-    read -rp "Enter the ports you want to open (e.g. 80,443,2053 or range 400-500): " ports
+    read -e -rp "Enter the ports you want to open (e.g. 80,443,2053 or range 400-500): " ports
 
     # Check if the input is valid
     if ! [[ $ports =~ ^([0-9]+|[0-9]+-[0-9]+)(,([0-9]+|[0-9]+-[0-9]+))*$ ]]; then
@@ -1299,11 +1299,11 @@ delete_ports() {
     echo "Do you want to delete rules by:"
     echo "1) Rule numbers"
     echo "2) Ports"
-    read -rp "Enter your choice (1 or 2): " choice
+    read -e -rp "Enter your choice (1 or 2): " choice
 
     if [[ $choice -eq 1 ]]; then
         # Deleting by rule numbers
-        read -rp "Enter the rule numbers you want to delete (1, 2, etc.): " rule_numbers
+        read -e -rp "Enter the rule numbers you want to delete (1, 2, etc.): " rule_numbers
 
         # Validate the input
         if ! [[ $rule_numbers =~ ^([0-9]+)(,[0-9]+)*$ ]]; then
@@ -1322,7 +1322,7 @@ delete_ports() {
 
     elif [[ $choice -eq 2 ]]; then
         # Deleting by ports
-        read -rp "Enter the ports you want to delete (e.g. 80,443,2053 or range 400-500): " ports
+        read -e -rp "Enter the ports you want to delete (e.g. 80,443,2053 or range 400-500): " ports
 
         # Validate the input
         if ! [[ $ports =~ ^([0-9]+|[0-9]+-[0-9]+)(,([0-9]+|[0-9]+-[0-9]+))*$ ]]; then
@@ -1450,7 +1450,7 @@ update_geo() {
     echo -e "${green}\t3.${plain} runetfreedom (geoip_RU.dat, geosite_RU.dat)"
     echo -e "${green}\t4.${plain} All"
     echo -e "${green}\t0.${plain} 返回 to Main Menu"
-    read -rp "Choose an option: " choice
+    read -e -rp "Choose an option: " choice
 
     case "$choice" in
         0)
@@ -1507,7 +1507,7 @@ ssl_cert_issue_main() {
     echo -e "${green}\t6.${plain} Get SSL for IP Address (6-day cert, auto-renews)"
     echo -e "${green}\t0.${plain} 返回 to Main Menu"
 
-    read -rp "Choose an option: " choice
+    read -e -rp "Choose an option: " choice
     case "$choice" in
         0)
             show_menu
@@ -1523,7 +1523,7 @@ ssl_cert_issue_main() {
             else
                 echo "Existing domains:"
                 echo "$domains"
-                read -rp "Please enter a domain from the list to revoke and remove the certificate: " domain
+                read -e -rp "Please enter a domain from the list to revoke and remove the certificate: " domain
                 if echo "$domains" | grep -qw "$domain"; then
                     # The IP-cert flow (option 6) stores files under /root/cert/ip, but acme.sh
                     # tracks the cert under the actual IP address(es). Resolve those so renewal
@@ -1564,7 +1564,7 @@ ssl_cert_issue_main() {
             else
                 echo "Existing domains:"
                 echo "$domains"
-                read -rp "Please enter a domain from the list to renew the SSL certificate: " domain
+                read -e -rp "Please enter a domain from the list to renew the SSL certificate: " domain
                 if echo "$domains" | grep -qw "$domain"; then
                     ~/.acme.sh/acme.sh --renew -d ${domain} --force
                     LOGI "Certificate forcefully renewed for domain: $domain"
@@ -1608,10 +1608,10 @@ ssl_cert_issue_main() {
         5)
             echo -e "${green}\t1.${plain} Use a certificate from /root/cert"
             echo -e "${green}\t2.${plain} Enter custom certificate file paths (e.g. certbot, /etc/letsencrypt/...)"
-            read -rp "Choose an option: " pathChoice
+            read -e -rp "Choose an option: " pathChoice
             if [[ "$pathChoice" == "2" ]]; then
-                read -rp "Certificate file path (fullchain): " webCertFile
-                read -rp "Private key file path: " webKeyFile
+                read -e -rp "Certificate file path (fullchain): " webCertFile
+                read -e -rp "Private key file path: " webKeyFile
                 if [[ -f "${webCertFile}" && -f "${webKeyFile}" ]]; then
                     ${xsui_folder}/xs-ui cert -webCert "$webCertFile" -webCertKey "$webKeyFile"
                     echo "Panel certificate paths set:"
@@ -1630,7 +1630,7 @@ ssl_cert_issue_main() {
             else
                 echo "Available domains:"
                 echo "$domains"
-                read -rp "Please choose a domain to set the panel paths: " domain
+                read -e -rp "Please choose a domain to set the panel paths: " domain
 
                 if echo "$domains" | grep -qw "$domain"; then
                     local webCertFile="/root/cert/${domain}/fullchain.pem"
@@ -1717,7 +1717,7 @@ ssl_cert_issue_for_ip() {
     fi
 
     while [[ -z "$server_ip" ]]; do
-        read -rp "Please enter your server's public IPv4 address: " server_ip
+        read -e -rp "Please enter your server's public IPv4 address: " server_ip
         server_ip="${server_ip// /}"
         if [[ ! "$server_ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             LOGE "Invalid IPv4 address. Please try again."
@@ -1729,7 +1729,7 @@ ssl_cert_issue_for_ip() {
 
     # Ask for optional IPv6
     local ipv6_addr=""
-    read -rp "Do you have an IPv6 address to include? (leave empty to skip): " ipv6_addr
+    read -e -rp "Do you have an IPv6 address to include? (leave empty to skip): " ipv6_addr
     ipv6_addr="${ipv6_addr// /}" # Trim whitespace
 
     # check for acme.sh first
@@ -1784,7 +1784,7 @@ ssl_cert_issue_for_ip() {
 
     # Choose port for HTTP-01 listener (default 80, allow override)
     local WebPort=""
-    read -rp "Port to use for ACME HTTP-01 listener (default 80): " WebPort
+    read -e -rp "Port to use for ACME HTTP-01 listener (default 80): " WebPort
     WebPort="${WebPort:-80}"
     if ! [[ "${WebPort}" =~ ^[0-9]+$ ]] || ((WebPort < 1 || WebPort > 65535)); then
         LOGE "Invalid port provided. Falling back to 80."
@@ -1800,7 +1800,7 @@ ssl_cert_issue_for_ip() {
             LOGI "Port ${WebPort} is currently in use."
 
             local alt_port=""
-            read -rp "Enter another port for acme.sh standalone listener (leave empty to abort): " alt_port
+            read -e -rp "Enter another port for acme.sh standalone listener (leave empty to abort): " alt_port
             alt_port="${alt_port// /}"
             if [[ -z "${alt_port}" ]]; then
                 LOGE "Port ${WebPort} is busy; cannot proceed with issuance."
@@ -1873,7 +1873,7 @@ ssl_cert_issue_for_ip() {
     local webCertFile="${certPath}/fullchain.pem"
     local webKeyFile="${certPath}/privkey.pem"
 
-    read -rp "Would you like to set this certificate for the panel? (y/n): " setPanel
+    read -e -rp "Would you like to set this certificate for the panel? (y/n): " setPanel
     if [[ "$setPanel" == "y" || "$setPanel" == "Y" ]]; then
         if [[ -f "$webCertFile" && -f "$webKeyFile" ]]; then
             ${xsui_folder}/xs-ui cert -webCert "$webCertFile" -webCertKey "$webKeyFile"
@@ -1946,7 +1946,7 @@ ssl_cert_issue() {
     # get the domain here, and we need to verify it
     local domain=""
     while true; do
-        read -rp "Please enter your domain name: " domain
+        read -e -rp "Please enter your domain name: " domain
         domain="${domain// /}" # Trim whitespace
 
         if [[ -z "$domain" ]]; then
@@ -2002,7 +2002,7 @@ ssl_cert_issue() {
 
     # get the port number for the standalone server
     local WebPort=80
-    read -rp "Please choose which port to use (default is 80): " WebPort
+    read -e -rp "Please choose which port to use (default is 80): " WebPort
     if [[ -z ${WebPort} ]]; then
         WebPort=80
     elif [[ ! ${WebPort} =~ ^[1-9][0-9]*$ || ${WebPort} -gt 65535 ]]; then
@@ -2030,12 +2030,12 @@ ssl_cert_issue() {
 
     LOGI "Default --reloadcmd for ACME is: ${yellow}xs-ui restart"
     LOGI "This command will run on every certificate issue and renew."
-    read -rp "Would you like to modify --reloadcmd for ACME? (y/n): " setReloadcmd
+    read -e -rp "Would you like to modify --reloadcmd for ACME? (y/n): " setReloadcmd
     if [[ "$setReloadcmd" == "y" || "$setReloadcmd" == "Y" ]]; then
         echo -e "\n${green}\t1.${plain} Preset: systemctl reload nginx ; xs-ui restart"
         echo -e "${green}\t2.${plain} Input your own command"
         echo -e "${green}\t0.${plain} Keep default reloadcmd"
-        read -rp "Choose an option: " choice
+        read -e -rp "Choose an option: " choice
         case "$choice" in
             1)
                 LOGI "Reloadcmd is: systemctl reload nginx ; xs-ui restart"
@@ -2043,7 +2043,7 @@ ssl_cert_issue() {
                 ;;
             2)
                 LOGD "It's recommended to put xs-ui restart at the end, so it won't raise an error if other services fails"
-                read -rp "Please enter your reloadcmd (example: systemctl reload nginx ; xs-ui restart): " reloadCmd
+                read -e -rp "Please enter your reloadcmd (example: systemctl reload nginx ; xs-ui restart): " reloadCmd
                 LOGI "Your reloadcmd is: ${reloadCmd}"
                 ;;
             *)
@@ -2091,7 +2091,7 @@ ssl_cert_issue() {
     fi
 
     # Prompt user to set panel paths after successful certificate installation
-    read -rp "Would you like to set this certificate for the panel? (y/n): " setPanel
+    read -e -rp "Would you like to set this certificate for the panel? (y/n): " setPanel
     if [[ "$setPanel" == "y" || "$setPanel" == "Y" ]]; then
         local webCertFile="/root/cert/${domain}/fullchain.pem"
         local webKeyFile="/root/cert/${domain}/privkey.pem"
@@ -2137,29 +2137,29 @@ ssl_cert_issue_CF() {
         CF_Domain=""
 
         LOGD "Please set a domain name:"
-        read -rp "Input your domain here: " CF_Domain
+        read -e -rp "Input your domain here: " CF_Domain
         LOGD "Your domain name is set to: ${CF_Domain}"
 
         # Cloudflare API credentials: an API Token (recommended, scoped to a
         # single zone) or the account-wide Global API Key. acme.sh reads
         # CF_Token for tokens, or CF_Key + CF_Email for the Global Key.
         CF_KeyType=""
-        read -rp "Are you using a Cloudflare API Token or Global API Key? (t/g) [Default t]: " CF_KeyType
+        read -e -rp "Are you using a Cloudflare API Token or Global API Key? (t/g) [Default t]: " CF_KeyType
         CF_KeyType=${CF_KeyType:-t}
 
         if [[ "$CF_KeyType" == "g" || "$CF_KeyType" == "G" ]]; then
             CF_GlobalKey=""
             CF_AccountEmail=""
             LOGD "Please set the Global API Key:"
-            read -rp "Input your key here: " CF_GlobalKey
+            read -e -rp "Input your key here: " CF_GlobalKey
             LOGD "Please set up the registered email:"
-            read -rp "Input your email here: " CF_AccountEmail
+            read -e -rp "Input your email here: " CF_AccountEmail
             export CF_Key="${CF_GlobalKey}"
             export CF_Email="${CF_AccountEmail}"
         else
             CF_ApiToken=""
             LOGD "Please set the API Token:"
-            read -rp "Input your token here: " CF_ApiToken
+            read -e -rp "Input your token here: " CF_ApiToken
             export CF_Token="${CF_ApiToken}"
         fi
 
@@ -2195,12 +2195,12 @@ ssl_cert_issue_CF() {
 
         LOGI "Default --reloadcmd for ACME is: ${yellow}xs-ui restart"
         LOGI "This command will run on every certificate issue and renew."
-        read -rp "Would you like to modify --reloadcmd for ACME? (y/n): " setReloadcmd
+        read -e -rp "Would you like to modify --reloadcmd for ACME? (y/n): " setReloadcmd
         if [[ "$setReloadcmd" == "y" || "$setReloadcmd" == "Y" ]]; then
             echo -e "\n${green}\t1.${plain} Preset: systemctl reload nginx ; xs-ui restart"
             echo -e "${green}\t2.${plain} Input your own command"
             echo -e "${green}\t0.${plain} Keep default reloadcmd"
-            read -rp "Choose an option: " choice
+            read -e -rp "Choose an option: " choice
             case "$choice" in
                 1)
                     LOGI "Reloadcmd is: systemctl reload nginx ; xs-ui restart"
@@ -2208,7 +2208,7 @@ ssl_cert_issue_CF() {
                     ;;
                 2)
                     LOGD "It's recommended to put xs-ui restart at the end, so it won't raise an error if other services fails"
-                    read -rp "Please enter your reloadcmd (example: systemctl reload nginx ; xs-ui restart): " reloadCmd
+                    read -e -rp "Please enter your reloadcmd (example: systemctl reload nginx ; xs-ui restart): " reloadCmd
                     LOGI "Your reloadcmd is: ${reloadCmd}"
                     ;;
                 *)
@@ -2240,7 +2240,7 @@ ssl_cert_issue_CF() {
         fi
 
         # Prompt user to set panel paths after successful certificate installation
-        read -rp "Would you like to set this certificate for the panel? (y/n): " setPanel
+        read -e -rp "Would you like to set this certificate for the panel? (y/n): " setPanel
         if [[ "$setPanel" == "y" || "$setPanel" == "Y" ]]; then
             local webCertFile="${certPath}/fullchain.pem"
             local webKeyFile="${certPath}/privkey.pem"
@@ -2321,7 +2321,7 @@ iplimit_main() {
     echo -e "${green}\t9.${plain} Service 重启"
     echo -e "${green}\t10.${plain} Uninstall Fail2ban and IP Limit"
     echo -e "${green}\t0.${plain} 返回 to Main Menu"
-    read -rp "Choose an option: " choice
+    read -e -rp "Choose an option: " choice
     case "$choice" in
         0)
             show_menu
@@ -2342,7 +2342,7 @@ iplimit_main() {
                 iplimit_main
                 return
             fi
-            read -rp "Please enter new Ban Duration in Minutes [default 30]: " NUM
+            read -e -rp "Please enter new Ban Duration in Minutes [default 30]: " NUM
             if [[ $NUM =~ ^[0-9]+$ ]]; then
                 create_iplimit_jails "$NUM" && fail2ban-client reload 3x-ipl
             else
@@ -2367,7 +2367,7 @@ iplimit_main() {
             iplimit_main
             ;;
         5)
-            read -rp "Enter the IP address you want to ban: " ban_ip
+            read -e -rp "Enter the IP address you want to ban: " ban_ip
             ip_validation
             if [[ $ban_ip =~ $ipv4_regex || $ban_ip =~ $ipv6_regex ]]; then
                 fail2ban-client set 3x-ipl banip "$ban_ip"
@@ -2378,7 +2378,7 @@ iplimit_main() {
             iplimit_main
             ;;
         6)
-            read -rp "Enter the IP address you want to unban: " unban_ip
+            read -e -rp "Enter the IP address you want to unban: " unban_ip
             ip_validation
             if [[ $unban_ip =~ $ipv4_regex || $unban_ip =~ $ipv6_regex ]]; then
                 fail2ban-client set 3x-ipl unbanip "$unban_ip"
@@ -2683,7 +2683,7 @@ remove_iplimit() {
     echo -e "${green}\t2.${plain} Uninstall Fail2ban and IP Limit"
     echo -e "${green}\t0.${plain} 返回 to Main Menu"
     local num uninstall_package=false
-    read -rp "Choose an option (a running panel will restart to apply the change): " num
+    read -e -rp "Choose an option (a running panel will restart to apply the change): " num
     case "$num" in
         1 | 2)
             if [[ "$num" == "2" ]] && iplimit_can_uninstall; then
@@ -2873,7 +2873,7 @@ SSH_port_forwarding() {
     if [[ -z "$server_ip" ]]; then
         echo -e "${yellow}Could not auto-detect server IP from any provider.${plain}"
         while [[ -z "$server_ip" ]]; do
-            read -rp "Please enter your server's public IPv4 address: " server_ip
+            read -e -rp "Please enter your server's public IPv4 address: " server_ip
             server_ip="${server_ip// /}"
             if [[ ! "$server_ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
                 echo -e "${red}Invalid IPv4 address. Please try again.${plain}"
@@ -2914,7 +2914,7 @@ SSH_port_forwarding() {
     echo -e "${green}1.${plain} Set listen IP"
     echo -e "${green}2.${plain} Clear listen IP"
     echo -e "${green}0.${plain} 返回 to Main Menu"
-    read -rp "Choose an option: " num
+    read -e -rp "Choose an option: " num
 
     case "$num" in
         1)
@@ -2922,10 +2922,10 @@ SSH_port_forwarding() {
                 echo -e "\nNo listenIP configured. Choose an option:"
                 echo -e "1. Use default IP (127.0.0.1)"
                 echo -e "2. Set a custom IP"
-                read -rp "Select an option (1 or 2): " listen_choice
+                read -e -rp "Select an option (1 or 2): " listen_choice
 
                 config_listenIP="127.0.0.1"
-                [[ "$listen_choice" == "2" ]] && read -rp "Enter custom IP to listen on: " config_listenIP
+                [[ "$listen_choice" == "2" ]] && read -e -rp "Enter custom IP to listen on: " config_listenIP
 
                 ${xsui_folder}/xs-ui setting -listenIP "${config_listenIP}" > /dev/null 2>&1
                 echo -e "${green}listen IP has been set to ${config_listenIP}.${plain}"
@@ -3514,11 +3514,11 @@ migrate_to_postgres() {
         echo ""
         echo -e "${green}\t1.${plain} Install PostgreSQL locally and create a dedicated user/db (recommended)"
         echo -e "${green}\t2.${plain} Use an existing PostgreSQL server (enter DSN)"
-        read -rp "Choose [1]: " pg_mode
+        read -e -rp "Choose [1]: " pg_mode
         pg_mode="${pg_mode:-1}"
         if [[ "$pg_mode" == "2" ]]; then
             while [[ -z "$dsn" ]]; do
-                read -rp "Enter PostgreSQL DSN (postgres://user:pass@host:port/dbname?sslmode=disable): " dsn
+                read -e -rp "Enter PostgreSQL DSN (postgres://user:pass@host:port/dbname?sslmode=disable): " dsn
                 dsn="${dsn// /}"
             done
         else
@@ -3569,7 +3569,7 @@ postgresql_menu() {
     echo -e "${green}\t9.${plain} Convert SQLite ${green}.db <-> .dump${plain}"
     echo -e "${green}\t10.${plain} Install/Upgrade client tools (pg_dump/pg_restore)"
     echo -e "${green}\t0.${plain} 返回 to Main Menu"
-    read -rp "Choose an option: " choice
+    read -e -rp "Choose an option: " choice
     case "$choice" in
         0)
             show_menu
@@ -3611,7 +3611,7 @@ postgresql_menu() {
             postgresql_menu
             ;;
         10)
-            read -rp "Required PostgreSQL major version (empty = any): " pg_client_ver
+            read -e -rp "Required PostgreSQL major version (empty = any): " pg_client_ver
             pg_upgrade_client "$pg_client_ver"
             postgresql_menu
             ;;
@@ -3709,9 +3709,9 @@ migrate_db_prompt() {
     local default_db="/etc/xs-ui/xs-ui.db"
     local input output
     echo -e "Convert between a SQLite ${green}.db${plain} and a portable ${green}.dump${plain} (direction auto-detected)."
-    read -rp "Input file [${default_db}]: " input
+    read -e -rp "Input file [${default_db}]: " input
     input="${input:-$default_db}"
-    read -rp "Output file (leave empty to auto-name next to input): " output
+    read -e -rp "Output file (leave empty to auto-name next to input): " output
     migrate_db "$input" "$output"
 }
 
@@ -3786,7 +3786,7 @@ nginx_menu() {
  ${green}6.${plain} 配置测试（nginx -t）
  ${green}7.${plain} 日志
  ${green}0.${plain} 返回"
-        read -rp "请输入选项 [0-7]: " nginx_choice
+        read -e -rp "请输入选项 [0-7]: " nginx_choice
         case "${nginx_choice}" in
             1) nginx_install_menu ;;
             2) nginx_require && systemctl start nginx && LOGI "nginx started" ;;
@@ -3798,7 +3798,7 @@ nginx_menu() {
             0) return 0 ;;
             *) LOGE "请输入正确的序号 [0-7]" ;;
         esac
-        echo && read -rp "按回车继续: " _
+        echo && read -e -rp "按回车继续: " _
     done
 }
 
@@ -3813,7 +3813,7 @@ singbox_menu() {
  ${green}4.${plain} 启动（通过面板）
  ${green}5.${plain} 日志
  ${green}0.${plain} 返回"
-        read -rp "请输入选项 [0-5]: " sb_choice
+        read -e -rp "请输入选项 [0-5]: " sb_choice
         case "${sb_choice}" in
             1) show_singbox_status ;;
             2|4) systemctl restart xs-ui && LOGI "Panel restarted, sing-box follows it." ;;
@@ -3822,7 +3822,7 @@ singbox_menu() {
             0) return 0 ;;
             *) LOGE "请输入正确的序号 [0-5]" ;;
         esac
-        echo && read -rp "按回车继续: " _
+        echo && read -e -rp "按回车继续: " _
     done
 }
 
@@ -3868,7 +3868,7 @@ restore_menu() {
     fi
     local i=1
     for f in "${files[@]}"; do echo " ${i}. ${f}"; i=$((i + 1)); done
-    read -rp "Choose a backup to restore [1]: " pick
+    read -e -rp "Choose a backup to restore [1]: " pick
     pick="${pick:-1}"
     local target="${files[$((pick - 1))]}"
     [[ -f "${target}" ]] || { LOGE "Invalid selection."; return 1; }
@@ -3900,7 +3900,7 @@ xray_menu() {
  ${green}2.${plain} 查看状态 (Show status)
  ${green}3.${plain} 日志 (Logs)
  ${green}0.${plain} 返回 (Back)"
-        read -rp "请输入选项 [0-3]: " xray_choice
+        read -e -rp "请输入选项 [0-3]: " xray_choice
         case "${xray_choice}" in
             1) restart_xray ;;
             2) show_status ;;
@@ -3915,7 +3915,7 @@ xray_menu() {
             0) return 0 ;;
             *) LOGE "请输入正确的序号 [0-3]" ;;
         esac
-        echo && read -rp "按回车继续 (Press enter to continue): " _
+        echo && read -e -rp "按回车继续 (Press enter to continue): " _
     done
 }
 
@@ -3977,7 +3977,7 @@ show_menu() {
 |  ${green}34.${plain} 历史版本 (Legacy version)
 +--------------------------------------------------------+"
     show_status
-    echo && read -rp "请输入选项 [0-34]: " num
+    echo && read -e -rp "请输入选项 [0-34]: " num
 
     case "${num}" in
         0) exit 0 ;;
