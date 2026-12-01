@@ -3927,8 +3927,20 @@ xray_menu() {
     done
 }
 
+menu_width() {
+    local text="$1" chars bytes cjk
+    chars=${#text}
+    bytes=$(printf '%s' "$text" | wc -c)
+    cjk=$(( (bytes - chars) / 2 ))
+    printf '%s' $(( chars + cjk ))
+}
+
 menu_top() {
-    echo -e "${green}+-- $1${plain}"
+    local title="$1" width=60 pad
+    pad=$(( (width - $(menu_width "$title")) / 2 ))
+    (( pad < 0 )) && pad=0
+    echo ""
+    echo -e "${green}\033[1m$(printf '%*s' "$pad" '')${title}${plain}"
 }
 
 menu_bottom() {
