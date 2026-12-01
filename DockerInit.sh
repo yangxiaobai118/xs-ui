@@ -64,10 +64,10 @@ tar -xzf "${MTG_PKG}.tar.gz"
 mv "${MTG_PKG}/mtg-multi" "${MTG_BIN}"
 rm -rf "${MTG_PKG}" "${MTG_PKG}.tar.gz"
 chmod +x "${MTG_BIN}"
-curl -fsSL --retry 5 --retry-delay 2 -O https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat
-curl -fsSL --retry 5 --retry-delay 2 -O https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat
-curl -fsSL --retry 5 --retry-delay 2 -o geoip_IR.dat https://github.com/chocolate4u/Iran-v2ray-rules/releases/latest/download/geoip.dat
-curl -fsSL --retry 5 --retry-delay 2 -o geosite_IR.dat https://github.com/chocolate4u/Iran-v2ray-rules/releases/latest/download/geosite.dat
-curl -fsSL --retry 5 --retry-delay 2 -o geoip_RU.dat https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geoip.dat
-curl -fsSL --retry 5 --retry-delay 2 -o geosite_RU.dat https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geosite.dat
+curl -fsSL --retry 5 --retry-delay 2 -O https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat || true
+curl -fsSL --retry 5 --retry-delay 2 -O https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat || true
+curl -fsSL --retry 5 --retry-delay 2 -o geoip_IR.dat https://github.com/chocolate4u/Iran-v2ray-rules/releases/latest/download/geoip.dat || true
+curl -fsSL --retry 5 --retry-delay 2 -o geosite_IR.dat https://github.com/chocolate4u/Iran-v2ray-rules/releases/latest/download/geosite.dat || true
+curl -fsSL --retry 5 --retry-delay 2 -o geoip_RU.dat https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geoip.dat || true
+curl -fsSL --retry 5 --retry-delay 2 -o geosite_RU.dat https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geosite.dat || true
 cd ../../
