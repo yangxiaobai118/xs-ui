@@ -199,10 +199,10 @@ func (s *OpsService) StopCore(name string) error {
 
 // CertIssueRequest describes one acme.sh issuance.
 type CertIssueRequest struct {
-	Domain  string `json:"domain"`
-	Email   string `json:"email"`
-	Webroot string `json:"webroot"`
-	Staging bool   `json:"staging"`
+	Domain  string `json:"domain" form:"domain"`
+	Email   string `json:"email" form:"email"`
+	Webroot string `json:"webroot" form:"webroot"`
+	Staging bool   `json:"staging" form:"staging"`
 }
 
 // CertIssueResult carries the acme.sh output and the installed file paths.

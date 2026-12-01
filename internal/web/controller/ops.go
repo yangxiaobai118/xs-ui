@@ -66,7 +66,7 @@ func (a *OpsController) certs(c *gin.Context) {
 
 func (a *OpsController) issueCert(c *gin.Context) {
 	var req service.CertIssueRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
+	if err := c.ShouldBind(&req); err != nil {
 		jsonMsg(c, "issue certificate", err)
 		return
 	}
