@@ -2765,7 +2765,28 @@
       "httpModeHint": "http mode serves 443 directly; use stream for non-HTTP inbounds.",
       "http2": "HTTP/2",
       "gzip": "gzip",
-      "ocsp": "OCSP stapling"
+      "ocsp": "OCSP stapling",
+      "tips": {
+        "enable": "Whether nginx owns port 443. Turning it off disables the domains and routes.",
+        "mode": "stream only forwards by SNI; http terminates TLS in nginx and proxies.",
+        "httpsPort": "Public HTTPS listen port, normally 443.",
+        "internalPort": "Internal nginx TLS port used in stream mode for the panel and subscriptions.",
+        "hsts": "Adds HSTS to managed TLS responses so browsers stay on HTTPS.",
+        "http2": "Enables HTTP/2 on TLS listeners, using the syntax for the installed nginx version.",
+        "gzip": "Enables gzip compression for text responses.",
+        "ocsp": "Enables OCSP stapling. The certificate must support OCSP or nginx -t may fail.",
+        "panelDomain": "Domain used for the panel; SNI map in stream mode, vhost in http mode.",
+        "subDomain": "Domain used by subscription links; may equal the panel domain.",
+        "certFile": "TLS certificate path; empty falls back to the panel certificate.",
+        "keyFile": "TLS private key path; empty falls back to the panel key.",
+        "fallbackRoot": "Static site directory for unknown SNI/IP traffic; a URL can be used for proxying.",
+        "subPath": "Subscription path prefix under the subscription domain, default /sub/.",
+        "fallbackUpstream": "Upstream URL for fallback traffic; takes priority over the root.",
+        "extraSites": "Raw nginx config appended to the http context.",
+        "preview": "Only renders a preview; writes nothing and does not reload.",
+        "apply": "Render, validate, write and reload nginx; a snapshot is created first.",
+        "remove": "Remove the 443 front config and generated managed files."
+      }
     },
     "ops": {
       "restarted": "Core restarted",

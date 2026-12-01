@@ -57,6 +57,12 @@ func (s *NginxService) SaveFront(front *model.NginxFront) (model.NginxFront, err
 		return model.NginxFront{}, fmt.Errorf("front settings are required")
 	}
 	front.Id = 1
+	if root := strings.TrimSpace(front.FallbackRoot); strings.HasPrefix(root, "http://") || strings.HasPrefix(root, "https://") {
+		front.FallbackRoot = ""
+		if strings.TrimSpace(front.FallbackUpstr) == "" {
+			front.FallbackUpstr = root
+		}
+	}
 	if err := nginx.Validate(*front); err != nil {
 		return *front, err
 	}

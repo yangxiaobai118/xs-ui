@@ -17,10 +17,11 @@ import {
   Switch,
   Table,
   Tag,
+  Tooltip,
   Typography,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { PlusOutlined, ReloadOutlined, SyncOutlined } from '@ant-design/icons';
+import { PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SyncOutlined } from '@ant-design/icons';
 
 import AppSidebar from '@/layouts/AppSidebar';
 import { useTheme } from '@/hooks/useTheme';
@@ -104,6 +105,19 @@ const defaultFront: NginxFront = {
   gzip: true,
   ocsp: false,
 };
+
+function FieldLabel({ text, tip }: { text: string; tip?: string }) {
+  return (
+    <Typography.Text>
+      {text}
+      {tip ? (
+        <Tooltip title={tip}>
+          <QuestionCircleOutlined style={{ marginLeft: 6, color: 'var(--ant-color-text-tertiary)' }} />
+        </Tooltip>
+      ) : null}
+    </Typography.Text>
+  );
+}
 
 export default function NginxPage() {
   const { t } = useTranslation();
@@ -286,42 +300,48 @@ export default function NginxPage() {
             title={t('pages.nginx.front')}
             extra={
               <Space>
-                <Button
-                  onClick={() =>
-                    void HttpUtil.get<Record<string, string>>('/panel/api/nginx/preview', undefined, {
-                      silent: true,
-                    }).then((msg) => setPreview(msg.obj ?? null))
-                  }
-                >
-                  {t('pages.nginx.preview')}
-                </Button>
-                <Button
-                  type="primary"
-                  icon={<ReloadOutlined />}
-                  onClick={() =>
-                    void HttpUtil.post('/panel/api/nginx/apply').then(async () => {
-                      await loadStatus();
-                      await loadFront();
-                    })
-                  }
-                >
-                  {t('pages.nginx.apply')}
-                </Button>
-                <Button danger onClick={() => void HttpUtil.post('/panel/api/nginx/remove').then(loadStatus)}>
-                  {t('remove')}
-                </Button>
+                <Tooltip title={t('pages.nginx.tips.preview')}>
+                  <Button
+                    onClick={() =>
+                      void HttpUtil.get<Record<string, string>>('/panel/api/nginx/preview', undefined, {
+                        silent: true,
+                      }).then((msg) => setPreview(msg.obj ?? null))
+                    }
+                  >
+                    {t('pages.nginx.preview')}
+                  </Button>
+                </Tooltip>
+                <Tooltip title={t('pages.nginx.tips.apply')}>
+                  <Button
+                    type="primary"
+                    icon={<ReloadOutlined />}
+                    onClick={() =>
+                      void HttpUtil.post('/panel/api/nginx/apply').then(async () => {
+                        await loadStatus();
+                        await loadFront();
+                      })
+                    }
+                  >
+                    {t('pages.nginx.apply')}
+                  </Button>
+                </Tooltip>
+                <Tooltip title={t('pages.nginx.tips.remove')}>
+                  <Button danger onClick={() => void HttpUtil.post('/panel/api/nginx/remove').then(loadStatus)}>
+                    {t('remove')}
+                  </Button>
+                </Tooltip>
               </Space>
             }
           >
             <Row gutter={[12, 12]}>
               <Col span={6}>
-                <Typography.Text>{t('enable')}</Typography.Text>
+                <FieldLabel text={t('enable')} tip={t('pages.nginx.tips.enable')} />
                 <div>
                   <Switch checked={front.enable} onChange={(value) => setFront({ ...front, enable: value })} />
                 </div>
               </Col>
               <Col span={6}>
-                <Typography.Text>{t('pages.nginx.mode')}</Typography.Text>
+                <FieldLabel text={t('pages.nginx.mode')} tip={t('pages.nginx.tips.mode')} />
                 <Select
                   style={{ width: '100%' }}
                   value={front.mode || 'stream'}
@@ -333,7 +353,7 @@ export default function NginxPage() {
                 />
               </Col>
               <Col span={6}>
-                <Typography.Text>{t('pages.nginx.httpsPort')}</Typography.Text>
+                <FieldLabel text={t('pages.nginx.httpsPort')} tip={t('pages.nginx.tips.httpsPort')} />
                 <InputNumber
                   style={{ width: '100%' }}
                   value={front.httpsPort}
@@ -341,7 +361,7 @@ export default function NginxPage() {
                 />
               </Col>
               <Col span={6}>
-                <Typography.Text>{t('pages.nginx.internalPort')}</Typography.Text>
+                <FieldLabel text={t('pages.nginx.internalPort')} tip={t('pages.nginx.tips.internalPort')} />
                 {front.mode === 'http' ? (
                   <Typography.Text type="secondary">{t('pages.nginx.httpModeHint')}</Typography.Text>
                 ) : (
@@ -359,66 +379,66 @@ export default function NginxPage() {
                 )}
               </Col>
               <Col span={6}>
-                <Typography.Text>{t('pages.nginx.hsts')}</Typography.Text>
+                <FieldLabel text={t('pages.nginx.hsts')} tip={t('pages.nginx.tips.hsts')} />
                 <div>
                   <Switch checked={front.hsts} onChange={(value) => setFront({ ...front, hsts: value })} />
                 </div>
               </Col>
               <Col span={6}>
-                <Typography.Text>{t('pages.nginx.http2')}</Typography.Text>
+                <FieldLabel text={t('pages.nginx.http2')} tip={t('pages.nginx.tips.http2')} />
                 <div>
                   <Switch checked={front.http2} onChange={(value) => setFront({ ...front, http2: value })} />
                 </div>
               </Col>
               <Col span={6}>
-                <Typography.Text>{t('pages.nginx.gzip')}</Typography.Text>
+                <FieldLabel text={t('pages.nginx.gzip')} tip={t('pages.nginx.tips.gzip')} />
                 <div>
                   <Switch checked={front.gzip} onChange={(value) => setFront({ ...front, gzip: value })} />
                 </div>
               </Col>
               <Col span={6}>
-                <Typography.Text>{t('pages.nginx.ocsp')}</Typography.Text>
+                <FieldLabel text={t('pages.nginx.ocsp')} tip={t('pages.nginx.tips.ocsp')} />
                 <div>
                   <Switch checked={front.ocsp} onChange={(value) => setFront({ ...front, ocsp: value })} />
                 </div>
               </Col>
               <Col span={12}>
-                <Typography.Text>{t('pages.nginx.panelDomain')}</Typography.Text>
+                <FieldLabel text={t('pages.nginx.panelDomain')} tip={t('pages.nginx.tips.panelDomain')} />
                 <Input
                   value={front.panelDomain}
                   onChange={(event) => setFront({ ...front, panelDomain: event.target.value })}
                 />
               </Col>
               <Col span={12}>
-                <Typography.Text>{t('pages.nginx.subDomain')}</Typography.Text>
+                <FieldLabel text={t('pages.nginx.subDomain')} tip={t('pages.nginx.tips.subDomain')} />
                 <Input
                   value={front.subDomain}
                   onChange={(event) => setFront({ ...front, subDomain: event.target.value })}
                 />
               </Col>
               <Col span={6}>
-                <Typography.Text>{t('pages.nginx.certFile')}</Typography.Text>
+                <FieldLabel text={t('pages.nginx.certFile')} tip={t('pages.nginx.tips.certFile')} />
                 <Input
                   value={front.certFile}
                   onChange={(event) => setFront({ ...front, certFile: event.target.value })}
                 />
               </Col>
               <Col span={6}>
-                <Typography.Text>{t('pages.nginx.keyFile')}</Typography.Text>
+                <FieldLabel text={t('pages.nginx.keyFile')} tip={t('pages.nginx.tips.keyFile')} />
                 <Input
                   value={front.keyFile}
                   onChange={(event) => setFront({ ...front, keyFile: event.target.value })}
                 />
               </Col>
               <Col span={6}>
-                <Typography.Text>{t('pages.nginx.fallbackRoot')}</Typography.Text>
+                <FieldLabel text={t('pages.nginx.fallbackRoot')} tip={t('pages.nginx.tips.fallbackRoot')} />
                 <Input
                   value={front.fallbackRoot}
                   onChange={(event) => setFront({ ...front, fallbackRoot: event.target.value })}
                 />
               </Col>
               <Col span={6}>
-                <Typography.Text>{t('pages.nginx.subPath')}</Typography.Text>
+                <FieldLabel text={t('pages.nginx.subPath')} tip={t('pages.nginx.tips.subPath')} />
                 <Space.Compact style={{ width: '100%' }}>
                   <Input
                     value={front.subPath}
@@ -431,7 +451,7 @@ export default function NginxPage() {
                 </Space.Compact>
               </Col>
               <Col span={12}>
-                <Typography.Text>{t('pages.nginx.fallbackUpstream')}</Typography.Text>
+                <FieldLabel text={t('pages.nginx.fallbackUpstream')} tip={t('pages.nginx.tips.fallbackUpstream')} />
                 <Input
                   placeholder="https://www.bing.com"
                   value={front.fallbackUpstream}
@@ -439,7 +459,7 @@ export default function NginxPage() {
                 />
               </Col>
               <Col span={24}>
-                <Typography.Text>{t('pages.nginx.extraSites')}</Typography.Text>
+                <FieldLabel text={t('pages.nginx.extraSites')} tip={t('pages.nginx.tips.extraSites')} />
                 <Input.TextArea
                   rows={5}
                   placeholder={'server {\n    server_name example.com;\n    root /var/www/example;\n}'}

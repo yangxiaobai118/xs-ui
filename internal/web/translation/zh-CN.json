@@ -2765,7 +2765,28 @@
       "httpModeHint": "http 模式下 443 由 http 直接处理；非 HTTP 入站请用 stream。",
       "http2": "HTTP/2",
       "gzip": "gzip 压缩",
-      "ocsp": "OCSP 装订"
+      "ocsp": "OCSP 装订",
+      "tips": {
+        "enable": "控制 nginx 是否接管 443；关闭后域名和路由都不生效。",
+        "mode": "stream 只做 SNI 转发；http 由 nginx 终止 TLS 并反代。",
+        "httpsPort": "对外 HTTPS 监听端口，通常为 443。",
+        "internalPort": "stream 模式下 nginx 内部 TLS 监听端口，面板/订阅转发到这里。",
+        "hsts": "给受管 TLS 响应添加 HSTS，强制浏览器使用 HTTPS。",
+        "http2": "在 TLS 监听上启用 HTTP/2，按 nginx 版本自动选择写法。",
+        "gzip": "对文本类响应启用 gzip 压缩。",
+        "ocsp": "启用 OCSP stapling；证书需支持 OCSP，否则配置校验可能失败。",
+        "panelDomain": "访问面板使用的域名，stream 模式写入 SNI 映射，http 模式生成 vhost。",
+        "subDomain": "订阅链接使用的域名，可填写与面板相同的域名。",
+        "certFile": "TLS 证书路径；留空回退到面板设置里的证书。",
+        "keyFile": "TLS 私钥路径；留空回退到面板设置里的私钥。",
+        "fallbackRoot": "未知 SNI 或直接 IP 访问时显示的站点目录，也可以填网址反代。",
+        "subPath": "订阅在订阅域名下的路径前缀，默认 /sub/。",
+        "fallbackUpstream": "回落流量的反代上游网址；填写后优先于根目录。",
+        "extraSites": "原样追加到 http 上下文的自定义 nginx 配置块。",
+        "preview": "只渲染配置预览，不写入、不重载。",
+        "apply": "渲染、校验并写入配置，然后重载 nginx；应用前自动创建快照。",
+        "remove": "删除 443 前置配置和生成的受管文件。"
+      }
     },
     "ops": {
       "restarted": "内核已重启",
