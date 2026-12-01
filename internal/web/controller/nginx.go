@@ -45,7 +45,7 @@ func (a *NginxController) front(c *gin.Context) {
 }
 
 func (a *NginxController) saveFront(c *gin.Context) {
-	req, ok := middleware.BindJSONAndValidate[model.NginxFront](c)
+	req, ok := middleware.BindAndValidate[model.NginxFront](c)
 	if !ok {
 		return
 	}
@@ -73,7 +73,7 @@ func (a *NginxController) routes(c *gin.Context) {
 }
 
 func (a *NginxController) addRoute(c *gin.Context) {
-	req, ok := middleware.BindJSONAndValidate[model.NginxRoute](c)
+	req, ok := middleware.BindAndValidate[model.NginxRoute](c)
 	if !ok {
 		return
 	}
@@ -87,7 +87,7 @@ func (a *NginxController) updateRoute(c *gin.Context) {
 		jsonMsg(c, "update nginx route", err)
 		return
 	}
-	req, ok := middleware.BindJSONAndValidate[model.NginxRoute](c)
+	req, ok := middleware.BindAndValidate[model.NginxRoute](c)
 	if !ok {
 		return
 	}
