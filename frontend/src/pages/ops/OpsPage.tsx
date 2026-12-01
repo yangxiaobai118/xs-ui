@@ -242,7 +242,7 @@ export default function OpsPage() {
              
               title={
                 <Space>
-                  <span>{owner}</span>
+                  <span>{coreDisplayName(owner)}</span>
                   <Tag>{entries.length}</Tag>
                 </Space>
               }
@@ -267,7 +267,11 @@ export default function OpsPage() {
                     <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                       {port.listen}
                     </Typography.Text>
-                    {port.conflict ? <Tag color="red">{t('pages.ops.conflict')}</Tag> : <Tag>ok</Tag>}
+                    {port.conflict ? (
+                      <Tag color="red">{t('pages.ops.conflict')}</Tag>
+                    ) : (
+                      <Tag color="green">OK</Tag>
+                    )}
                   </div>
                 ))
               )}
