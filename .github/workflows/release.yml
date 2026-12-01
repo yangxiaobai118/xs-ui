@@ -401,7 +401,8 @@ jobs:
           [ -n "$source" ] || exit 0
           gh release download "$source" --pattern "$asset" --pattern "$asset.sha256" --dir . --clobber
           cached=$(tar -xOzf "$asset" sing-box.version 2>/dev/null || true)
-          if [ "$cached" = "$SINGBOX_VERSION" ]; then
+          cached_build=$(tar -tzf "$asset" 2>/dev/null | grep -cx "sing-box.buildinfo" || true)
+          if [ "$cached" = "$SINGBOX_VERSION" ] && [ "$cached_build" = "1" ]; then
             echo "hit=true" >> "$GITHUB_OUTPUT"
           else
             rm -f "$asset" "$asset.sha256"
@@ -418,10 +419,11 @@ jobs:
           cd /tmp/singbox
           mkdir -p /tmp/singbox-out
           export CGO_ENABLED=0 GOOS=linux
-          go build -trimpath -tags "with_clash_api,with_v2ray_api,with_quic,with_utls,with_acme,with_gvisor,with_wireguard,with_grpc" -ldflags "-s -w" -o /tmp/singbox-out/sing-box ./cmd/sing-box
+          go build -trimpath -tags "with_clash_api,with_v2ray_api,with_quic,with_utls,with_acme,with_gvisor,with_wireguard,with_grpc" -ldflags "-s -w -X github.com/sagernet/sing-box/constant.Version=${SINGBOX_VERSION}" -o /tmp/singbox-out/sing-box ./cmd/sing-box
           printf '%s\n' "${SINGBOX_VERSION}" > /tmp/singbox-out/sing-box.version
+          printf 'versioned\n' > /tmp/singbox-out/sing-box.buildinfo
           cd /tmp/singbox-out
-          tar -czf "sing-box-linux-${{ matrix.platform }}.tar.gz" sing-box sing-box.version
+          tar -czf "sing-box-linux-${{ matrix.platform }}.tar.gz" sing-box sing-box.version sing-box.buildinfo
           sha256sum "sing-box-linux-${{ matrix.platform }}.tar.gz" > "sing-box-linux-${{ matrix.platform }}.tar.gz.sha256"
           mv "sing-box-linux-${{ matrix.platform }}.tar.gz"* "${GITHUB_WORKSPACE}/"
       - name: Upload files to Artifacts
@@ -452,7 +454,8 @@ jobs:
           $tmp = Join-Path $env:RUNNER_TEMP "cached-singbox"
           Expand-Archive -Path $asset -DestinationPath $tmp -Force
           $cached = Get-Content (Join-Path $tmp "sing-box.version")
-          if ($cached -eq $env:SINGBOX_VERSION) {
+          $versioned = Test-Path (Join-Path $tmp "sing-box.buildinfo")
+          if (($cached -eq $env:SINGBOX_VERSION) -and $versioned) {
             "hit=true" >> $env:GITHUB_OUTPUT
           } else {
             Remove-Item $asset, "$asset.sha256" -ErrorAction SilentlyContinue
@@ -469,8 +472,9 @@ jobs:
           $env:CGO_ENABLED = "0"
           $env:GOOS = "windows"
           $env:GOARCH = "amd64"
-          go build -trimpath -tags "with_clash_api,with_v2ray_api,with_quic,with_utls,with_acme,with_gvisor,with_wireguard,with_grpc" -ldflags "-s -w" -o "$env:RUNNER_TEMP\sing-box-out\sing-box.exe" ./cmd/sing-box
+          go build -trimpath -tags "with_clash_api,with_v2ray_api,with_quic,with_utls,with_acme,with_gvisor,with_wireguard,with_grpc" -ldflags "-s -w -X github.com/sagernet/sing-box/constant.Version=$env:SINGBOX_VERSION" -o "$env:RUNNER_TEMP\sing-box-out\sing-box.exe" ./cmd/sing-box
           Set-Content -Path "$env:RUNNER_TEMP\sing-box-out\sing-box.version" -Value $env:SINGBOX_VERSION
+          Set-Content -Path "$env:RUNNER_TEMP\sing-box-out\sing-box.buildinfo" -Value "versioned"
           Compress-Archive -Path "$env:RUNNER_TEMP\sing-box-out\*" -DestinationPath "sing-box-windows-amd64.zip"
           $hash = (Get-FileHash sing-box-windows-amd64.zip -Algorithm SHA256).Hash.ToLower()
           [IO.File]::WriteAllText("$PWD\sing-box-windows-amd64.zip.sha256", "$hash  sing-box-windows-amd64.zip`n")

@@ -411,8 +411,10 @@ func (s *SingboxService) Status() SingboxStatusView {
 		StartedAt:  status.StartedAt,
 		LastError:  status.LastError,
 	}
-	if version, err := singbox.Version(); err == nil {
+	if version, err := singbox.Version(); err == nil && version != "" && !strings.Contains(strings.ToLower(version), "unknown") {
 		view.Version = version
+	} else if recorded := singbox.ReadVersionFile(); recorded != "" {
+		view.Version = recorded
 	}
 	options := s.options()
 	view.PanelCertFile = options.CertFile
