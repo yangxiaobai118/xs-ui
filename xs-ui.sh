@@ -3892,6 +3892,33 @@ ports_menu() {
     fi
 }
 
+xray_menu() {
+    while true; do
+        echo -e "
+ ${green}Xray 管理 (Xray management)${plain}
+ ${green}1.${plain} 重启 Xray (Restart Xray)
+ ${green}2.${plain} 查看状态 (Show status)
+ ${green}3.${plain} 日志 (Logs)
+ ${green}0.${plain} 返回 (Back)"
+        read -rp "请输入选项 [0-3]: " xray_choice
+        case "${xray_choice}" in
+            1) restart_xray ;;
+            2) show_status ;;
+            3)
+                local log_file="/var/log/xs-ui/xray.log"
+                if [[ -f "${log_file}" ]]; then
+                    tail -n 100 "${log_file}"
+                else
+                    journalctl -u xs-ui -n 100 --no-pager
+                fi
+                ;;
+            0) return 0 ;;
+            *) LOGE "请输入正确的序号 [0-3]" ;;
+        esac
+        echo && read -rp "按回车继续 (Press enter to continue): " _
+    done
+}
+
 show_menu() {
     local panel_version=""
     if [[ -x "${xsui_folder}/xs-ui" ]]; then
@@ -3924,7 +3951,7 @@ show_menu() {
 |  ${green}11.${plain} 开机自启 (Enable autostart)
 |  ${green}12.${plain} 关闭自启 (Disable autostart)
 +---------------------- 内核 (Cores) ---------------------+
-|  ${green}13.${plain} 重启 Xray (Restart Xray)
+|  ${green}13.${plain} Xray 管理 (Xray management)
 |  ${green}14.${plain} Sing-box 管理 (Sing-box management)
 |  ${green}15.${plain} Nginx 管理 (Nginx management)
 +---------------------- 配置 (Config) --------------------+
@@ -3966,7 +3993,7 @@ show_menu() {
         10) check_install && show_log ;;
         11) check_install && enable ;;
         12) check_install && disable ;;
-        13) check_install && restart_xray ;;
+        13) check_install && xray_menu ;;
         14) check_install && singbox_menu ;;
         15) nginx_menu ;;
         16) check_install && doctor_menu ;;
