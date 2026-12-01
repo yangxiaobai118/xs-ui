@@ -3939,6 +3939,7 @@ menu_top() {
     local title="$1" width=60 pad
     pad=$(( (width - $(menu_width "$title")) / 2 ))
     (( pad < 0 )) && pad=0
+    echo ""
     echo -e "${green}\033[1m$(printf '%*s' "$pad" '')${title}${plain}"
 }
 
@@ -3982,7 +3983,6 @@ show_menu() {
     menu_top "XS-UI 面板管理脚本 (Panel Management Script)  v${panel_version}"
     menu_line "  0. 退出脚本 (Exit)"
     menu_bottom
-    echo ""
     menu_section "面板 (Panel)" \
         "  1. 查看当前设置 (View current settings)" \
         "  2. 修改面板端口 (Change panel port)" \
