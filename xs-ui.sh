@@ -3941,6 +3941,7 @@ menu_top() {
     (( pad < 0 )) && pad=0
     echo ""
     echo -e "${green}\033[1m$(printf '%*s' "$pad" '')${title}${plain}"
+    echo ""
 }
 
 menu_bottom() {
