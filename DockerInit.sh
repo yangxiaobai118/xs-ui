@@ -45,9 +45,9 @@ case $PLATFORM in
         MTG_BIN="mtg-linux-${PLATFORM}"
         ;;
 esac
-MTG_MULTI_VER=$(curl -fsSL --retry 5 --retry-delay 2 "https://api.github.com/repos/mhsanaei/mtg-multi/releases/latest" | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1)
+MTG_MULTI_VER="${MTG_MULTI_VER:-v1.17.0}"
 if [ -z "$MTG_MULTI_VER" ]; then
-    echo "DockerInit: could not resolve the latest mtg-multi release tag" >&2
+    echo "DockerInit: no mtg-multi version" >&2
     exit 1
 fi
 mkdir -p build/bin
