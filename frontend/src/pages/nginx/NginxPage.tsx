@@ -11,6 +11,7 @@ import {
   message,
   Layout,
   Modal,
+  Popconfirm,
   Row,
   Select,
   Space,
@@ -326,9 +327,15 @@ export default function NginxPage() {
                   </Button>
                 </Tooltip>
                 <Tooltip title={t('pages.nginx.tips.remove')}>
-                  <Button danger onClick={() => void HttpUtil.post('/panel/api/nginx/remove').then(loadStatus)}>
-                    {t('remove')}
-                  </Button>
+                  <Popconfirm
+                    title={t('pages.nginx.removeConfirmTitle')}
+                    description={t('pages.nginx.removeConfirmContent')}
+                    okText={t('remove')}
+                    cancelText={t('close')}
+                    onConfirm={() => void HttpUtil.post('/panel/api/nginx/remove').then(loadStatus)}
+                  >
+                    <Button danger>{t('remove')}</Button>
+                  </Popconfirm>
                 </Tooltip>
               </Space>
             }

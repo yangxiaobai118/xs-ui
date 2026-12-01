@@ -2786,7 +2786,9 @@
         "preview": "Only renders a preview; writes nothing and does not reload.",
         "apply": "Render, validate, write and reload nginx; a snapshot is created first.",
         "remove": "Remove the 443 front config and generated managed files."
-      }
+      },
+      "removeConfirmTitle": "Remove the 443 front?",
+      "removeConfirmContent": "This deletes the generated nginx config files and reloads nginx. Panel data, inbounds and certificates are kept. To only turn it off, use the Enable switch instead."
     },
     "ops": {
       "restarted": "Core restarted",
