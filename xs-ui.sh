@@ -2919,9 +2919,9 @@ SSH_port_forwarding() {
     fi
 
     echo -e "\n请选择操作："
-    echo -e "${green}1.${plain} 设置监听 IP (Set listen IP)"
-    echo -e "${green}2.${plain} 清除监听 IP (Clear listen IP)"
-    echo -e "${green}0.${plain} 返回主菜单 (Back to main menu)"
+    echo -e "${green} 1.${plain} 设置监听 IP (Set listen IP)"
+    echo -e "${green} 2.${plain} 清除监听 IP (Clear listen IP)"
+    echo -e "${green} 0.${plain} 返回主菜单 (Back to main menu)"
     read -e -rp "请输入选项: " num
 
     case "$num" in
@@ -3786,14 +3786,14 @@ nginx_menu() {
     while true; do
         echo -e "
  ${green}Nginx 管理${plain}
- ${green}1.${plain} 安装 nginx
- ${green}2.${plain} 启动
- ${green}3.${plain} 停止
- ${green}4.${plain} 重启
- ${green}5.${plain} 状态
- ${green}6.${plain} 配置测试（nginx -t）
- ${green}7.${plain} 日志
- ${green}0.${plain} 返回"
+ ${green} 1.${plain} 安装 nginx
+ ${green} 2.${plain} 启动
+ ${green} 3.${plain} 停止
+ ${green} 4.${plain} 重启
+ ${green} 5.${plain} 状态
+ ${green} 6.${plain} 配置测试（nginx -t）
+ ${green} 7.${plain} 日志
+ ${green} 0.${plain} 返回"
         read -e -rp "请输入选项 [0-7]: " nginx_choice
         case "${nginx_choice}" in
             1) nginx_install_menu ;;
@@ -3815,12 +3815,12 @@ singbox_menu() {
         show_singbox_status
         echo -e "
  ${green}Sing-box 管理${plain}
- ${green}1.${plain} 查看状态
- ${green}2.${plain} 重启（通过面板）
- ${green}3.${plain} 停止
- ${green}4.${plain} 启动（通过面板）
- ${green}5.${plain} 日志
- ${green}0.${plain} 返回"
+ ${green} 1.${plain} 查看状态
+ ${green} 2.${plain} 重启（通过面板）
+ ${green} 3.${plain} 停止
+ ${green} 4.${plain} 启动（通过面板）
+ ${green} 5.${plain} 日志
+ ${green} 0.${plain} 返回"
         read -e -rp "请输入选项 [0-5]: " sb_choice
         case "${sb_choice}" in
             1) show_singbox_status ;;
@@ -3904,10 +3904,10 @@ xray_menu() {
     while true; do
         echo -e "
  ${green}Xray 管理 (Xray management)${plain}
- ${green}1.${plain} 重启 Xray (Restart Xray)
- ${green}2.${plain} 查看状态 (Show status)
- ${green}3.${plain} 日志 (Logs)
- ${green}0.${plain} 返回 (Back)"
+ ${green} 1.${plain} 重启 Xray (Restart Xray)
+ ${green} 2.${plain} 查看状态 (Show status)
+ ${green} 3.${plain} 日志 (Logs)
+ ${green} 0.${plain} 返回 (Back)"
         read -e -rp "请输入选项 [0-3]: " xray_choice
         case "${xray_choice}" in
             1) restart_xray ;;
@@ -3944,20 +3944,20 @@ show_menu() {
 |  ${green}XS-UI 面板管理脚本 (Panel Management Script)  v${panel_version}${plain}
 +--------------------------------------------------------+
 
-  ${green}0.${plain} 退出脚本 (Exit)
+  ${green} 0.${plain} 退出脚本 (Exit)
 
   ${green}---------------- 面板 (Panel) ----------------${plain}
-  ${green}1.${plain} 查看当前设置 (View current settings)
-  ${green}2.${plain} 修改面板端口 (Change panel port)
-  ${green}3.${plain} 重置 Web 基础路径 (Reset web base path)
-  ${green}4.${plain} 重置用户名和密码 (Reset username and password)
-  ${green}5.${plain} 重置设置 (Reset settings)
+  ${green} 1.${plain} 查看当前设置 (View current settings)
+  ${green} 2.${plain} 修改面板端口 (Change panel port)
+  ${green} 3.${plain} 重置 Web 基础路径 (Reset web base path)
+  ${green} 4.${plain} 重置用户名和密码 (Reset username and password)
+  ${green} 5.${plain} 重置设置 (Reset settings)
 
   ${green}---------------- 服务 (Service) --------------${plain}
-  ${green}6.${plain} 启动 (Start)
-  ${green}7.${plain} 停止 (Stop)
-  ${green}8.${plain} 重启 (Restart)
-  ${green}9.${plain} 查看状态 (Check status)
+  ${green} 6.${plain} 启动 (Start)
+  ${green} 7.${plain} 停止 (Stop)
+  ${green} 8.${plain} 重启 (Restart)
+  ${green} 9.${plain} 查看状态 (Check status)
   ${green}10.${plain} 日志管理 (Logs)
   ${green}11.${plain} 开机自启 (Enable autostart)
   ${green}12.${plain} 关闭自启 (Disable autostart)
