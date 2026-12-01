@@ -492,7 +492,15 @@ check_config() {
         show_menu
         return
     fi
-    LOGI "${info}"
+        local display_info
+    display_info=$(printf '%s\n' "$info" \
+        | sed -e 's/^Warning: Panel is not secure with SSL/警告：面板未启用 SSL (Panel is not secure with SSL)/' \
+            -e 's/^hasDefaultCredential:/默认凭据 (hasDefaultCredential):/' \
+            -e 's/^port:/端口 (port):/' \
+            -e 's/^webBasePath:/Web 基础路径 (webBasePath):/' \
+            -e 's/^listen:/监听地址 (listen):/' \
+            -e 's/^Database:/数据库 (Database):/')
+    LOGI "${display_info}"
 
     local db_env_file
     db_env_file="$(xsui_env_file_path)"
@@ -501,9 +509,9 @@ check_config() {
         dsn="$(grep -E '^XSUI_DB_DSN=' "$db_env_file" | head -1 | cut -d= -f2-)"
         local dsn_safe
         dsn_safe="$(echo "$dsn" | sed -E 's|(://[^:/@]+:)[^@]+@|\1****@|')"
-        echo -e "${green}Database: PostgreSQL — ${dsn_safe}${plain}"
+        echo -e "${green}数据库 (Database): PostgreSQL — ${dsn_safe}${plain}"
     else
-        echo -e "${green}Database: SQLite (/etc/xs-ui/xs-ui.db)${plain}"
+        echo -e "${green}数据库 (Database): SQLite (/etc/xs-ui/xs-ui.db)${plain}"
     fi
 
     local existing_webBasePath=$(echo "$info" | grep -Eo 'webBasePath: .+' | awk '{print $2}')
@@ -529,12 +537,12 @@ check_config() {
     done
 
     if [[ -z "$server_ip" ]]; then
-        echo -e "${yellow}Could not auto-detect server IP from any provider.${plain}"
+        echo -e "${yellow}无法自动检测服务器 IP。${plain}"
         while [[ -z "$server_ip" ]]; do
-            read -e -rp "Please enter your server's public IPv4 address: " server_ip
+            read -e -rp "请输入服务器公网 IPv4 地址: " server_ip
             server_ip="${server_ip// /}"
             if [[ ! "$server_ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-                echo -e "${red}Invalid IPv4 address. Please try again.${plain}"
+                echo -e "${red}IPv4 地址无效，请重新输入。${plain}"
                 server_ip=""
             fi
         done
@@ -555,22 +563,22 @@ check_config() {
         fi
 
         if [[ "$domain" =~ ^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$ ]]; then
-            echo -e "${green}Access URL: https://${domain}:${existing_port}${existing_webBasePath}${plain}"
+            echo -e "${green}访问地址 (Access URL): https://${domain}:${existing_port}${existing_webBasePath}${plain}"
         else
-            echo -e "${green}Access URL: https://${server_ip}:${existing_port}${existing_webBasePath}${plain}"
+            echo -e "${green}访问地址 (Access URL): https://${server_ip}:${existing_port}${existing_webBasePath}${plain}"
         fi
         if [[ -n "$cert_sans" && $(echo "$cert_sans" | wc -l) -gt 1 ]]; then
-            echo -e "${yellow}The certificate also covers:${plain} $(echo "$cert_sans" | grep -vx "$domain" | tr '\n' ' ')"
+            echo -e "${yellow}证书还覆盖:${plain} $(echo "$cert_sans" | grep -vx "$domain" | tr '\n' ' ')"
         fi
     else
-        echo -e "${red}⚠ WARNING: No SSL certificate configured!${plain}"
-        echo -e "${yellow}You can get a Let's Encrypt certificate for your IP address (valid ~6 days, auto-renews).${plain}"
-        read -e -rp "Generate SSL certificate for IP now? [y/N]: " gen_ssl
+        echo -e "${red}⚠ 警告：未配置 SSL 证书！${plain}"
+        echo -e "${yellow}可以为 IP 申请 Let's Encrypt 证书（约 6 天有效，自动续期）。${plain}"
+        read -e -rp "现在为 IP 生成 SSL 证书？[y/N]: " gen_ssl
         if [[ "$gen_ssl" == "y" || "$gen_ssl" == "Y" ]]; then
             stop 0 > /dev/null 2>&1
             ssl_cert_issue_for_ip
             if [[ $? -eq 0 ]]; then
-                echo -e "${green}Access URL: https://${server_ip}:${existing_port}${existing_webBasePath}${plain}"
+                echo -e "${green}访问地址 (Access URL): https://${server_ip}:${existing_port}${existing_webBasePath}${plain}"
                 # ssl_cert_issue_for_ip already restarts the panel, but ensure it's running
                 start 0 > /dev/null 2>&1
             else
@@ -1065,15 +1073,15 @@ show_status() {
     check_status
     case $? in
         0)
-            echo -e "Panel state: ${green}Running${plain}"
+            echo -e "面板状态 (Panel state): ${green}运行中${plain}"
             show_enable_status
             ;;
         1)
-            echo -e "Panel state: ${yellow}Not Running${plain}"
+            echo -e "面板状态 (Panel state): ${yellow}Not Running${plain}"
             show_enable_status
             ;;
         2)
-            echo -e "Panel state: ${red}Not Installed${plain}"
+            echo -e "面板状态 (Panel state): ${red}Not Installed${plain}"
             ;;
     esac
     show_xray_status
@@ -1084,12 +1092,12 @@ show_status() {
 
 show_enable_status() {
     if [[ "${running_in_docker}" == "true" ]]; then
-        echo -e "启动 automatically: ${green}Managed by Docker${plain}"
+        echo -e "启动 automatically: ${green}由 Docker 管理${plain}"
         return
     fi
     check_enabled
     if [[ $? == 0 ]]; then
-        echo -e "启动 automatically: ${green}Yes${plain}"
+        echo -e "启动 automatically: ${green}是${plain}"
     else
         echo -e "启动 automatically: ${red}No${plain}"
     fi
@@ -1107,9 +1115,9 @@ check_xray_status() {
 show_xray_status() {
     check_xray_status
     if [[ $? == 0 ]]; then
-        echo -e "xray state: ${green}Running${plain}"
+        echo -e "Xray 状态: ${green}运行中${plain}"
     else
-        echo -e "xray state: ${red}Not Running${plain}"
+        echo -e "Xray 状态: ${red}未运行${plain}"
     fi
 }
 
@@ -1124,9 +1132,9 @@ check_singbox_status() {
 show_singbox_status() {
     check_singbox_status
     case $? in
-        0) echo -e "sing-box state: ${green}Running${plain}" ;;
-        1) echo -e "sing-box state: ${red}Not Running${plain}" ;;
-        2) echo -e "sing-box state: ${yellow}Not Installed${plain}" ;;
+        0) echo -e "Sing-box 状态: ${green}运行中${plain}" ;;
+        1) echo -e "Sing-box 状态: ${red}未运行${plain}" ;;
+        2) echo -e "Sing-box 状态: ${yellow}未安装${plain}" ;;
     esac
 }
 
@@ -1141,9 +1149,9 @@ check_nginx_status() {
 show_nginx_status() {
     check_nginx_status
     case $? in
-        0) echo -e "nginx state: ${green}Running${plain}" ;;
-        1) echo -e "nginx state: ${red}Not Running${plain}" ;;
-        2) echo -e "nginx state: ${yellow}Not Installed${plain}" ;;
+        0) echo -e "Nginx 状态: ${green}运行中${plain}" ;;
+        1) echo -e "Nginx 状态: ${red}未运行${plain}" ;;
+        2) echo -e "Nginx 状态: ${yellow}未安装${plain}" ;;
     esac
 }
 
@@ -1167,9 +1175,9 @@ show_mtproto_status() {
         id=$(echo "${name}" | sed -E 's/mtg-([0-9]+)\.toml/\1/')
         bind=$(grep -E '^[[:space:]]*bind-to' "$f" | head -1 | cut -d'"' -f2)
         if echo "${running}" | grep -qx "${name}"; then
-            echo -e "mtproto inbound ${id} (${bind}): ${green}Running${plain}"
+            echo -e "mtproto inbound ${id} (${bind}): ${green}运行中${plain}"
         else
-            echo -e "mtproto inbound ${id} (${bind}): ${red}Not Running${plain}"
+            echo -e "mtproto inbound ${id} (${bind}): ${red}未运行${plain}"
         fi
     done
 }
@@ -1713,14 +1721,14 @@ ssl_cert_issue_for_ip() {
             server_ip=""
         fi
     else
-        LOGI "Could not auto-detect server IP from any provider."
+        LOGI "无法自动检测服务器 IP。"
     fi
 
     while [[ -z "$server_ip" ]]; do
-        read -e -rp "Please enter your server's public IPv4 address: " server_ip
+        read -e -rp "请输入服务器公网 IPv4 地址: " server_ip
         server_ip="${server_ip// /}"
         if [[ ! "$server_ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            LOGE "Invalid IPv4 address. Please try again."
+            LOGE "IPv4 地址无效，请重新输入。"
             server_ip=""
         fi
     done
@@ -1881,7 +1889,7 @@ ssl_cert_issue_for_ip() {
             LOGI "  - Certificate File: $webCertFile"
             LOGI "  - Private Key File: $webKeyFile"
             LOGI "  - Validity: ~6 days (auto-renews via acme.sh cron)"
-            echo -e "${green}Access URL: https://${server_ip}:${existing_port}${existing_webBasePath}${plain}"
+            echo -e "${green}访问地址 (Access URL): https://${server_ip}:${existing_port}${existing_webBasePath}${plain}"
             LOGI "Panel will restart to apply SSL certificate..."
             restart
         else
@@ -2101,7 +2109,7 @@ ssl_cert_issue() {
             LOGI "Panel paths set for domain: $domain"
             LOGI "  - Certificate File: $webCertFile"
             LOGI "  - Private Key File: $webKeyFile"
-            echo -e "${green}Access URL: https://${domain}:${existing_port}${existing_webBasePath}${plain}"
+            echo -e "${green}访问地址 (Access URL): https://${domain}:${existing_port}${existing_webBasePath}${plain}"
             restart
         else
             LOGE "Error: Certificate or private key file not found for domain: $domain."
@@ -2250,7 +2258,7 @@ ssl_cert_issue_CF() {
                 LOGI "Panel paths set for domain: $CF_Domain"
                 LOGI "  - Certificate File: $webCertFile"
                 LOGI "  - Private Key File: $webKeyFile"
-                echo -e "${green}Access URL: https://${CF_Domain}:${existing_port}${existing_webBasePath}${plain}"
+                echo -e "${green}访问地址 (Access URL): https://${CF_Domain}:${existing_port}${existing_webBasePath}${plain}"
                 restart
             else
                 LOGE "Error: Certificate or private key file not found for domain: $CF_Domain."
@@ -2871,12 +2879,12 @@ SSH_port_forwarding() {
     done
 
     if [[ -z "$server_ip" ]]; then
-        echo -e "${yellow}Could not auto-detect server IP from any provider.${plain}"
+        echo -e "${yellow}无法自动检测服务器 IP。${plain}"
         while [[ -z "$server_ip" ]]; do
-            read -e -rp "Please enter your server's public IPv4 address: " server_ip
+            read -e -rp "请输入服务器公网 IPv4 地址: " server_ip
             server_ip="${server_ip// /}"
             if [[ ! "$server_ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-                echo -e "${red}Invalid IPv4 address. Please try again.${plain}"
+                echo -e "${red}IPv4 地址无效，请重新输入。${plain}"
                 server_ip=""
             fi
         done
