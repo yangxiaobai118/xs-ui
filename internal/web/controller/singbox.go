@@ -64,7 +64,7 @@ func (a *SingboxController) listTLS(c *gin.Context) {
 
 func (a *SingboxController) saveTLS(c *gin.Context) {
 	var tls model.SingboxTLS
-	if err := c.ShouldBindJSON(&tls); err != nil {
+	if err := c.ShouldBind(&tls); err != nil {
 		jsonMsg(c, "save tls template", err)
 		return
 	}
