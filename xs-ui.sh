@@ -3927,30 +3927,16 @@ xray_menu() {
     done
 }
 
-menu_width() {
-    local text="$1" chars bytes cjk
-    chars=${#text}
-    bytes=$(printf '%s' "$text" | wc -c)
-    cjk=$(( (bytes - chars) / 2 ))
-    printf '%s' $(( chars + cjk ))
-}
-
 menu_top() {
-    local title="$1" pad
-    pad=$(( 58 - $(menu_width "$title") ))
-    (( pad < 0 )) && pad=0
-    echo -e "${green}+-- ${title} $(printf '%*s' "$pad" '' | tr ' ' '-')+${plain}"
+    echo -e "${green}+-- $1${plain}"
 }
 
 menu_bottom() {
-    printf '  +%s+\n' "$(printf '%*s' 62 '' | tr ' ' '-')"
+    printf '  +%s\n' "$(printf '%*s' 60 '' | tr ' ' '-')"
 }
 
 menu_line() {
-    local text="$1" pad
-    pad=$(( 60 - $(menu_width "$text") ))
-    (( pad < 0 )) && pad=0
-    printf '  | %s%*s |\n' "$text" "$pad" ''
+    printf '  | %s\n' "$1"
 }
 
 menu_section() {
