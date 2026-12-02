@@ -282,7 +282,7 @@ func (s *OpsService) IssueCertificate(ctx context.Context, req CertIssueRequest)
 		return result, err
 	}
 	result.Output = installOutput
-	args := []string{"--issue", "-d", domain}
+	args := []string{"--issue", "--force", "-d", domain}
 	if webroot != "" {
 		args = append(args, "--webroot", webroot)
 	} else {
