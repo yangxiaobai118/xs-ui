@@ -59,6 +59,10 @@ interface SingboxInboundView {
   domainStrategy: string;
   detour: string;
   masquerade: string;
+  idleCheckInterval: string;
+  idleTimeout: string;
+  minIdleSession: number;
+  heartbeat: string;
   sni: string;
   alpn: string;
   certFile: string;
@@ -192,6 +196,10 @@ interface InboundDraft {
   domainStrategy: string;
   detour: string;
   masquerade: string;
+  idleCheckInterval: string;
+  idleTimeout: string;
+  minIdleSession: number;
+  heartbeat: string;
   sni: string;
   alpn: string;
   certFile: string;
@@ -235,6 +243,10 @@ function emptyDraft(): InboundDraft {
     domainStrategy: '',
     detour: '',
     masquerade: '',
+    idleCheckInterval: '',
+    idleTimeout: '',
+    minIdleSession: 0,
+    heartbeat: '',
     sni: '',
     alpn: '',
     certFile: '',
@@ -917,6 +929,44 @@ function InboundForm({
               value={draft.masquerade}
               placeholder="https://example.com"
               onChange={(event) => update({ masquerade: event.target.value })}
+            />
+          </Field>
+        </Row>
+      )}
+
+      {draft.protocol === 'anytls' && (
+        <Row gutter={12}>
+          <Field span={8} label="AnyTLS idle check interval">
+            <Input
+              value={draft.idleCheckInterval}
+              placeholder="30s"
+              onChange={(event) => update({ idleCheckInterval: event.target.value })}
+            />
+          </Field>
+          <Field span={8} label="AnyTLS idle timeout">
+            <Input
+              value={draft.idleTimeout}
+              placeholder="30s"
+              onChange={(event) => update({ idleTimeout: event.target.value })}
+            />
+          </Field>
+          <Field span={8} label="AnyTLS min idle session">
+            <InputNumber
+              style={{ width: '100%' }}
+              min={0}
+              value={draft.minIdleSession}
+              onChange={(value) => update({ minIdleSession: Number(value ?? 0) })}
+            />
+          </Field>
+        </Row>
+      )}
+      {draft.protocol === 'tuic' && (
+        <Row gutter={12}>
+          <Field span={8} label="TUIC heartbeat">
+            <Input
+              value={draft.heartbeat}
+              placeholder="10s"
+              onChange={(event) => update({ heartbeat: event.target.value })}
             />
           </Field>
         </Row>

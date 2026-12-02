@@ -27,6 +27,10 @@ type SingboxInbound struct {
 	DomainStrategy           string `json:"domainStrategy" form:"domainStrategy" gorm:"column:domain_strategy"`
 	Detour                   string `json:"detour" form:"detour"`
 	Masquerade               string `json:"masquerade" form:"masquerade"`
+	IdleCheckInterval        string `json:"idleCheckInterval" form:"idleCheckInterval" gorm:"column:idle_check_interval"`
+	IdleTimeout              string `json:"idleTimeout" form:"idleTimeout" gorm:"column:idle_timeout"`
+	MinIdleSession           int    `json:"minIdleSession" form:"minIdleSession" gorm:"column:min_idle_session"`
+	Heartbeat                string `json:"heartbeat" form:"heartbeat"`
 	Sni                      string `json:"sni" form:"sni" example:"hy.example.com"`
 	Alpn                     string `json:"alpn" form:"alpn" example:"h2,http/1.1"`
 	CertFile                 string `json:"certFile" form:"certFile" gorm:"column:cert_file"`

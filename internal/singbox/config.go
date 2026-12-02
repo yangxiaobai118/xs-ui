@@ -148,6 +148,20 @@ func buildInbound(ib *model.SingboxInbound, clients []model.SingboxClient, opts 
 	if ib.Protocol == "hysteria2" && ib.Masquerade != "" {
 		inbound["masquerade"] = ib.Masquerade
 	}
+	if ib.Protocol == "anytls" {
+		if ib.IdleCheckInterval != "" {
+			inbound["idle_session_check_interval"] = ib.IdleCheckInterval
+		}
+		if ib.IdleTimeout != "" {
+			inbound["idle_session_timeout"] = ib.IdleTimeout
+		}
+		if ib.MinIdleSession > 0 {
+			inbound["min_idle_session"] = ib.MinIdleSession
+		}
+	}
+	if ib.Protocol == "tuic" && ib.Heartbeat != "" {
+		inbound["heartbeat"] = ib.Heartbeat
+	}
 	if err := mergeSettings(inbound, ib.Settings); err != nil {
 		return nil, err
 	}
