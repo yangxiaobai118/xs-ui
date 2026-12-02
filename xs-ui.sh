@@ -3939,7 +3939,6 @@ menu_top() {
     local title="$1" width=60 pad
     pad=$(( (width - $(menu_width "$title")) / 2 ))
     (( pad < 0 )) && pad=0
-    echo ""
     echo -e "${green}\033[1m$(printf '%*s' "$pad" '')${title}${plain}"
 }
 
