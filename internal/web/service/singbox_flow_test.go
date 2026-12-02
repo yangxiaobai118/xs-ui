@@ -29,7 +29,7 @@ func TestValidateClientForProtocolVLESSFlow(t *testing.T) {
 
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
-			client := &model.SingboxClient{Name: "alice", UUID: "00000000-0000-0000-0000-000000000001", Flow: testCase.flow}
+			client := &model.SingboxClient{Name: "alice", UUID: "00000000-0000-0000-0000-000000000001", Password: "pw", Flow: testCase.flow}
 			err := validateClientForProtocol(testCase.inbound, client)
 			if testCase.wantErr == "" {
 				if err != nil {
