@@ -2741,7 +2741,11 @@
       "sniff": "流量嗅探",
       "sniffOverride": "嗅探覆盖目标",
       "domainStrategy": "域名策略",
-      "masquerade": "伪装站点地址"
+      "masquerade": "伪装站点地址",
+      "echServerKey": "ECH 服务端密钥",
+      "echClientConfig": "ECH 客户端配置",
+      "generateEch": "生成 ECH 密钥对",
+      "generateEchDone": "已生成 ECH 密钥对。"
     },
     "nginx": {
       "domainName": "域名",

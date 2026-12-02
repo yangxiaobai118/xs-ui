@@ -140,6 +140,7 @@ interface TLSForm {
   allowInsecure: boolean;
   echEnabled: boolean;
   echKey: string;
+  echConfig: string;
 }
 
 const emptyTLSForm = (): TLSForm => ({
@@ -159,6 +160,7 @@ const emptyTLSForm = (): TLSForm => ({
   allowInsecure: false,
   echEnabled: false,
   echKey: '',
+  echConfig: '',
   handshakeServer: 'www.microsoft.com',
   handshakePort: 443,
   privateKey: '',
@@ -992,7 +994,8 @@ export default function SingboxPage() {
         disableSni: Boolean(client.disable_sni),
         allowInsecure: Boolean(client.insecure),
         echEnabled: Boolean(server.ech?.enabled),
-        echKey: (server.ech?.key ?? client.ech?.config ?? []).join('\n'),
+        echKey: (server.ech?.key ?? []).join('\n'),
+        echConfig: (client.ech?.config ?? []).join('\n'),
         handshakeServer: server.reality?.handshake?.server ?? 'www.microsoft.com',
         handshakePort: server.reality?.handshake?.server_port ?? 443,
         privateKey: server.reality?.private_key ?? '',
@@ -1053,7 +1056,7 @@ export default function SingboxPage() {
       insecure: tlsForm.allowInsecure,
       utls: { enabled: true, fingerprint: tlsForm.fingerprint },
       ...(tlsForm.echEnabled
-        ? { ech: { enabled: true, config: tlsForm.echKey.split('\n').filter(Boolean) } }
+        ? { ech: { enabled: true, config: tlsForm.echConfig.split('\n').filter(Boolean) } }
         : {}),
       ...(isReality
         ? { reality: { enabled: true, public_key: tlsForm.publicKey, short_id: shortIds[0] ?? '' } }
@@ -1078,6 +1081,21 @@ export default function SingboxPage() {
     if (!tlsForm) return;
     const hosts = ['www.microsoft.com', 'www.bing.com', 'www.apple.com', 'www.cloudflare.com', 'www.amazon.com'];
     setTlsForm({ ...tlsForm, sni: hosts[Math.floor(Math.random() * hosts.length)] });
+  };
+
+  const generateEchKeyPair = async () => {
+    if (!tlsForm) return;
+    const msg = await HttpUtil.post<{ key: string; config: string }>(
+      '/panel/api/singbox/ech-keypair',
+      { domain: tlsForm.sni || 'example.com' },
+      { silent: true },
+    );
+    if (msg.success && msg.obj) {
+      setTlsForm({ ...tlsForm, echEnabled: true, echKey: msg.obj.key, echConfig: msg.obj.config });
+      message.success(t('pages.singbox.generateEchDone'));
+    } else {
+      message.error(msg.msg || t('pages.ops.actionFailed'));
+    }
   };
 
   const generateSelfSignedCertificate = async () => {
@@ -1744,12 +1762,25 @@ export default function SingboxPage() {
                                   />
                                 </Space>
                                 {tlsForm.echEnabled && (
-                                  <Input.TextArea
-                                    rows={3}
-                                    placeholder={t('pages.singbox.echKey')}
-                                    value={tlsForm.echKey}
-                                    onChange={(event) => setTlsForm({ ...tlsForm, echKey: event.target.value })}
-                                  />
+                                  <>
+                                    <Input.TextArea
+                                      rows={3}
+                                      placeholder={t('pages.singbox.echServerKey')}
+                                      value={tlsForm.echKey}
+                                      onChange={(event) => setTlsForm({ ...tlsForm, echKey: event.target.value })}
+                                    />
+                                    <Input.TextArea
+                                      rows={3}
+                                      placeholder={t('pages.singbox.echClientConfig')}
+                                      value={tlsForm.echConfig}
+                                      onChange={(event) =>
+                                        setTlsForm({ ...tlsForm, echConfig: event.target.value })
+                                      }
+                                    />
+                                    <Button onClick={() => void generateEchKeyPair()}>
+                                      {t('pages.singbox.generateEch')}
+                                    </Button>
+                                  </>
                                 )}
                               </Space>
                             ),

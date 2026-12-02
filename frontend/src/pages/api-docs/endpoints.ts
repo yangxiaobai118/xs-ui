@@ -3292,6 +3292,11 @@ export const sections: readonly Section[] = [
         summary: 'Generate a self-signed certificate and key for a domain.',
       },
       {
+        method: 'POST',
+        path: '/panel/api/singbox/ech-keypair',
+        summary: 'Generate an ECH key and config pair with the sing-box binary.',
+      },
+      {
         method: 'GET',
         path: '/panel/api/singbox/tls',
         summary: 'List the reusable sing-box TLS templates.',

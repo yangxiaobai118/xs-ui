@@ -2741,7 +2741,11 @@
       "sniff": "Sniff",
       "sniffOverride": "Sniff override destination",
       "domainStrategy": "Domain strategy",
-      "masquerade": "Masquerade URL"
+      "masquerade": "Masquerade URL",
+      "echServerKey": "ECH server key",
+      "echClientConfig": "ECH client config",
+      "generateEch": "Generate ECH keypair",
+      "generateEchDone": "ECH keypair generated."
     },
     "nginx": {
       "domainName": "Domain",

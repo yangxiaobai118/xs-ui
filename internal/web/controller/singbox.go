@@ -25,6 +25,7 @@ func (a *SingboxController) initRouter(g *gin.RouterGroup) {
 	g.GET("/status", a.status)
 	g.GET("/reality-keypair", a.realityKeypair)
 	g.POST("/self-signed-cert", a.selfSignedCert)
+	g.POST("/ech-keypair", a.echKeypair)
 	g.GET("/tls", a.listTLS)
 	g.POST("/tls", a.saveTLS)
 	g.POST("/tls/del/:id", a.delTLS)
@@ -65,6 +66,15 @@ func (a *SingboxController) selfSignedCert(c *gin.Context) {
 	_ = c.ShouldBind(&req)
 	cert, key, err := a.svc.GenerateSelfSignedCertificate(req.Domain)
 	jsonMsgObj(c, "generate self-signed certificate", map[string]string{"cert": cert, "key": key}, err)
+}
+
+func (a *SingboxController) echKeypair(c *gin.Context) {
+	var req struct {
+		Domain string `json:"domain" form:"domain"`
+	}
+	_ = c.ShouldBind(&req)
+	pair, err := a.svc.GenerateECHKeyPair(req.Domain)
+	jsonMsgObj(c, "generate ech keypair", pair, err)
 }
 
 func (a *SingboxController) listTLS(c *gin.Context) {

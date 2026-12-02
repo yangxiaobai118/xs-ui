@@ -19810,6 +19810,36 @@
         }
       }
     },
+    "/panel/api/singbox/ech-keypair": {
+      "post": {
+        "tags": [
+          "Sing-box"
+        ],
+        "summary": "Generate an ECH key and config pair with the sing-box binary.",
+        "operationId": "post_panel_api_singbox_ech_keypair",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/api/singbox/tls": {
       "get": {
         "tags": [
