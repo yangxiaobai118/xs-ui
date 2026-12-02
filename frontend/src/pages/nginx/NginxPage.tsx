@@ -129,6 +129,7 @@ export default function NginxPage() {
   const [routeDraft, setRouteDraft] = useState<Partial<NginxRoute> | null>(null);
   const [locations, setLocations] = useState<NginxLocation[]>([]);
   const [preview, setPreview] = useState<{ http?: string; stream?: string } | null>(null);
+  const [applyNotice, setApplyNotice] = useState<string | null>(null);
 
   const loadStatus = useCallback(async () => {
     const msg = await HttpUtil.get<NginxStatus>('/panel/api/nginx/status', undefined, {
@@ -183,15 +184,24 @@ export default function NginxPage() {
     return next;
   };
 
+  const explainApplyError = (raw: string): string => {
+    const lower = raw.toLowerCase();
+    if (lower.includes('needs a certificate and key')) return t('pages.nginx.autoEnableNeedsCert');
+    if (lower.includes('is disabled')) return t('pages.nginx.enableFirst');
+    if (lower.includes('cannot serve enabled tcp')) return t('pages.nginx.httpModeRoute');
+    if (lower.includes('nginx -t') || lower.includes('config test')) return t('pages.nginx.testFailed');
+    return raw;
+  };
+
   const applyFront = async () => {
     const detected = autoDetectFront(front, front.extraSites);
     const hasCertificate = detected.certFile.trim() !== '' && detected.keyFile.trim() !== '';
     if (detected.enable && !hasCertificate) {
-      message.warning(t('pages.nginx.autoEnableNeedsCert'));
+      setApplyNotice(t('pages.nginx.autoEnableNeedsCert'));
       return;
     }
     if (!detected.enable) {
-      message.warning(t('pages.nginx.enableFirst'));
+      setApplyNotice(t('pages.nginx.enableFirst'));
       return;
     }
     if (detected.enable !== front.enable || detected.mode !== front.mode) {
@@ -199,6 +209,9 @@ export default function NginxPage() {
       if (saved.success) {
         setFront(detected);
         message.info(t('pages.nginx.autoEnabled'));
+      } else {
+        setApplyNotice(explainApplyError(saved.msg || ''));
+        return;
       }
     }
     const msg = await HttpUtil.post<{ httpConf: string; streamConf: string; backupDir: string }>(
@@ -206,9 +219,10 @@ export default function NginxPage() {
     );
     if (msg.success && msg.obj) {
       setPreview({ http: msg.obj.httpConf, stream: msg.obj.streamConf });
+      setApplyNotice(null);
       message.success(t('pages.nginx.applySuccess'));
     } else {
-      message.error(msg.msg || t('pages.nginx.applyFailed'));
+      setApplyNotice(explainApplyError(msg.msg || t('pages.nginx.applyFailed')));
     }
     await loadStatus();
     await loadFront();
@@ -343,6 +357,17 @@ export default function NginxPage() {
                   {status.testOutput && <Typography.Text type="danger">{status.testOutput}</Typography.Text>}
                 </Space>
               }
+            />
+          )}
+          {applyNotice && (
+            <Alert
+              style={{ marginBottom: 16 }}
+              type="error"
+              showIcon
+              closable
+              message={t('pages.nginx.applyBlocked')}
+              description={applyNotice}
+              onClose={() => setApplyNotice(null)}
             />
           )}
 

@@ -2794,7 +2794,10 @@
       "applyFailed": "Apply failed. Check nginx -t output.",
       "autoEnabled": "Detected your custom config: the 443 front was enabled automatically.",
       "autoEnableNeedsCert": "Your custom config would enable the 443 front, but a certificate and key are still required.",
-      "enableFirst": "The 443 front is disabled. Enable it, fill the certificate and key, then apply."
+      "enableFirst": "The 443 front is disabled. Enable it, fill the certificate and key, then apply.",
+      "httpModeRoute": "HTTP mode cannot serve enabled TCP/SNI routes. Disable those routes or switch to stream mode.",
+      "testFailed": "nginx config test failed. Check the nginx -t output below.",
+      "applyBlocked": "Cannot apply the 443 front yet"
     },
     "ops": {
       "restarted": "Core restarted",
