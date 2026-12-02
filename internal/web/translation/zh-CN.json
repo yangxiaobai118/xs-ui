@@ -2737,7 +2737,11 @@
       "certProviderSelfSigned": "生成自签名证书",
       "tlsMinVersion": "TLS 最低版本",
       "tlsMaxVersion": "TLS 最高版本",
-      "cipherSuites": "密码套件"
+      "cipherSuites": "密码套件",
+      "sniff": "流量嗅探",
+      "sniffOverride": "嗅探覆盖目标",
+      "domainStrategy": "域名策略",
+      "masquerade": "伪装站点地址"
     },
     "nginx": {
       "domainName": "域名",

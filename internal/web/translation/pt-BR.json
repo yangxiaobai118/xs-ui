@@ -2737,7 +2737,11 @@
       "certProviderSelfSigned": "Generate a self-signed certificate",
       "tlsMinVersion": "TLS min version",
       "tlsMaxVersion": "TLS max version",
-      "cipherSuites": "Cipher suites"
+      "cipherSuites": "Cipher suites",
+      "sniff": "Sniff",
+      "sniffOverride": "Sniff override destination",
+      "domainStrategy": "Domain strategy",
+      "masquerade": "Masquerade URL"
     },
     "nginx": {
       "domainName": "Domain",

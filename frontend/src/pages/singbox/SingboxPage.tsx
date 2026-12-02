@@ -54,6 +54,11 @@ interface SingboxInboundView {
   multiplex: boolean;
   multiplexProtocol: string;
   multiplexMaxStreams: number;
+  sniff: boolean;
+  sniffOverrideDestination: boolean;
+  domainStrategy: string;
+  detour: string;
+  masquerade: string;
   sni: string;
   alpn: string;
   certFile: string;
@@ -180,6 +185,11 @@ interface InboundDraft {
   multiplex: boolean;
   multiplexProtocol: string;
   multiplexMaxStreams: number;
+  sniff: boolean;
+  sniffOverrideDestination: boolean;
+  domainStrategy: string;
+  detour: string;
+  masquerade: string;
   sni: string;
   alpn: string;
   certFile: string;
@@ -218,6 +228,11 @@ function emptyDraft(): InboundDraft {
     multiplex: false,
     multiplexProtocol: 'smux',
     multiplexMaxStreams: 0,
+    sniff: false,
+    sniffOverrideDestination: false,
+    domainStrategy: '',
+    detour: '',
+    masquerade: '',
     sni: '',
     alpn: '',
     certFile: '',
@@ -866,6 +881,44 @@ function InboundForm({
           </>
         )}
       </Row>
+
+      <Row gutter={12}>
+        <Field span={6} label={t('pages.singbox.sniff')}>
+          <Switch checked={draft.sniff} onChange={(checked) => update({ sniff: checked })} />
+        </Field>
+        <Field span={6} label={t('pages.singbox.sniffOverride')}>
+          <Switch
+            checked={draft.sniffOverrideDestination}
+            onChange={(checked) => update({ sniffOverrideDestination: checked })}
+          />
+        </Field>
+        <Field span={6} label={t('pages.singbox.domainStrategy')}>
+          <Select
+            style={{ width: '100%' }}
+            allowClear
+            value={draft.domainStrategy || undefined}
+            options={['prefer_ipv4', 'prefer_ipv6', 'ipv4_only', 'ipv6_only'].map((value) => ({
+              value,
+              label: value,
+            }))}
+            onChange={(value) => update({ domainStrategy: value ?? '' })}
+          />
+        </Field>
+        <Field span={6} label="Detour">
+          <Input value={draft.detour} onChange={(event) => update({ detour: event.target.value })} />
+        </Field>
+      </Row>
+      {draft.protocol === 'hysteria2' && (
+        <Row gutter={12}>
+          <Field span={12} label={t('pages.singbox.masquerade')}>
+            <Input
+              value={draft.masquerade}
+              placeholder="https://example.com"
+              onChange={(event) => update({ masquerade: event.target.value })}
+            />
+          </Field>
+        </Row>
+      )}
 
       <Typography.Text type="secondary">{t('pages.singbox.settingsJson')}</Typography.Text>
       <Input.TextArea

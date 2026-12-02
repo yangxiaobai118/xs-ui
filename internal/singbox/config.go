@@ -133,6 +133,21 @@ func buildInbound(ib *model.SingboxInbound, clients []model.SingboxClient, opts 
 		}
 		inbound["multiplex"] = mux
 	}
+	if ib.Sniff {
+		inbound["sniff"] = true
+	}
+	if ib.SniffOverrideDestination {
+		inbound["sniff_override_destination"] = true
+	}
+	if ib.DomainStrategy != "" {
+		inbound["domain_strategy"] = ib.DomainStrategy
+	}
+	if ib.Detour != "" {
+		inbound["detour"] = ib.Detour
+	}
+	if ib.Protocol == "hysteria2" && ib.Masquerade != "" {
+		inbound["masquerade"] = ib.Masquerade
+	}
 	if err := mergeSettings(inbound, ib.Settings); err != nil {
 		return nil, err
 	}

@@ -12,20 +12,25 @@ type SingboxInbound struct {
 	FrontDomain string `json:"frontDomain" form:"frontDomain" gorm:"column:front_domain;index" example:"hy.example.com"`
 	Enable      bool   `json:"enable" form:"enable" gorm:"default:true" example:"true"`
 
-	Security            string `json:"security" form:"security" validate:"omitempty,oneof=none tls reality" example:"tls"`
-	Network             string `json:"network" form:"network" gorm:"default:tcp" example:"tcp"`
-	Path                string `json:"path" form:"path" example:"/ws"`
-	HostHeader          string `json:"hostHeader" form:"hostHeader" gorm:"column:host_header"`
-	GrpcServiceName     string `json:"grpcServiceName" form:"grpcServiceName" gorm:"column:grpc_service_name"`
-	WsMaxEarlyData      int    `json:"wsMaxEarlyData" form:"wsMaxEarlyData" gorm:"column:ws_max_early_data"`
-	WsEarlyDataHeader   string `json:"wsEarlyDataHeader" form:"wsEarlyDataHeader" gorm:"column:ws_early_data_header"`
-	Multiplex           bool   `json:"multiplex" form:"multiplex" gorm:"default:false"`
-	MultiplexProtocol   string `json:"multiplexProtocol" form:"multiplexProtocol" gorm:"column:multiplex_protocol"`
-	MultiplexMaxStreams int    `json:"multiplexMaxStreams" form:"multiplexMaxStreams" gorm:"column:multiplex_max_streams"`
-	Sni                 string `json:"sni" form:"sni" example:"hy.example.com"`
-	Alpn                string `json:"alpn" form:"alpn" example:"h2,http/1.1"`
-	CertFile            string `json:"certFile" form:"certFile" gorm:"column:cert_file"`
-	KeyFile             string `json:"keyFile" form:"keyFile" gorm:"column:key_file"`
+	Security                 string `json:"security" form:"security" validate:"omitempty,oneof=none tls reality" example:"tls"`
+	Network                  string `json:"network" form:"network" gorm:"default:tcp" example:"tcp"`
+	Path                     string `json:"path" form:"path" example:"/ws"`
+	HostHeader               string `json:"hostHeader" form:"hostHeader" gorm:"column:host_header"`
+	GrpcServiceName          string `json:"grpcServiceName" form:"grpcServiceName" gorm:"column:grpc_service_name"`
+	WsMaxEarlyData           int    `json:"wsMaxEarlyData" form:"wsMaxEarlyData" gorm:"column:ws_max_early_data"`
+	WsEarlyDataHeader        string `json:"wsEarlyDataHeader" form:"wsEarlyDataHeader" gorm:"column:ws_early_data_header"`
+	Multiplex                bool   `json:"multiplex" form:"multiplex" gorm:"default:false"`
+	MultiplexProtocol        string `json:"multiplexProtocol" form:"multiplexProtocol" gorm:"column:multiplex_protocol"`
+	MultiplexMaxStreams      int    `json:"multiplexMaxStreams" form:"multiplexMaxStreams" gorm:"column:multiplex_max_streams"`
+	Sniff                    bool   `json:"sniff" form:"sniff" gorm:"default:false"`
+	SniffOverrideDestination bool   `json:"sniffOverrideDestination" form:"sniffOverrideDestination" gorm:"column:sniff_override_destination;default:false"`
+	DomainStrategy           string `json:"domainStrategy" form:"domainStrategy" gorm:"column:domain_strategy"`
+	Detour                   string `json:"detour" form:"detour"`
+	Masquerade               string `json:"masquerade" form:"masquerade"`
+	Sni                      string `json:"sni" form:"sni" example:"hy.example.com"`
+	Alpn                     string `json:"alpn" form:"alpn" example:"h2,http/1.1"`
+	CertFile                 string `json:"certFile" form:"certFile" gorm:"column:cert_file"`
+	KeyFile                  string `json:"keyFile" form:"keyFile" gorm:"column:key_file"`
 
 	RealityDest       string `json:"realityDest" form:"realityDest" gorm:"column:reality_dest" example:"www.bing.com:443"`
 	RealityPrivateKey string `json:"realityPrivateKey" form:"realityPrivateKey" gorm:"column:reality_private_key"`
