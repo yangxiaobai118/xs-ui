@@ -6,6 +6,7 @@ import {
   Button,
   Card,
   Col,
+  Collapse,
   ConfigProvider,
   Input,
   InputNumber,
@@ -1498,35 +1499,48 @@ export default function SingboxPage() {
                           </Button>
                         </>
                       )}
-                      <Space>
-                        <Switch
-                          checked={tlsForm.disableSni}
-                          onChange={(checked) => setTlsForm({ ...tlsForm, disableSni: checked })}
-                        />
-                        <Typography.Text>{t('pages.singbox.disableSni')}</Typography.Text>
-                      </Space>
-                      <Space>
-                        <Switch
-                          checked={tlsForm.allowInsecure}
-                          onChange={(checked) => setTlsForm({ ...tlsForm, allowInsecure: checked })}
-                        />
-                        <Typography.Text>{t('pages.singbox.allowInsecure')}</Typography.Text>
-                      </Space>
-                      <Space>
-                        <Switch
-                          checked={tlsForm.echEnabled}
-                          onChange={(checked) => setTlsForm({ ...tlsForm, echEnabled: checked })}
-                        />
-                        <Typography.Text>{t('pages.singbox.ech')}</Typography.Text>
-                      </Space>
-                      {tlsForm.echEnabled && (
-                        <Input.TextArea
-                          rows={3}
-                          placeholder={t('pages.singbox.echKey')}
-                          value={tlsForm.echKey}
-                          onChange={(event) => setTlsForm({ ...tlsForm, echKey: event.target.value })}
-                        />
-                      )}
+                      <Collapse
+                        ghost
+                        items={[
+                          {
+                            key: 'tlsOptions',
+                            label: t('pages.singbox.tlsOptions'),
+                            children: (
+                              <Space direction="vertical" style={{ width: '100%' }}>
+                                <Space>
+                                  <Switch
+                                    checked={tlsForm.disableSni}
+                                    onChange={(checked) => setTlsForm({ ...tlsForm, disableSni: checked })}
+                                  />
+                                  <Typography.Text>{t('pages.singbox.disableSni')}</Typography.Text>
+                                </Space>
+                                <Space>
+                                  <Switch
+                                    checked={tlsForm.allowInsecure}
+                                    onChange={(checked) => setTlsForm({ ...tlsForm, allowInsecure: checked })}
+                                  />
+                                  <Typography.Text>{t('pages.singbox.allowInsecure')}</Typography.Text>
+                                </Space>
+                                <Space>
+                                  <Switch
+                                    checked={tlsForm.echEnabled}
+                                    onChange={(checked) => setTlsForm({ ...tlsForm, echEnabled: checked })}
+                                  />
+                                  <Typography.Text>{t('pages.singbox.ech')}</Typography.Text>
+                                </Space>
+                                {tlsForm.echEnabled && (
+                                  <Input.TextArea
+                                    rows={3}
+                                    placeholder={t('pages.singbox.echKey')}
+                                    value={tlsForm.echKey}
+                                    onChange={(event) => setTlsForm({ ...tlsForm, echKey: event.target.value })}
+                                  />
+                                )}
+                              </Space>
+                            ),
+                          },
+                        ]}
+                      />
                     </Space>
                   ),
                 },

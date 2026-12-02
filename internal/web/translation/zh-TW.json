@@ -2731,7 +2731,8 @@
       "echKey": "ECH 密钥（每行一个）",
       "randomSni": "随机",
       "generateSelfSigned": "生成自签名证书",
-      "selfSignedDone": "已生成自签名证书。"
+      "selfSignedDone": "已生成自签名证书。",
+      "tlsOptions": "TLS 选项"
     },
     "nginx": {
       "domainName": "域名",

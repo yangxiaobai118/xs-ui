@@ -2731,7 +2731,8 @@
       "echKey": "ECH key (one per line)",
       "randomSni": "Random",
       "generateSelfSigned": "Generate self-signed certificate",
-      "selfSignedDone": "Self-signed certificate generated."
+      "selfSignedDone": "Self-signed certificate generated.",
+      "tlsOptions": "TLS options"
     },
     "nginx": {
       "domainName": "Domain",
