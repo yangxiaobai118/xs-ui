@@ -2734,7 +2734,10 @@
       "selfSignedDone": "Self-signed certificate generated.",
       "tlsOptions": "TLS options",
       "certProviderPanel": "Use the panel certificate",
-      "certProviderSelfSigned": "Generate a self-signed certificate"
+      "certProviderSelfSigned": "Generate a self-signed certificate",
+      "tlsMinVersion": "TLS min version",
+      "tlsMaxVersion": "TLS max version",
+      "cipherSuites": "Cipher suites"
     },
     "nginx": {
       "domainName": "Domain",

@@ -2734,7 +2734,10 @@
       "selfSignedDone": "已生成自签名证书。",
       "tlsOptions": "TLS 选项",
       "certProviderPanel": "使用面板证书",
-      "certProviderSelfSigned": "生成自签名证书"
+      "certProviderSelfSigned": "生成自签名证书",
+      "tlsMinVersion": "TLS 最低版本",
+      "tlsMaxVersion": "TLS 最高版本",
+      "cipherSuites": "密码套件"
     },
     "nginx": {
       "domainName": "域名",

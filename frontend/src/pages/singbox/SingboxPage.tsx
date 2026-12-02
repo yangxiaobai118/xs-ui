@@ -125,6 +125,9 @@ interface TLSForm {
   publicKey: string;
   shortIds: string;
   fingerprint: string;
+  minVersion: string;
+  maxVersion: string;
+  cipherSuites: string[];
   certMode: 'path' | 'content';
   certContent: string;
   keyContent: string;
@@ -142,6 +145,9 @@ const emptyTLSForm = (): TLSForm => ({
   certFile: '',
   keyFile: '',
   certMode: 'path',
+  minVersion: '1.2',
+  maxVersion: '1.3',
+  cipherSuites: [],
   certContent: '',
   keyContent: '',
   disableSni: false,
@@ -940,6 +946,9 @@ export default function SingboxPage() {
         publicKey: client.reality?.public_key ?? '',
         shortIds: (server.reality?.short_id ?? []).join(','),
         fingerprint: client.utls?.fingerprint ?? 'chrome',
+        minVersion: server.min_version ?? '1.2',
+        maxVersion: server.max_version ?? '1.3',
+        cipherSuites: server.cipher_suites ?? [],
       });
       setTlsListOpen(false);
     } catch {
@@ -956,6 +965,9 @@ export default function SingboxPage() {
           enabled: true,
           server_name: tlsForm.sni,
           alpn: tlsForm.alpn,
+          min_version: tlsForm.minVersion,
+          max_version: tlsForm.maxVersion,
+          ...(tlsForm.cipherSuites.length ? { cipher_suites: tlsForm.cipherSuites } : {}),
           reality: {
             enabled: true,
             handshake: { server: tlsForm.handshakeServer, server_port: tlsForm.handshakePort },
@@ -967,6 +979,9 @@ export default function SingboxPage() {
           enabled: true,
           server_name: tlsForm.sni,
           alpn: tlsForm.alpn,
+          min_version: tlsForm.minVersion,
+          max_version: tlsForm.maxVersion,
+          ...(tlsForm.cipherSuites.length ? { cipher_suites: tlsForm.cipherSuites } : {}),
           ...(tlsForm.certMode === 'content'
             ? {
                 certificate: tlsForm.certContent.split('\n').filter(Boolean),
@@ -1621,6 +1636,47 @@ export default function SingboxPage() {
                                     onChange={(checked) => setTlsForm({ ...tlsForm, echEnabled: checked })}
                                   />
                                   <Typography.Text>{t('pages.singbox.ech')}</Typography.Text>
+                                </Space>
+                                <Space>
+                                  <Typography.Text>{t('pages.singbox.tlsMinVersion')}</Typography.Text>
+                                  <Select
+                                    style={{ width: 120 }}
+                                    value={tlsForm.minVersion}
+                                    options={['1.0', '1.1', '1.2', '1.3'].map((value) => ({
+                                      value,
+                                      label: value,
+                                    }))}
+                                    onChange={(value) => setTlsForm({ ...tlsForm, minVersion: value })}
+                                  />
+                                </Space>
+                                <Space>
+                                  <Typography.Text>{t('pages.singbox.tlsMaxVersion')}</Typography.Text>
+                                  <Select
+                                    style={{ width: 120 }}
+                                    value={tlsForm.maxVersion}
+                                    options={['1.0', '1.1', '1.2', '1.3'].map((value) => ({
+                                      value,
+                                      label: value,
+                                    }))}
+                                    onChange={(value) => setTlsForm({ ...tlsForm, maxVersion: value })}
+                                  />
+                                </Space>
+                                <Space direction="vertical" style={{ width: '100%' }}>
+                                  <Typography.Text>{t('pages.singbox.cipherSuites')}</Typography.Text>
+                                  <Select
+                                    mode="multiple"
+                                    style={{ width: '100%' }}
+                                    value={tlsForm.cipherSuites}
+                                    options={[
+                                      'TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256',
+                                      'TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256',
+                                      'TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384',
+                                      'TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384',
+                                      'TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256',
+                                      'TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256',
+                                    ].map((value) => ({ value, label: value }))}
+                                    onChange={(values) => setTlsForm({ ...tlsForm, cipherSuites: values })}
+                                  />
                                 </Space>
                                 <Space>
                                   <Typography.Text>{t('pages.singbox.fingerprint')}</Typography.Text>
