@@ -103,6 +103,10 @@ export default function OpsPage() {
   const [certWebroot, setCertWebroot] = useState('/var/www/html');
   const [certStaging, setCertStaging] = useState(false);
   const [certOutput, setCertOutput] = useState('');
+  const [certNotice, setCertNotice] = useState<{
+    level: 'success' | 'warning' | 'error';
+    text: string;
+  } | null>(null);
 
   const get = useCallback(async <T,>(url: string): Promise<T | undefined> => {
     const msg = await HttpUtil.get<T>(url, undefined, { silent: true });
@@ -298,9 +302,26 @@ export default function OpsPage() {
     if (msg?.success) {
       message.success(t('pages.ops.actionDone'));
       setCertOutput(msg.obj?.output ?? '');
+      setCertNotice({
+        level: certStaging ? 'warning' : 'success',
+        text: certStaging ? t('pages.ops.certStagingOk') : t('pages.ops.certOk'),
+      });
       await load();
     } else {
-      message.error(msg?.msg ?? t('pages.ops.actionFailed'));
+      const raw = msg?.msg ?? t('pages.ops.actionFailed');
+      const lower = raw.toLowerCase();
+      let hint = raw;
+      let level: 'warning' | 'error' = 'error';
+      if (lower.includes('acme.sh is not installed') || lower.includes('curl')) {
+        hint = t('pages.ops.certNoAcme');
+      } else if (lower.includes('invalid domain')) {
+        hint = t('pages.ops.certInvalidDomain');
+      } else if (lower.includes('acme.sh failed') || lower.includes('deadline')) {
+        level = 'warning';
+        hint = t('pages.ops.certValidationFailed');
+      }
+      setCertNotice({ level, text: hint });
+      message.error(raw);
     }
   };
 
@@ -338,6 +359,9 @@ export default function OpsPage() {
           {t('pages.ops.certIssue')}
         </Button>
       </OpsRow>
+      {certNotice ? (
+        <Alert style={{ marginTop: 12 }} type={certNotice.level} showIcon message={certNotice.text} />
+      ) : null}
       {certOutput ? (
         <Input.TextArea
           style={{ marginTop: 12, fontFamily: 'monospace' }}

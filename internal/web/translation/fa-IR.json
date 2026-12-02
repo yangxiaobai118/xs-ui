@@ -2865,7 +2865,12 @@
       "logLevelAll": "All levels",
       "autoUpdate": "Auto update",
       "downloadLogs": "Download",
-      "noLogs": "No log lines match the current filters."
+      "noLogs": "No log lines match the current filters.",
+      "certOk": "Certificate issued and installed. Enable it in the panel settings.",
+      "certStagingOk": "Staging certificate issued, but browsers will not trust it. Disable staging for production.",
+      "certNoAcme": "acme.sh is unavailable and could not be installed. Check curl, network and DNS, then retry.",
+      "certInvalidDomain": "Invalid domain. Use a form like example.com.",
+      "certValidationFailed": "Validation failed or timed out. Check DNS, port 80 and that /.well-known/acme-challenge/ is reachable."
     }
   },
   "tgbot": {
