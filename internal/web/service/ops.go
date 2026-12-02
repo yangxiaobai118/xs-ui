@@ -213,14 +213,30 @@ type CertIssueResult struct {
 }
 
 // ensureACME returns acme.sh, installing it from the official script when missing.
+func acmeHome() string {
+	if os.Geteuid() == 0 {
+		return "/root"
+	}
+	if home, err := os.UserHomeDir(); err == nil && home != "" {
+		return home
+	}
+	return "/root"
+}
+
 func ensureACME(ctx context.Context, email string) (string, string, error) {
 	if path, err := exec.LookPath("acme.sh"); err == nil {
 		return path, "", nil
 	}
-	home, _ := os.UserHomeDir()
-	candidate := filepath.Join(home, ".acme.sh", "acme.sh")
-	if _, err := os.Stat(candidate); err == nil {
-		return candidate, "", nil
+	home := acmeHome()
+	candidates := []string{
+		filepath.Join(home, ".acme.sh", "acme.sh"),
+		"/root/.acme.sh/acme.sh",
+		"/.acme.sh/acme.sh",
+	}
+	for _, candidate := range candidates {
+		if _, err := os.Stat(candidate); err == nil {
+			return candidate, "", nil
+		}
 	}
 	if _, err := exec.LookPath("curl"); err != nil {
 		return "", "", fmt.Errorf("acme.sh is not installed and curl is unavailable")
@@ -228,18 +244,22 @@ func ensureACME(ctx context.Context, email string) (string, string, error) {
 	installCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
 	script := `curl -fsSL https://get.acme.sh | sh -s email="$1"`
-	output, err := exec.CommandContext(installCtx, "sh", "-c", script, "sh", email).CombinedOutput()
+	cmd := exec.CommandContext(installCtx, "sh", "-c", script, "sh", email)
+	cmd.Env = append(os.Environ(), "HOME="+home)
+	output, err := cmd.CombinedOutput()
 	text := strings.TrimSpace(string(output))
 	if err != nil {
 		return "", text, fmt.Errorf("install acme.sh: %s", text)
 	}
-	if _, err := os.Stat(candidate); err == nil {
-		return candidate, text, nil
+	for _, candidate := range candidates {
+		if _, err := os.Stat(candidate); err == nil {
+			return candidate, text, nil
+		}
 	}
 	if path, err := exec.LookPath("acme.sh"); err == nil {
 		return path, text, nil
 	}
-	return "", text, fmt.Errorf("acme.sh installed but not found at %s", candidate)
+	return "", text, fmt.Errorf("acme.sh installed but not found at %s", candidates[0])
 }
 
 // IssueCertificate runs acme.sh and installs the certificate into the panel paths.
@@ -276,7 +296,9 @@ func (s *OpsService) IssueCertificate(ctx context.Context, req CertIssueRequest)
 	}
 	runCtx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
-	output, err := exec.CommandContext(runCtx, acme, args...).CombinedOutput()
+	issueCmd := exec.CommandContext(runCtx, acme, args...)
+	issueCmd.Env = append(os.Environ(), "HOME="+acmeHome())
+	output, err := issueCmd.CombinedOutput()
 	result.Output = strings.TrimSpace(string(output))
 	if err != nil {
 		return result, fmt.Errorf("acme.sh failed: %s", result.Output)
@@ -287,6 +309,7 @@ func (s *OpsService) IssueCertificate(ctx context.Context, req CertIssueRequest)
 		install := exec.CommandContext(runCtx, acme, "--install-cert", "-d", domain,
 			"--key-file", key, "--fullchain-file", cert,
 			"--reloadcmd", "systemctl reload nginx || true")
+		install.Env = append(os.Environ(), "HOME="+acmeHome())
 		installOutput, installErr := install.CombinedOutput()
 		result.Output += "\n" + strings.TrimSpace(string(installOutput))
 		if installErr != nil {
