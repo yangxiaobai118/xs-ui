@@ -1065,6 +1065,14 @@ export default function SingboxPage() {
   const saveTemplate = async () => {
     if (!tlsForm || !tlsForm.name.trim()) return;
     const isReality = tlsForm.mode === 'reality';
+    if (
+      !isReality &&
+      tlsForm.certMode === 'path' &&
+      (!tlsForm.certFile.trim() || !tlsForm.keyFile.trim())
+    ) {
+      message.warning(t('pages.singbox.certMissing'));
+      return;
+    }
     const shortIds = tlsForm.shortIds.split(',').map((item) => item.trim()).filter(Boolean);
     const server = isReality
       ? {
@@ -1654,18 +1662,26 @@ export default function SingboxPage() {
                               : 'path'
                         }
                         options={[
-                          { value: 'panel', label: t('pages.singbox.certProviderPanel') },
+                          {
+                            value: 'panel',
+                            label: t('pages.singbox.certProviderPanel'),
+                            disabled: !status?.panelCertFile,
+                          },
                           { value: 'path', label: t('pages.singbox.certPathMode') },
                           { value: 'content', label: t('pages.singbox.certContentMode') },
                           { value: 'selfsigned', label: t('pages.singbox.certProviderSelfSigned') },
                         ]}
                         onChange={(value) => {
                           if (value === 'panel') {
+                            if (!status?.panelCertFile) {
+                              message.warning(t('pages.singbox.noPanelCert'));
+                              return;
+                            }
                             setTlsForm({
                               ...tlsForm,
                               certMode: 'path',
-                              certFile: status?.panelCertFile ?? '',
-                              keyFile: status?.panelKeyFile ?? '',
+                              certFile: status.panelCertFile,
+                              keyFile: status.panelKeyFile ?? '',
                             });
                             return;
                           }
@@ -1677,6 +1693,11 @@ export default function SingboxPage() {
                           setTlsForm({ ...tlsForm, certMode: value as 'path' | 'content' });
                         }}
                       />
+                      {!status?.panelCertFile && (
+                        <Typography.Text type="secondary">
+                          {t('pages.singbox.noPanelCertHint')}
+                        </Typography.Text>
+                      )}
                       {tlsForm.certMode === 'path' ? (
                         <>
                           <Input

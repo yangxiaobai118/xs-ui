@@ -2745,7 +2745,10 @@
       "echServerKey": "ECH 服务端密钥",
       "echClientConfig": "ECH 客户端配置",
       "generateEch": "生成 ECH 密钥对",
-      "generateEchDone": "已生成 ECH 密钥对。"
+      "generateEchDone": "已生成 ECH 密钥对。",
+      "certMissing": "缺少证书和私钥：请先在「运维 → 证书」申请，或在下方手动填写路径/内容。",
+      "noPanelCert": "面板当前没有证书：请先在「运维 → 证书」申请，或改用路径/文件内容。",
+      "noPanelCertHint": "未检测到面板证书。请先在「运维 → 证书」申请，或在下方手动填写证书路径/内容。"
     },
     "nginx": {
       "domainName": "域名",

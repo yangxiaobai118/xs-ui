@@ -2745,7 +2745,10 @@
       "echServerKey": "ECH server key",
       "echClientConfig": "ECH client config",
       "generateEch": "Generate ECH keypair",
-      "generateEchDone": "ECH keypair generated."
+      "generateEchDone": "ECH keypair generated.",
+      "certMissing": "A certificate and key are required. Apply one in Ops → Certificates, or paste/select a path.",
+      "noPanelCert": "The panel has no certificate. Apply one in Ops → Certificates, or use a path/file.",
+      "noPanelCertHint": "No panel certificate detected. Apply one in Ops → Certificates, or choose a path/file below."
     },
     "nginx": {
       "domainName": "Domain",
