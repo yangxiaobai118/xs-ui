@@ -2728,7 +2728,10 @@
       "disableSni": "禁用 SNI",
       "allowInsecure": "允许不安全",
       "ech": "启用 ECH",
-      "echKey": "ECH 密钥（每行一个）"
+      "echKey": "ECH 密钥（每行一个）",
+      "randomSni": "随机",
+      "generateSelfSigned": "生成自签名证书",
+      "selfSignedDone": "已生成自签名证书。"
     },
     "nginx": {
       "domainName": "域名",

@@ -19780,6 +19780,36 @@
         }
       }
     },
+    "/panel/api/singbox/self-signed-cert": {
+      "post": {
+        "tags": [
+          "Sing-box"
+        ],
+        "summary": "Generate a self-signed certificate and key for a domain.",
+        "operationId": "post_panel_api_singbox_self_signed_cert",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/api/singbox/tls": {
       "get": {
         "tags": [

@@ -2728,7 +2728,10 @@
       "disableSni": "Disable SNI",
       "allowInsecure": "Allow insecure",
       "ech": "Enable ECH",
-      "echKey": "ECH key (one per line)"
+      "echKey": "ECH key (one per line)",
+      "randomSni": "Random",
+      "generateSelfSigned": "Generate self-signed certificate",
+      "selfSignedDone": "Self-signed certificate generated."
     },
     "nginx": {
       "domainName": "Domain",

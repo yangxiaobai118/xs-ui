@@ -3287,6 +3287,11 @@ export const sections: readonly Section[] = [
         summary: 'Generate an X25519 keypair for a REALITY inbound.',
       },
       {
+        method: 'POST',
+        path: '/panel/api/singbox/self-signed-cert',
+        summary: 'Generate a self-signed certificate and key for a domain.',
+      },
+      {
         method: 'GET',
         path: '/panel/api/singbox/tls',
         summary: 'List the reusable sing-box TLS templates.',

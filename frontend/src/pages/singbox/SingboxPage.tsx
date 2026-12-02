@@ -933,6 +933,34 @@ export default function SingboxPage() {
     }
   };
 
+  const randomSni = () => {
+    if (!tlsForm) return;
+    const hosts = ['www.microsoft.com', 'www.bing.com', 'www.apple.com', 'www.cloudflare.com', 'www.amazon.com'];
+    setTlsForm({ ...tlsForm, sni: hosts[Math.floor(Math.random() * hosts.length)] });
+  };
+
+  const generateSelfSignedCertificate = async () => {
+    if (!tlsForm) return;
+    const domain = tlsForm.sni.trim() || `edge-${Math.random().toString(36).slice(2, 8)}.example.com`;
+    const msg = await HttpUtil.post<{ cert: string; key: string }>(
+      '/panel/api/singbox/self-signed-cert',
+      { domain },
+      { silent: true },
+    );
+    if (msg.success && msg.obj) {
+      setTlsForm({
+        ...tlsForm,
+        certMode: 'content',
+        certContent: msg.obj.cert,
+        keyContent: msg.obj.key,
+        sni: tlsForm.sni || domain,
+      });
+      message.success(t('pages.singbox.selfSignedDone'));
+    } else {
+      message.error(msg.msg || t('pages.ops.actionFailed'));
+    }
+  };
+
   const generateTLSRealityKeys = async () => {
     const msg = await HttpUtil.get<{ privateKey: string; publicKey: string }>(
       '/panel/api/singbox/reality-keypair',
@@ -1391,11 +1419,14 @@ export default function SingboxPage() {
                   label: 'TLS',
                   children: (
                     <Space direction="vertical" style={{ width: '100%' }}>
-                      <Input
-                        placeholder={t('pages.singbox.sni')}
-                        value={tlsForm.sni}
-                        onChange={(event) => setTlsForm({ ...tlsForm, sni: event.target.value })}
-                      />
+                      <Space.Compact style={{ width: '100%' }}>
+                        <Input
+                          placeholder={t('pages.singbox.sni')}
+                          value={tlsForm.sni}
+                          onChange={(event) => setTlsForm({ ...tlsForm, sni: event.target.value })}
+                        />
+                        <Button onClick={randomSni}>{t('pages.singbox.randomSni')}</Button>
+                      </Space.Compact>
                       <Select
                         mode="multiple"
                         style={{ width: '100%' }}
@@ -1462,6 +1493,9 @@ export default function SingboxPage() {
                               setTlsForm({ ...tlsForm, keyContent: event.target.value })
                             }
                           />
+                          <Button onClick={() => void generateSelfSignedCertificate()}>
+                            {t('pages.singbox.generateSelfSigned')}
+                          </Button>
                         </>
                       )}
                       <Space>
