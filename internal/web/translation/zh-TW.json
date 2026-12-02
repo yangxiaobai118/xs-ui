@@ -2792,7 +2792,9 @@
       "saved": "已保存。",
       "applySuccess": "配置已生成、校验、写入并重载 nginx。",
       "applyFailed": "应用失败，请查看 nginx -t 输出。",
-      "autoEnabled": "已根据自定义配置自动启用 443 前置。"
+      "autoEnabled": "已根据自定义配置自动启用 443 前置。",
+      "autoEnableNeedsCert": "自定义配置需要启用 443 前置，但还没有填写证书文件和私钥文件。",
+      "enableFirst": "443 前置当前是禁用状态，请先启用并填写证书、私钥后再应用。"
     },
     "ops": {
       "restarted": "内核已重启",

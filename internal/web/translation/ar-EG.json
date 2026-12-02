@@ -2792,7 +2792,9 @@
       "saved": "Saved.",
       "applySuccess": "Config rendered, validated, written and nginx reloaded.",
       "applyFailed": "Apply failed. Check nginx -t output.",
-      "autoEnabled": "Detected your custom config: the 443 front was enabled automatically."
+      "autoEnabled": "Detected your custom config: the 443 front was enabled automatically.",
+      "autoEnableNeedsCert": "Your custom config would enable the 443 front, but a certificate and key are still required.",
+      "enableFirst": "The 443 front is disabled. Enable it, fill the certificate and key, then apply."
     },
     "ops": {
       "restarted": "Core restarted",

@@ -185,6 +185,15 @@ export default function NginxPage() {
 
   const applyFront = async () => {
     const detected = autoDetectFront(front, front.extraSites);
+    const hasCertificate = detected.certFile.trim() !== '' && detected.keyFile.trim() !== '';
+    if (detected.enable && !hasCertificate) {
+      message.warning(t('pages.nginx.autoEnableNeedsCert'));
+      return;
+    }
+    if (!detected.enable) {
+      message.warning(t('pages.nginx.enableFirst'));
+      return;
+    }
     if (detected.enable !== front.enable || detected.mode !== front.mode) {
       const saved = await HttpUtil.post<NginxFront>('/panel/api/nginx/front', detected);
       if (saved.success) {
