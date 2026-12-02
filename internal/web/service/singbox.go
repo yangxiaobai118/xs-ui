@@ -187,7 +187,7 @@ func (s *SingboxService) AddClient(in *model.SingboxClient) (*model.SingboxClien
 	}
 	in.Id = 0
 	in.Name = strings.TrimSpace(in.Name)
-	if err := validateClientForProtocol(inbound.Protocol, in); err != nil {
+	if err := validateClientForProtocol(inbound, in); err != nil {
 		return nil, err
 	}
 	if err := s.ensureClientNameFree(in.InboundId, in.Name, 0); err != nil {
@@ -222,7 +222,7 @@ func (s *SingboxService) UpdateClient(id int, in *model.SingboxClient) (*model.S
 	in.Name = strings.TrimSpace(in.Name)
 	in.Enable = existing.Enable
 	in.CreatedAt = existing.CreatedAt
-	if err := validateClientForProtocol(inbound.Protocol, in); err != nil {
+	if err := validateClientForProtocol(inbound, in); err != nil {
 		return nil, err
 	}
 	if err := s.ensureClientNameFree(existing.InboundId, in.Name, id); err != nil {
@@ -570,10 +570,11 @@ func (s *SingboxService) ensureClientNameFree(inboundID int, name string, exclud
 	return nil
 }
 
-func validateClientForProtocol(protocol string, client *model.SingboxClient) error {
+func validateClientForProtocol(inbound *model.SingboxInbound, client *model.SingboxClient) error {
 	if client == nil || strings.TrimSpace(client.Name) == "" {
 		return common.NewError("client name is required")
 	}
+	protocol := inbound.Protocol
 	switch protocol {
 	case "vless", "vmess", "tuic":
 		if strings.TrimSpace(client.UUID) == "" {
@@ -590,6 +591,17 @@ func validateClientForProtocol(protocol string, client *model.SingboxClient) err
 	case "snell":
 		if strings.TrimSpace(client.UUID) == "" && strings.TrimSpace(client.Password) == "" {
 			return fmt.Errorf("snell clients need a user key")
+		}
+	}
+	if flow := strings.TrimSpace(client.Flow); flow != "" {
+		if protocol != "vless" {
+			return fmt.Errorf("flow is only supported for vless clients")
+		}
+		if flow != "xtls-rprx-vision" {
+			return fmt.Errorf("unsupported vless flow %q", flow)
+		}
+		if inbound.Security != "tls" && inbound.Security != "reality" && inbound.TlsId == nil {
+			return fmt.Errorf("vless flow requires TLS or Reality")
 		}
 	}
 	return nil
