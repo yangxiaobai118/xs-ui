@@ -2732,7 +2732,9 @@
       "randomSni": "随机",
       "generateSelfSigned": "生成自签名证书",
       "selfSignedDone": "已生成自签名证书。",
-      "tlsOptions": "TLS 选项"
+      "tlsOptions": "TLS 选项",
+      "certProviderPanel": "使用面板证书",
+      "certProviderSelfSigned": "生成自签名证书"
     },
     "nginx": {
       "domainName": "域名",

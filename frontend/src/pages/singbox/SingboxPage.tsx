@@ -1438,14 +1438,36 @@ export default function SingboxPage() {
                       />
                       <Select
                         style={{ width: '100%' }}
-                        value={tlsForm.certMode}
+                        value={
+                          tlsForm.certMode === 'content'
+                            ? 'content'
+                            : tlsForm.certFile && tlsForm.certFile === status?.panelCertFile
+                              ? 'panel'
+                              : 'path'
+                        }
                         options={[
+                          { value: 'panel', label: t('pages.singbox.certProviderPanel') },
                           { value: 'path', label: t('pages.singbox.certPathMode') },
                           { value: 'content', label: t('pages.singbox.certContentMode') },
+                          { value: 'selfsigned', label: t('pages.singbox.certProviderSelfSigned') },
                         ]}
-                        onChange={(value) =>
-                          setTlsForm({ ...tlsForm, certMode: value as 'path' | 'content' })
-                        }
+                        onChange={(value) => {
+                          if (value === 'panel') {
+                            setTlsForm({
+                              ...tlsForm,
+                              certMode: 'path',
+                              certFile: status?.panelCertFile ?? '',
+                              keyFile: status?.panelKeyFile ?? '',
+                            });
+                            return;
+                          }
+                          if (value === 'selfsigned') {
+                            setTlsForm({ ...tlsForm, certMode: 'content' });
+                            void generateSelfSignedCertificate();
+                            return;
+                          }
+                          setTlsForm({ ...tlsForm, certMode: value as 'path' | 'content' });
+                        }}
                       />
                       {tlsForm.certMode === 'path' ? (
                         <>
@@ -1527,6 +1549,18 @@ export default function SingboxPage() {
                                     onChange={(checked) => setTlsForm({ ...tlsForm, echEnabled: checked })}
                                   />
                                   <Typography.Text>{t('pages.singbox.ech')}</Typography.Text>
+                                </Space>
+                                <Space>
+                                  <Typography.Text>{t('pages.singbox.fingerprint')}</Typography.Text>
+                                  <Select
+                                    style={{ width: 160 }}
+                                    value={tlsForm.fingerprint}
+                                    options={['chrome', 'firefox', 'safari', 'edge', 'random'].map((value) => ({
+                                      value,
+                                      label: value,
+                                    }))}
+                                    onChange={(value) => setTlsForm({ ...tlsForm, fingerprint: value })}
+                                  />
                                 </Space>
                                 {tlsForm.echEnabled && (
                                   <Input.TextArea

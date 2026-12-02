@@ -2732,7 +2732,9 @@
       "randomSni": "Random",
       "generateSelfSigned": "Generate self-signed certificate",
       "selfSignedDone": "Self-signed certificate generated.",
-      "tlsOptions": "TLS options"
+      "tlsOptions": "TLS options",
+      "certProviderPanel": "Use the panel certificate",
+      "certProviderSelfSigned": "Generate a self-signed certificate"
     },
     "nginx": {
       "domainName": "Domain",
