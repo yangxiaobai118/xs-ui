@@ -48,6 +48,12 @@ interface SingboxInboundView {
   network: string;
   path: string;
   hostHeader: string;
+  grpcServiceName: string;
+  wsMaxEarlyData: number;
+  wsEarlyDataHeader: string;
+  multiplex: boolean;
+  multiplexProtocol: string;
+  multiplexMaxStreams: number;
   sni: string;
   alpn: string;
   certFile: string;
@@ -162,6 +168,12 @@ interface InboundDraft {
   network: string;
   path: string;
   hostHeader: string;
+  grpcServiceName: string;
+  wsMaxEarlyData: number;
+  wsEarlyDataHeader: string;
+  multiplex: boolean;
+  multiplexProtocol: string;
+  multiplexMaxStreams: number;
   sni: string;
   alpn: string;
   certFile: string;
@@ -194,6 +206,12 @@ function emptyDraft(): InboundDraft {
     network: 'tcp',
     path: '',
     hostHeader: '',
+    grpcServiceName: '',
+    wsMaxEarlyData: 0,
+    wsEarlyDataHeader: '',
+    multiplex: false,
+    multiplexProtocol: 'smux',
+    multiplexMaxStreams: 0,
     sni: '',
     alpn: '',
     certFile: '',
@@ -788,6 +806,60 @@ function InboundForm({
           </Field>
         </Row>
       )}
+
+      {draft.network === 'ws' && (
+        <Row gutter={12}>
+          <Field span={8} label="WS Max Early Data">
+            <InputNumber
+              style={{ width: '100%' }}
+              min={0}
+              value={draft.wsMaxEarlyData}
+              onChange={(value) => update({ wsMaxEarlyData: Number(value ?? 0) })}
+            />
+          </Field>
+          <Field span={8} label="WS Early Data Header">
+            <Input
+              value={draft.wsEarlyDataHeader}
+              onChange={(event) => update({ wsEarlyDataHeader: event.target.value })}
+            />
+          </Field>
+        </Row>
+      )}
+      {draft.network === 'grpc' && (
+        <Row gutter={12}>
+          <Field span={8} label="gRPC Service Name">
+            <Input
+              value={draft.grpcServiceName}
+              onChange={(event) => update({ grpcServiceName: event.target.value })}
+            />
+          </Field>
+        </Row>
+      )}
+      <Row gutter={12}>
+        <Field span={8} label="Multiplex">
+          <Switch checked={draft.multiplex} onChange={(checked) => update({ multiplex: checked })} />
+        </Field>
+        {draft.multiplex && (
+          <>
+            <Field span={8} label="Multiplex Protocol">
+              <Select
+                style={{ width: '100%' }}
+                value={draft.multiplexProtocol}
+                options={['smux', 'yamux', 'h2mux'].map((value) => ({ value, label: value }))}
+                onChange={(value) => update({ multiplexProtocol: value })}
+              />
+            </Field>
+            <Field span={8} label="Multiplex Max Streams">
+              <InputNumber
+                style={{ width: '100%' }}
+                min={0}
+                value={draft.multiplexMaxStreams}
+                onChange={(value) => update({ multiplexMaxStreams: Number(value ?? 0) })}
+              />
+            </Field>
+          </>
+        )}
+      </Row>
 
       <Typography.Text type="secondary">{t('pages.singbox.settingsJson')}</Typography.Text>
       <Input.TextArea

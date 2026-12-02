@@ -123,6 +123,16 @@ func buildInbound(ib *model.SingboxInbound, clients []model.SingboxClient, opts 
 	if transport := buildTransport(ib); transport != nil {
 		inbound["transport"] = transport
 	}
+	if ib.Multiplex {
+		mux := map[string]any{"enabled": true}
+		if ib.MultiplexProtocol != "" {
+			mux["protocol"] = ib.MultiplexProtocol
+		}
+		if ib.MultiplexMaxStreams > 0 {
+			mux["max_streams"] = ib.MultiplexMaxStreams
+		}
+		inbound["multiplex"] = mux
+	}
 	if err := mergeSettings(inbound, ib.Settings); err != nil {
 		return nil, err
 	}
@@ -327,9 +337,15 @@ func buildTransport(ib *model.SingboxInbound) map[string]any {
 		if ib.HostHeader != "" {
 			transport["headers"] = map[string]any{"Host": ib.HostHeader}
 		}
+		if ib.WsMaxEarlyData > 0 {
+			transport["max_early_data"] = ib.WsMaxEarlyData
+		}
+		if ib.WsEarlyDataHeader != "" {
+			transport["early_data_header_name"] = ib.WsEarlyDataHeader
+		}
 		return transport
 	case "grpc":
-		return map[string]any{"type": "grpc", "service_name": firstNonEmpty(ib.Path, "grpc")}
+		return map[string]any{"type": "grpc", "service_name": firstNonEmpty(ib.GrpcServiceName, ib.Path, "grpc")}
 	case "h2":
 		transport := map[string]any{"type": "http", "path": firstNonEmpty(ib.Path, "/")}
 		if ib.HostHeader != "" {
