@@ -2872,7 +2872,9 @@
       "certInvalidDomain": "Invalid domain. Use a form like example.com.",
       "certValidationFailed": "Validation failed or timed out. Check DNS, port 80 and that /.well-known/acme-challenge/ is reachable.",
       "certStandalone": "Temporarily stop Nginx (standalone)",
-      "certStandaloneHint": "Frees port 80 for ACME; Nginx is started again after issuance."
+      "certStandaloneHint": "Frees port 80 for ACME; Nginx is started again after issuance.",
+      "certWebrootHint": "Used only in webroot mode: the directory nginx serves /.well-known/acme-challenge/ from.",
+      "certWebrootStandaloneHint": "Standalone mode stops nginx for port 80, so the webroot is not needed."
     }
   },
   "tgbot": {

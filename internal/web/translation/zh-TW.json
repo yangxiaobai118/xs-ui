@@ -2872,7 +2872,9 @@
       "certInvalidDomain": "域名格式无效，请填写 example.com 形式的域名。",
       "certValidationFailed": "证书验证失败或超时：请检查域名解析、80 端口是否开放、webroot 能否访问 /.well-known/acme-challenge/，然后重试。",
       "certStandalone": "申请时临时停止 Nginx (standalone)",
-      "certStandaloneHint": "释放 80 端口给 ACME 验证，申请完成后自动重新启动 Nginx。"
+      "certStandaloneHint": "释放 80 端口给 ACME 验证，申请完成后自动重新启动 Nginx。",
+      "certWebrootHint": "仅 webroot 模式使用：nginx 能访问 /.well-known/acme-challenge/ 的目录。",
+      "certWebrootStandaloneHint": "standalone 模式会自动停止 nginx 占用 80，无需填写网站根目录。"
     }
   },
   "tgbot": {

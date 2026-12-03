@@ -344,10 +344,16 @@ export default function OpsPage() {
           placeholder="admin@example.com"
         />
       </OpsRow>
-      <OpsRow title={t('pages.ops.certWebroot')}>
+      <OpsRow
+        title={t('pages.ops.certWebroot')}
+        description={
+          certStandalone ? t('pages.ops.certWebrootStandaloneHint') : t('pages.ops.certWebrootHint')
+        }
+      >
         <Input
           style={{ width: 320 }}
           value={certWebroot}
+          disabled={certStandalone}
           onChange={(event) => setCertWebroot(event.target.value)}
           placeholder="/var/www/html"
         />
