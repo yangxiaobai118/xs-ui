@@ -351,16 +351,21 @@ export default function OpsPage() {
   const issueCertificate = async () => {
     setCertIssuing(true);
     setCertNotice(null);
-    const msg = await HttpUtil.post('/panel/api/ops/cert/issue', {
-      domain: certDomain,
-      email: certEmail,
-      webroot: certStandalone ? '' : certWebroot,
-      staging: certStaging,
-    });
+    const msg = await HttpUtil.post(
+      '/panel/api/ops/cert/issue',
+      {
+        domain: certDomain,
+        email: certEmail,
+        webroot: certStandalone ? '' : certWebroot,
+        staging: certStaging,
+      },
+      { silent: true },
+    );
     if (!msg?.success) {
+      const mapped = explainCertError(msg?.msg ?? '');
       setCertIssuing(false);
-      setCertNotice(explainCertError(msg?.msg ?? ''));
-      message.error(msg?.msg ?? t('pages.ops.actionFailed'));
+      setCertNotice(mapped);
+      message.error(mapped.text);
       return;
     }
     window.setTimeout(() => void pollCertStatus(), 1500);

@@ -174,11 +174,14 @@ export default function NginxPage() {
   }, [status?.panelCertFile, status?.panelKeyFile]);
 
   const saveFront = async () => {
-    const msg = await HttpUtil.post<NginxFront>('/panel/api/nginx/front', front);
+    const msg = await HttpUtil.post<NginxFront>('/panel/api/nginx/front', front, { silent: true });
     if (msg.success) {
+      setApplyNotice(null);
       message.success(t('pages.nginx.saved'));
       await loadStatus();
       await loadFront();
+    } else {
+      setApplyNotice(explainApplyError(msg.msg || ''));
     }
   };
 
@@ -220,7 +223,9 @@ export default function NginxPage() {
       return;
     }
     if (detected.enable !== front.enable || detected.mode !== front.mode) {
-      const saved = await HttpUtil.post<NginxFront>('/panel/api/nginx/front', detected);
+      const saved = await HttpUtil.post<NginxFront>('/panel/api/nginx/front', detected, {
+        silent: true,
+      });
       if (saved.success) {
         setFront(detected);
         message.info(t('pages.nginx.autoEnabled'));
