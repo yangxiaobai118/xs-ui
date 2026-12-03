@@ -28,6 +28,7 @@ func (a *OpsController) initRouter(g *gin.RouterGroup) {
 	g.GET("/ports", a.ports)
 	g.GET("/certs", a.certs)
 	g.POST("/cert/issue", a.issueCert)
+	g.GET("/cert/webroot", a.certWebroot)
 	g.GET("/logs", a.logs)
 	g.GET("/doctor", a.doctor)
 
@@ -72,6 +73,10 @@ func (a *OpsController) issueCert(c *gin.Context) {
 	}
 	result, err := a.svc.IssueCertificate(c.Request.Context(), *req)
 	jsonMsgObj(c, "issue certificate", result, err)
+}
+
+func (a *OpsController) certWebroot(c *gin.Context) {
+	jsonObj(c, map[string]string{"webroot": a.svc.DetectACMEWebroot()}, nil)
 }
 
 func (a *OpsController) logs(c *gin.Context) {

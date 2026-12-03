@@ -130,6 +130,14 @@ export default function OpsPage() {
     void load();
   }, [load]);
 
+  useEffect(() => {
+    void HttpUtil.get<{ webroot: string }>('/panel/api/ops/cert/webroot', undefined, {
+      silent: true,
+    }).then((msg) => {
+      if (msg.success && msg.obj?.webroot) setCertWebroot(msg.obj.webroot);
+    });
+  }, []);
+
   const coreAction = async (name: string, action: 'restart' | 'stop') => {
     const msg = await HttpUtil.post(`/panel/api/ops/cores/${name}/${action}`);
     if (msg?.success) message.success(t('pages.ops.actionDone'));

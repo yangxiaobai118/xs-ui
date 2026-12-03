@@ -3571,6 +3571,11 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'GET',
+        path: '/panel/api/ops/cert/webroot',
+        summary: 'Detect the nginx webroot used for ACME HTTP-01 challenges.',
+      },
+      {
+        method: 'GET',
         path: '/panel/api/ops/logs',
         summary:
           'Tail the panel, xray, sing-box or nginx log.',

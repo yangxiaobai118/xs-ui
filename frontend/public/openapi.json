@@ -21100,6 +21100,36 @@
         }
       }
     },
+    "/panel/api/ops/cert/webroot": {
+      "get": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Detect the nginx webroot used for ACME HTTP-01 challenges.",
+        "operationId": "get_panel_api_ops_cert_webroot",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/api/ops/logs": {
       "get": {
         "tags": [
