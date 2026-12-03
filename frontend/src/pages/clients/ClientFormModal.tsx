@@ -276,6 +276,10 @@ export default function ClientFormModal({
   const limitIp = useWatch({ control: methods.control, name: 'limitIp' });
 
   const [submitting, setSubmitting] = useState(false);
+  const [singboxInbounds, setSingboxInbounds] = useState<
+    { id: number; tag: string; protocol: string; enable: boolean }[]
+  >([]);
+  const [singboxIds, setSingboxIds] = useState<number[]>([]);
   const [activeTab, setActiveTab] = useState('basic');
   const [resetting, setResetting] = useState(false);
   const [clientIps, setClientIps] = useState<ClientIpInfo[]>([]);
@@ -867,11 +871,38 @@ export default function ClientFormModal({
           { isEdit: false, email: clientPayload.email as string, externalLinks },
         );
       }
-      if (msg?.success) close();
+      if (msg?.success) {
+        if (!isEdit && singboxIds.length > 0) {
+          const emailValue = String(clientPayload.email ?? '');
+          const password = Math.random().toString(36).slice(2, 12);
+          const uuid = crypto.randomUUID();
+          for (const inboundId of singboxIds) {
+            await HttpUtil.post(
+              '/panel/api/singbox/client/add',
+              { inboundId, name: emailValue, uuid, password, enable: true },
+              { silent: true },
+            );
+          }
+        }
+        close();
+      }
     } finally {
       setSubmitting(false);
     }
   }
+
+  useEffect(() => {
+    if (!open || isEdit) return;
+    void HttpUtil.get<{ id: number; tag: string; protocol: string; enable: boolean }[]>(
+      '/panel/api/singbox/inbounds',
+      undefined,
+      { silent: true },
+    ).then((msg) => {
+      if (msg.success) {
+        setSingboxInbounds((msg.obj ?? []).filter((row) => row.enable));
+      }
+    });
+  }, [open, isEdit]);
 
   return (
     <>
@@ -1257,6 +1288,25 @@ export default function ClientFormModal({
                           }}
                         />
                       </Form.Item>
+
+                      {!isEdit && (
+                        <Form.Item
+                          label={t('pages.clients.singboxInbounds')}
+                          htmlFor={`${uid}-singbox-inbounds`}
+                        >
+                          <Select
+                            id={`${uid}-singbox-inbounds`}
+                            mode="multiple"
+                            value={singboxIds}
+                            onChange={setSingboxIds}
+                            options={singboxInbounds.map((row) => ({
+                              value: row.id,
+                              label: `${row.tag} · ${row.protocol}`,
+                            }))}
+                            placeholder={t('pages.clients.selectSingboxInbound')}
+                          />
+                        </Form.Item>
+                      )}
 
                       <Form.Item>
                         <Switch

@@ -1163,7 +1163,9 @@
       "fieldLimitHwid": "سقف HWID",
       "fieldAdTag": "برچسب تبلیغاتی",
       "fieldGroup": "گروه",
-      "changes": "تغییرات"
+      "changes": "تغییرات",
+      "singboxInbounds": "Sing-box inbounds (optional)",
+      "selectSingboxInbound": "Select one or more Sing-box inbounds"
     },
     "groups": {
       "name": "نام",

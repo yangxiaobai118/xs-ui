@@ -1163,7 +1163,9 @@
       "fieldLimitHwid": "Batas HWID",
       "fieldAdTag": "Tag iklan",
       "fieldGroup": "Grup",
-      "changes": "Perubahan"
+      "changes": "Perubahan",
+      "singboxInbounds": "Sing-box inbounds (optional)",
+      "selectSingboxInbound": "Select one or more Sing-box inbounds"
     },
     "groups": {
       "name": "Nama",

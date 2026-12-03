@@ -1163,7 +1163,9 @@
       "fieldLimitHwid": "Limite de HWID",
       "fieldAdTag": "Tag de anúncio",
       "fieldGroup": "Grupo",
-      "changes": "Alterações"
+      "changes": "Alterações",
+      "singboxInbounds": "Sing-box inbounds (optional)",
+      "selectSingboxInbound": "Select one or more Sing-box inbounds"
     },
     "groups": {
       "name": "Nome",
