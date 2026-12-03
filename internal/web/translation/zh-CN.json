@@ -2870,7 +2870,9 @@
       "certStagingOk": "已签发 staging 测试证书，但浏览器不会信任，正式使用请关闭测试环境。",
       "certNoAcme": "服务器没有可用的 acme.sh，自动安装失败：请检查 curl、网络和 DNS 后重试。",
       "certInvalidDomain": "域名格式无效，请填写 example.com 形式的域名。",
-      "certValidationFailed": "证书验证失败或超时：请检查域名解析、80 端口是否开放、webroot 能否访问 /.well-known/acme-challenge/，然后重试。"
+      "certValidationFailed": "证书验证失败或超时：请检查域名解析、80 端口是否开放、webroot 能否访问 /.well-known/acme-challenge/，然后重试。",
+      "certStandalone": "申请时临时停止 Nginx (standalone)",
+      "certStandaloneHint": "释放 80 端口给 ACME 验证，申请完成后自动重新启动 Nginx。"
     }
   },
   "tgbot": {

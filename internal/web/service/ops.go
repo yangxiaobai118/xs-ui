@@ -223,6 +223,18 @@ func acmeHome() string {
 	return "/root"
 }
 
+func nginxActive() bool {
+	return exec.Command("systemctl", "is-active", "--quiet", "nginx").Run() == nil
+}
+
+func nginxStop() {
+	_ = exec.Command("systemctl", "stop", "nginx").Run()
+}
+
+func nginxStart() {
+	_ = exec.Command("systemctl", "start", "nginx").Run()
+}
+
 func ensureACME(ctx context.Context, email string) (string, string, error) {
 	if path, err := exec.LookPath("acme.sh"); err == nil {
 		return path, "", nil
@@ -282,6 +294,17 @@ func (s *OpsService) IssueCertificate(ctx context.Context, req CertIssueRequest)
 		return result, err
 	}
 	result.Output = installOutput
+	if webroot == "" {
+		wasActive := nginxActive()
+		if wasActive {
+			nginxStop()
+		}
+		defer func() {
+			if wasActive {
+				nginxStart()
+			}
+		}()
+	}
 	args := []string{"--issue", "--force", "-d", domain}
 	if webroot != "" {
 		args = append(args, "--webroot", webroot)

@@ -102,6 +102,7 @@ export default function OpsPage() {
   const [certEmail, setCertEmail] = useState('');
   const [certWebroot, setCertWebroot] = useState('/var/www/html');
   const [certStaging, setCertStaging] = useState(false);
+  const [certStandalone, setCertStandalone] = useState(true);
   const [certOutput, setCertOutput] = useState('');
   const [certNotice, setCertNotice] = useState<{
     level: 'success' | 'warning' | 'error';
@@ -296,7 +297,7 @@ export default function OpsPage() {
     const msg = await HttpUtil.post<{ output: string }>('/panel/api/ops/cert/issue', {
       domain: certDomain,
       email: certEmail,
-      webroot: certWebroot,
+      webroot: certStandalone ? '' : certWebroot,
       staging: certStaging,
     });
     if (msg?.success) {
@@ -353,6 +354,9 @@ export default function OpsPage() {
       </OpsRow>
       <OpsRow title={t('pages.ops.certStaging')}>
         <Switch checked={certStaging} onChange={setCertStaging} />
+      </OpsRow>
+      <OpsRow title={t('pages.ops.certStandalone')} description={t('pages.ops.certStandaloneHint')}>
+        <Switch checked={certStandalone} onChange={setCertStandalone} />
       </OpsRow>
       <OpsRow title={t('pages.ops.certIssue')}>
         <Button type="primary" onClick={() => void issueCertificate()}>
