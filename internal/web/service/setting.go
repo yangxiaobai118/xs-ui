@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
 	"reflect"
 	"regexp"
 	"strconv"
@@ -368,6 +369,16 @@ func (s *SettingService) GetAllSetting() (*entity.AllSetting, error) {
 		allSetting.SubProfileMode = ""
 	}
 	allSetting.SubProfileMode = effectiveSubProfileMode(allSetting.SubProfileMode, allSetting.SubProfileUrl)
+	if allSetting.WebCertFile == "" {
+		if cert, err := s.GetCertFile(); err == nil {
+			allSetting.WebCertFile = cert
+		}
+	}
+	if allSetting.WebKeyFile == "" {
+		if key, err := s.GetKeyFile(); err == nil {
+			allSetting.WebKeyFile = key
+		}
+	}
 	return allSetting, nil
 }
 
@@ -757,7 +768,15 @@ func (s *SettingService) SetCertFile(webCertFile string) error {
 }
 
 func (s *SettingService) GetCertFile() (string, error) {
-	return s.getString("webCertFile")
+	value, err := s.getString("webCertFile")
+	if err == nil && strings.TrimSpace(value) != "" {
+		return value, nil
+	}
+	fallback := filepath.Join(filepath.Dir(config.GetDBPath()), "cert", "fullchain.pem")
+	if _, statErr := os.Stat(fallback); statErr == nil {
+		return fallback, nil
+	}
+	return value, err
 }
 
 // DirectHTTPSConfigured reports whether the next panel start serves TLS itself:
@@ -777,7 +796,15 @@ func (s *SettingService) SetKeyFile(webKeyFile string) error {
 }
 
 func (s *SettingService) GetKeyFile() (string, error) {
-	return s.getString("webKeyFile")
+	value, err := s.getString("webKeyFile")
+	if err == nil && strings.TrimSpace(value) != "" {
+		return value, nil
+	}
+	fallback := filepath.Join(filepath.Dir(config.GetDBPath()), "cert", "key.pem")
+	if _, statErr := os.Stat(fallback); statErr == nil {
+		return fallback, nil
+	}
+	return value, err
 }
 
 func (s *SettingService) GetExpireDiff() (int, error) {
