@@ -877,7 +877,11 @@ export default function ClientFormModal({
           const targetEmail = isEdit && client ? client.email : String(clientPayload.email ?? '');
           const syncMsg = await HttpUtil.post(
             '/panel/api/singbox/clients/sync',
-            { name: targetEmail, inboundIds: singboxIds },
+            {
+              name: targetEmail,
+              previousName: isEdit && client ? client.email : '',
+              inboundIds: singboxIds,
+            },
             { silent: true, headers: { 'Content-Type': 'application/json' } },
           );
           if (!syncMsg?.success) {

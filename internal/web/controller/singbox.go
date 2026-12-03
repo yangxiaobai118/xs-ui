@@ -235,14 +235,15 @@ func (a *SingboxController) clientInbounds(c *gin.Context) {
 
 func (a *SingboxController) syncClient(c *gin.Context) {
 	var req struct {
-		Name       string `json:"name"`
-		InboundIds []int  `json:"inboundIds"`
+		Name         string `json:"name"`
+		PreviousName string `json:"previousName"`
+		InboundIds   []int  `json:"inboundIds"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		jsonMsg(c, "sync sing-box client inbounds", err)
 		return
 	}
-	jsonMsg(c, "sync sing-box client inbounds", a.svc.SyncClientInbounds(req.Name, req.InboundIds))
+	jsonMsg(c, "sync sing-box client inbounds", a.svc.SyncClientInbounds(req.Name, req.InboundIds, req.PreviousName))
 }
 
 func (a *SingboxController) addClient(c *gin.Context) {

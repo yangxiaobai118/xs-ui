@@ -32,17 +32,34 @@ func (s *SingboxService) ClientInboundIDs(name string) ([]int, error) {
 	return ids, err
 }
 
-// SyncClientInbounds makes the client name exist in exactly the given inbounds.
-func (s *SingboxService) SyncClientInbounds(name string, inboundIDs []int) error {
+// DeleteClientsByName removes every sing-box credential with this client name.
+func (s *SingboxService) DeleteClientsByName(name string) error {
 	name = strings.TrimSpace(name)
 	if name == "" {
+		return nil
+	}
+	return database.GetDB().Where("name = ?", name).Delete(&model.SingboxClient{}).Error
+}
+
+// SyncClientInbounds makes the client name exist in exactly the given inbounds.
+func (s *SingboxService) SyncClientInbounds(name string, inboundIDs []int, previousName string) error {
+	name = strings.TrimSpace(name)
+	previousName = strings.TrimSpace(previousName)
+	if name == "" {
 		return fmt.Errorf("client name is required")
+	}
+	db := database.GetDB()
+	if previousName != "" && previousName != name {
+		if err := db.Model(&model.SingboxClient{}).
+			Where("name = ?", previousName).
+			Update("name", name).Error; err != nil {
+			return err
+		}
 	}
 	wanted := make(map[int]bool, len(inboundIDs))
 	for _, id := range inboundIDs {
 		wanted[id] = true
 	}
-	db := database.GetDB()
 	var existing []model.SingboxClient
 	if err := db.Where("name = ?", name).Find(&existing).Error; err != nil {
 		return err
