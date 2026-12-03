@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/yangxiaobai118/xs-ui/v3/internal/config"
@@ -210,6 +211,62 @@ type CertIssueResult struct {
 	Output   string `json:"output"`
 	CertFile string `json:"certFile"`
 	KeyFile  string `json:"keyFile"`
+}
+
+// CertIssueStatus reports the background issuance state.
+type CertIssueStatus struct {
+	Running   bool   `json:"running"`
+	Output    string `json:"output"`
+	Error     string `json:"error"`
+	StartedAt int64  `json:"startedAt"`
+}
+
+var certIssueState = struct {
+	mu      sync.Mutex
+	running bool
+	result  CertIssueResult
+	err     error
+	started time.Time
+}{}
+
+// StartCertificateIssue runs issuance in the background so that stopping
+// nginx cannot abort the HTTP response that started it.
+func (s *OpsService) StartCertificateIssue(req CertIssueRequest) error {
+	certIssueState.mu.Lock()
+	if certIssueState.running {
+		certIssueState.mu.Unlock()
+		return fmt.Errorf("certificate issuance is already running")
+	}
+	certIssueState.running = true
+	certIssueState.result = CertIssueResult{}
+	certIssueState.err = nil
+	certIssueState.started = time.Now()
+	certIssueState.mu.Unlock()
+	go func() {
+		time.Sleep(2 * time.Second)
+		result, err := s.IssueCertificate(context.Background(), req)
+		certIssueState.mu.Lock()
+		certIssueState.result = result
+		certIssueState.err = err
+		certIssueState.running = false
+		certIssueState.mu.Unlock()
+	}()
+	return nil
+}
+
+// CertificateIssueStatus returns the current background issuance state.
+func (s *OpsService) CertificateIssueStatus() CertIssueStatus {
+	certIssueState.mu.Lock()
+	defer certIssueState.mu.Unlock()
+	status := CertIssueStatus{
+		Running:   certIssueState.running,
+		Output:    certIssueState.result.Output,
+		StartedAt: certIssueState.started.Unix(),
+	}
+	if certIssueState.err != nil {
+		status.Error = certIssueState.err.Error()
+	}
+	return status
 }
 
 // ensureACME returns acme.sh, installing it from the official script when missing.

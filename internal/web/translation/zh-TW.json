@@ -2874,7 +2874,8 @@
       "certStandalone": "申请时临时停止 Nginx (standalone)",
       "certStandaloneHint": "释放 80 端口给 ACME 验证，申请完成后自动重新启动 Nginx。",
       "certWebrootHint": "仅 webroot 模式使用：nginx 能访问 /.well-known/acme-challenge/ 的目录。",
-      "certWebrootStandaloneHint": "standalone 模式会自动停止 nginx 占用 80，无需填写网站根目录。"
+      "certWebrootStandaloneHint": "standalone 模式会自动停止 nginx 占用 80，无需填写网站根目录。",
+      "certIssuing": "申请中..."
     }
   },
   "tgbot": {

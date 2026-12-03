@@ -104,6 +104,7 @@ export default function OpsPage() {
   const [certStaging, setCertStaging] = useState(false);
   const [certStandalone, setCertStandalone] = useState(true);
   const [certOutput, setCertOutput] = useState('');
+  const [certIssuing, setCertIssuing] = useState(false);
   const [certNotice, setCertNotice] = useState<{
     level: 'success' | 'warning' | 'error';
     text: string;
@@ -301,37 +302,68 @@ export default function OpsPage() {
     </Row>
   );
 
+  const explainCertError = (raw: string): { level: 'warning' | 'error'; text: string } => {
+    const lower = raw.toLowerCase();
+    if (lower.includes('acme.sh is not installed') || lower.includes('curl')) {
+      return { level: 'error', text: t('pages.ops.certNoAcme') };
+    }
+    if (lower.includes('invalid domain')) {
+      return { level: 'error', text: t('pages.ops.certInvalidDomain') };
+    }
+    if (
+      lower.includes('acme.sh failed') ||
+      lower.includes('deadline') ||
+      lower.includes('timeout')
+    ) {
+      return { level: 'warning', text: t('pages.ops.certValidationFailed') };
+    }
+    return { level: 'error', text: raw || t('pages.ops.actionFailed') };
+  };
+
+  const pollCertStatus = async () => {
+    const status = await HttpUtil.get<{ running: boolean; output: string; error: string }>(
+      '/panel/api/ops/cert/status',
+      undefined,
+      { silent: true },
+    );
+    if (!status.success || !status.obj) {
+      setCertIssuing(false);
+      setCertNotice(explainCertError(status.msg ?? ''));
+      return;
+    }
+    if (status.obj.running) {
+      window.setTimeout(() => void pollCertStatus(), 2000);
+      return;
+    }
+    setCertIssuing(false);
+    setCertOutput(status.obj.output ?? '');
+    if (status.obj.error) {
+      setCertNotice(explainCertError(status.obj.error));
+    } else {
+      setCertNotice({
+        level: certStaging ? 'warning' : 'success',
+        text: certStaging ? t('pages.ops.certStagingOk') : t('pages.ops.certOk'),
+      });
+    }
+    await load();
+  };
+
   const issueCertificate = async () => {
-    const msg = await HttpUtil.post<{ output: string }>('/panel/api/ops/cert/issue', {
+    setCertIssuing(true);
+    setCertNotice(null);
+    const msg = await HttpUtil.post('/panel/api/ops/cert/issue', {
       domain: certDomain,
       email: certEmail,
       webroot: certStandalone ? '' : certWebroot,
       staging: certStaging,
     });
-    if (msg?.success) {
-      message.success(t('pages.ops.actionDone'));
-      setCertOutput(msg.obj?.output ?? '');
-      setCertNotice({
-        level: certStaging ? 'warning' : 'success',
-        text: certStaging ? t('pages.ops.certStagingOk') : t('pages.ops.certOk'),
-      });
-      await load();
-    } else {
-      const raw = msg?.msg ?? t('pages.ops.actionFailed');
-      const lower = raw.toLowerCase();
-      let hint = raw;
-      let level: 'warning' | 'error' = 'error';
-      if (lower.includes('acme.sh is not installed') || lower.includes('curl')) {
-        hint = t('pages.ops.certNoAcme');
-      } else if (lower.includes('invalid domain')) {
-        hint = t('pages.ops.certInvalidDomain');
-      } else if (lower.includes('acme.sh failed') || lower.includes('deadline')) {
-        level = 'warning';
-        hint = t('pages.ops.certValidationFailed');
-      }
-      setCertNotice({ level, text: hint });
-      message.error(raw);
+    if (!msg?.success) {
+      setCertIssuing(false);
+      setCertNotice(explainCertError(msg?.msg ?? ''));
+      message.error(msg?.msg ?? t('pages.ops.actionFailed'));
+      return;
     }
+    window.setTimeout(() => void pollCertStatus(), 1500);
   };
 
   const certFormBody = (
@@ -373,8 +405,13 @@ export default function OpsPage() {
         <Switch checked={certStandalone} onChange={setCertStandalone} />
       </OpsRow>
       <OpsRow title={t('pages.ops.certIssue')}>
-        <Button type="primary" onClick={() => void issueCertificate()}>
-          {t('pages.ops.certIssue')}
+        <Button
+          type="primary"
+          loading={certIssuing}
+          disabled={certIssuing}
+          onClick={() => void issueCertificate()}
+        >
+          {certIssuing ? t('pages.ops.certIssuing') : t('pages.ops.certIssue')}
         </Button>
       </OpsRow>
       {certNotice ? (

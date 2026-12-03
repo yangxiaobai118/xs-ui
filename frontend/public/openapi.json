@@ -21100,6 +21100,36 @@
         }
       }
     },
+    "/panel/api/ops/cert/status": {
+      "get": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Report the background certificate issuance state.",
+        "operationId": "get_panel_api_ops_cert_status",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/api/ops/cert/webroot": {
       "get": {
         "tags": [
