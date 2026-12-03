@@ -214,13 +214,14 @@ type CertIssueResult struct {
 
 // ensureACME returns acme.sh, installing it from the official script when missing.
 func acmeHome() string {
-	if os.Geteuid() == 0 {
-		return "/root"
+	// ProtectHome=read-only blocks /root; keep acme.sh state beside the DB.
+	if dir := filepath.Dir(config.GetDBPath()); dir != "" && dir != "." {
+		return dir
 	}
 	if home, err := os.UserHomeDir(); err == nil && home != "" {
 		return home
 	}
-	return "/root"
+	return "/etc/xs-ui"
 }
 
 func nginxActive() bool {
