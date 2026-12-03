@@ -20846,6 +20846,36 @@
         }
       }
     },
+    "/panel/api/nginx/routes/self-signed-cert": {
+      "post": {
+        "tags": [
+          "Nginx"
+        ],
+        "summary": "Generate a self-signed certificate pair for one nginx route.",
+        "operationId": "post_panel_api_nginx_routes_self_signed_cert",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/api/nginx/routes/update/{id}": {
       "post": {
         "tags": [

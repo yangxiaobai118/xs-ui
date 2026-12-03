@@ -3508,6 +3508,11 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'POST',
+        path: '/panel/api/nginx/routes/self-signed-cert',
+        summary: 'Generate a self-signed certificate pair for one nginx route.',
+      },
+      {
+        method: 'POST',
         path: '/panel/api/nginx/routes/update/:id',
         summary:
           'Update one explicit SNI route.',

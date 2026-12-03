@@ -30,6 +30,7 @@ func (a *NginxController) initRouter(g *gin.RouterGroup) {
 
 	g.GET("/routes", a.routes)
 	g.POST("/routes/add", a.addRoute)
+	g.POST("/routes/self-signed-cert", a.routeSelfSigned)
 	g.POST("/routes/update/:id", a.updateRoute)
 	g.POST("/routes/del/:id", a.delRoute)
 	g.POST("/routes/enable/:id", a.setRouteEnable)
@@ -70,6 +71,21 @@ func (a *NginxController) remove(c *gin.Context) {
 func (a *NginxController) routes(c *gin.Context) {
 	routes, err := a.svc.ListRoutes()
 	jsonObj(c, routes, err)
+}
+
+func (a *NginxController) routeSelfSigned(c *gin.Context) {
+	var req struct {
+		Domain string `json:"domain" form:"domain"`
+	}
+	if err := c.ShouldBind(&req); err != nil {
+		jsonMsg(c, "generate route certificate", err)
+		return
+	}
+	certFile, keyFile, err := a.svc.GenerateRouteCertificate(req.Domain)
+	jsonMsgObj(c, "generate route certificate", map[string]string{
+		"certFile": certFile,
+		"keyFile":  keyFile,
+	}, err)
 }
 
 func (a *NginxController) addRoute(c *gin.Context) {

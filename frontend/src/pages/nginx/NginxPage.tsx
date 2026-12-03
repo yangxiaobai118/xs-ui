@@ -248,6 +248,21 @@ export default function NginxPage() {
     await loadFront();
   };
 
+  const generateRouteCertificate = async () => {
+    if (!routeDraft) return;
+    const msg = await HttpUtil.post<{ certFile: string; keyFile: string }>(
+      '/panel/api/nginx/routes/self-signed-cert',
+      { domain: routeDraft.domain || 'route.local' },
+      { silent: true },
+    );
+    if (msg.success && msg.obj) {
+      setRouteDraft({ ...routeDraft, certFile: msg.obj.certFile, keyFile: msg.obj.keyFile });
+      message.success(t('pages.nginx.saved'));
+    } else {
+      message.error(msg.msg || t('pages.ops.actionFailed'));
+    }
+  };
+
   const saveRoute = async () => {
     if (!routeDraft) return;
     const serialized = locations
@@ -671,6 +686,25 @@ export default function NginxPage() {
                   value={routeDraft.keyFile ?? ''}
                   onChange={(event) => setRouteDraft({ ...routeDraft, keyFile: event.target.value })}
                 />
+                <Space wrap>
+                  {status?.panelCertFile ? (
+                    <Button
+                      size="small"
+                      onClick={() =>
+                        setRouteDraft({
+                          ...routeDraft,
+                          certFile: status.panelCertFile,
+                          keyFile: status.panelKeyFile ?? '',
+                        })
+                      }
+                    >
+                      {t('pages.nginx.usePanelCert')}
+                    </Button>
+                  ) : null}
+                  <Button size="small" onClick={() => void generateRouteCertificate()}>
+                    {t('pages.singbox.generateSelfSigned')}
+                  </Button>
+                </Space>
                 {locations.map((location, index) => (
                   <Space key={index} wrap style={{ width: '100%' }}>
                     <Select
