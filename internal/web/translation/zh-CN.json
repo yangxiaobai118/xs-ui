@@ -2858,7 +2858,7 @@
       "emptyTopology": "暂无拓扑数据。请启用 Nginx 前置并配置域名或路由。",
       "emptyAlerts": "当前没有告警。",
       "certStatus": "证书状态",
-      "noCerts": "未检测到证书。请先在面板设置中配置证书，或在下方申请。",
+      "noCerts": "未检测到证书。请使用上方的申请表单，或在面板设置中配置证书。",
       "certsFound": "共 {count} 张证书，其中 {expiring} 张 30 天内到期",
       "certStatusOk": "正常",
       "runningState": "运行中",

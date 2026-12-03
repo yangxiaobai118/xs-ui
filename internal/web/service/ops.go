@@ -472,6 +472,18 @@ func (s *OpsService) Certificates() []OpsCert {
 	paths := map[string]string{}
 	if cert, err := s.settingService.GetCertFile(); err == nil && cert != "" {
 		paths["panel"] = cert
+	} else {
+		home := acmeHome()
+		for _, base := range []string{filepath.Join(home, ".acme.sh"), "/.acme.sh"} {
+			matches, _ := filepath.Glob(filepath.Join(base, "*_ecc", "fullchain.cer"))
+			if len(matches) == 0 {
+				matches, _ = filepath.Glob(filepath.Join(base, "*", "fullchain.cer"))
+			}
+			if len(matches) > 0 {
+				paths["panel (acme)"] = matches[0]
+				break
+			}
+		}
 	}
 	var front model.NginxFront
 	if err := database.GetDB().First(&front).Error; err == nil && front.CertFile != "" {

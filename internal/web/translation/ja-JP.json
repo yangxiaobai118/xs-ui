@@ -2858,7 +2858,7 @@
       "emptyTopology": "No topology entries yet. Enable the Nginx front and add domains/routes.",
       "emptyAlerts": "No active alerts.",
       "certStatus": "Certificate status",
-      "noCerts": "No certificate detected. Configure the panel certificate or issue one below.",
+      "noCerts": "No certificate detected. Apply with the form above, or configure one in the panel settings.",
       "certsFound": "{count} certificate(s), {expiring} expiring within 30 days",
       "certStatusOk": "ok",
       "runningState": "Running",
