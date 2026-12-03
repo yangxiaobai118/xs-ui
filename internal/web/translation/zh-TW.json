@@ -2817,7 +2817,8 @@
       "enableFirst": "443 前置当前是禁用状态，请先启用并填写证书、私钥后再应用。",
       "httpModeRoute": "HTTP 模式不能同时启用 TCP/SNI 路由，请先停用这些路由或切换为 stream 模式。",
       "testFailed": "nginx 配置校验失败，请查看下方 nginx -t 输出。",
-      "applyBlocked": "暂时无法应用 443 前置"
+      "applyBlocked": "暂时无法应用 443 前置",
+      "usePanelCert": "使用面板证书"
     },
     "ops": {
       "restarted": "内核已重启",

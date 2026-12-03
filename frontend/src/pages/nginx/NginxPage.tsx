@@ -40,6 +40,8 @@ interface NginxStatus {
   httpConfPath: string;
   streamInclude: string;
   routeCount: number;
+  panelCertFile: string;
+  panelKeyFile: string;
 }
 
 interface NginxFront {
@@ -157,6 +159,19 @@ export default function NginxPage() {
     void loadFront();
     void loadRoutes();
   }, [loadStatus, loadFront, loadRoutes]);
+
+  useEffect(() => {
+    if (!status?.panelCertFile) return;
+    setFront((current) =>
+      current.certFile
+        ? current
+        : {
+            ...current,
+            certFile: status.panelCertFile,
+            keyFile: current.keyFile || status.panelKeyFile || '',
+          },
+    );
+  }, [status?.panelCertFile, status?.panelKeyFile]);
 
   const saveFront = async () => {
     const msg = await HttpUtil.post<NginxFront>('/panel/api/nginx/front', front);
@@ -501,6 +516,21 @@ export default function NginxPage() {
                   value={front.keyFile}
                   onChange={(event) => setFront({ ...front, keyFile: event.target.value })}
                 />
+                {status?.panelCertFile ? (
+                  <Button
+                    size="small"
+                    style={{ marginTop: 8 }}
+                    onClick={() =>
+                      setFront({
+                        ...front,
+                        certFile: status.panelCertFile,
+                        keyFile: status.panelKeyFile ?? '',
+                      })
+                    }
+                  >
+                    {t('pages.nginx.usePanelCert')}
+                  </Button>
+                ) : null}
               </Col>
               <Col span={6}>
                 <FieldLabel text={t('pages.nginx.fallbackRoot')} tip={t('pages.nginx.tips.fallbackRoot')} />

@@ -27,6 +27,8 @@ type NginxStatusView struct {
 	HTTPConfPath  string `json:"httpConfPath"`
 	StreamInclude string `json:"streamInclude"`
 	RouteCount    int    `json:"routeCount" example:"3"`
+	PanelCertFile string `json:"panelCertFile"`
+	PanelKeyFile  string `json:"panelKeyFile"`
 }
 
 // DefaultFront is the single-row configuration used before the first save.
@@ -61,6 +63,15 @@ func (s *NginxService) SaveFront(front *model.NginxFront) (model.NginxFront, err
 		front.FallbackRoot = ""
 		if strings.TrimSpace(front.FallbackUpstr) == "" {
 			front.FallbackUpstr = root
+		}
+	}
+	if front.Enable {
+		setting := &SettingService{}
+		if strings.TrimSpace(front.CertFile) == "" {
+			front.CertFile, _ = setting.GetCertFile()
+		}
+		if strings.TrimSpace(front.KeyFile) == "" {
+			front.KeyFile, _ = setting.GetKeyFile()
 		}
 	}
 	if err := nginx.Validate(*front); err != nil {
@@ -263,6 +274,8 @@ func nginxHTTP2Legacy() bool {
 // Status reports nginx facts and the managed file locations.
 func (s *NginxService) Status() NginxStatusView {
 	view := NginxStatusView{}
+	view.PanelCertFile, _ = (&SettingService{}).GetCertFile()
+	view.PanelKeyFile, _ = (&SettingService{}).GetKeyFile()
 	routes, err := s.EffectiveRoutes()
 	if err == nil {
 		view.RouteCount = len(routes)
