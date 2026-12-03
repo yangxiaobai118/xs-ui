@@ -279,7 +279,6 @@ export default function ClientFormModal({
   const [singboxInbounds, setSingboxInbounds] = useState<
     { id: number; tag: string; protocol: string; enable: boolean }[]
   >([]);
-  const [singboxIds, setSingboxIds] = useState<number[]>([]);
   const [singboxReady, setSingboxReady] = useState(false);
   const [activeTab, setActiveTab] = useState('basic');
   const [resetting, setResetting] = useState(false);
@@ -548,18 +547,22 @@ export default function ClientFormModal({
     }
   }, [showMtproto, secret, mtprotoDomain, methods]);
 
-  const inboundOptions = useMemo(
-    () =>
-      (inbounds || [])
-        .filter((ib) => MULTI_CLIENT_PROTOCOLS.has(ib.protocol || ''))
-        .filter((ib) => ib.enable || (inboundIds || []).includes(ib.id))
-        .map((ib) => ({
-          label: formatInboundLabel(ib.tag, ib.remark),
-          value: ib.id,
-          title: formatInboundLabel(ib.tag, ib.remark),
-        })),
-    [inbounds, inboundIds],
-  );
+  const inboundOptions = useMemo(() => {
+    const xrayOptions = (inbounds || [])
+      .filter((ib) => MULTI_CLIENT_PROTOCOLS.has(ib.protocol || ''))
+      .filter((ib) => ib.enable || (inboundIds || []).includes(ib.id))
+      .map((ib) => ({
+        label: formatInboundLabel(ib.tag, ib.remark),
+        value: ib.id,
+        title: formatInboundLabel(ib.tag, ib.remark),
+      }));
+    const singboxOptions = singboxInbounds.map((row) => ({
+      label: `Sing-box · ${row.tag} (${row.protocol})`,
+      value: -row.id,
+      title: `${row.tag} (${row.protocol})`,
+    }));
+    return [...xrayOptions, ...singboxOptions];
+  }, [inbounds, inboundIds, singboxInbounds]);
 
   // Host options cover selected inbounds only; bound disabled hosts stay
   // visible with a suffix so open+save never silently drops them.
@@ -856,7 +859,7 @@ export default function ClientFormModal({
       let msg;
       if (isEdit && client) {
         const original = new Set(attachedIds || []);
-        const next = new Set(values.inboundIds || []);
+        const next = new Set((values.inboundIds || []).filter((id) => id > 0));
         const toAttach = [...next].filter((id) => !original.has(id));
         const toDetach = [...original].filter((id) => !next.has(id));
         msg = await save(clientPayload, {
@@ -868,7 +871,7 @@ export default function ClientFormModal({
         });
       } else {
         msg = await save(
-          { client: clientPayload, inboundIds: values.inboundIds },
+          { client: clientPayload, inboundIds: (values.inboundIds || []).filter((id) => id > 0) },
           { isEdit: false, email: clientPayload.email as string, externalLinks },
         );
       }
@@ -880,7 +883,9 @@ export default function ClientFormModal({
             {
               name: targetEmail,
               previousName: isEdit && client ? client.email : '',
-              inboundIds: singboxIds,
+              inboundIds: (values.inboundIds || [])
+                .filter((id) => id < 0)
+                .map((id) => -id),
             },
             { silent: true, headers: { 'Content-Type': 'application/json' } },
           );
@@ -912,10 +917,12 @@ export default function ClientFormModal({
       void HttpUtil.get<number[]>('/panel/api/singbox/clients/inbounds', { name: client.email }, {
         silent: true,
       }).then((msg) => {
-        if (msg.success) setSingboxIds(msg.obj ?? []);
+        if (!msg.success) return;
+        const current = methods.getValues('inboundIds') ?? [];
+        const positives = current.filter((id) => id > 0);
+        const negatives = (msg.obj ?? []).map((id) => -id);
+        methods.setValue('inboundIds', [...positives, ...negatives]);
       });
-    } else {
-      setSingboxIds([]);
     }
   }, [open, isEdit, client?.email]);
 
@@ -1303,25 +1310,6 @@ export default function ClientFormModal({
                           }}
                         />
                       </Form.Item>
-
-                      {(
-                        <Form.Item
-                          label={t('pages.clients.singboxInbounds')}
-                          htmlFor={`${uid}-singbox-inbounds`}
-                        >
-                          <Select
-                            id={`${uid}-singbox-inbounds`}
-                            mode="multiple"
-                            value={singboxIds}
-                            onChange={setSingboxIds}
-                            options={singboxInbounds.map((row) => ({
-                              value: row.id,
-                              label: `${row.tag} · ${row.protocol}`,
-                            }))}
-                            placeholder={t('pages.clients.selectSingboxInbound')}
-                          />
-                        </Form.Item>
-                      )}
 
                       <Form.Item>
                         <Switch

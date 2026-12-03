@@ -1163,9 +1163,7 @@
       "fieldLimitHwid": "حد HWID",
       "fieldAdTag": "وسم الإعلان",
       "fieldGroup": "المجموعة",
-      "changes": "التغييرات",
-      "singboxInbounds": "Sing-box inbounds (optional)",
-      "selectSingboxInbound": "Select one or more Sing-box inbounds"
+      "changes": "التغييرات"
     },
     "groups": {
       "name": "الاسم",

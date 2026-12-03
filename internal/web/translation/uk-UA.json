@@ -1163,9 +1163,7 @@
       "fieldLimitHwid": "Ліміт HWID",
       "fieldAdTag": "Рекламний тег",
       "fieldGroup": "Група",
-      "changes": "Зміни",
-      "singboxInbounds": "Sing-box inbounds (optional)",
-      "selectSingboxInbound": "Select one or more Sing-box inbounds"
+      "changes": "Зміни"
     },
     "groups": {
       "name": "Назва",

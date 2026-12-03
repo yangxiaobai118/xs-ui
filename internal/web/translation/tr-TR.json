@@ -1163,9 +1163,7 @@
       "fieldLimitHwid": "HWID limiti",
       "fieldAdTag": "Reklam etiketi",
       "fieldGroup": "Grup",
-      "changes": "Değişiklikler",
-      "singboxInbounds": "Sing-box inbounds (optional)",
-      "selectSingboxInbound": "Select one or more Sing-box inbounds"
+      "changes": "Değişiklikler"
     },
     "groups": {
       "name": "İsim",

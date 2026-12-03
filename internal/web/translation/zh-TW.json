@@ -1163,9 +1163,7 @@
       "fieldLimitHwid": "HWID 上限",
       "fieldAdTag": "廣告標籤",
       "fieldGroup": "分組",
-      "changes": "變更",
-      "singboxInbounds": "关联 Sing-box 入站（可选）",
-      "selectSingboxInbound": "选择一个或多个 Sing-box 入站"
+      "changes": "變更"
     },
     "groups": {
       "name": "名稱",

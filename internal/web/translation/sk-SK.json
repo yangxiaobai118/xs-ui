@@ -1163,9 +1163,7 @@
       "fieldLimitHwid": "Limit HWID",
       "fieldAdTag": "Reklamný štítok",
       "fieldGroup": "Skupina",
-      "changes": "Zmeny",
-      "singboxInbounds": "Sing-box inbounds (optional)",
-      "selectSingboxInbound": "Select one or more Sing-box inbounds"
+      "changes": "Zmeny"
     },
     "groups": {
       "name": "Názov",
