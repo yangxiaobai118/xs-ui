@@ -782,6 +782,10 @@ func (a *ClientController) getClientLinks(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "pages.inbounds.toasts.obtain"), err)
 		return
 	}
+	singboxLinks, err := (&service.SingboxService{}).ClientLinksByEmail(resolveHost(c), c.Param("email"))
+	if err == nil {
+		links = append(links, singboxLinks...)
+	}
 	jsonObj(c, links, nil)
 }
 
