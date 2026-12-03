@@ -159,7 +159,7 @@ func (a *SingboxController) listInbounds(c *gin.Context) {
 }
 
 func (a *SingboxController) addInbound(c *gin.Context) {
-	req, ok := middleware.BindJSONAndValidate[model.SingboxInbound](c)
+	req, ok := middleware.BindAndValidate[model.SingboxInbound](c)
 	if !ok {
 		return
 	}
@@ -173,7 +173,7 @@ func (a *SingboxController) updateInbound(c *gin.Context) {
 		jsonMsg(c, "update sing-box inbound", err)
 		return
 	}
-	req, ok := middleware.BindJSONAndValidate[model.SingboxInbound](c)
+	req, ok := middleware.BindAndValidate[model.SingboxInbound](c)
 	if !ok {
 		return
 	}
