@@ -227,7 +227,7 @@ func (a *SingboxController) inboundLinks(c *gin.Context) {
 }
 
 func (a *SingboxController) addClient(c *gin.Context) {
-	req, ok := middleware.BindJSONAndValidate[model.SingboxClient](c)
+	req, ok := middleware.BindAndValidate[model.SingboxClient](c)
 	if !ok {
 		return
 	}
@@ -241,7 +241,7 @@ func (a *SingboxController) updateClient(c *gin.Context) {
 		jsonMsg(c, "update sing-box client", err)
 		return
 	}
-	req, ok := middleware.BindJSONAndValidate[model.SingboxClient](c)
+	req, ok := middleware.BindAndValidate[model.SingboxClient](c)
 	if !ok {
 		return
 	}

@@ -127,9 +127,9 @@ func (a *OpsController) alerts(c *gin.Context) {
 
 func (a *OpsController) saveAlerts(c *gin.Context) {
 	var payload struct {
-		Webhook string `json:"webhook"`
+		Webhook string `json:"webhook" form:"webhook"`
 	}
-	if err := c.ShouldBindJSON(&payload); err != nil {
+	if err := c.ShouldBind(&payload); err != nil {
 		jsonMsg(c, "save alerts", err)
 		return
 	}
