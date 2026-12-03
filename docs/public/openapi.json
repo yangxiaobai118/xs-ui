@@ -20414,6 +20414,77 @@
         }
       }
     },
+    "/panel/api/singbox/clients/inbounds": {
+      "get": {
+        "tags": [
+          "Sing-box"
+        ],
+        "summary": "List the sing-box inbound IDs a client name is attached to.",
+        "operationId": "get_panel_api_singbox_clients_inbounds",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "description": "Client name.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/singbox/clients/sync": {
+      "post": {
+        "tags": [
+          "Sing-box"
+        ],
+        "summary": "Make a client name exist in exactly the given sing-box inbounds.",
+        "operationId": "post_panel_api_singbox_clients_sync",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/api/singbox/clients/update/{id}": {
       "post": {
         "tags": [

@@ -45,6 +45,8 @@ func (a *SingboxController) initRouter(g *gin.RouterGroup) {
 	g.GET("/inbounds/:id/clients", a.listClients)
 	g.GET("/inbounds/:id/links", a.inboundLinks)
 	g.POST("/clients/add", a.addClient)
+	g.GET("/clients/inbounds", a.clientInbounds)
+	g.POST("/clients/sync", a.syncClient)
 	g.POST("/clients/update/:id", a.updateClient)
 	g.POST("/clients/del/:id", a.delClient)
 	g.POST("/clients/enable/:id", a.setClientEnable)
@@ -224,6 +226,23 @@ func (a *SingboxController) inboundLinks(c *gin.Context) {
 	}
 	links, err := a.svc.ClientLinks(id, c.Query("host"))
 	jsonMsgObj(c, "generate sing-box links", links, err)
+}
+
+func (a *SingboxController) clientInbounds(c *gin.Context) {
+	ids, err := a.svc.ClientInboundIDs(c.Query("name"))
+	jsonObj(c, ids, err)
+}
+
+func (a *SingboxController) syncClient(c *gin.Context) {
+	var req struct {
+		Name       string `json:"name"`
+		InboundIds []int  `json:"inboundIds"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		jsonMsg(c, "sync sing-box client inbounds", err)
+		return
+	}
+	jsonMsg(c, "sync sing-box client inbounds", a.svc.SyncClientInbounds(req.Name, req.InboundIds))
 }
 
 func (a *SingboxController) addClient(c *gin.Context) {

@@ -280,6 +280,7 @@ export default function ClientFormModal({
     { id: number; tag: string; protocol: string; enable: boolean }[]
   >([]);
   const [singboxIds, setSingboxIds] = useState<number[]>([]);
+  const [singboxReady, setSingboxReady] = useState(false);
   const [activeTab, setActiveTab] = useState('basic');
   const [resetting, setResetting] = useState(false);
   const [clientIps, setClientIps] = useState<ClientIpInfo[]>([]);
@@ -872,16 +873,15 @@ export default function ClientFormModal({
         );
       }
       if (msg?.success) {
-        if (!isEdit && singboxIds.length > 0) {
-          const emailValue = String(clientPayload.email ?? '');
-          const password = Math.random().toString(36).slice(2, 12);
-          const uuid = crypto.randomUUID();
-          for (const inboundId of singboxIds) {
-            await HttpUtil.post(
-              '/panel/api/singbox/client/add',
-              { inboundId, name: emailValue, uuid, password, enable: true },
-              { silent: true },
-            );
+        if (singboxReady) {
+          const targetEmail = isEdit && client ? client.email : String(clientPayload.email ?? '');
+          const syncMsg = await HttpUtil.post(
+            '/panel/api/singbox/clients/sync',
+            { name: targetEmail, inboundIds: singboxIds },
+            { silent: true, headers: { 'Content-Type': 'application/json' } },
+          );
+          if (!syncMsg?.success) {
+            messageApi.error(syncMsg?.msg ?? 'sync sing-box inbounds failed');
           }
         }
         close();
@@ -892,7 +892,8 @@ export default function ClientFormModal({
   }
 
   useEffect(() => {
-    if (!open || isEdit) return;
+    if (!open) return;
+    setSingboxReady(false);
     void HttpUtil.get<{ id: number; tag: string; protocol: string; enable: boolean }[]>(
       '/panel/api/singbox/inbounds',
       undefined,
@@ -900,9 +901,19 @@ export default function ClientFormModal({
     ).then((msg) => {
       if (msg.success) {
         setSingboxInbounds((msg.obj ?? []).filter((row) => row.enable));
+        setSingboxReady(true);
       }
     });
-  }, [open, isEdit]);
+    if (isEdit && client?.email) {
+      void HttpUtil.get<number[]>('/panel/api/singbox/clients/inbounds', { name: client.email }, {
+        silent: true,
+      }).then((msg) => {
+        if (msg.success) setSingboxIds(msg.obj ?? []);
+      });
+    } else {
+      setSingboxIds([]);
+    }
+  }, [open, isEdit, client?.email]);
 
   return (
     <>
@@ -1289,7 +1300,7 @@ export default function ClientFormModal({
                         />
                       </Form.Item>
 
-                      {!isEdit && (
+                      {(
                         <Form.Item
                           label={t('pages.clients.singboxInbounds')}
                           htmlFor={`${uid}-singbox-inbounds`}

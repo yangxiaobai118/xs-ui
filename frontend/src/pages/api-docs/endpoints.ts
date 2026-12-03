@@ -3414,6 +3414,17 @@ export const sections: readonly Section[] = [
           'Add one client credential row and re-apply the core.',
       },
       {
+        method: 'GET',
+        path: '/panel/api/singbox/clients/inbounds',
+        summary: 'List the sing-box inbound IDs a client name is attached to.',
+        params: [{ name: 'name', in: 'query', type: 'string', desc: 'Client name.' }],
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/singbox/clients/sync',
+        summary: 'Make a client name exist in exactly the given sing-box inbounds.',
+      },
+      {
         method: 'POST',
         path: '/panel/api/singbox/clients/update/:id',
         summary:
