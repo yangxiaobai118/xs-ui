@@ -386,6 +386,20 @@ func (s *OpsService) IssueCertificate(ctx context.Context, req CertIssueRequest)
 	}
 	cert, _ := s.settingService.GetCertFile()
 	key, _ := s.settingService.GetKeyFile()
+	if cert == "" || key == "" {
+		dir := filepath.Join(filepath.Dir(config.GetDBPath()), "cert")
+		if err := os.MkdirAll(dir, 0o700); err != nil {
+			return result, err
+		}
+		cert = filepath.Join(dir, "fullchain.pem")
+		key = filepath.Join(dir, "key.pem")
+		if err := s.settingService.SetCertFile(cert); err != nil {
+			return result, err
+		}
+		if err := s.settingService.SetKeyFile(key); err != nil {
+			return result, err
+		}
+	}
 	if cert != "" && key != "" {
 		install := exec.CommandContext(runCtx, acme, "--install-cert", "-d", domain,
 			"--key-file", key, "--fullchain-file", cert,
