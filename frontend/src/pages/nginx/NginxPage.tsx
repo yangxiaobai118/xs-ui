@@ -372,6 +372,8 @@ export default function NginxPage() {
       if (msg.success) {
         setRouteDraft(null);
         await reload();
+      } else {
+        message.error(msg.msg || t('pages.ops.actionFailed'));
       }
     });
   };

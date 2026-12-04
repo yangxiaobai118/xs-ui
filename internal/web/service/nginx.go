@@ -180,7 +180,6 @@ func (s *NginxService) AddRoute(route *model.NginxRoute) (*model.NginxRoute, err
 	if err := validateRoute(route); err != nil {
 		return nil, err
 	}
-	route.Kind = "custom"
 	route.Enable = true
 	if err := database.GetDB().Create(route).Error; err != nil {
 		return nil, err

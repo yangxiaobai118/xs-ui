@@ -29,7 +29,7 @@ type NginxFront struct {
 type NginxRoute struct {
 	Id        int    `json:"id" form:"id" gorm:"primaryKey;autoIncrement" example:"1"`
 	Domain    string `json:"domain" form:"domain" gorm:"uniqueIndex" validate:"required" example:"hy.example.com"`
-	Backend   string `json:"backend" form:"backend" validate:"required" example:"127.0.0.1:20443"`
+	Backend   string `json:"backend" form:"backend" example:"127.0.0.1:20443"`
 	Kind      string `json:"kind" form:"kind" gorm:"default:custom" example:"inbound"`
 	Root      string `json:"root" form:"root" gorm:"column:root"`
 	CertFile  string `json:"certFile" form:"certFile" gorm:"column:cert_file"`
