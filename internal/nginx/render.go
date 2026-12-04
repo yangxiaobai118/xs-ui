@@ -234,12 +234,13 @@ func renderHTTPSites(d FrontData, tls string, internal int) (string, error) {
 	return b.String(), nil
 }
 
-// proxyTarget accepts both host:port and full http(s) URLs.
+// proxyTarget accepts both host:port and full URLs. A bare value becomes https so
+// public upstreams are encrypted by default; plain http must be spelled out.
 func proxyTarget(raw string) string {
 	if strings.HasPrefix(raw, "http://") || strings.HasPrefix(raw, "https://") {
 		return raw
 	}
-	return "http://" + raw
+	return "https://" + raw
 }
 
 // proxySSL enables SNI for https upstreams so virtual hosts resolve correctly.
@@ -264,7 +265,9 @@ func subFilter(target string) string {
 
 func fallbackBody(d FrontData, indent string) string {
 	if d.Front.FallbackUpstr != "" {
-		return fmt.Sprintf("%slocation / {\n%s    proxy_pass %s;\n%s    proxy_set_header Host $host;\n%s    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n%s%s}\n", indent, indent, d.Front.FallbackUpstr, indent, indent, proxySSL(d.Front.FallbackUpstr), indent)
+		// proxy_pass rejects a bare host; the shared helper defaults to https.
+		target := proxyTarget(d.Front.FallbackUpstr)
+		return fmt.Sprintf("%slocation / {\n%s    proxy_pass %s;\n%s    proxy_set_header Host $host;\n%s    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n%s%s}\n", indent, indent, target, indent, indent, proxySSL(target), indent)
 	}
 	if d.Front.FallbackRoot != "" {
 		return fmt.Sprintf("%sroot %s;\n%sindex index.html;\n%slocation / { try_files $uri $uri/ =404; }\n", indent, d.Front.FallbackRoot, indent, indent)
@@ -360,11 +363,6 @@ func Validate(front model.NginxFront) error {
 	}
 	if front.InternalTLSPort != 0 && (front.InternalTLSPort == front.HTTPSPort || front.InternalTLSPort == front.HTTPPort) {
 		return fmt.Errorf("internal TLS port must differ from the public ports")
-	}
-	// proxy_pass rejects a schemeless value, and guessing a scheme would downgrade
-	// an https fallback, so the operator has to state it.
-	if front.FallbackUpstr != "" && !strings.HasPrefix(front.FallbackUpstr, "http://") && !strings.HasPrefix(front.FallbackUpstr, "https://") {
-		return fmt.Errorf("the fallback upstream must be a full URL starting with http:// or https://")
 	}
 	return nil
 }

@@ -175,15 +175,33 @@ func TestRenderHTTPModeListensOn443(t *testing.T) {
 	}
 }
 
-func TestValidateRequiresFallbackUpstreamScheme(t *testing.T) {
-	front := frontFixture().Front
-	front.FallbackUpstr = "blog.example.com"
-	err := Validate(front)
-	if err == nil || err.Error() != "the fallback upstream must be a full URL starting with http:// or https://" {
-		t.Fatalf("Validate(bare upstream) = %v, want the scheme requirement", err)
+func TestRenderHTTPDefaultsBareProxyTargetsToHTTPS(t *testing.T) {
+	front := model.NginxFront{Mode: "http", HTTPPort: 80, HTTPSPort: 443, CertFile: "/c.pem", KeyFile: "/k.pem", FallbackUpstr: "blog.example.com"}
+	routes := []model.NginxRoute{{Domain: "site.test", Kind: "http", Enable: true, Backend: "site.example.com"}}
+	out, err := RenderHTTP(FrontData{Front: front, PanelHost: "127.0.0.1", PanelPort: 2053, Routes: routes})
+	if err != nil {
+		t.Fatalf("RenderHTTP: %v", err)
 	}
-	front.FallbackUpstr = "https://blog.example.com"
-	if err := Validate(front); err != nil {
-		t.Fatalf("Validate(https upstream) = %v, want nil", err)
+	for _, want := range []string{"proxy_pass https://blog.example.com;", "proxy_pass https://site.example.com;", "proxy_ssl_server_name on;"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("http config missing %q\n%s", want, out)
+		}
+	}
+}
+
+func TestRenderHTTPKeepsExplicitHTTPProxyTargets(t *testing.T) {
+	front := model.NginxFront{Mode: "http", HTTPPort: 80, HTTPSPort: 443, CertFile: "/c.pem", KeyFile: "/k.pem", FallbackUpstr: "http://legacy.example.com"}
+	routes := []model.NginxRoute{{Domain: "site.test", Kind: "http", Enable: true, Backend: "http://127.0.0.1:3000"}}
+	out, err := RenderHTTP(FrontData{Front: front, PanelHost: "127.0.0.1", PanelPort: 2053, Routes: routes})
+	if err != nil {
+		t.Fatalf("RenderHTTP: %v", err)
+	}
+	for _, want := range []string{"proxy_pass http://legacy.example.com;", "proxy_pass http://127.0.0.1:3000;"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("http config missing the explicit http target %q\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "proxy_pass https://legacy.example.com;") {
+		t.Fatalf("an explicit http target must not be upgraded to https\n%s", out)
 	}
 }
