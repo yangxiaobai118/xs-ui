@@ -174,3 +174,16 @@ func TestRenderHTTPModeListensOn443(t *testing.T) {
 		t.Fatalf("http mode must not keep the stream listener\n%s", stream)
 	}
 }
+
+func TestValidateRequiresFallbackUpstreamScheme(t *testing.T) {
+	front := frontFixture().Front
+	front.FallbackUpstr = "blog.example.com"
+	err := Validate(front)
+	if err == nil || err.Error() != "the fallback upstream must be a full URL starting with http:// or https://" {
+		t.Fatalf("Validate(bare upstream) = %v, want the scheme requirement", err)
+	}
+	front.FallbackUpstr = "https://blog.example.com"
+	if err := Validate(front); err != nil {
+		t.Fatalf("Validate(https upstream) = %v, want nil", err)
+	}
+}

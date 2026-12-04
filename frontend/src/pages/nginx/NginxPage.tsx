@@ -220,6 +220,8 @@ export default function NginxPage() {
     if (lower.includes('is disabled')) return t('pages.nginx.enableFirst');
     if (lower.includes('cannot serve enabled tcp')) return t('pages.nginx.httpModeRoute');
     if (lower.includes('main-context directive')) return t('pages.nginx.extraSitesMainContext');
+    if (lower.includes('fallback upstream must be a full url'))
+      return t('pages.nginx.fallbackUpstreamScheme');
     if (lower.includes('nginx -t') || lower.includes('config test'))
       return t('pages.nginx.testFailed');
     return raw;

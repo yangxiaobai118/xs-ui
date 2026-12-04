@@ -361,5 +361,10 @@ func Validate(front model.NginxFront) error {
 	if front.InternalTLSPort != 0 && (front.InternalTLSPort == front.HTTPSPort || front.InternalTLSPort == front.HTTPPort) {
 		return fmt.Errorf("internal TLS port must differ from the public ports")
 	}
+	// proxy_pass rejects a schemeless value, and guessing a scheme would downgrade
+	// an https fallback, so the operator has to state it.
+	if front.FallbackUpstr != "" && !strings.HasPrefix(front.FallbackUpstr, "http://") && !strings.HasPrefix(front.FallbackUpstr, "https://") {
+		return fmt.Errorf("the fallback upstream must be a full URL starting with http:// or https://")
+	}
 	return nil
 }

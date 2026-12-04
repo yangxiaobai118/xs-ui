@@ -2774,6 +2774,7 @@
       "addRoute": "添加路由",
       "locationsHint": "HTTP 路由：可填 locations JSON 数组，例如 [{\"path\":\"/api/\",\"target\":\"http://127.0.0.1:3000\",\"websocket\":true}]",
       "fallbackUpstream": "回退站点上游",
+      "fallbackUpstreamScheme": "回退站点上游需要填写完整网址，以 http:// 或 https:// 开头。",
       "routesCount": "{count} 条路由",
       "root": "站点根目录",
       "addLocation": "添加 location",
