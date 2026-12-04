@@ -364,9 +364,11 @@ export default function NginxPage() {
       const url = draft.id
         ? `/panel/api/nginx/routes/update/${draft.id}`
         : '/panel/api/nginx/routes/add';
+      const kind = draft.kind === 'http' ? 'http' : 'custom';
       const msg = await HttpUtil.post<NginxRoute>(url, {
         ...draft,
-        locations: JSON.stringify(serialized),
+        kind,
+        locations: kind === 'http' ? JSON.stringify(serialized) : '',
         enable: true,
       });
       if (msg.success) {
