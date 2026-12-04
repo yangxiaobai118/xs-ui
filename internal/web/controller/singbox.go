@@ -243,7 +243,16 @@ func (a *SingboxController) syncClient(c *gin.Context) {
 		jsonMsg(c, "sync sing-box client inbounds", err)
 		return
 	}
-	jsonMsg(c, "sync sing-box client inbounds", a.svc.SyncClientInbounds(req.Name, req.InboundIds, req.PreviousName))
+	changed, err := a.svc.SyncClientInbounds(req.Name, req.InboundIds, req.PreviousName)
+	if err != nil {
+		jsonMsg(c, "sync sing-box client inbounds", err)
+		return
+	}
+	if !changed {
+		jsonMsg(c, "sync sing-box client inbounds", nil)
+		return
+	}
+	jsonMsg(c, "sync sing-box client inbounds", a.svc.Apply())
 }
 
 func (a *SingboxController) addClient(c *gin.Context) {

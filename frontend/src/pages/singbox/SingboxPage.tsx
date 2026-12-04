@@ -1019,7 +1019,6 @@ export default function SingboxPage() {
   const [draft, setDraft] = useState<InboundDraft | null>(null);
   const [clientInbound, setClientInbound] = useState<SingboxInboundView | null>(null);
   const [clients, setClients] = useState<SingboxClient[]>([]);
-  const [clientDraft, setClientDraft] = useState<Partial<SingboxClient> | null>(null);
   const [configText, setConfigText] = useState<string | null>(null);
   const [logs, setLogs] = useState<string[] | null>(null);
   const [installVersion, setInstallVersion] = useState('');
@@ -1321,21 +1320,6 @@ export default function SingboxPage() {
     });
   };
 
-  const saveClient = async () => {
-    if (!clientDraft || !clientInbound) return;
-    await run('client-save', async () => {
-      const url = clientDraft.id
-        ? `/panel/api/singbox/clients/update/${clientDraft.id}`
-        : '/panel/api/singbox/clients/add';
-      const payload = { ...clientDraft, inboundId: clientInbound.id, enable: true };
-      const msg = await HttpUtil.post<SingboxClient>(url, payload);
-      if (msg.success) {
-        setClientDraft(null);
-        await loadClients(clientInbound.id);
-      }
-    });
-  };
-
   const columns: ColumnsType<SingboxInboundView> = [
     {
       title: t('pages.singbox.tag'),
@@ -1407,9 +1391,6 @@ export default function SingboxPage() {
       title: t('more'),
       render: (_, row) => (
         <Space>
-          <Button size="small" onClick={() => setClientDraft({ ...row })}>
-            {t('edit')}
-          </Button>
           <Button
             size="small"
             danger
@@ -1676,18 +1657,9 @@ export default function SingboxPage() {
         footer={null}
         onCancel={() => setClientInbound(null)}
       >
-        <Space style={{ marginBottom: 12 }}>
-          <Button
-            type="primary"
-            icon={<PlusOutlined />}
-            disabled={busy}
-            onClick={() =>
-              setClientDraft({ name: '', uuid: '', password: '', flow: '', subId: '' })
-            }
-          >
-            {t('add')}
-          </Button>
-        </Space>
+        <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 12 }}>
+          {t('pages.singbox.clientsFromPanel')}
+        </Typography.Text>
         <Table
           rowKey="id"
           size="small"
@@ -1695,46 +1667,6 @@ export default function SingboxPage() {
           dataSource={clients}
           pagination={false}
         />
-      </Modal>
-
-      <Modal
-        open={clientDraft !== null}
-        title={clientDraft?.id ? t('edit') : t('add')}
-        onCancel={() => setClientDraft(null)}
-        onOk={() => void saveClient()}
-        confirmLoading={pending === 'client-save'}
-        okButtonProps={{ disabled: busy && pending !== 'client-save' }}
-        cancelButtonProps={{ disabled: busy }}
-      >
-        {clientDraft && (
-          <Space direction="vertical" style={{ width: '100%' }}>
-            <Input
-              placeholder={t('pages.singbox.name')}
-              value={clientDraft.name}
-              onChange={(event) => setClientDraft({ ...clientDraft, name: event.target.value })}
-            />
-            <Input
-              placeholder={t('pages.singbox.uuid')}
-              value={clientDraft.uuid}
-              onChange={(event) => setClientDraft({ ...clientDraft, uuid: event.target.value })}
-            />
-            <Input.Password
-              placeholder={t('pages.singbox.password')}
-              value={clientDraft.password}
-              onChange={(event) => setClientDraft({ ...clientDraft, password: event.target.value })}
-            />
-            <Input
-              placeholder={t('pages.singbox.flow')}
-              value={clientDraft.flow}
-              onChange={(event) => setClientDraft({ ...clientDraft, flow: event.target.value })}
-            />
-            <Input
-              placeholder={t('pages.singbox.subId')}
-              value={clientDraft.subId}
-              onChange={(event) => setClientDraft({ ...clientDraft, subId: event.target.value })}
-            />
-          </Space>
-        )}
       </Modal>
 
       <Modal
