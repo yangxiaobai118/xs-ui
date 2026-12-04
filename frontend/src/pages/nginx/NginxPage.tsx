@@ -36,7 +36,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { usePendingAction } from '@/hooks/usePendingAction';
 import { HttpUtil } from '@/utils';
 import { coreVersion } from '@/lib/coreVersion';
-import { parseCustomSites } from './customSites';
+import { parseConfigSites } from './customSites';
 
 interface NginxStatus {
   installed: boolean;
@@ -107,30 +107,10 @@ interface TopologyLocation {
 interface TopologyRow {
   key: string;
   domain: string;
+  listen: string;
   backend: string;
   kind: string;
   locations: TopologyLocation[];
-}
-
-// routeTopologyLocations expands a route's locations JSON for the chain view.
-function routeTopologyLocations(route: NginxRoute): TopologyLocation[] {
-  if (route.kind !== 'http' || !route.locations.trim()) return [];
-  try {
-    const parsed = JSON.parse(route.locations) as NginxLocation[];
-    return parsed.map((location, index) => ({
-      key: `route-${route.id}-location-${index}`,
-      path:
-        location.match === 'exact'
-          ? `= ${location.path}`
-          : location.match === 'regex'
-            ? `~ ${location.path}`
-            : location.path,
-      target: location.root || location.target || '—',
-      kind: location.root ? 'static' : 'proxy',
-    }));
-  } catch {
-    return [];
-  }
 }
 
 const defaultFront: NginxFront = {
@@ -182,19 +162,22 @@ export default function NginxPage() {
   const [applyDetail, setApplyDetail] = useState<string | null>(null);
   const [fetched, setFetched] = useState(false);
   const [loadError, setLoadError] = useState('');
+  const [renderedHttp, setRenderedHttp] = useState('');
   const { pending, busy, run, actionState } = usePendingAction();
 
   // One snapshot for the whole page: the header, the form and the route list
   // must never disagree about which config is live.
   const reload = useCallback(async () => {
-    const [statusMsg, frontMsg, routesMsg] = await Promise.all([
+    const [statusMsg, frontMsg, routesMsg, renderedMsg] = await Promise.all([
       HttpUtil.get<NginxStatus>('/panel/api/nginx/status', undefined, { silent: true }),
       HttpUtil.get<NginxFront>('/panel/api/nginx/front', undefined, { silent: true }),
       HttpUtil.get<NginxRoute[]>('/panel/api/nginx/routes', undefined, { silent: true }),
+      HttpUtil.get<Record<string, string>>('/panel/api/nginx/preview', undefined, { silent: true }),
     ]);
     if (statusMsg.success) setStatus(statusMsg.obj);
     if (frontMsg.success && frontMsg.obj) setFront(frontMsg.obj);
     if (routesMsg.success && routesMsg.obj) setRoutes(routesMsg.obj);
+    setRenderedHttp(renderedMsg.success ? (renderedMsg.obj?.http ?? '') : '');
     setLoadError(
       statusMsg.success && frontMsg.success && routesMsg.success
         ? ''
@@ -417,57 +400,24 @@ export default function NginxPage() {
     });
   };
 
-  // Custom server blocks never become route rows; the topology has to read them
-  // from the saved custom config or it stays empty.
-  const customSites = parseCustomSites(front.extraSites);
-  const knownDomains = new Set([
-    front.panelDomain.toLowerCase(),
-    front.subDomain.toLowerCase(),
-    ...routes.map((route) => route.domain.toLowerCase()),
-  ]);
-  const topologyRows: TopologyRow[] = [
-    ...(front.panelDomain
-      ? [
-          {
-            key: 'panel',
-            domain: front.panelDomain,
-            backend: `127.0.0.1:${front.internalTlsPort}`,
-            kind: 'panel',
-            locations: [],
-          },
-        ]
-      : []),
-    ...(front.subDomain
-      ? [
-          {
-            key: 'sub',
-            domain: front.subDomain,
-            backend: `127.0.0.1:${front.internalTlsPort}`,
-            kind: 'subscription',
-            locations: [],
-          },
-        ]
-      : []),
-    ...routes.map((route) => ({
-      key: `route-${route.id}`,
-      domain: route.domain,
-      backend: route.kind === 'http' ? route.root || route.backend || '(http site)' : route.backend,
-      kind: route.kind,
-      locations: routeTopologyLocations(route),
+  // The topology reads the panel's rendered config: that is the final server set
+  // (generated + custom) nginx loads, not the form draft.
+  const kindByDomain = new Map<string, string>();
+  if (front.panelDomain) kindByDomain.set(front.panelDomain.toLowerCase(), 'panel');
+  if (front.subDomain) kindByDomain.set(front.subDomain.toLowerCase(), 'subscription');
+  for (const route of routes) kindByDomain.set(route.domain.toLowerCase(), route.kind);
+  const topologyRows: TopologyRow[] = parseConfigSites(renderedHttp).map((site, index) => ({
+    key: `site-${index}`,
+    domain: site.domain,
+    listen: site.listen,
+    backend: site.backend,
+    kind:
+      site.domain === '_' ? 'default' : (kindByDomain.get(site.domain.toLowerCase()) ?? 'custom'),
+    locations: site.locations.map((location, locationIndex) => ({
+      key: `site-${index}-location-${locationIndex}`,
+      ...location,
     })),
-    ...customSites
-      .filter((site) => !knownDomains.has(site.domain.toLowerCase()))
-      .map((site, index) => ({
-        key: `custom-${index}`,
-        domain: site.domain,
-        backend: site.backend,
-        kind: site.kind,
-        locations: site.locations.map((location, locationIndex) => ({
-          key: `custom-${index}-location-${locationIndex}`,
-          ...location,
-        })),
-      })),
-  ];
+  }));
 
   return (
     <ConfigProvider theme={antdThemeConfig}>
@@ -927,6 +877,7 @@ export default function NginxPage() {
                     }}
                     columns={[
                       { title: t('pages.nginx.domainName'), dataIndex: 'domain' },
+                      { title: t('pages.nginx.listen'), dataIndex: 'listen' },
                       { title: t('pages.nginx.backend'), dataIndex: 'backend' },
                       { title: t('pages.nginx.kind'), dataIndex: 'kind' },
                     ]}

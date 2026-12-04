@@ -1,16 +1,16 @@
-// The 443 topology has to show what the custom server config actually serves,
-// including every location, because those vhosts never become route rows.
-export interface CustomLocation {
+// The 443 topology reads the panel's rendered http config: that is the final
+// server set (generated + custom), so the table matches what nginx will load.
+export interface RenderedLocation {
   path: string;
   target: string;
   kind: 'proxy' | 'static' | 'redirect' | 'other';
 }
 
-export interface CustomSite {
+export interface RenderedSite {
   domain: string;
+  listen: string;
   backend: string;
-  kind: 'custom';
-  locations: CustomLocation[];
+  locations: RenderedLocation[];
 }
 
 interface Token {
@@ -88,35 +88,22 @@ function directiveArgs(tokens: Token[], from: number, to: number, name: string):
   return [];
 }
 
-// firstDirective returns the first argument of name inside a block body.
-function firstDirective(tokens: Token[], from: number, to: number, name: string): string {
-  return directiveArgs(tokens, from, to, name)[0] ?? '';
-}
-
-function listensOn443(tokens: Token[], from: number, to: number): boolean {
-  let depth = 0;
-  for (let i = from; i < to; i += 1) {
-    if (tokens[i].ch === '{') depth += 1;
-    if (tokens[i].ch === '}') depth -= 1;
-    if (depth !== 0 || tokens[i].word !== 'listen') continue;
-    const values: string[] = [];
-    for (let j = i + 1; j < to && tokens[j].ch !== ';'; j += 1) {
-      if (tokens[j].word) values.push(tokens[j].word as string);
-    }
-    const address = values[0] ?? '';
-    // listen 443 / [::]:443 / 127.0.0.1:443, or any address with ssl.
-    if (address.endsWith(':443') || address === '443') return true;
-    if (values.includes('ssl') && address !== '80' && !address.endsWith(':80')) return true;
-  }
-  return false;
-}
-
 function isModifier(word: string | undefined): boolean {
   return word === '=' || word === '~' || word === '~*' || word === '^~';
 }
 
-function readLocations(tokens: Token[], from: number, to: number): CustomLocation[] {
-  const locations: CustomLocation[] = [];
+// listenPort reports the port a listen argument binds; a bare server defaults to 80.
+function listenPort(values: string[]): string {
+  const address = values[0] ?? '';
+  if (!address) return '80';
+  if (/^\d+$/.test(address)) return address;
+  const withoutBrackets = address.replace(/^\[[^\]]*\]/, '');
+  const port = withoutBrackets.slice(withoutBrackets.lastIndexOf(':') + 1);
+  return /^\d+$/.test(port) ? port : address;
+}
+
+function readLocations(tokens: Token[], from: number, to: number): RenderedLocation[] {
+  const locations: RenderedLocation[] = [];
   let depth = 0;
   for (let i = from; i < to; i += 1) {
     if (tokens[i].ch === '{') depth += 1;
@@ -129,8 +116,8 @@ function readLocations(tokens: Token[], from: number, to: number): CustomLocatio
     if (!path || tokens[j + 1]?.ch !== '{') continue;
     const close = matchingBrace(tokens, j + 1);
     if (close < 0 || close > to) continue;
-    const proxy = firstDirective(tokens, j + 2, close, 'proxy_pass');
-    const root = firstDirective(tokens, j + 2, close, 'root');
+    const proxy = directiveArgs(tokens, j + 2, close, 'proxy_pass')[0] ?? '';
+    const root = directiveArgs(tokens, j + 2, close, 'root')[0] ?? '';
     const redirect = directiveArgs(tokens, j + 2, close, 'return').join(' ');
     locations.push({
       path: modifier ? `${modifier} ${path}` : path,
@@ -142,8 +129,8 @@ function readLocations(tokens: Token[], from: number, to: number): CustomLocatio
   return locations;
 }
 
-function readServer(tokens: Token[], from: number, to: number): CustomSite | null {
-  if (!listensOn443(tokens, from, to)) return null;
+function readServer(tokens: Token[], from: number, to: number): RenderedSite {
+  const listen = listenPort(directiveArgs(tokens, from, to, 'listen'));
   const locations = readLocations(tokens, from, to);
   const rootLocation = locations.find((entry) => entry.path === '/');
   const proxied = locations.find((entry) => entry.kind === 'proxy');
@@ -151,13 +138,20 @@ function readServer(tokens: Token[], from: number, to: number): CustomSite | nul
     rootLocation?.kind === 'proxy'
       ? rootLocation.target
       : (proxied?.target ?? rootLocation?.target ?? 'redirect');
-  const domain = directiveArgs(tokens, from, to, 'server_name').join(' ') || '_';
-  return { domain, backend, kind: 'custom', locations };
+  return {
+    domain: directiveArgs(tokens, from, to, 'server_name').join(' ') || '_',
+    listen,
+    backend,
+    locations,
+  };
 }
 
-export function parseCustomSites(extra: string): CustomSite[] {
-  const tokens = tokenize(extra ?? '');
-  const sites: CustomSite[] = [];
+// parseConfigSites lists every server block in nginx load order; the first block
+// for a listen/domain pair wins, which is how nginx resolves a duplicate name.
+export function parseConfigSites(config: string): RenderedSite[] {
+  const tokens = tokenize(config ?? '');
+  const sites: RenderedSite[] = [];
+  const seen = new Set<string>();
   let depth = 0;
   for (let i = 0; i < tokens.length; i += 1) {
     if (tokens[i].ch === '{') depth += 1;
@@ -166,7 +160,11 @@ export function parseCustomSites(extra: string): CustomSite[] {
     const close = matchingBrace(tokens, i + 1);
     if (close < 0) break;
     const site = readServer(tokens, i + 2, close);
-    if (site) sites.push(site);
+    const key = `${site.listen}:${site.domain.toLowerCase()}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      sites.push(site);
+    }
     i = close;
   }
   return sites;
