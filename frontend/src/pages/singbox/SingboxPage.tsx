@@ -13,9 +13,11 @@ import {
   message,
   Layout,
   Modal,
+  Result,
   Row,
   Select,
   Space,
+  Spin,
   Switch,
   Table,
   Tabs,
@@ -29,6 +31,7 @@ import AppSidebar from '@/layouts/AppSidebar';
 import { useTheme } from '@/hooks/useTheme';
 import { HttpUtil } from '@/utils';
 import { coreVersion } from '@/lib/coreVersion';
+import { usePendingAction } from '@/hooks/usePendingAction';
 
 interface ProtocolSpec {
   name: string;
@@ -453,14 +456,21 @@ function InboundForm({
     noTemplate &&
     (draft.security === 'tls' || draft.security === 'reality' || tlsRequired);
   const certVisible =
-    layout.tls && noTemplate && draft.security !== 'reality' && (draft.security === 'tls' || tlsRequired);
+    layout.tls &&
+    noTemplate &&
+    draft.security !== 'reality' &&
+    (draft.security === 'tls' || tlsRequired);
   const realityVisible = layout.reality && noTemplate && draft.security === 'reality';
   const pathHostVisible = layout.transport && draft.network !== 'tcp';
 
   const changeProtocol = (value: string) => {
     const nextSpec = protocols.find((entry) => entry.name === value);
-    const nextTransports = nextSpec?.transports.length ? nextSpec.transports : fallbackTransports(value);
-    const nextSecurities = nextSpec?.securities.length ? nextSpec.securities : fallbackSecurities(value);
+    const nextTransports = nextSpec?.transports.length
+      ? nextSpec.transports
+      : fallbackTransports(value);
+    const nextSecurities = nextSpec?.securities.length
+      ? nextSpec.securities
+      : fallbackSecurities(value);
     const nextLayout = inboundFormLayout(value, nextSpec?.needs ?? []);
     update({
       protocol: value,
@@ -469,7 +479,8 @@ function InboundForm({
       tlsId: nextSecurities.some((item) => item === 'tls' || item === 'reality')
         ? draft.tlsId
         : undefined,
-      method: value === 'shadowsocks' && !draft.method ? SHADOWSOCKS_METHODS[0] ?? '' : draft.method,
+      method:
+        value === 'shadowsocks' && !draft.method ? (SHADOWSOCKS_METHODS[0] ?? '') : draft.method,
       version:
         nextLayout.version && !draft.version ? (value === 'shadowtls' ? '3' : '5') : draft.version,
     });
@@ -511,7 +522,10 @@ function InboundForm({
           </Space.Compact>
         </Field>
         <Field span={4} label={t('pages.singbox.listen')}>
-          <Input value={draft.listen} onChange={(event) => update({ listen: event.target.value })} />
+          <Input
+            value={draft.listen}
+            onChange={(event) => update({ listen: event.target.value })}
+          />
         </Field>
       </Row>
 
@@ -723,10 +737,7 @@ function InboundForm({
         <Row gutter={12}>
           <Field span={8} label={t('pages.singbox.sni')}>
             <Space.Compact style={{ width: '100%' }}>
-              <Input
-                value={draft.sni}
-                onChange={(event) => update({ sni: event.target.value })}
-              />
+              <Input value={draft.sni} onChange={(event) => update({ sni: event.target.value })} />
               <Button
                 icon={<SyncOutlined />}
                 title={t('pages.singbox.random')}
@@ -739,7 +750,14 @@ function InboundForm({
               mode="multiple"
               style={{ width: '100%' }}
               placeholder="h3, h2, http/1.1"
-              value={draft.alpn ? draft.alpn.split(',').map((item) => item.trim()).filter(Boolean) : []}
+              value={
+                draft.alpn
+                  ? draft.alpn
+                      .split(',')
+                      .map((item) => item.trim())
+                      .filter(Boolean)
+                  : []
+              }
               options={ALPN_OPTIONS.map((value) => ({ value, label: value }))}
               onChange={(values) => update({ alpn: values.join(',') })}
             />
@@ -872,7 +890,10 @@ function InboundForm({
       )}
       <Row gutter={12}>
         <Field span={8} label="Multiplex">
-          <Switch checked={draft.multiplex} onChange={(checked) => update({ multiplex: checked })} />
+          <Switch
+            checked={draft.multiplex}
+            onChange={(checked) => update({ multiplex: checked })}
+          />
         </Field>
         {draft.multiplex && (
           <>
@@ -919,7 +940,10 @@ function InboundForm({
           />
         </Field>
         <Field span={6} label="Detour">
-          <Input value={draft.detour} onChange={(event) => update({ detour: event.target.value })} />
+          <Input
+            value={draft.detour}
+            onChange={(event) => update({ detour: event.target.value })}
+          />
         </Field>
       </Row>
       {draft.protocol === 'hysteria2' && (
@@ -999,12 +1023,16 @@ export default function SingboxPage() {
   const [configText, setConfigText] = useState<string | null>(null);
   const [logs, setLogs] = useState<string[] | null>(null);
   const [installVersion, setInstallVersion] = useState('');
+  const [fetched, setFetched] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const { pending, busy, run, actionState } = usePendingAction();
 
   const loadStatus = useCallback(async () => {
     const msg = await HttpUtil.get<SingboxStatus>('/panel/api/singbox/status', undefined, {
       silent: true,
     });
     if (msg.success) setStatus(msg.obj);
+    return msg.success;
   }, []);
 
   const loadInbounds = useCallback(async () => {
@@ -1012,16 +1040,36 @@ export default function SingboxPage() {
       silent: true,
     });
     if (msg.success && msg.obj) setInbounds(msg.obj);
+    return msg.success;
   }, []);
 
   const loadTemplates = useCallback(async () => {
-    const msg = await HttpUtil.get<SingboxTLS[]>('/panel/api/singbox/tls', undefined, { silent: true });
+    const msg = await HttpUtil.get<SingboxTLS[]>('/panel/api/singbox/tls', undefined, {
+      silent: true,
+    });
     if (msg.success && msg.obj) setTemplates(msg.obj);
+    return msg.success;
   }, []);
+
+  const reload = useCallback(async () => {
+    const [statusOk, inboundsOk, templatesOk, protocolsMsg] = await Promise.all([
+      loadStatus(),
+      loadInbounds(),
+      loadTemplates(),
+      HttpUtil.get<ProtocolSpec[]>('/panel/api/singbox/protocols', undefined, { silent: true }),
+    ]);
+    if (protocolsMsg.success && protocolsMsg.obj) setProtocols(protocolsMsg.obj);
+    setLoadFailed(!statusOk || !inboundsOk || !templatesOk || !protocolsMsg.success);
+    setFetched(true);
+  }, [loadStatus, loadInbounds, loadTemplates]);
 
   const openTemplate = (template?: SingboxTLS) => {
     if (!template) {
-      setTlsForm({ ...emptyTLSForm(), certFile: status?.panelCertFile ?? '', keyFile: status?.panelKeyFile ?? '' });
+      setTlsForm({
+        ...emptyTLSForm(),
+        certFile: status?.panelCertFile ?? '',
+        keyFile: status?.panelKeyFile ?? '',
+      });
       setTlsListOpen(false);
       return;
     }
@@ -1038,7 +1086,8 @@ export default function SingboxPage() {
         alpn: server.alpn ?? ['h2', 'http/1.1'],
         certFile: server.certificate_path ?? '',
         keyFile: server.key_path ?? '',
-        certMode: Array.isArray(server.certificate) && server.certificate.length ? 'content' : 'path',
+        certMode:
+          Array.isArray(server.certificate) && server.certificate.length ? 'content' : 'path',
         certContent: (server.certificate ?? []).join('\n'),
         keyContent: (server.key ?? []).join('\n'),
         disableSni: Boolean(client.disable_sni),
@@ -1073,7 +1122,10 @@ export default function SingboxPage() {
       message.warning(t('pages.singbox.certMissing'));
       return;
     }
-    const shortIds = tlsForm.shortIds.split(',').map((item) => item.trim()).filter(Boolean);
+    const shortIds = tlsForm.shortIds
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean);
     const server = isReality
       ? {
           enabled: true,
@@ -1120,82 +1172,106 @@ export default function SingboxPage() {
         ? { reality: { enabled: true, public_key: tlsForm.publicKey, short_id: shortIds[0] ?? '' } }
         : {}),
     };
-    const msg = await HttpUtil.post<SingboxTLS>('/panel/api/singbox/tls', {
-      ...(tlsForm.id ? { id: tlsForm.id } : {}),
-      name: tlsForm.name,
-      server: JSON.stringify(server),
-      client: JSON.stringify(client),
+    await run('tls-save', async () => {
+      const msg = await HttpUtil.post<SingboxTLS>('/panel/api/singbox/tls', {
+        ...(tlsForm.id ? { id: tlsForm.id } : {}),
+        name: tlsForm.name,
+        server: JSON.stringify(server),
+        client: JSON.stringify(client),
+      });
+      if (msg.success) {
+        setTlsForm(null);
+        await loadTemplates();
+        await loadInbounds();
+      } else {
+        message.error(msg.msg ?? t('pages.ops.actionFailed'));
+      }
     });
-    if (msg.success) {
-      setTlsForm(null);
-      await loadTemplates();
-      await loadInbounds();
-    } else {
-      message.error(msg.msg ?? t('pages.ops.actionFailed'));
-    }
   };
 
   const randomSni = () => {
     if (!tlsForm) return;
-    const hosts = ['www.microsoft.com', 'www.bing.com', 'www.apple.com', 'www.cloudflare.com', 'www.amazon.com'];
+    const hosts = [
+      'www.microsoft.com',
+      'www.bing.com',
+      'www.apple.com',
+      'www.cloudflare.com',
+      'www.amazon.com',
+    ];
     setTlsForm({ ...tlsForm, sni: hosts[Math.floor(Math.random() * hosts.length)] });
   };
 
   const generateEchKeyPair = async () => {
     if (!tlsForm) return;
-    const msg = await HttpUtil.post<{ key: string; config: string }>(
-      '/panel/api/singbox/ech-keypair',
-      { domain: tlsForm.sni || 'example.com' },
-      { silent: true },
-    );
-    if (msg.success && msg.obj) {
-      setTlsForm({ ...tlsForm, echEnabled: true, echKey: msg.obj.key, echConfig: msg.obj.config });
-      message.success(t('pages.singbox.generateEchDone'));
-    } else {
-      message.error(msg.msg || t('pages.ops.actionFailed'));
-    }
+    await run('ech-keys', async () => {
+      const msg = await HttpUtil.post<{ key: string; config: string }>(
+        '/panel/api/singbox/ech-keypair',
+        { domain: tlsForm.sni || 'example.com' },
+        { silent: true },
+      );
+      if (msg.success && msg.obj) {
+        setTlsForm({
+          ...tlsForm,
+          echEnabled: true,
+          echKey: msg.obj.key,
+          echConfig: msg.obj.config,
+        });
+        message.success(t('pages.singbox.generateEchDone'));
+      } else {
+        message.error(msg.msg || t('pages.ops.actionFailed'));
+      }
+    });
   };
 
   const generateSelfSignedCertificate = async () => {
     if (!tlsForm) return;
-    const domain = tlsForm.sni.trim() || `edge-${Math.random().toString(36).slice(2, 8)}.example.com`;
-    const msg = await HttpUtil.post<{ cert: string; key: string }>(
-      '/panel/api/singbox/self-signed-cert',
-      { domain },
-      { silent: true },
-    );
-    if (msg.success && msg.obj) {
-      setTlsForm({
-        ...tlsForm,
-        certMode: 'content',
-        certContent: msg.obj.cert,
-        keyContent: msg.obj.key,
-        sni: tlsForm.sni || domain,
-      });
-      message.success(t('pages.singbox.selfSignedDone'));
-    } else {
-      message.error(msg.msg || t('pages.ops.actionFailed'));
-    }
+    await run('self-signed', async () => {
+      const domain =
+        tlsForm.sni.trim() || `edge-${Math.random().toString(36).slice(2, 8)}.example.com`;
+      const msg = await HttpUtil.post<{ cert: string; key: string }>(
+        '/panel/api/singbox/self-signed-cert',
+        { domain },
+        { silent: true },
+      );
+      if (msg.success && msg.obj) {
+        setTlsForm({
+          ...tlsForm,
+          certMode: 'content',
+          certContent: msg.obj.cert,
+          keyContent: msg.obj.key,
+          sni: tlsForm.sni || domain,
+        });
+        message.success(t('pages.singbox.selfSignedDone'));
+      } else {
+        message.error(msg.msg || t('pages.ops.actionFailed'));
+      }
+    });
   };
 
   const generateTLSRealityKeys = async () => {
-    const msg = await HttpUtil.get<{ privateKey: string; publicKey: string }>(
-      '/panel/api/singbox/reality-keypair',
-      undefined,
-      { silent: true },
-    );
-    const pair = msg?.success ? msg.obj : undefined;
-    if (pair) {
-      setTlsForm((current) =>
-        current ? { ...current, privateKey: pair.privateKey, publicKey: pair.publicKey } : current,
+    await run('tls-reality-keys', async () => {
+      const msg = await HttpUtil.get<{ privateKey: string; publicKey: string }>(
+        '/panel/api/singbox/reality-keypair',
+        undefined,
+        { silent: true },
       );
-    }
+      const pair = msg?.success ? msg.obj : undefined;
+      if (pair) {
+        setTlsForm((current) =>
+          current
+            ? { ...current, privateKey: pair.privateKey, publicKey: pair.publicKey }
+            : current,
+        );
+      }
+    });
   };
 
   const removeTemplate = async (row: SingboxTLS) => {
-    const msg = await HttpUtil.post(`/panel/api/singbox/tls/del/${row.id}`);
-    if (msg.success) await loadTemplates();
-    else message.error(msg.msg ?? t('pages.ops.actionFailed'));
+    await run(`tls-del-${row.id}`, async () => {
+      const msg = await HttpUtil.post(`/panel/api/singbox/tls/del/${row.id}`);
+      if (msg.success) await loadTemplates();
+      else message.error(msg.msg ?? t('pages.ops.actionFailed'));
+    });
   };
 
   const loadClients = useCallback(async (inboundId: number) => {
@@ -1208,15 +1284,8 @@ export default function SingboxPage() {
   }, []);
 
   useEffect(() => {
-    void loadStatus();
-    void loadInbounds();
-    void loadTemplates();
-    void HttpUtil.get<ProtocolSpec[]>('/panel/api/singbox/protocols', undefined, {
-      silent: true,
-    }).then((msg) => {
-      if (msg.success && msg.obj) setProtocols(msg.obj);
-    });
-  }, [loadStatus, loadInbounds]);
+    void reload();
+  }, [reload]);
 
   useEffect(() => {
     if (clientInbound) void loadClients(clientInbound.id);
@@ -1224,39 +1293,47 @@ export default function SingboxPage() {
 
   const saveInbound = async () => {
     if (!draft) return;
-    const payload = { ...draft, enable: true };
-    const url = draft.id
-      ? `/panel/api/singbox/inbounds/update/${draft.id}`
-      : '/panel/api/singbox/inbounds/add';
-    const msg = await HttpUtil.post<SingboxInboundView>(url, payload);
-    if (msg.success) {
-      setDraft(null);
-      await loadInbounds();
-      await loadStatus();
-    }
+    await run('inbound-save', async () => {
+      const payload = { ...draft, enable: true };
+      const url = draft.id
+        ? `/panel/api/singbox/inbounds/update/${draft.id}`
+        : '/panel/api/singbox/inbounds/add';
+      const msg = await HttpUtil.post<SingboxInboundView>(url, payload);
+      if (msg.success) {
+        setDraft(null);
+        await loadInbounds();
+        await loadStatus();
+      }
+    });
   };
 
   const removeInbound = async (row: SingboxInboundView) => {
-    const msg = await HttpUtil.post(`/panel/api/singbox/inbounds/del/${row.id}`);
-    if (msg.success) await loadInbounds();
+    await run(`inbound-del-${row.id}`, async () => {
+      const msg = await HttpUtil.post(`/panel/api/singbox/inbounds/del/${row.id}`);
+      if (msg.success) await loadInbounds();
+    });
   };
 
   const toggleInbound = async (row: SingboxInboundView, enable: boolean) => {
-    const msg = await HttpUtil.post(`/panel/api/singbox/inbounds/enable/${row.id}`, { enable });
-    if (msg.success) await loadInbounds();
+    await run(`inbound-toggle-${row.id}`, async () => {
+      const msg = await HttpUtil.post(`/panel/api/singbox/inbounds/enable/${row.id}`, { enable });
+      if (msg.success) await loadInbounds();
+    });
   };
 
   const saveClient = async () => {
     if (!clientDraft || !clientInbound) return;
-    const url = clientDraft.id
-      ? `/panel/api/singbox/clients/update/${clientDraft.id}`
-      : '/panel/api/singbox/clients/add';
-    const payload = { ...clientDraft, inboundId: clientInbound.id, enable: true };
-    const msg = await HttpUtil.post<SingboxClient>(url, payload);
-    if (msg.success) {
-      setClientDraft(null);
-      await loadClients(clientInbound.id);
-    }
+    await run('client-save', async () => {
+      const url = clientDraft.id
+        ? `/panel/api/singbox/clients/update/${clientDraft.id}`
+        : '/panel/api/singbox/clients/add';
+      const payload = { ...clientDraft, inboundId: clientInbound.id, enable: true };
+      const msg = await HttpUtil.post<SingboxClient>(url, payload);
+      if (msg.success) {
+        setClientDraft(null);
+        await loadClients(clientInbound.id);
+      }
+    });
   };
 
   const columns: ColumnsType<SingboxInboundView> = [
@@ -1286,7 +1363,12 @@ export default function SingboxPage() {
       title: t('enable'),
       dataIndex: 'enable',
       render: (value: boolean, row) => (
-        <Switch checked={value} onChange={(checked) => void toggleInbound(row, checked)} />
+        <Switch
+          checked={value}
+          loading={pending === `inbound-toggle-${row.id}`}
+          disabled={busy && pending !== `inbound-toggle-${row.id}`}
+          onChange={(checked) => void toggleInbound(row, checked)}
+        />
       ),
     },
     {
@@ -1299,7 +1381,12 @@ export default function SingboxPage() {
           <Button size="small" onClick={() => setDraft({ ...emptyDraft(), ...row })}>
             {t('edit')}
           </Button>
-          <Button size="small" danger onClick={() => void removeInbound(row)}>
+          <Button
+            size="small"
+            danger
+            {...actionState(`inbound-del-${row.id}`)}
+            onClick={() => void removeInbound(row)}
+          >
             {t('delete')}
           </Button>
         </Space>
@@ -1326,11 +1413,8 @@ export default function SingboxPage() {
           <Button
             size="small"
             danger
-            onClick={() =>
-              void HttpUtil.post(`/panel/api/singbox/clients/del/${row.id}`).then(() => {
-                if (clientInbound) void loadClients(clientInbound.id);
-              })
-            }
+            {...actionState(`client-del-${row.id}`)}
+            onClick={() => void removeClient(row)}
           >
             {t('delete')}
           </Button>
@@ -1340,23 +1424,76 @@ export default function SingboxPage() {
   ];
 
   const generateRealityKeys = async () => {
-    const msg = await HttpUtil.get<{ privateKey: string; publicKey: string }>(
-      '/panel/api/singbox/reality-keypair',
-      undefined,
-      { silent: true },
-    );
-    const pair = msg?.success ? msg.obj : undefined;
-    if (pair) {
-      setRealityPublic(pair.publicKey);
-      setDraft((current) => (current ? { ...current, realityPrivateKey: pair.privateKey } : current));
-    }
+    await run('reality-keys', async () => {
+      const msg = await HttpUtil.get<{ privateKey: string; publicKey: string }>(
+        '/panel/api/singbox/reality-keypair',
+        undefined,
+        { silent: true },
+      );
+      const pair = msg?.success ? msg.obj : undefined;
+      if (pair) {
+        setRealityPublic(pair.publicKey);
+        setDraft((current) =>
+          current ? { ...current, realityPrivateKey: pair.privateKey } : current,
+        );
+      }
+    });
   };
 
   const coreAction = async (action: 'restart' | 'stop') => {
-    const msg = await HttpUtil.post(`/panel/api/ops/cores/sing-box/${action}`);
-    if (msg?.success) message.success(t('pages.ops.actionDone'));
-    else message.error(msg?.msg ?? t('pages.ops.actionFailed'));
-    await loadStatus();
+    await run(action, async () => {
+      const msg = await HttpUtil.post(`/panel/api/ops/cores/sing-box/${action}`);
+      if (msg?.success) message.success(t('pages.ops.actionDone'));
+      else message.error(msg?.msg ?? t('pages.ops.actionFailed'));
+      await loadStatus();
+    });
+  };
+
+  const installCore = async () => {
+    await run('install', async () => {
+      const msg = await HttpUtil.post('/panel/api/singbox/install', {
+        version: installVersion,
+        force: false,
+      });
+      if (msg?.success) message.success(t('pages.ops.actionDone'));
+      else message.error(msg?.msg ?? t('pages.ops.actionFailed'));
+      await loadStatus();
+      await loadInbounds();
+    });
+  };
+
+  const applyConfig = async () => {
+    await run('apply', async () => {
+      const msg = await HttpUtil.post('/panel/api/singbox/apply');
+      if (msg?.success) message.success(t('pages.ops.actionDone'));
+      else message.error(msg?.msg ?? t('pages.ops.actionFailed'));
+      await loadStatus();
+    });
+  };
+
+  const openConfig = async () => {
+    await run('config', async () => {
+      const msg = await HttpUtil.get<string>('/panel/api/singbox/config', undefined, {
+        silent: true,
+      });
+      setConfigText(typeof msg.obj === 'string' ? msg.obj : '');
+    });
+  };
+
+  const openLogs = async () => {
+    await run('logs', async () => {
+      const msg = await HttpUtil.get<string[]>('/panel/api/singbox/logs', undefined, {
+        silent: true,
+      });
+      setLogs(msg.obj ?? []);
+    });
+  };
+
+  const removeClient = async (row: SingboxClient) => {
+    await run(`client-del-${row.id}`, async () => {
+      await HttpUtil.post(`/panel/api/singbox/clients/del/${row.id}`);
+      if (clientInbound) await loadClients(clientInbound.id);
+    });
   };
 
   return (
@@ -1383,13 +1520,23 @@ export default function SingboxPage() {
                   background: status?.running ? '#52c41a' : '#ff4d4f',
                 }}
               />
-              Sing-box · {status?.running ? t('pages.ops.runningState') : t('pages.ops.stoppedState')}
+              Sing-box ·{' '}
+              {status?.running ? t('pages.ops.runningState') : t('pages.ops.stoppedState')}
               {coreVersion(status?.version) ? ` v${coreVersion(status?.version)}` : ''}
             </span>
-            <Button size="small" onClick={() => void coreAction('restart')}>
+            <Button
+              size="small"
+              {...actionState('restart')}
+              onClick={() => void coreAction('restart')}
+            >
               {t('pages.ops.restart')}
             </Button>
-            <Button size="small" danger onClick={() => void coreAction('stop')}>
+            <Button
+              size="small"
+              danger
+              {...actionState('stop')}
+              onClick={() => void coreAction('stop')}
+            >
               {t('pages.ops.stop')}
             </Button>
           </Space>
@@ -1405,78 +1552,96 @@ export default function SingboxPage() {
                 />
                 <Button
                   icon={<ReloadOutlined />}
-                  onClick={() =>
-                    void HttpUtil.post('/panel/api/singbox/install', {
-                      version: installVersion,
-                      force: false,
-                    }).then(async () => {
-                      await loadStatus();
-                      await loadInbounds();
-                    })
-                  }
+                  {...actionState('install')}
+                  onClick={() => void installCore()}
                 >
                   {t('install')}
                 </Button>
                 <Button
                   icon={<SettingOutlined />}
-                  onClick={() => void HttpUtil.post('/panel/api/singbox/apply').then(loadStatus)}
+                  {...actionState('apply')}
+                  onClick={() => void applyConfig()}
                 >
                   {t('pages.singbox.apply')}
                 </Button>
-                <Button
-                  onClick={() =>
-                    void HttpUtil.get<string>('/panel/api/singbox/config', undefined, {
-                      silent: true,
-                    }).then((msg) => setConfigText(typeof msg.obj === 'string' ? msg.obj : ''))
-                  }
-                >
+                <Button {...actionState('config')} onClick={() => void openConfig()}>
                   {t('pages.singbox.config')}
                 </Button>
-                <Button
-                  onClick={() =>
-                    void HttpUtil.get<string[]>('/panel/api/singbox/logs', undefined, {
-                      silent: true,
-                    }).then((msg) => setLogs(msg.obj ?? []))
-                  }
-                >
+                <Button {...actionState('logs')} onClick={() => void openLogs()}>
                   {t('pages.singbox.logs')}
                 </Button>
               </Space>
             }
           >
-            {status && (
-              <Alert
-                style={{ marginBottom: 16 }}
-                type={status.running ? 'success' : 'warning'}
-                showIcon
-                message={
-                  status.running
-                    ? `${t('pages.singbox.running')} · ${status.version || 'sing-box'} · pid ${status.pid}`
-                    : status.installed
-                      ? t('pages.singbox.stopped')
-                      : t('pages.singbox.notInstalled')
-                }
-                description={
-                  <Space direction="vertical" size={0}>
-                    <Typography.Text type="secondary">{status.configPath}</Typography.Text>
-                    {status.lastError && <Typography.Text type="danger">{status.lastError}</Typography.Text>}
+            <Spin
+              aria-live="off"
+              spinning={!fetched || busy}
+              delay={200}
+              description={t('loading')}
+              size="large"
+            >
+              {!fetched ? (
+                <div className="loading-spacer" />
+              ) : loadFailed ? (
+                <Result
+                  status="error"
+                  title={t('somethingWentWrong')}
+                  extra={
+                    <Button
+                      type="primary"
+                      {...actionState('reload')}
+                      onClick={() => void run('reload', reload)}
+                    >
+                      {t('refresh')}
+                    </Button>
+                  }
+                />
+              ) : (
+                <>
+                  {status && (
+                    <Alert
+                      style={{ marginBottom: 16 }}
+                      type={status.running ? 'success' : 'warning'}
+                      showIcon
+                      message={
+                        status.running
+                          ? `${t('pages.singbox.running')} · ${status.version || 'sing-box'} · pid ${status.pid}`
+                          : status.installed
+                            ? t('pages.singbox.stopped')
+                            : t('pages.singbox.notInstalled')
+                      }
+                      description={
+                        <Space direction="vertical" size={0}>
+                          <Typography.Text type="secondary">{status.configPath}</Typography.Text>
+                          {status.lastError && (
+                            <Typography.Text type="danger">{status.lastError}</Typography.Text>
+                          )}
+                        </Space>
+                      }
+                    />
+                  )}
+                  <Space style={{ marginBottom: 12 }}>
+                    <Button
+                      type="primary"
+                      icon={<PlusOutlined />}
+                      onClick={() => setDraft(emptyDraft())}
+                    >
+                      {t('pages.singbox.addInbound')}
+                    </Button>
+                    <Button icon={<SettingOutlined />} onClick={() => setTlsListOpen(true)}>
+                      {t('pages.singbox.tls')}
+                    </Button>
                   </Space>
-                }
-              />
-            )}
-            <Space style={{ marginBottom: 12 }}>
-              <Button
-                type="primary"
-                icon={<PlusOutlined />}
-                onClick={() => setDraft(emptyDraft())}
-              >
-                {t('pages.singbox.addInbound')}
-              </Button>
-              <Button icon={<SettingOutlined />} onClick={() => setTlsListOpen(true)}>
-                {t('pages.singbox.tls')}
-              </Button>
-            </Space>
-            <Table rowKey="id" size="small" columns={columns} dataSource={inbounds} pagination={false} />
+                  <Table
+                    rowKey="id"
+                    size="small"
+                    columns={columns}
+                    dataSource={inbounds}
+                    pagination={false}
+                  />
+                </>
+              )}
+            </Spin>
           </Card>
         </Layout.Content>
       </Layout>
@@ -1487,6 +1652,9 @@ export default function SingboxPage() {
         width={760}
         onCancel={() => setDraft(null)}
         onOk={() => void saveInbound()}
+        confirmLoading={pending === 'inbound-save'}
+        okButtonProps={{ disabled: busy && pending !== 'inbound-save' }}
+        cancelButtonProps={{ disabled: busy }}
       >
         {draft && (
           <InboundForm
@@ -1512,12 +1680,21 @@ export default function SingboxPage() {
           <Button
             type="primary"
             icon={<PlusOutlined />}
-            onClick={() => setClientDraft({ name: '', uuid: '', password: '', flow: '', subId: '' })}
+            disabled={busy}
+            onClick={() =>
+              setClientDraft({ name: '', uuid: '', password: '', flow: '', subId: '' })
+            }
           >
             {t('add')}
           </Button>
         </Space>
-        <Table rowKey="id" size="small" columns={clientColumns} dataSource={clients} pagination={false} />
+        <Table
+          rowKey="id"
+          size="small"
+          columns={clientColumns}
+          dataSource={clients}
+          pagination={false}
+        />
       </Modal>
 
       <Modal
@@ -1525,6 +1702,9 @@ export default function SingboxPage() {
         title={clientDraft?.id ? t('edit') : t('add')}
         onCancel={() => setClientDraft(null)}
         onOk={() => void saveClient()}
+        confirmLoading={pending === 'client-save'}
+        okButtonProps={{ disabled: busy && pending !== 'client-save' }}
+        cancelButtonProps={{ disabled: busy }}
       >
         {clientDraft && (
           <Space direction="vertical" style={{ width: '100%' }}>
@@ -1602,7 +1782,12 @@ export default function SingboxPage() {
                     <Button size="small" onClick={() => openTemplate(row)}>
                       {t('edit')}
                     </Button>
-                    <Button size="small" danger onClick={() => void removeTemplate(row)}>
+                    <Button
+                      size="small"
+                      danger
+                      {...actionState(`tls-del-${row.id}`)}
+                      onClick={() => void removeTemplate(row)}
+                    >
                       {t('delete')}
                     </Button>
                   </Space>
@@ -1619,6 +1804,9 @@ export default function SingboxPage() {
         width={760}
         onCancel={() => setTlsForm(null)}
         onOk={() => void saveTemplate()}
+        confirmLoading={pending === 'tls-save'}
+        okButtonProps={{ disabled: busy && pending !== 'tls-save' }}
+        cancelButtonProps={{ disabled: busy }}
       >
         {tlsForm && (
           <Space direction="vertical" style={{ width: '100%' }}>
@@ -1745,7 +1933,10 @@ export default function SingboxPage() {
                               setTlsForm({ ...tlsForm, keyContent: event.target.value })
                             }
                           />
-                          <Button onClick={() => void generateSelfSignedCertificate()}>
+                          <Button
+                            {...actionState('self-signed')}
+                            onClick={() => void generateSelfSignedCertificate()}
+                          >
                             {t('pages.singbox.generateSelfSigned')}
                           </Button>
                         </>
@@ -1761,26 +1952,36 @@ export default function SingboxPage() {
                                 <Space>
                                   <Switch
                                     checked={tlsForm.disableSni}
-                                    onChange={(checked) => setTlsForm({ ...tlsForm, disableSni: checked })}
+                                    onChange={(checked) =>
+                                      setTlsForm({ ...tlsForm, disableSni: checked })
+                                    }
                                   />
                                   <Typography.Text>{t('pages.singbox.disableSni')}</Typography.Text>
                                 </Space>
                                 <Space>
                                   <Switch
                                     checked={tlsForm.allowInsecure}
-                                    onChange={(checked) => setTlsForm({ ...tlsForm, allowInsecure: checked })}
+                                    onChange={(checked) =>
+                                      setTlsForm({ ...tlsForm, allowInsecure: checked })
+                                    }
                                   />
-                                  <Typography.Text>{t('pages.singbox.allowInsecure')}</Typography.Text>
+                                  <Typography.Text>
+                                    {t('pages.singbox.allowInsecure')}
+                                  </Typography.Text>
                                 </Space>
                                 <Space>
                                   <Switch
                                     checked={tlsForm.echEnabled}
-                                    onChange={(checked) => setTlsForm({ ...tlsForm, echEnabled: checked })}
+                                    onChange={(checked) =>
+                                      setTlsForm({ ...tlsForm, echEnabled: checked })
+                                    }
                                   />
                                   <Typography.Text>{t('pages.singbox.ech')}</Typography.Text>
                                 </Space>
                                 <Space>
-                                  <Typography.Text>{t('pages.singbox.tlsMinVersion')}</Typography.Text>
+                                  <Typography.Text>
+                                    {t('pages.singbox.tlsMinVersion')}
+                                  </Typography.Text>
                                   <Select
                                     style={{ width: 120 }}
                                     value={tlsForm.minVersion}
@@ -1788,11 +1989,15 @@ export default function SingboxPage() {
                                       value,
                                       label: value,
                                     }))}
-                                    onChange={(value) => setTlsForm({ ...tlsForm, minVersion: value })}
+                                    onChange={(value) =>
+                                      setTlsForm({ ...tlsForm, minVersion: value })
+                                    }
                                   />
                                 </Space>
                                 <Space>
-                                  <Typography.Text>{t('pages.singbox.tlsMaxVersion')}</Typography.Text>
+                                  <Typography.Text>
+                                    {t('pages.singbox.tlsMaxVersion')}
+                                  </Typography.Text>
                                   <Select
                                     style={{ width: 120 }}
                                     value={tlsForm.maxVersion}
@@ -1800,11 +2005,15 @@ export default function SingboxPage() {
                                       value,
                                       label: value,
                                     }))}
-                                    onChange={(value) => setTlsForm({ ...tlsForm, maxVersion: value })}
+                                    onChange={(value) =>
+                                      setTlsForm({ ...tlsForm, maxVersion: value })
+                                    }
                                   />
                                 </Space>
                                 <Space direction="vertical" style={{ width: '100%' }}>
-                                  <Typography.Text>{t('pages.singbox.cipherSuites')}</Typography.Text>
+                                  <Typography.Text>
+                                    {t('pages.singbox.cipherSuites')}
+                                  </Typography.Text>
                                   <Select
                                     mode="multiple"
                                     style={{ width: '100%' }}
@@ -1817,19 +2026,27 @@ export default function SingboxPage() {
                                       'TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256',
                                       'TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256',
                                     ].map((value) => ({ value, label: value }))}
-                                    onChange={(values) => setTlsForm({ ...tlsForm, cipherSuites: values })}
+                                    onChange={(values) =>
+                                      setTlsForm({ ...tlsForm, cipherSuites: values })
+                                    }
                                   />
                                 </Space>
                                 <Space>
-                                  <Typography.Text>{t('pages.singbox.fingerprint')}</Typography.Text>
+                                  <Typography.Text>
+                                    {t('pages.singbox.fingerprint')}
+                                  </Typography.Text>
                                   <Select
                                     style={{ width: 160 }}
                                     value={tlsForm.fingerprint}
-                                    options={['chrome', 'firefox', 'safari', 'edge', 'random'].map((value) => ({
-                                      value,
-                                      label: value,
-                                    }))}
-                                    onChange={(value) => setTlsForm({ ...tlsForm, fingerprint: value })}
+                                    options={['chrome', 'firefox', 'safari', 'edge', 'random'].map(
+                                      (value) => ({
+                                        value,
+                                        label: value,
+                                      }),
+                                    )}
+                                    onChange={(value) =>
+                                      setTlsForm({ ...tlsForm, fingerprint: value })
+                                    }
                                   />
                                 </Space>
                                 {tlsForm.echEnabled && (
@@ -1838,7 +2055,9 @@ export default function SingboxPage() {
                                       rows={3}
                                       placeholder={t('pages.singbox.echServerKey')}
                                       value={tlsForm.echKey}
-                                      onChange={(event) => setTlsForm({ ...tlsForm, echKey: event.target.value })}
+                                      onChange={(event) =>
+                                        setTlsForm({ ...tlsForm, echKey: event.target.value })
+                                      }
                                     />
                                     <Input.TextArea
                                       rows={3}
@@ -1848,7 +2067,10 @@ export default function SingboxPage() {
                                         setTlsForm({ ...tlsForm, echConfig: event.target.value })
                                       }
                                     />
-                                    <Button onClick={() => void generateEchKeyPair()}>
+                                    <Button
+                                      {...actionState('ech-keys')}
+                                      onClick={() => void generateEchKeyPair()}
+                                    >
                                       {t('pages.singbox.generateEch')}
                                     </Button>
                                   </>
@@ -1895,7 +2117,11 @@ export default function SingboxPage() {
                             setTlsForm({ ...tlsForm, privateKey: event.target.value })
                           }
                         />
-                        <Button icon={<SyncOutlined />} onClick={() => void generateTLSRealityKeys()} />
+                        <Button
+                          icon={<SyncOutlined />}
+                          {...actionState('tls-reality-keys')}
+                          onClick={() => void generateTLSRealityKeys()}
+                        />
                       </Space.Compact>
                       <Input
                         readOnly
@@ -1906,7 +2132,9 @@ export default function SingboxPage() {
                         <Input
                           placeholder={t('pages.singbox.realityShortIds')}
                           value={tlsForm.shortIds}
-                          onChange={(event) => setTlsForm({ ...tlsForm, shortIds: event.target.value })}
+                          onChange={(event) =>
+                            setTlsForm({ ...tlsForm, shortIds: event.target.value })
+                          }
                         />
                         <Button
                           icon={<SyncOutlined />}

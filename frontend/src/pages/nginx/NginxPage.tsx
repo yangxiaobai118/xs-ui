@@ -12,9 +12,11 @@ import {
   Layout,
   Modal,
   Popconfirm,
+  Result,
   Row,
   Select,
   Space,
+  Spin,
   Switch,
   Table,
   Tag,
@@ -22,10 +24,16 @@ import {
   Typography,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SyncOutlined } from '@ant-design/icons';
+import {
+  PlusOutlined,
+  QuestionCircleOutlined,
+  ReloadOutlined,
+  SyncOutlined,
+} from '@ant-design/icons';
 
 import AppSidebar from '@/layouts/AppSidebar';
 import { useTheme } from '@/hooks/useTheme';
+import { usePendingAction } from '@/hooks/usePendingAction';
 import { HttpUtil } from '@/utils';
 import { coreVersion } from '@/lib/coreVersion';
 
@@ -115,7 +123,9 @@ function FieldLabel({ text, tip }: { text: string; tip?: string }) {
       {text}
       {tip ? (
         <Tooltip title={tip}>
-          <QuestionCircleOutlined style={{ marginLeft: 6, color: 'var(--ant-color-text-tertiary)' }} />
+          <QuestionCircleOutlined
+            style={{ marginLeft: 6, color: 'var(--ant-color-text-tertiary)' }}
+          />
         </Tooltip>
       ) : null}
     </Typography.Text>
@@ -132,33 +142,32 @@ export default function NginxPage() {
   const [locations, setLocations] = useState<NginxLocation[]>([]);
   const [preview, setPreview] = useState<{ http?: string; stream?: string } | null>(null);
   const [applyNotice, setApplyNotice] = useState<string | null>(null);
+  const [fetched, setFetched] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const { pending, busy, run, actionState } = usePendingAction();
 
-  const loadStatus = useCallback(async () => {
-    const msg = await HttpUtil.get<NginxStatus>('/panel/api/nginx/status', undefined, {
-      silent: true,
-    });
-    if (msg.success) setStatus(msg.obj);
-  }, []);
-
-  const loadFront = useCallback(async () => {
-    const msg = await HttpUtil.get<NginxFront>('/panel/api/nginx/front', undefined, {
-      silent: true,
-    });
-    if (msg.success && msg.obj) setFront(msg.obj);
-  }, []);
-
-  const loadRoutes = useCallback(async () => {
-    const msg = await HttpUtil.get<NginxRoute[]>('/panel/api/nginx/routes', undefined, {
-      silent: true,
-    });
-    if (msg.success && msg.obj) setRoutes(msg.obj);
+  // One snapshot for the whole page: the header, the form and the route list
+  // must never disagree about which config is live.
+  const reload = useCallback(async () => {
+    const [statusMsg, frontMsg, routesMsg] = await Promise.all([
+      HttpUtil.get<NginxStatus>('/panel/api/nginx/status', undefined, { silent: true }),
+      HttpUtil.get<NginxFront>('/panel/api/nginx/front', undefined, { silent: true }),
+      HttpUtil.get<NginxRoute[]>('/panel/api/nginx/routes', undefined, { silent: true }),
+    ]);
+    if (statusMsg.success) setStatus(statusMsg.obj);
+    if (frontMsg.success && frontMsg.obj) setFront(frontMsg.obj);
+    if (routesMsg.success && routesMsg.obj) setRoutes(routesMsg.obj);
+    setLoadError(
+      statusMsg.success && frontMsg.success && routesMsg.success
+        ? ''
+        : statusMsg.msg || frontMsg.msg || routesMsg.msg,
+    );
+    setFetched(true);
   }, []);
 
   useEffect(() => {
-    void loadStatus();
-    void loadFront();
-    void loadRoutes();
-  }, [loadStatus, loadFront, loadRoutes]);
+    void reload();
+  }, [reload]);
 
   useEffect(() => {
     if (!status?.panelCertFile) return;
@@ -173,17 +182,19 @@ export default function NginxPage() {
     );
   }, [status?.panelCertFile, status?.panelKeyFile]);
 
-  const saveFront = async () => {
-    const msg = await HttpUtil.post<NginxFront>('/panel/api/nginx/front', front, { silent: true });
-    if (msg.success) {
-      setApplyNotice(null);
-      message.success(t('pages.nginx.saved'));
-      await loadStatus();
-      await loadFront();
-    } else {
-      setApplyNotice(explainApplyError(msg.msg || ''));
-    }
-  };
+  const saveFront = async () =>
+    run('save', async () => {
+      const msg = await HttpUtil.post<NginxFront>('/panel/api/nginx/front', front, {
+        silent: true,
+      });
+      if (msg.success) {
+        setApplyNotice(null);
+        message.success(t('pages.nginx.saved'));
+        await reload();
+      } else {
+        setApplyNotice(explainApplyError(msg.msg || ''));
+      }
+    });
 
   const autoDetectFront = (current: NginxFront, extra: string): NginxFront => {
     const next = { ...current };
@@ -207,88 +218,93 @@ export default function NginxPage() {
     if (lower.includes('needs a certificate and key')) return t('pages.nginx.autoEnableNeedsCert');
     if (lower.includes('is disabled')) return t('pages.nginx.enableFirst');
     if (lower.includes('cannot serve enabled tcp')) return t('pages.nginx.httpModeRoute');
-    if (lower.includes('nginx -t') || lower.includes('config test')) return t('pages.nginx.testFailed');
+    if (lower.includes('nginx -t') || lower.includes('config test'))
+      return t('pages.nginx.testFailed');
     return raw;
   };
 
-  const applyFront = async () => {
-    const detected = autoDetectFront(front, front.extraSites);
-    const hasCertificate = detected.certFile.trim() !== '' && detected.keyFile.trim() !== '';
-    if (detected.enable && !hasCertificate) {
-      setApplyNotice(t('pages.nginx.autoEnableNeedsCert'));
-      return;
-    }
-    if (!detected.enable) {
-      setApplyNotice(t('pages.nginx.enableFirst'));
-      return;
-    }
-    if (detected.enable !== front.enable || detected.mode !== front.mode) {
+  const applyFront = async () =>
+    run('apply', async () => {
+      const detected = autoDetectFront(front, front.extraSites);
+      if (!detected.enable) {
+        setApplyNotice(t('pages.nginx.enableFirst'));
+        return;
+      }
+      const autoEnabled = detected.enable !== front.enable || detected.mode !== front.mode;
+      // Save first: the backend imports the certificate and the hand-written vhost
+      // from nginx.conf before it validates, so an empty form still applies.
       const saved = await HttpUtil.post<NginxFront>('/panel/api/nginx/front', detected, {
         silent: true,
       });
-      if (saved.success) {
-        setFront(detected);
-        message.info(t('pages.nginx.autoEnabled'));
-      } else {
+      if (!saved.success) {
         setApplyNotice(explainApplyError(saved.msg || ''));
         return;
       }
-    }
-    const msg = await HttpUtil.post<{ httpConf: string; streamConf: string; backupDir: string }>(
-      '/panel/api/nginx/apply',
-    );
-    if (msg.success && msg.obj) {
-      setPreview({ http: msg.obj.httpConf, stream: msg.obj.streamConf });
-      setApplyNotice(null);
-      message.success(t('pages.nginx.applySuccess'));
-    } else {
-      setApplyNotice(explainApplyError(msg.msg || t('pages.nginx.applyFailed')));
-    }
-    await loadStatus();
-    await loadFront();
-  };
+      if (saved.obj) setFront(saved.obj);
+      if (autoEnabled) message.info(t('pages.nginx.autoEnabled'));
+      const msg = await HttpUtil.post('/panel/api/nginx/apply');
+      if (msg.success) {
+        setApplyNotice(null);
+        message.success(t('pages.nginx.applySuccess'));
+        // The apply answer names the written files; the modal shows their content.
+        const rendered = await HttpUtil.get<Record<string, string>>(
+          '/panel/api/nginx/preview',
+          undefined,
+          { silent: true },
+        );
+        if (rendered.success && rendered.obj) setPreview(rendered.obj);
+      } else {
+        setApplyNotice(explainApplyError(msg.msg || t('pages.nginx.applyFailed')));
+      }
+      await reload();
+    });
 
   const generateRouteCertificate = async () => {
-    if (!routeDraft) return;
-    const msg = await HttpUtil.post<{ certFile: string; keyFile: string }>(
-      '/panel/api/nginx/routes/self-signed-cert',
-      { domain: routeDraft.domain || 'route.local' },
-      { silent: true },
-    );
-    if (msg.success && msg.obj) {
-      setRouteDraft({ ...routeDraft, certFile: msg.obj.certFile, keyFile: msg.obj.keyFile });
-      message.success(t('pages.nginx.saved'));
-    } else {
-      message.error(msg.msg || t('pages.ops.actionFailed'));
-    }
+    const draft = routeDraft;
+    if (!draft) return;
+    await run('route-cert', async () => {
+      const msg = await HttpUtil.post<{ certFile: string; keyFile: string }>(
+        '/panel/api/nginx/routes/self-signed-cert',
+        { domain: draft.domain || 'route.local' },
+        { silent: true },
+      );
+      if (msg.success && msg.obj) {
+        setRouteDraft({ ...draft, certFile: msg.obj.certFile, keyFile: msg.obj.keyFile });
+        message.success(t('pages.nginx.saved'));
+      } else {
+        message.error(msg.msg || t('pages.ops.actionFailed'));
+      }
+    });
   };
 
   const saveRoute = async () => {
-    if (!routeDraft) return;
-    const serialized = locations
-      .filter((item) => item.path.trim())
-      .map((item) => ({
-        match: item.match || 'prefix',
-        path: item.path.trim(),
-        target: item.target.trim(),
-        root: item.root.trim(),
-        websocket: item.websocket,
-        rewriteHost: item.rewriteHost,
-        rewriteBody: item.rewriteBody,
-      }));
-    const url = routeDraft.id
-      ? `/panel/api/nginx/routes/update/${routeDraft.id}`
-      : '/panel/api/nginx/routes/add';
-    const msg = await HttpUtil.post<NginxRoute>(url, {
-      ...routeDraft,
-      locations: JSON.stringify(serialized),
-      enable: true,
+    const draft = routeDraft;
+    if (!draft) return;
+    await run('route-save', async () => {
+      const serialized = locations
+        .filter((item) => item.path.trim())
+        .map((item) => ({
+          match: item.match || 'prefix',
+          path: item.path.trim(),
+          target: item.target.trim(),
+          root: item.root.trim(),
+          websocket: item.websocket,
+          rewriteHost: item.rewriteHost,
+          rewriteBody: item.rewriteBody,
+        }));
+      const url = draft.id
+        ? `/panel/api/nginx/routes/update/${draft.id}`
+        : '/panel/api/nginx/routes/add';
+      const msg = await HttpUtil.post<NginxRoute>(url, {
+        ...draft,
+        locations: JSON.stringify(serialized),
+        enable: true,
+      });
+      if (msg.success) {
+        setRouteDraft(null);
+        await reload();
+      }
     });
-    if (msg.success) {
-      setRouteDraft(null);
-      await loadRoutes();
-      await loadStatus();
-    }
   };
 
   const columns: ColumnsType<NginxRoute> = [
@@ -298,7 +314,11 @@ export default function NginxPage() {
       dataIndex: 'backend',
       render: (value: string) => <Typography.Text code>{value}</Typography.Text>,
     },
-    { title: t('pages.nginx.kind'), dataIndex: 'kind', render: (value: string) => <Tag>{value}</Tag> },
+    {
+      title: t('pages.nginx.kind'),
+      dataIndex: 'kind',
+      render: (value: string) => <Tag>{value}</Tag>,
+    },
     { title: t('pages.nginx.note'), dataIndex: 'note' },
     {
       title: t('more'),
@@ -306,6 +326,7 @@ export default function NginxPage() {
         <Space>
           <Button
             size="small"
+            disabled={busy}
             onClick={() => {
               setRouteDraft({ ...row });
               try {
@@ -320,10 +341,11 @@ export default function NginxPage() {
           <Button
             size="small"
             danger
+            {...actionState(`route-del-${row.id}`)}
             onClick={() =>
-              void HttpUtil.post(`/panel/api/nginx/routes/del/${row.id}`).then(async () => {
-                await loadRoutes();
-                await loadStatus();
+              void run(`route-del-${row.id}`, async () => {
+                await HttpUtil.post(`/panel/api/nginx/routes/del/${row.id}`);
+                await reload();
               })
             }
           >
@@ -335,10 +357,12 @@ export default function NginxPage() {
   ];
 
   const coreAction = async (action: 'restart' | 'stop') => {
-    const msg = await HttpUtil.post(`/panel/api/ops/cores/nginx/${action}`);
-    if (msg?.success) message.success(t('pages.ops.actionDone'));
-    else message.error(msg?.msg ?? t('pages.ops.actionFailed'));
-    await loadStatus();
+    await run(action, async () => {
+      const msg = await HttpUtil.post(`/panel/api/ops/cores/nginx/${action}`);
+      if (msg?.success) message.success(t('pages.ops.actionDone'));
+      else message.error(msg?.msg ?? t('pages.ops.actionFailed'));
+      await reload();
+    });
   };
 
   return (
@@ -346,300 +370,465 @@ export default function NginxPage() {
       <Layout style={{ minHeight: '100vh' }}>
         <AppSidebar />
         <Layout.Content style={{ padding: 16 }}>
-          <Space style={{ marginBottom: 12 }} wrap>
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                border: '1px solid var(--ant-color-border)',
-                borderRadius: 999,
-                padding: '2px 10px',
-              }}
-            >
-              <span
-                style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: '50%',
-                  background: status?.running ? '#52c41a' : '#ff4d4f',
-                }}
-              />
-              Nginx · {status?.running ? t('pages.ops.runningState') : t('pages.ops.stoppedState')}
-              {coreVersion(status?.version) ? ` v${coreVersion(status?.version)}` : ''}
-            </span>
-            <Button size="small" onClick={() => void coreAction('restart')}>
-              {t('pages.ops.restart')}
-            </Button>
-            <Button size="small" danger onClick={() => void coreAction('stop')}>
-              {t('pages.ops.stop')}
-            </Button>
-          </Space>
-          {status && (
-            <Alert
-              style={{ marginBottom: 16 }}
-              type={!status.installed ? 'warning' : status.testOk ? 'success' : 'error'}
-              showIcon
-              message={
-                !status.installed
-                  ? t('pages.nginx.notInstalled')
-                  : `${status.version || 'nginx'} · ${status.testOk ? t('pages.nginx.testOk') : t('fail')} · ${t('pages.nginx.routesCount', { count: status.routeCount })}`
-              }
-              description={
-                <Space direction="vertical" size={0}>
-                  <Typography.Text type="secondary">{status.httpConfPath}</Typography.Text>
-                  <Typography.Text type="secondary">{status.streamInclude}</Typography.Text>
-                  {status.testOutput && <Typography.Text type="danger">{status.testOutput}</Typography.Text>}
-                </Space>
-              }
-            />
-          )}
-          {applyNotice && (
-            <Alert
-              style={{ marginBottom: 16 }}
-              type="error"
-              showIcon
-              closable
-              message={t('pages.nginx.applyBlocked')}
-              description={applyNotice}
-              onClose={() => setApplyNotice(null)}
-            />
-          )}
-
-          <Card
-            title={t('pages.nginx.front')}
-            extra={
-              <Space>
-                <Tooltip title={t('pages.nginx.tips.preview')}>
-                  <Button
-                    onClick={() =>
-                      void HttpUtil.get<Record<string, string>>('/panel/api/nginx/preview', undefined, {
-                        silent: true,
-                      }).then((msg) => setPreview(msg.obj ?? null))
-                    }
-                  >
-                    {t('pages.nginx.preview')}
-                  </Button>
-                </Tooltip>
-                <Tooltip title={t('pages.nginx.tips.apply')}>
-                  <Button type="primary" icon={<ReloadOutlined />} onClick={() => void applyFront()}>
-                    {t('pages.nginx.apply')}
-                  </Button>
-                </Tooltip>
-                <Tooltip title={t('pages.nginx.tips.remove')}>
-                  <Popconfirm
-                    title={t('pages.nginx.removeConfirmTitle')}
-                    description={t('pages.nginx.removeConfirmContent')}
-                    okText={t('remove')}
-                    cancelText={t('close')}
-                    onConfirm={() => void HttpUtil.post('/panel/api/nginx/remove').then(loadStatus)}
-                  >
-                    <Button danger>{t('remove')}</Button>
-                  </Popconfirm>
-                </Tooltip>
-              </Space>
-            }
+          <Spin
+            aria-live="off"
+            spinning={!fetched || busy}
+            delay={200}
+            description={t('loading')}
+            size="large"
           >
-            <Row gutter={[12, 12]}>
-              <Col span={6}>
-                <FieldLabel text={t('enable')} tip={t('pages.nginx.tips.enable')} />
-                <div>
-                  <Switch checked={front.enable} onChange={(value) => setFront({ ...front, enable: value })} />
-                </div>
-              </Col>
-              <Col span={6}>
-                <FieldLabel text={t('pages.nginx.mode')} tip={t('pages.nginx.tips.mode')} />
-                <Select
-                  style={{ width: '100%' }}
-                  value={front.mode || 'stream'}
-                  options={[
-                    { value: 'stream', label: t('pages.nginx.modeStream') },
-                    { value: 'http', label: t('pages.nginx.modeHttp') },
-                  ]}
-                  onChange={(mode) => setFront({ ...front, mode })}
-                />
-              </Col>
-              <Col span={6}>
-                <FieldLabel text={t('pages.nginx.httpsPort')} tip={t('pages.nginx.tips.httpsPort')} />
-                <InputNumber
-                  style={{ width: '100%' }}
-                  value={front.httpsPort}
-                  onChange={(value) => setFront({ ...front, httpsPort: Number(value ?? 443) })}
-                />
-              </Col>
-              <Col span={6}>
-                <FieldLabel text={t('pages.nginx.internalPort')} tip={t('pages.nginx.tips.internalPort')} />
-                {front.mode === 'http' ? (
-                  <Typography.Text type="secondary">{t('pages.nginx.httpModeHint')}</Typography.Text>
-                ) : (
-                  <Space.Compact style={{ width: '100%' }}>
-                    <InputNumber
-                      style={{ width: '100%' }}
-                      value={front.internalTlsPort}
-                      onChange={(value) => setFront({ ...front, internalTlsPort: Number(value ?? 8443) })}
+            {!fetched ? (
+              <div className="loading-spacer" />
+            ) : loadError ? (
+              <Result
+                status="error"
+                title={t('somethingWentWrong')}
+                subTitle={loadError}
+                extra={
+                  <Button
+                    type="primary"
+                    {...actionState('reload')}
+                    onClick={() => void run('reload', reload)}
+                  >
+                    {t('refresh')}
+                  </Button>
+                }
+              />
+            ) : (
+              <>
+                <Space style={{ marginBottom: 12 }} wrap>
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      border: '1px solid var(--ant-color-border)',
+                      borderRadius: 999,
+                      padding: '2px 10px',
+                    }}
+                  >
+                    <span
+                      style={{
+                        width: 8,
+                        height: 8,
+                        borderRadius: '50%',
+                        background: status?.running ? '#52c41a' : '#ff4d4f',
+                      }}
                     />
-                    <Button
-                      icon={<SyncOutlined />}
-                      onClick={() => setFront({ ...front, internalTlsPort: 20000 + Math.floor(Math.random() * 40000) })}
-                    />
-                  </Space.Compact>
-                )}
-              </Col>
-              <Col span={6}>
-                <FieldLabel text={t('pages.nginx.hsts')} tip={t('pages.nginx.tips.hsts')} />
-                <div>
-                  <Switch checked={front.hsts} onChange={(value) => setFront({ ...front, hsts: value })} />
-                </div>
-              </Col>
-              <Col span={6}>
-                <FieldLabel text={t('pages.nginx.http2')} tip={t('pages.nginx.tips.http2')} />
-                <div>
-                  <Switch checked={front.http2} onChange={(value) => setFront({ ...front, http2: value })} />
-                </div>
-              </Col>
-              <Col span={6}>
-                <FieldLabel text={t('pages.nginx.gzip')} tip={t('pages.nginx.tips.gzip')} />
-                <div>
-                  <Switch checked={front.gzip} onChange={(value) => setFront({ ...front, gzip: value })} />
-                </div>
-              </Col>
-              <Col span={6}>
-                <FieldLabel text={t('pages.nginx.ocsp')} tip={t('pages.nginx.tips.ocsp')} />
-                <div>
-                  <Switch checked={front.ocsp} onChange={(value) => setFront({ ...front, ocsp: value })} />
-                </div>
-              </Col>
-              <Col span={12}>
-                <FieldLabel text={t('pages.nginx.panelDomain')} tip={t('pages.nginx.tips.panelDomain')} />
-                <Input
-                  value={front.panelDomain}
-                  onChange={(event) => setFront({ ...front, panelDomain: event.target.value })}
-                />
-              </Col>
-              <Col span={12}>
-                <FieldLabel text={t('pages.nginx.subDomain')} tip={t('pages.nginx.tips.subDomain')} />
-                <Input
-                  value={front.subDomain}
-                  onChange={(event) => setFront({ ...front, subDomain: event.target.value })}
-                />
-              </Col>
-              <Col span={6}>
-                <FieldLabel text={t('pages.nginx.certFile')} tip={t('pages.nginx.tips.certFile')} />
-                <Input
-                  value={front.certFile}
-                  onChange={(event) => setFront({ ...front, certFile: event.target.value })}
-                />
-              </Col>
-              <Col span={6}>
-                <FieldLabel text={t('pages.nginx.keyFile')} tip={t('pages.nginx.tips.keyFile')} />
-                <Input
-                  value={front.keyFile}
-                  onChange={(event) => setFront({ ...front, keyFile: event.target.value })}
-                />
-                {status?.panelCertFile ? (
+                    Nginx ·{' '}
+                    {status?.running ? t('pages.ops.runningState') : t('pages.ops.stoppedState')}
+                    {coreVersion(status?.version) ? ` v${coreVersion(status?.version)}` : ''}
+                  </span>
                   <Button
                     size="small"
-                    style={{ marginTop: 8 }}
-                    onClick={() =>
-                      setFront({
-                        ...front,
-                        certFile: status.panelCertFile,
-                        keyFile: status.panelKeyFile ?? '',
-                      })
-                    }
+                    {...actionState('restart')}
+                    onClick={() => void coreAction('restart')}
                   >
-                    {t('pages.nginx.usePanelCert')}
+                    {t('pages.ops.restart')}
                   </Button>
-                ) : null}
-              </Col>
-              <Col span={6}>
-                <FieldLabel text={t('pages.nginx.fallbackRoot')} tip={t('pages.nginx.tips.fallbackRoot')} />
-                <Input
-                  value={front.fallbackRoot}
-                  onChange={(event) => setFront({ ...front, fallbackRoot: event.target.value })}
-                />
-              </Col>
-              <Col span={6}>
-                <FieldLabel text={t('pages.nginx.subPath')} tip={t('pages.nginx.tips.subPath')} />
-                <Space.Compact style={{ width: '100%' }}>
-                  <Input
-                    value={front.subPath}
-                    onChange={(event) => setFront({ ...front, subPath: event.target.value })}
-                  />
                   <Button
-                    icon={<SyncOutlined />}
-                    onClick={() => setFront({ ...front, subPath: `/sub-${Math.random().toString(16).slice(2, 8)}/` })}
+                    size="small"
+                    danger
+                    {...actionState('stop')}
+                    onClick={() => void coreAction('stop')}
+                  >
+                    {t('pages.ops.stop')}
+                  </Button>
+                </Space>
+                {status && (
+                  <Alert
+                    style={{ marginBottom: 16 }}
+                    type={!status.installed ? 'warning' : status.testOk ? 'success' : 'error'}
+                    showIcon
+                    message={
+                      !status.installed
+                        ? t('pages.nginx.notInstalled')
+                        : `${status.version || 'nginx'} · ${status.testOk ? t('pages.nginx.testOk') : t('fail')} · ${t('pages.nginx.routesCount', { count: status.routeCount })}`
+                    }
+                    description={
+                      <Space direction="vertical" size={0}>
+                        <Typography.Text type="secondary">{status.httpConfPath}</Typography.Text>
+                        <Typography.Text type="secondary">{status.streamInclude}</Typography.Text>
+                        {status.testOutput && (
+                          <Typography.Text type="danger">{status.testOutput}</Typography.Text>
+                        )}
+                      </Space>
+                    }
                   />
-                </Space.Compact>
-              </Col>
-              <Col span={12}>
-                <FieldLabel text={t('pages.nginx.fallbackUpstream')} tip={t('pages.nginx.tips.fallbackUpstream')} />
-                <Input
-                  placeholder="https://www.bing.com"
-                  value={front.fallbackUpstream}
-                  onChange={(event) => setFront({ ...front, fallbackUpstream: event.target.value })}
-                />
-              </Col>
-              <Col span={24}>
-                <FieldLabel text={t('pages.nginx.extraSites')} tip={t('pages.nginx.tips.extraSites')} />
-                <Input.TextArea
-                  rows={5}
-                  placeholder={'server {\n    server_name example.com;\n    root /var/www/example;\n}'}
-                  value={front.extraSites}
-                  onChange={(event) => setFront({ ...front, extraSites: event.target.value })}
-                />
-              </Col>
-              <Col span={24}>
-                <Button type="primary" onClick={() => void saveFront()}>
-                  {t('save')}
-                </Button>
-              </Col>
-            </Row>
-          </Card>
+                )}
+                {applyNotice && (
+                  <Alert
+                    style={{ marginBottom: 16 }}
+                    type="error"
+                    showIcon
+                    closable
+                    message={t('pages.nginx.applyBlocked')}
+                    description={applyNotice}
+                    onClose={() => setApplyNotice(null)}
+                  />
+                )}
 
-          <Card style={{ marginTop: 16 }} title={t('pages.nginx.routes')}>
-            <Button
-              type="primary"
-              icon={<PlusOutlined />}
-              style={{ marginBottom: 12 }}
-              onClick={() => {
-                setLocations([]);
-                setRouteDraft({ domain: '', backend: '', kind: 'http', locations: '', root: '' });
-              }}
-            >
-              {t('add')}
-            </Button>
-            <Table rowKey="id" size="small" columns={columns} dataSource={routes} pagination={false} />
-            <Typography.Text type="secondary">{t('pages.nginx.inboundHint')}</Typography.Text>
-          </Card>
+                <Card
+                  title={t('pages.nginx.front')}
+                  extra={
+                    <Space>
+                      <Tooltip title={t('pages.nginx.tips.preview')}>
+                        <Button
+                          {...actionState('preview')}
+                          onClick={() =>
+                            void run('preview', async () => {
+                              const msg = await HttpUtil.get<Record<string, string>>(
+                                '/panel/api/nginx/preview',
+                                undefined,
+                                { silent: true },
+                              );
+                              setPreview(msg.obj ?? null);
+                            })
+                          }
+                        >
+                          {t('pages.nginx.preview')}
+                        </Button>
+                      </Tooltip>
+                      <Tooltip title={t('pages.nginx.tips.apply')}>
+                        <Button
+                          type="primary"
+                          icon={<ReloadOutlined />}
+                          {...actionState('apply')}
+                          onClick={() => void applyFront()}
+                        >
+                          {t('pages.nginx.apply')}
+                        </Button>
+                      </Tooltip>
+                      <Tooltip title={t('pages.nginx.tips.remove')}>
+                        <Popconfirm
+                          title={t('pages.nginx.removeConfirmTitle')}
+                          description={t('pages.nginx.removeConfirmContent')}
+                          okText={t('remove')}
+                          cancelText={t('close')}
+                          okButtonProps={{
+                            loading: pending === 'remove',
+                            disabled: busy && pending !== 'remove',
+                          }}
+                          onConfirm={() =>
+                            void run('remove', async () => {
+                              await HttpUtil.post('/panel/api/nginx/remove');
+                              await reload();
+                            })
+                          }
+                        >
+                          <Button danger {...actionState('remove')}>
+                            {t('remove')}
+                          </Button>
+                        </Popconfirm>
+                      </Tooltip>
+                    </Space>
+                  }
+                >
+                  <Row gutter={[12, 12]}>
+                    <Col span={6}>
+                      <FieldLabel text={t('enable')} tip={t('pages.nginx.tips.enable')} />
+                      <div>
+                        <Switch
+                          checked={front.enable}
+                          onChange={(value) => setFront({ ...front, enable: value })}
+                        />
+                      </div>
+                    </Col>
+                    <Col span={6}>
+                      <FieldLabel text={t('pages.nginx.mode')} tip={t('pages.nginx.tips.mode')} />
+                      <Select
+                        style={{ width: '100%' }}
+                        value={front.mode || 'stream'}
+                        options={[
+                          { value: 'stream', label: t('pages.nginx.modeStream') },
+                          { value: 'http', label: t('pages.nginx.modeHttp') },
+                        ]}
+                        onChange={(mode) => setFront({ ...front, mode })}
+                      />
+                    </Col>
+                    <Col span={6}>
+                      <FieldLabel
+                        text={t('pages.nginx.httpsPort')}
+                        tip={t('pages.nginx.tips.httpsPort')}
+                      />
+                      <InputNumber
+                        style={{ width: '100%' }}
+                        value={front.httpsPort}
+                        onChange={(value) =>
+                          setFront({ ...front, httpsPort: Number(value ?? 443) })
+                        }
+                      />
+                    </Col>
+                    <Col span={6}>
+                      <FieldLabel
+                        text={t('pages.nginx.internalPort')}
+                        tip={t('pages.nginx.tips.internalPort')}
+                      />
+                      {front.mode === 'http' ? (
+                        <Typography.Text type="secondary">
+                          {t('pages.nginx.httpModeHint')}
+                        </Typography.Text>
+                      ) : (
+                        <Space.Compact style={{ width: '100%' }}>
+                          <InputNumber
+                            style={{ width: '100%' }}
+                            value={front.internalTlsPort}
+                            onChange={(value) =>
+                              setFront({ ...front, internalTlsPort: Number(value ?? 8443) })
+                            }
+                          />
+                          <Button
+                            icon={<SyncOutlined />}
+                            onClick={() =>
+                              setFront({
+                                ...front,
+                                internalTlsPort: 20000 + Math.floor(Math.random() * 40000),
+                              })
+                            }
+                          />
+                        </Space.Compact>
+                      )}
+                    </Col>
+                    <Col span={6}>
+                      <FieldLabel text={t('pages.nginx.hsts')} tip={t('pages.nginx.tips.hsts')} />
+                      <div>
+                        <Switch
+                          checked={front.hsts}
+                          onChange={(value) => setFront({ ...front, hsts: value })}
+                        />
+                      </div>
+                    </Col>
+                    <Col span={6}>
+                      <FieldLabel text={t('pages.nginx.http2')} tip={t('pages.nginx.tips.http2')} />
+                      <div>
+                        <Switch
+                          checked={front.http2}
+                          onChange={(value) => setFront({ ...front, http2: value })}
+                        />
+                      </div>
+                    </Col>
+                    <Col span={6}>
+                      <FieldLabel text={t('pages.nginx.gzip')} tip={t('pages.nginx.tips.gzip')} />
+                      <div>
+                        <Switch
+                          checked={front.gzip}
+                          onChange={(value) => setFront({ ...front, gzip: value })}
+                        />
+                      </div>
+                    </Col>
+                    <Col span={6}>
+                      <FieldLabel text={t('pages.nginx.ocsp')} tip={t('pages.nginx.tips.ocsp')} />
+                      <div>
+                        <Switch
+                          checked={front.ocsp}
+                          onChange={(value) => setFront({ ...front, ocsp: value })}
+                        />
+                      </div>
+                    </Col>
+                    <Col span={12}>
+                      <FieldLabel
+                        text={t('pages.nginx.panelDomain')}
+                        tip={t('pages.nginx.tips.panelDomain')}
+                      />
+                      <Input
+                        value={front.panelDomain}
+                        onChange={(event) =>
+                          setFront({ ...front, panelDomain: event.target.value })
+                        }
+                      />
+                    </Col>
+                    <Col span={12}>
+                      <FieldLabel
+                        text={t('pages.nginx.subDomain')}
+                        tip={t('pages.nginx.tips.subDomain')}
+                      />
+                      <Input
+                        value={front.subDomain}
+                        onChange={(event) => setFront({ ...front, subDomain: event.target.value })}
+                      />
+                    </Col>
+                    <Col span={6}>
+                      <FieldLabel
+                        text={t('pages.nginx.certFile')}
+                        tip={t('pages.nginx.tips.certFile')}
+                      />
+                      <Input
+                        value={front.certFile}
+                        onChange={(event) => setFront({ ...front, certFile: event.target.value })}
+                      />
+                    </Col>
+                    <Col span={6}>
+                      <FieldLabel
+                        text={t('pages.nginx.keyFile')}
+                        tip={t('pages.nginx.tips.keyFile')}
+                      />
+                      <Input
+                        value={front.keyFile}
+                        onChange={(event) => setFront({ ...front, keyFile: event.target.value })}
+                      />
+                      {status?.panelCertFile ? (
+                        <Button
+                          size="small"
+                          style={{ marginTop: 8 }}
+                          onClick={() =>
+                            setFront({
+                              ...front,
+                              certFile: status.panelCertFile,
+                              keyFile: status.panelKeyFile ?? '',
+                            })
+                          }
+                        >
+                          {t('pages.nginx.usePanelCert')}
+                        </Button>
+                      ) : null}
+                    </Col>
+                    <Col span={6}>
+                      <FieldLabel
+                        text={t('pages.nginx.fallbackRoot')}
+                        tip={t('pages.nginx.tips.fallbackRoot')}
+                      />
+                      <Input
+                        value={front.fallbackRoot}
+                        onChange={(event) =>
+                          setFront({ ...front, fallbackRoot: event.target.value })
+                        }
+                      />
+                    </Col>
+                    <Col span={6}>
+                      <FieldLabel
+                        text={t('pages.nginx.subPath')}
+                        tip={t('pages.nginx.tips.subPath')}
+                      />
+                      <Space.Compact style={{ width: '100%' }}>
+                        <Input
+                          value={front.subPath}
+                          onChange={(event) => setFront({ ...front, subPath: event.target.value })}
+                        />
+                        <Button
+                          icon={<SyncOutlined />}
+                          onClick={() =>
+                            setFront({
+                              ...front,
+                              subPath: `/sub-${Math.random().toString(16).slice(2, 8)}/`,
+                            })
+                          }
+                        />
+                      </Space.Compact>
+                    </Col>
+                    <Col span={12}>
+                      <FieldLabel
+                        text={t('pages.nginx.fallbackUpstream')}
+                        tip={t('pages.nginx.tips.fallbackUpstream')}
+                      />
+                      <Input
+                        placeholder="https://www.bing.com"
+                        value={front.fallbackUpstream}
+                        onChange={(event) =>
+                          setFront({ ...front, fallbackUpstream: event.target.value })
+                        }
+                      />
+                    </Col>
+                    <Col span={24}>
+                      <FieldLabel
+                        text={t('pages.nginx.extraSites')}
+                        tip={t('pages.nginx.tips.extraSites')}
+                      />
+                      <Input.TextArea
+                        rows={5}
+                        placeholder={
+                          'server {\n    server_name example.com;\n    root /var/www/example;\n}'
+                        }
+                        value={front.extraSites}
+                        onChange={(event) => setFront({ ...front, extraSites: event.target.value })}
+                      />
+                    </Col>
+                    <Col span={24}>
+                      <Button
+                        type="primary"
+                        {...actionState('save')}
+                        onClick={() => void saveFront()}
+                      >
+                        {t('save')}
+                      </Button>
+                    </Col>
+                  </Row>
+                </Card>
 
-          <Card style={{ marginTop: 16 }} title={t('pages.nginx.topology')}>
-            <Table
-              rowKey="key"
-              size="small"
-              pagination={false}
-              dataSource={[
-                ...(front.panelDomain
-                  ? [{ key: 'panel', domain: front.panelDomain, backend: `127.0.0.1:${front.internalTlsPort}`, kind: 'panel' }]
-                  : []),
-                ...(front.subDomain
-                  ? [{ key: 'sub', domain: front.subDomain, backend: `127.0.0.1:${front.internalTlsPort}`, kind: 'subscription' }]
-                  : []),
-                ...routes.map((route) => ({
-                  key: `route-${route.id}`,
-                  domain: route.domain,
-                  backend:
-                    route.kind === 'http' ? route.root || route.backend || '(http site)' : route.backend,
-                  kind: route.kind,
-                })),
-              ]}
-              columns={[
-                { title: t('pages.nginx.domainName'), dataIndex: 'domain' },
-                { title: t('pages.nginx.backend'), dataIndex: 'backend' },
-                { title: t('pages.nginx.kind'), dataIndex: 'kind' },
-              ]}
-            />
-          </Card>
+                <Card style={{ marginTop: 16 }} title={t('pages.nginx.routes')}>
+                  <Button
+                    type="primary"
+                    icon={<PlusOutlined />}
+                    style={{ marginBottom: 12 }}
+                    disabled={busy}
+                    onClick={() => {
+                      setLocations([]);
+                      setRouteDraft({
+                        domain: '',
+                        backend: '',
+                        kind: 'http',
+                        locations: '',
+                        root: '',
+                      });
+                    }}
+                  >
+                    {t('add')}
+                  </Button>
+                  <Table
+                    rowKey="id"
+                    size="small"
+                    columns={columns}
+                    dataSource={routes}
+                    pagination={false}
+                  />
+                  <Typography.Text type="secondary">{t('pages.nginx.inboundHint')}</Typography.Text>
+                </Card>
+
+                <Card style={{ marginTop: 16 }} title={t('pages.nginx.topology')}>
+                  <Table
+                    rowKey="key"
+                    size="small"
+                    pagination={false}
+                    dataSource={[
+                      ...(front.panelDomain
+                        ? [
+                            {
+                              key: 'panel',
+                              domain: front.panelDomain,
+                              backend: `127.0.0.1:${front.internalTlsPort}`,
+                              kind: 'panel',
+                            },
+                          ]
+                        : []),
+                      ...(front.subDomain
+                        ? [
+                            {
+                              key: 'sub',
+                              domain: front.subDomain,
+                              backend: `127.0.0.1:${front.internalTlsPort}`,
+                              kind: 'subscription',
+                            },
+                          ]
+                        : []),
+                      ...routes.map((route) => ({
+                        key: `route-${route.id}`,
+                        domain: route.domain,
+                        backend:
+                          route.kind === 'http'
+                            ? route.root || route.backend || '(http site)'
+                            : route.backend,
+                        kind: route.kind,
+                      })),
+                    ]}
+                    columns={[
+                      { title: t('pages.nginx.domainName'), dataIndex: 'domain' },
+                      { title: t('pages.nginx.backend'), dataIndex: 'backend' },
+                      { title: t('pages.nginx.kind'), dataIndex: 'kind' },
+                    ]}
+                  />
+                </Card>
+              </>
+            )}
+          </Spin>
         </Layout.Content>
       </Layout>
 
@@ -648,6 +837,9 @@ export default function NginxPage() {
         title={routeDraft?.id ? t('edit') : t('pages.nginx.addRoute')}
         onCancel={() => setRouteDraft(null)}
         onOk={() => void saveRoute()}
+        confirmLoading={pending === 'route-save'}
+        okButtonProps={{ disabled: busy && pending !== 'route-save' }}
+        cancelButtonProps={{ disabled: busy }}
       >
         {routeDraft && (
           <Space direction="vertical" style={{ width: '100%' }}>
@@ -679,12 +871,16 @@ export default function NginxPage() {
                 <Input
                   placeholder={t('pages.nginx.certFile')}
                   value={routeDraft.certFile ?? ''}
-                  onChange={(event) => setRouteDraft({ ...routeDraft, certFile: event.target.value })}
+                  onChange={(event) =>
+                    setRouteDraft({ ...routeDraft, certFile: event.target.value })
+                  }
                 />
                 <Input
                   placeholder={t('pages.nginx.keyFile')}
                   value={routeDraft.keyFile ?? ''}
-                  onChange={(event) => setRouteDraft({ ...routeDraft, keyFile: event.target.value })}
+                  onChange={(event) =>
+                    setRouteDraft({ ...routeDraft, keyFile: event.target.value })
+                  }
                 />
                 <Space wrap>
                   {status?.panelCertFile ? (
@@ -701,7 +897,11 @@ export default function NginxPage() {
                       {t('pages.nginx.usePanelCert')}
                     </Button>
                   ) : null}
-                  <Button size="small" onClick={() => void generateRouteCertificate()}>
+                  <Button
+                    size="small"
+                    {...actionState('route-cert')}
+                    onClick={() => void generateRouteCertificate()}
+                  >
                     {t('pages.singbox.generateSelfSigned')}
                   </Button>
                 </Space>
@@ -778,7 +978,9 @@ export default function NginxPage() {
                       onClick={() =>
                         setLocations((current) =>
                           current.map((item, itemIndex) =>
-                            itemIndex === index ? { ...item, rewriteHost: !item.rewriteHost } : item,
+                            itemIndex === index
+                              ? { ...item, rewriteHost: !item.rewriteHost }
+                              : item,
                           ),
                         )
                       }
@@ -791,7 +993,9 @@ export default function NginxPage() {
                       onClick={() =>
                         setLocations((current) =>
                           current.map((item, itemIndex) =>
-                            itemIndex === index ? { ...item, rewriteBody: !item.rewriteBody } : item,
+                            itemIndex === index
+                              ? { ...item, rewriteBody: !item.rewriteBody }
+                              : item,
                           ),
                         )
                       }
@@ -801,7 +1005,9 @@ export default function NginxPage() {
                     <Button
                       size="small"
                       danger
-                      onClick={() => setLocations((current) => current.filter((_, i) => i !== index))}
+                      onClick={() =>
+                        setLocations((current) => current.filter((_, i) => i !== index))
+                      }
                     >
                       ×
                     </Button>
@@ -813,7 +1019,15 @@ export default function NginxPage() {
                   onClick={() =>
                     setLocations((current) => [
                       ...current,
-                      { match: 'prefix', path: '/', target: '', root: '', websocket: false, rewriteHost: false, rewriteBody: false },
+                      {
+                        match: 'prefix',
+                        path: '/',
+                        target: '',
+                        root: '',
+                        websocket: false,
+                        rewriteHost: false,
+                        rewriteBody: false,
+                      },
                     ])
                   }
                 >

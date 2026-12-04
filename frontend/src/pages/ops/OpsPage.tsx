@@ -10,9 +10,11 @@ import {
   ConfigProvider,
   Input,
   Layout,
+  Result,
   Row,
   Select,
   Space,
+  Spin,
   Switch,
   Tabs,
   Tag,
@@ -37,19 +39,66 @@ import AppSidebar from '@/layouts/AppSidebar';
 import { HttpUtil } from '@/utils';
 import { withBasePath } from '@/api/http-init';
 import { coreVersion } from '@/lib/coreVersion';
+import { usePendingAction } from '@/hooks/usePendingAction';
 
-interface OpsCore { name: string; state: string; version: string; detail: string }
-interface OpsPort { owner: string; label: string; listen: string; port: number; conflict: boolean }
-interface OpsCert { owner: string; path: string; subject: string; issuer: string; notAfter: string; days: number; error: string }
-interface OpsCheck { level: string; title: string; detail: string }
-interface OpsSnapshot { name: string; size: number; createdAt: number }
-interface OpsAudit { id: number; at: number; actor: string; action: string; detail: string }
-interface OpsTopology { domain: string; backend: string; kind: string; enabled: boolean }
+interface OpsCore {
+  name: string;
+  state: string;
+  version: string;
+  detail: string;
+}
+interface OpsPort {
+  owner: string;
+  label: string;
+  listen: string;
+  port: number;
+  conflict: boolean;
+}
+interface OpsCert {
+  owner: string;
+  path: string;
+  subject: string;
+  issuer: string;
+  notAfter: string;
+  days: number;
+  error: string;
+}
+interface OpsCheck {
+  level: string;
+  title: string;
+  detail: string;
+}
+interface OpsSnapshot {
+  name: string;
+  size: number;
+  createdAt: number;
+}
+interface OpsAudit {
+  id: number;
+  at: number;
+  actor: string;
+  action: string;
+  detail: string;
+}
+interface OpsTopology {
+  domain: string;
+  backend: string;
+  kind: string;
+  enabled: boolean;
+}
 
 const levelType = (level: string) =>
   level === 'error' ? 'error' : level === 'warn' ? 'warning' : 'success';
 
-function OpsRow({ title, description, children }: { title: string; description?: string; children?: ReactNode }) {
+function OpsRow({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description?: string;
+  children?: ReactNode;
+}) {
   return (
     <div
       style={{
@@ -109,6 +158,9 @@ export default function OpsPage() {
     level: 'success' | 'warning' | 'error';
     text: string;
   } | null>(null);
+  const [fetched, setFetched] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const { pending, busy, run, actionState } = usePendingAction();
 
   const get = useCallback(async <T,>(url: string): Promise<T | undefined> => {
     const msg = await HttpUtil.get<T>(url, undefined, { silent: true });
@@ -116,15 +168,44 @@ export default function OpsPage() {
   }, []);
 
   const load = useCallback(async () => {
-    setCores((await get<OpsCore[]>('/panel/api/ops/cores')) ?? []);
-      setPorts((await get<OpsPort[]>('/panel/api/ops/ports')) ?? []);
-      setCerts((await get<OpsCert[]>('/panel/api/ops/certs')) ?? []);
-      setChecks((await get<OpsCheck[]>('/panel/api/ops/doctor')) ?? []);
-      setSnapshots((await get<OpsSnapshot[]>('/panel/api/ops/snapshots')) ?? []);
-      setAudit((await get<OpsAudit[]>('/panel/api/ops/audit?limit=200')) ?? []);
-      setTopology((await get<OpsTopology[]>('/panel/api/ops/topology')) ?? []);
-      const alerts = await get<{ webhook: string }>('/panel/api/ops/alerts');
-      setWebhook(alerts?.webhook ?? '');
+    const [
+      coresData,
+      portsData,
+      certsData,
+      checksData,
+      snapshotsData,
+      auditData,
+      topologyData,
+      alertData,
+    ] = await Promise.all([
+      get<OpsCore[]>('/panel/api/ops/cores'),
+      get<OpsPort[]>('/panel/api/ops/ports'),
+      get<OpsCert[]>('/panel/api/ops/certs'),
+      get<OpsCheck[]>('/panel/api/ops/doctor'),
+      get<OpsSnapshot[]>('/panel/api/ops/snapshots'),
+      get<OpsAudit[]>('/panel/api/ops/audit?limit=200'),
+      get<OpsTopology[]>('/panel/api/ops/topology'),
+      get<{ webhook: string }>('/panel/api/ops/alerts'),
+    ]);
+    setCores(coresData ?? []);
+    setPorts(portsData ?? []);
+    setCerts(certsData ?? []);
+    setChecks(checksData ?? []);
+    setSnapshots(snapshotsData ?? []);
+    setAudit(auditData ?? []);
+    setTopology(topologyData ?? []);
+    setWebhook(alertData?.webhook ?? '');
+    setLoadFailed(
+      coresData === undefined ||
+        portsData === undefined ||
+        certsData === undefined ||
+        checksData === undefined ||
+        snapshotsData === undefined ||
+        auditData === undefined ||
+        topologyData === undefined ||
+        alertData === undefined,
+    );
+    setFetched(true);
   }, [get]);
 
   useEffect(() => {
@@ -140,10 +221,12 @@ export default function OpsPage() {
   }, []);
 
   const coreAction = async (name: string, action: 'restart' | 'stop') => {
-    const msg = await HttpUtil.post(`/panel/api/ops/cores/${name}/${action}`);
-    if (msg?.success) message.success(t('pages.ops.actionDone'));
-    else message.error(msg?.msg ?? t('pages.ops.actionFailed'));
-    await load();
+    await run(`${action}-${name}`, async () => {
+      const msg = await HttpUtil.post(`/panel/api/ops/cores/${name}/${action}`);
+      if (msg?.success) message.success(t('pages.ops.actionDone'));
+      else message.error(msg?.msg ?? t('pages.ops.actionFailed'));
+      await load();
+    });
   };
 
   const loadLogs = async () => {
@@ -171,36 +254,46 @@ export default function OpsPage() {
   }, [logLines]);
 
   const createSnapshot = async () => {
-    const msg = await HttpUtil.post('/panel/api/ops/snapshots');
-    if (msg?.success) message.success(t('pages.ops.snapshotCreated'));
-    else message.error(msg?.msg ?? t('pages.ops.actionFailed'));
-    await load();
+    await run('snapshot-create', async () => {
+      const msg = await HttpUtil.post('/panel/api/ops/snapshots');
+      if (msg?.success) message.success(t('pages.ops.snapshotCreated'));
+      else message.error(msg?.msg ?? t('pages.ops.actionFailed'));
+      await load();
+    });
   };
 
-  const snapshotAction = async (path: string) => {
-    const msg = await HttpUtil.post(path);
-    if (msg?.success) message.success(t('pages.ops.actionDone'));
-    else message.error(msg?.msg ?? t('pages.ops.actionFailed'));
-    await load();
+  const restoreSnapshot = async (name: string) => {
+    await run(`snapshot-restore-${name}`, async () => {
+      const msg = await HttpUtil.post(`/panel/api/ops/snapshots/restore/${name}`);
+      if (msg?.success) message.success(t('pages.ops.actionDone'));
+      else message.error(msg?.msg ?? t('pages.ops.actionFailed'));
+      await load();
+    });
   };
 
   const deleteSnapshot = async (name: string) => {
-    const msg = await HttpUtil.delete(`/panel/api/ops/snapshots/${name}`);
-    if (msg?.success) message.success(t('pages.ops.actionDone'));
-    else message.error(msg?.msg ?? t('pages.ops.actionFailed'));
-    await load();
+    await run(`snapshot-delete-${name}`, async () => {
+      const msg = await HttpUtil.delete(`/panel/api/ops/snapshots/${name}`);
+      if (msg?.success) message.success(t('pages.ops.actionDone'));
+      else message.error(msg?.msg ?? t('pages.ops.actionFailed'));
+      await load();
+    });
   };
 
   const saveWebhook = async () => {
-    const msg = await HttpUtil.post('/panel/api/ops/alerts', { webhook });
-    if (msg?.success) message.success(t('pages.ops.saved'));
-    else message.error(msg?.msg ?? t('pages.ops.actionFailed'));
+    await run('webhook-save', async () => {
+      const msg = await HttpUtil.post('/panel/api/ops/alerts', { webhook });
+      if (msg?.success) message.success(t('pages.ops.saved'));
+      else message.error(msg?.msg ?? t('pages.ops.actionFailed'));
+    });
   };
 
   const testWebhook = async () => {
-    const msg = await HttpUtil.post('/panel/api/ops/alerts/test');
-    if (msg?.success) message.success(t('pages.ops.alertSent'));
-    else message.error(msg?.msg ?? t('pages.ops.actionFailed'));
+    await run('webhook-test', async () => {
+      const msg = await HttpUtil.post('/panel/api/ops/alerts/test');
+      if (msg?.success) message.success(t('pages.ops.alertSent'));
+      else message.error(msg?.msg ?? t('pages.ops.actionFailed'));
+    });
   };
 
   const coresBody = cores.map((core) => (
@@ -228,16 +321,16 @@ export default function OpsPage() {
           {coreVersion(core.version) ? ` v${coreVersion(core.version)}` : ''}
         </span>
         <Button
-         
-          disabled={core.name === 'panel'}
+          loading={pending === `restart-${core.name}`}
+          disabled={core.name === 'panel' || (busy && pending !== `restart-${core.name}`)}
           onClick={() => void coreAction(core.name, 'restart')}
         >
           {t('pages.ops.restart')}
         </Button>
         <Button
-         
           danger
-          disabled={core.name === 'panel'}
+          loading={pending === `stop-${core.name}`}
+          disabled={core.name === 'panel' || (busy && pending !== `stop-${core.name}`)}
           onClick={() => void coreAction(core.name, 'stop')}
         >
           {t('pages.ops.stop')}
@@ -259,7 +352,6 @@ export default function OpsPage() {
         return (
           <Col key={owner} xs={24} md={12} xl={8}>
             <Card
-             
               title={
                 <Space>
                   <span>{coreDisplayName(owner)}</span>
@@ -420,7 +512,12 @@ export default function OpsPage() {
         </Button>
       </OpsRow>
       {certNotice ? (
-        <Alert style={{ marginTop: 12 }} type={certNotice.level} showIcon message={certNotice.text} />
+        <Alert
+          style={{ marginTop: 12 }}
+          type={certNotice.level}
+          showIcon
+          message={certNotice.text}
+        />
       ) : null}
       {certOutput ? (
         <Input.TextArea
@@ -499,7 +596,10 @@ export default function OpsPage() {
             value={service}
             style={{ width: 140 }}
             onChange={setService}
-            options={['panel', 'xray', 'sing-box', 'nginx'].map((value) => ({ value, label: coreDisplayName(value) }))}
+            options={['panel', 'xray', 'sing-box', 'nginx'].map((value) => ({
+              value,
+              label: coreDisplayName(value),
+            }))}
           />
           <Select
             value={logLevel}
@@ -522,7 +622,12 @@ export default function OpsPage() {
           <Checkbox checked={autoUpdate} onChange={(event) => setAutoUpdate(event.target.checked)}>
             {t('pages.ops.autoUpdate')}
           </Checkbox>
-          <Button icon={<SyncOutlined />} onClick={() => void loadLogs()}>
+          <Button
+            icon={<SyncOutlined />}
+            loading={pending === 'logs-refresh'}
+            disabled={busy && pending !== 'logs-refresh'}
+            onClick={() => void run('logs-refresh', loadLogs)}
+          >
             {t('pages.ops.refresh')}
           </Button>
           <Button icon={<DownloadOutlined />} onClick={downloadLogs}>
@@ -550,7 +655,10 @@ export default function OpsPage() {
           <Typography.Text type="secondary">{t('pages.ops.noLogs')}</Typography.Text>
         ) : (
           visibleLogs.map((line, index) => (
-            <div key={`${index}-${line.slice(0, 24)}`} style={{ color: logColor(line), whiteSpace: 'pre-wrap' }}>
+            <div
+              key={`${index}-${line.slice(0, 24)}`}
+              style={{ color: logColor(line), whiteSpace: 'pre-wrap' }}
+            >
               {line}
             </div>
           ))
@@ -562,7 +670,11 @@ export default function OpsPage() {
   const doctorBody = (
     <>
       <OpsRow title={t('pages.ops.tabDoctor')}>
-        <Button icon={<ToolOutlined />} onClick={() => void load()}>
+        <Button
+          icon={<ToolOutlined />}
+          {...actionState('doctor')}
+          onClick={() => void run('doctor', load)}
+        >
           {t('pages.ops.runCheck')}
         </Button>
       </OpsRow>
@@ -585,7 +697,12 @@ export default function OpsPage() {
   const snapshotsBody = (
     <>
       <OpsRow title={t('pages.ops.tabSnapshots')}>
-        <Button type="primary" icon={<CameraOutlined />} onClick={() => void createSnapshot()}>
+        <Button
+          type="primary"
+          icon={<CameraOutlined />}
+          {...actionState('snapshot-create')}
+          onClick={() => void createSnapshot()}
+        >
           {t('pages.ops.createSnapshot')}
         </Button>
       </OpsRow>
@@ -597,20 +714,22 @@ export default function OpsPage() {
         >
           <Space>
             <Button
-             
-              onClick={() => void snapshotAction(`/panel/api/ops/snapshots/restore/${snapshot.name}`)}
+              {...actionState(`snapshot-restore-${snapshot.name}`)}
+              onClick={() => void restoreSnapshot(snapshot.name)}
             >
               {t('pages.ops.restore')}
             </Button>
             <Button
-             
-              onClick={() => window.open(withBasePath(`/panel/api/ops/snapshots/${snapshot.name}/download`))}
+              disabled={busy}
+              onClick={() =>
+                window.open(withBasePath(`/panel/api/ops/snapshots/${snapshot.name}/download`))
+              }
             >
               {t('pages.ops.download')}
             </Button>
             <Button
-             
               danger
+              {...actionState(`snapshot-delete-${snapshot.name}`)}
               onClick={() => void deleteSnapshot(snapshot.name)}
             >
               {t('pages.ops.delete')}
@@ -641,35 +760,48 @@ export default function OpsPage() {
             onChange={(event) => setWebhook(event.target.value)}
             placeholder="https://example.com/webhook"
           />
-          <Button onClick={() => void saveWebhook()}>{t('pages.ops.save')}</Button>
+          <Button {...actionState('webhook-save')} onClick={() => void saveWebhook()}>
+            {t('pages.ops.save')}
+          </Button>
         </Space.Compact>
       </OpsRow>
       <OpsRow title={t('pages.ops.testWebhook')}>
-        <Button onClick={() => void testWebhook()}>{t('pages.ops.testWebhook')}</Button>
+        <Button {...actionState('webhook-test')} onClick={() => void testWebhook()}>
+          {t('pages.ops.testWebhook')}
+        </Button>
       </OpsRow>
       {alerts.length === 0 ? (
         <Typography.Text type="secondary">{t('pages.ops.emptyAlerts')}</Typography.Text>
       ) : (
         alerts.map((alert) => (
-          <OpsRow key={`${alert.title}-${alert.detail}`} title={alert.title} description={alert.detail}>
-            <Tag color={alert.level === 'error' ? 'red' : 'orange'}>{alert.level.toUpperCase()}</Tag>
+          <OpsRow
+            key={`${alert.title}-${alert.detail}`}
+            title={alert.title}
+            description={alert.detail}
+          >
+            <Tag color={alert.level === 'error' ? 'red' : 'orange'}>
+              {alert.level.toUpperCase()}
+            </Tag>
           </OpsRow>
         ))
       )}
     </>
   );
 
-  const topologyBody = topology.length === 0 ? (
-    <Typography.Text type="secondary">{t('pages.ops.emptyTopology')}</Typography.Text>
-  ) : topology.map((entry) => (
-    <OpsRow
-      key={entry.domain}
-      title={entry.domain}
-      description={`${entry.kind} 路 ${entry.backend}`}
-    >
-      <Tag color={entry.enabled ? 'green' : 'default'}>{entry.enabled ? 'on' : 'off'}</Tag>
-    </OpsRow>
-  ));
+  const topologyBody =
+    topology.length === 0 ? (
+      <Typography.Text type="secondary">{t('pages.ops.emptyTopology')}</Typography.Text>
+    ) : (
+      topology.map((entry) => (
+        <OpsRow
+          key={entry.domain}
+          title={entry.domain}
+          description={`${entry.kind} 路 ${entry.backend}`}
+        >
+          <Tag color={entry.enabled ? 'green' : 'default'}>{entry.enabled ? 'on' : 'off'}</Tag>
+        </OpsRow>
+      ))
+    );
 
   return (
     <ConfigProvider theme={antdThemeConfig}>
@@ -677,21 +809,97 @@ export default function OpsPage() {
         <AppSidebar />
         <Layout.Content style={{ padding: 16 }}>
           <Card>
-            <Tabs
-              activeKey={activeTab}
-              onChange={setActiveTab}
-              items={[
-                { key: 'cores', label: t('pages.ops.tabCores'), icon: <DashboardOutlined />, children: coresBody },
-                { key: 'ports', label: t('pages.ops.tabPorts'), icon: <CloudServerOutlined />, children: portsBody },
-                { key: 'certs', label: t('pages.ops.tabCerts'), icon: <SafetyCertificateOutlined />, children: (<>{certFormBody}{certsBody}</>) },
-                { key: 'logs', label: t('pages.ops.tabLogs'), icon: <FileTextOutlined />, children: logsBody },
-                { key: 'doctor', label: t('pages.ops.tabDoctor'), icon: <ToolOutlined />, children: doctorBody },
-                { key: 'snapshots', label: t('pages.ops.tabSnapshots'), icon: <CameraOutlined />, children: snapshotsBody },
-                { key: 'audit', label: t('pages.ops.tabAudit'), icon: <AuditOutlined />, children: auditBody },
-                { key: 'alerts', label: t('pages.ops.tabAlerts'), icon: <BellOutlined />, children: alertsBody },
-                { key: 'topology', label: t('pages.ops.tabTopology'), icon: <ApartmentOutlined />, children: topologyBody },
-              ]}
-            />
+            <Spin
+              aria-live="off"
+              spinning={!fetched || busy}
+              delay={200}
+              description={t('loading')}
+              size="large"
+            >
+              {!fetched ? (
+                <div className="loading-spacer" />
+              ) : loadFailed ? (
+                <Result
+                  status="error"
+                  title={t('somethingWentWrong')}
+                  extra={
+                    <Button
+                      type="primary"
+                      {...actionState('reload')}
+                      onClick={() => void run('reload', load)}
+                    >
+                      {t('refresh')}
+                    </Button>
+                  }
+                />
+              ) : (
+                <Tabs
+                  activeKey={activeTab}
+                  onChange={setActiveTab}
+                  items={[
+                    {
+                      key: 'cores',
+                      label: t('pages.ops.tabCores'),
+                      icon: <DashboardOutlined />,
+                      children: coresBody,
+                    },
+                    {
+                      key: 'ports',
+                      label: t('pages.ops.tabPorts'),
+                      icon: <CloudServerOutlined />,
+                      children: portsBody,
+                    },
+                    {
+                      key: 'certs',
+                      label: t('pages.ops.tabCerts'),
+                      icon: <SafetyCertificateOutlined />,
+                      children: (
+                        <>
+                          {certFormBody}
+                          {certsBody}
+                        </>
+                      ),
+                    },
+                    {
+                      key: 'logs',
+                      label: t('pages.ops.tabLogs'),
+                      icon: <FileTextOutlined />,
+                      children: logsBody,
+                    },
+                    {
+                      key: 'doctor',
+                      label: t('pages.ops.tabDoctor'),
+                      icon: <ToolOutlined />,
+                      children: doctorBody,
+                    },
+                    {
+                      key: 'snapshots',
+                      label: t('pages.ops.tabSnapshots'),
+                      icon: <CameraOutlined />,
+                      children: snapshotsBody,
+                    },
+                    {
+                      key: 'audit',
+                      label: t('pages.ops.tabAudit'),
+                      icon: <AuditOutlined />,
+                      children: auditBody,
+                    },
+                    {
+                      key: 'alerts',
+                      label: t('pages.ops.tabAlerts'),
+                      icon: <BellOutlined />,
+                      children: alertsBody,
+                    },
+                    {
+                      key: 'topology',
+                      label: t('pages.ops.tabTopology'),
+                      icon: <ApartmentOutlined />,
+                      children: topologyBody,
+                    },
+                  ]}
+                />
+              )}
+            </Spin>
           </Card>
         </Layout.Content>
       </Layout>
