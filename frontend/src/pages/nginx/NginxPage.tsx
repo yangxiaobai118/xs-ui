@@ -36,6 +36,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { usePendingAction } from '@/hooks/usePendingAction';
 import { HttpUtil } from '@/utils';
 import { coreVersion } from '@/lib/coreVersion';
+import { parseCustomSites } from './customSites';
 
 interface NginxStatus {
   installed: boolean;
@@ -379,6 +380,15 @@ export default function NginxPage() {
       await reload();
     });
   };
+
+  // Custom server blocks never become route rows; the topology has to read them
+  // from the saved custom config or it stays empty.
+  const customSites = parseCustomSites(front.extraSites);
+  const knownDomains = new Set([
+    front.panelDomain.toLowerCase(),
+    front.subDomain.toLowerCase(),
+    ...routes.map((route) => route.domain.toLowerCase()),
+  ]);
 
   return (
     <ConfigProvider theme={antdThemeConfig}>
@@ -849,6 +859,14 @@ export default function NginxPage() {
                             : route.backend,
                         kind: route.kind,
                       })),
+                      ...customSites
+                        .filter((site) => !knownDomains.has(site.domain.toLowerCase()))
+                        .map((site, index) => ({
+                          key: `custom-${index}`,
+                          domain: site.domain,
+                          backend: site.backend,
+                          kind: site.kind,
+                        })),
                     ]}
                     columns={[
                       { title: t('pages.nginx.domainName'), dataIndex: 'domain' },
