@@ -2772,6 +2772,7 @@
       "inboundHint": "带前置域名的入站会自动路由。",
       "addRoute": "添加路由",
       "locationsHint": "HTTP 路由：可填 locations JSON 数组，例如 [{\"path\":\"/api/\",\"target\":\"http://127.0.0.1:3000\",\"websocket\":true}]",
+      "locationPath": "路徑",
       "fallbackUpstream": "回退站点上游",
       "routesCount": "{count} 条路由",
       "root": "站点根目录",

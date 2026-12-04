@@ -62,6 +62,18 @@ describe('parseCustomSites', () => {
     expect(sites.every((site) => site.kind === 'custom')).toBe(true);
   });
 
+  it('keeps every location so the whole chain is visible', () => {
+    const sites = parseCustomSites(config);
+    expect(sites[0]?.locations).toEqual([
+      { path: '= /xray', target: 'http://127.0.0.1:55555', kind: 'proxy' },
+      { path: '/', target: 'https://blog.example.com', kind: 'proxy' },
+    ]);
+    expect(sites[1]?.locations).toEqual([
+      { path: '= /managerxsui', target: '301 /managerxsui/', kind: 'redirect' },
+      { path: '^~ /managerxsui/', target: 'http://127.0.0.1:23849', kind: 'proxy' },
+    ]);
+  });
+
   it('does not mistake a prefixed location or an ACME redirect for the site backend', () => {
     const sites = parseCustomSites(config);
     expect(sites[0]?.backend).not.toBe('http://127.0.0.1:55555');
@@ -76,6 +88,7 @@ describe('parseCustomSites', () => {
       domain: 'static.example.com',
       backend: '/srv/site',
       kind: 'custom',
+      locations: [{ path: '/', target: '/srv/site', kind: 'static' }],
     });
   });
 

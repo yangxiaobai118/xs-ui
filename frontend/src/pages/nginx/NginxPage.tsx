@@ -97,6 +97,42 @@ interface NginxLocation {
   rewriteBody: boolean;
 }
 
+interface TopologyLocation {
+  key: string;
+  path: string;
+  target: string;
+  kind: string;
+}
+
+interface TopologyRow {
+  key: string;
+  domain: string;
+  backend: string;
+  kind: string;
+  locations: TopologyLocation[];
+}
+
+// routeTopologyLocations expands a route's locations JSON for the chain view.
+function routeTopologyLocations(route: NginxRoute): TopologyLocation[] {
+  if (route.kind !== 'http' || !route.locations.trim()) return [];
+  try {
+    const parsed = JSON.parse(route.locations) as NginxLocation[];
+    return parsed.map((location, index) => ({
+      key: `route-${route.id}-location-${index}`,
+      path:
+        location.match === 'exact'
+          ? `= ${location.path}`
+          : location.match === 'regex'
+            ? `~ ${location.path}`
+            : location.path,
+      target: location.root || location.target || '—',
+      kind: location.root ? 'static' : 'proxy',
+    }));
+  } catch {
+    return [];
+  }
+}
+
 const defaultFront: NginxFront = {
   id: 1,
   enable: false,
@@ -389,6 +425,49 @@ export default function NginxPage() {
     front.subDomain.toLowerCase(),
     ...routes.map((route) => route.domain.toLowerCase()),
   ]);
+  const topologyRows: TopologyRow[] = [
+    ...(front.panelDomain
+      ? [
+          {
+            key: 'panel',
+            domain: front.panelDomain,
+            backend: `127.0.0.1:${front.internalTlsPort}`,
+            kind: 'panel',
+            locations: [],
+          },
+        ]
+      : []),
+    ...(front.subDomain
+      ? [
+          {
+            key: 'sub',
+            domain: front.subDomain,
+            backend: `127.0.0.1:${front.internalTlsPort}`,
+            kind: 'subscription',
+            locations: [],
+          },
+        ]
+      : []),
+    ...routes.map((route) => ({
+      key: `route-${route.id}`,
+      domain: route.domain,
+      backend: route.kind === 'http' ? route.root || route.backend || '(http site)' : route.backend,
+      kind: route.kind,
+      locations: routeTopologyLocations(route),
+    })),
+    ...customSites
+      .filter((site) => !knownDomains.has(site.domain.toLowerCase()))
+      .map((site, index) => ({
+        key: `custom-${index}`,
+        domain: site.domain,
+        backend: site.backend,
+        kind: site.kind,
+        locations: site.locations.map((location, locationIndex) => ({
+          key: `custom-${index}-location-${locationIndex}`,
+          ...location,
+        })),
+      })),
+  ];
 
   return (
     <ConfigProvider theme={antdThemeConfig}>
@@ -829,45 +908,23 @@ export default function NginxPage() {
                     rowKey="key"
                     size="small"
                     pagination={false}
-                    dataSource={[
-                      ...(front.panelDomain
-                        ? [
-                            {
-                              key: 'panel',
-                              domain: front.panelDomain,
-                              backend: `127.0.0.1:${front.internalTlsPort}`,
-                              kind: 'panel',
-                            },
-                          ]
-                        : []),
-                      ...(front.subDomain
-                        ? [
-                            {
-                              key: 'sub',
-                              domain: front.subDomain,
-                              backend: `127.0.0.1:${front.internalTlsPort}`,
-                              kind: 'subscription',
-                            },
-                          ]
-                        : []),
-                      ...routes.map((route) => ({
-                        key: `route-${route.id}`,
-                        domain: route.domain,
-                        backend:
-                          route.kind === 'http'
-                            ? route.root || route.backend || '(http site)'
-                            : route.backend,
-                        kind: route.kind,
-                      })),
-                      ...customSites
-                        .filter((site) => !knownDomains.has(site.domain.toLowerCase()))
-                        .map((site, index) => ({
-                          key: `custom-${index}`,
-                          domain: site.domain,
-                          backend: site.backend,
-                          kind: site.kind,
-                        })),
-                    ]}
+                    dataSource={topologyRows}
+                    expandable={{
+                      rowExpandable: (row) => row.locations.length > 0,
+                      expandedRowRender: (row) => (
+                        <Table
+                          rowKey="key"
+                          size="small"
+                          pagination={false}
+                          dataSource={row.locations}
+                          columns={[
+                            { title: t('pages.nginx.locationPath'), dataIndex: 'path' },
+                            { title: t('pages.nginx.backend'), dataIndex: 'target' },
+                            { title: t('pages.nginx.kind'), dataIndex: 'kind' },
+                          ]}
+                        />
+                      ),
+                    }}
                     columns={[
                       { title: t('pages.nginx.domainName'), dataIndex: 'domain' },
                       { title: t('pages.nginx.backend'), dataIndex: 'backend' },
