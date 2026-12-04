@@ -2708,6 +2708,7 @@
       "password": "Password",
       "name": "Name",
       "uuid": "UUID",
+      "fingerprint": "指纹",
       "flow": "Flow",
       "subId": "Subscription ID",
       "usePanelCert": "使用面板证书",
@@ -2728,7 +2729,6 @@
       "disableSni": "禁用 SNI",
       "allowInsecure": "允许不安全",
       "ech": "启用 ECH",
-      "echKey": "ECH 密钥（每行一个）",
       "randomSni": "随机",
       "generateSelfSigned": "生成自签名证书",
       "selfSignedDone": "已生成自签名证书。",
@@ -2821,7 +2821,6 @@
       "usePanelCert": "使用面板证书"
     },
     "ops": {
-      "restarted": "内核已重启",
       "actionFailed": "操作失败",
       "snapshotCreated": "快照已创建",
       "actionDone": "已完成",
@@ -2853,7 +2852,6 @@
       "certWebroot": "网站根目录",
       "certStaging": "测试环境 (staging)",
       "certIssue": "申请证书",
-      "certOutput": "acme.sh 输出",
       "emptyTopology": "暂无拓扑数据。请启用 Nginx 前置并配置域名或路由。",
       "emptyAlerts": "当前没有告警。",
       "certStatus": "证书状态",

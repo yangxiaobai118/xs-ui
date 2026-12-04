@@ -2708,6 +2708,7 @@
       "password": "Password",
       "name": "Name",
       "uuid": "UUID",
+      "fingerprint": "Fingerprint",
       "flow": "Flow",
       "subId": "Subscription ID",
       "usePanelCert": "Use panel certificate",
@@ -2728,7 +2729,6 @@
       "disableSni": "Disable SNI",
       "allowInsecure": "Allow insecure",
       "ech": "Enable ECH",
-      "echKey": "ECH key (one per line)",
       "randomSni": "Random",
       "generateSelfSigned": "Generate self-signed certificate",
       "selfSignedDone": "Self-signed certificate generated.",
@@ -2821,7 +2821,6 @@
       "usePanelCert": "Use panel certificate"
     },
     "ops": {
-      "restarted": "Core restarted",
       "actionFailed": "Action failed",
       "snapshotCreated": "Snapshot created",
       "actionDone": "Done",
@@ -2853,7 +2852,6 @@
       "certWebroot": "Webroot",
       "certStaging": "Staging",
       "certIssue": "Issue certificate",
-      "certOutput": "acme.sh output",
       "emptyTopology": "No topology entries yet. Enable the Nginx front and add domains/routes.",
       "emptyAlerts": "No active alerts.",
       "certStatus": "Certificate status",
