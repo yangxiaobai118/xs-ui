@@ -40,6 +40,8 @@ import { HttpUtil } from '@/utils';
 import { withBasePath } from '@/api/http-init';
 import { coreVersion } from '@/lib/coreVersion';
 import { usePendingAction } from '@/hooks/usePendingAction';
+import { groupLogTones } from './logLevel';
+import type { OpsLogTone } from './logLevel';
 
 interface OpsCore {
   name: string;
@@ -561,20 +563,17 @@ export default function OpsPage() {
     </>
   );
 
-  const visibleLogs = logLines
-    .split('\n')
-    .filter((line) => line.trim() !== '')
-    .filter((line) => {
-      if (logLevel === 'all') return true;
-      return line.toLowerCase().includes(logLevel);
-    });
+  const logRows = groupLogTones(logLines.split('\n').filter((line) => line.trim() !== ''));
+  const filterTone: OpsLogTone | null =
+    logLevel === 'all' ? null : logLevel === 'warning' ? 'warn' : (logLevel as OpsLogTone);
+  const visibleRows = logRows.filter((row) => filterTone === null || row.tone === filterTone);
+  const visibleLogs = visibleRows.map((row) => row.line);
 
-  const logColor = (line: string): string => {
-    const lower = line.toLowerCase();
-    if (lower.includes(' error ')) return '#ff7875';
-    if (lower.includes(' warning ')) return '#ffc53d';
-    if (lower.includes(' info ')) return '#69b1ff';
-    if (lower.includes(' debug ')) return '#8c8c8c';
+  const logColor = (tone: OpsLogTone | null): string => {
+    if (tone === 'error') return 'var(--ant-color-error, #ff7875)';
+    if (tone === 'warn') return 'var(--ant-color-warning, #ffc53d)';
+    if (tone === 'info') return 'var(--ant-color-info, #69b1ff)';
+    if (tone === 'debug') return 'var(--ant-color-text-tertiary, #8c8c8c)';
     return 'var(--ant-color-text)';
   };
 
@@ -654,12 +653,12 @@ export default function OpsPage() {
         {visibleLogs.length === 0 ? (
           <Typography.Text type="secondary">{t('pages.ops.noLogs')}</Typography.Text>
         ) : (
-          visibleLogs.map((line, index) => (
+          visibleRows.map((row, index) => (
             <div
-              key={`${index}-${line.slice(0, 24)}`}
-              style={{ color: logColor(line), whiteSpace: 'pre-wrap' }}
+              key={`${index}-${row.line.slice(0, 24)}`}
+              style={{ color: logColor(row.tone), whiteSpace: 'pre-wrap' }}
             >
-              {line}
+              {row.line}
             </div>
           ))
         )}
