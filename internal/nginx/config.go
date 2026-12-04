@@ -253,6 +253,116 @@ func directiveValue(directive *regexp.Regexp, block string) string {
 	return strings.Join(strings.Fields(match[1]), " ")
 }
 
+// SiteHints are the front fields a hand-written custom config already states, so
+// the form can show what is actually deployed instead of staying empty.
+type SiteHints struct {
+	FallbackUpstream string
+	FallbackRoot     string
+	CertFile         string
+	KeyFile          string
+}
+
+// ParseSiteHints mirrors a custom server config into the front fields: the first
+// "location /" decides the fallback, and the first certificate pair is used when
+// the front does not carry one yet.
+func ParseSiteHints(extra string) SiteHints {
+	hints := SiteHints{
+		CertFile: directiveValue(frontCertDirective, extra),
+		KeyFile:  directiveValue(frontKeyDirective, extra),
+	}
+	tokens := tokenize(extra)
+	depth := 0
+	for i := 0; i < len(tokens); i++ {
+		switch tokens[i].ch {
+		case '{':
+			depth++
+			continue
+		case '}':
+			depth--
+			continue
+		}
+		if depth != 0 || tokens[i].word != "server" {
+			continue
+		}
+		if i+1 >= len(tokens) || tokens[i+1].ch != '{' {
+			continue
+		}
+		closeIndex := matchingBrace(tokens, i+1)
+		if closeIndex < 0 {
+			break
+		}
+		if upstream, root := locationFallback(tokens, i+2, closeIndex); upstream != "" || root != "" {
+			hints.FallbackUpstream, hints.FallbackRoot = upstream, root
+			break
+		}
+		i = closeIndex
+	}
+	return hints
+}
+
+// locationFallback reports what the first "location /" block of one server serves.
+func locationFallback(tokens []nginxToken, from, to int) (upstream, root string) {
+	depth := 0
+	for i := from; i < to; i++ {
+		switch tokens[i].ch {
+		case '{':
+			depth++
+			continue
+		case '}':
+			depth--
+			continue
+		}
+		if depth != 0 || tokens[i].word != "location" {
+			continue
+		}
+		j := i + 1
+		if j < to && isLocationModifier(tokens[j].word) {
+			j++
+		}
+		if j+1 >= to || tokens[j].word != "/" || tokens[j+1].ch != '{' {
+			continue
+		}
+		end := matchingBrace(tokens, j+1)
+		if end < 0 || end > to {
+			continue
+		}
+		if upstream = firstDirective(tokens, j+2, end, "proxy_pass"); upstream != "" {
+			return upstream, ""
+		}
+		if root = firstDirective(tokens, j+2, end, "root"); root != "" {
+			return "", root
+		}
+	}
+	return "", ""
+}
+
+func isLocationModifier(word string) bool {
+	return word == "=" || word == "~" || word == "~*" || word == "^~"
+}
+
+// firstDirective returns the first argument of the named directive in a block body.
+func firstDirective(tokens []nginxToken, from, to int, name string) string {
+	depth := 0
+	for i := from; i < to; i++ {
+		switch tokens[i].ch {
+		case '{':
+			depth++
+			continue
+		case '}':
+			depth--
+			continue
+		}
+		if depth != 0 || tokens[i].word != name {
+			continue
+		}
+		if i+1 < to {
+			return tokens[i+1].word
+		}
+		return ""
+	}
+	return ""
+}
+
 // HasFrontInclude reports whether the configuration already loads the managed
 // front file, directly or through the glob of its directory.
 func HasFrontInclude(config, includePath string) bool {

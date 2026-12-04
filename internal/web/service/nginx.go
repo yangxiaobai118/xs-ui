@@ -125,6 +125,21 @@ func (s *NginxService) SaveFront(front *model.NginxFront) (model.NginxFront, err
 		importHandWrittenFront(front)
 		s.fillFrontCertificate(front)
 	}
+	// A custom server config already states the real fallback and certificate, so
+	// the form mirrors it instead of showing empty fields the apply ignores.
+	hints := nginx.ParseSiteHints(front.ExtraSites)
+	if hints.FallbackUpstream != "" {
+		front.FallbackUpstr = hints.FallbackUpstream
+	}
+	if hints.FallbackRoot != "" {
+		front.FallbackRoot = hints.FallbackRoot
+	}
+	if front.CertFile == "" {
+		front.CertFile = hints.CertFile
+	}
+	if front.KeyFile == "" {
+		front.KeyFile = hints.KeyFile
+	}
 	if err := nginx.ValidateExtraSites(front.ExtraSites); err != nil {
 		return *front, err
 	}

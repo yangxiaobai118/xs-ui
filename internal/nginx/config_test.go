@@ -214,3 +214,46 @@ log_format main '$remote_addr - $remote_user - $request';`
 		t.Fatalf("ValidateExtraSites(valid http content) = %v, want nil", err)
 	}
 }
+
+func TestParseSiteHintsMirrorsTheCustomSites(t *testing.T) {
+	extra := `
+user www-data;
+server {
+    listen 80;
+    server_name www.example.com;
+    location / { return 301 https://$host$request_uri; }
+}
+server {
+    listen 443 ssl;
+    server_name www.example.com;
+    ssl_certificate     /etc/ssl/front.crt;
+    ssl_certificate_key /etc/ssl/front.key;
+    location = /xray { proxy_pass http://127.0.0.1:55555; }
+    location / {
+        proxy_pass https://blog.example.com;
+        proxy_set_header Host $host;
+    }
+}
+server {
+    listen 443 ssl;
+    server_name other.example.com;
+    location / { root /srv/other; }
+}`
+	hints := ParseSiteHints(extra)
+	if hints.FallbackUpstream != "https://blog.example.com" {
+		t.Fatalf("FallbackUpstream = %q, want the first location / proxy target", hints.FallbackUpstream)
+	}
+	if hints.CertFile != "/etc/ssl/front.crt" || hints.KeyFile != "/etc/ssl/front.key" {
+		t.Fatalf("certificate hints = %q/%q, want the first ssl_certificate pair", hints.CertFile, hints.KeyFile)
+	}
+	if hints.FallbackRoot != "" {
+		t.Fatalf("FallbackRoot = %q, want empty when the first matching server proxies", hints.FallbackRoot)
+	}
+}
+
+func TestParseSiteHintsReadsStaticRoot(t *testing.T) {
+	hints := ParseSiteHints("server {\n    listen 80;\n    location / { root /srv/site; }\n}")
+	if hints.FallbackRoot != "/srv/site" || hints.FallbackUpstream != "" {
+		t.Fatalf("hints = %+v, want only the static root", hints)
+	}
+}
