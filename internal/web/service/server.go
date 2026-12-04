@@ -2871,6 +2871,11 @@ func (s *ServerService) knownCertFiles() []string {
 			files = append(files, cert)
 		}
 	}
+	// Forms now reference the certificates the panel hands out, so their paths
+	// have to stay hashable too (acme.sh output in particular).
+	for _, pair := range DiscoverCertificatePairs() {
+		files = append(files, pair.CertFile)
+	}
 	if inbounds, err := s.inboundService.GetAllInbounds(); err == nil {
 		for _, inbound := range inbounds {
 			// A node row's path names a file on the node's host, not on this one.

@@ -71,6 +71,25 @@ func TestRenderHTTPProxiesPanelAndSubscriptions(t *testing.T) {
 	}
 }
 
+func TestRenderHTTPKeepsSharedOptionsOutOfTheHTTPContext(t *testing.T) {
+	data := frontFixture()
+	data.Front.Gzip = true
+	out, err := RenderHTTP(data)
+	if err != nil {
+		t.Fatalf("RenderHTTP: %v", err)
+	}
+	// nginx rejects a repeated directive in the same context, and the generated
+	// file sits inside a hand-written http block that may set the same options.
+	for _, directive := range []string{"server_tokens off;", "client_max_body_size 64m;", "gzip on;"} {
+		if strings.Contains(out, "\n"+directive+"\n") {
+			t.Fatalf("the generated file sets %q in the http context", directive)
+		}
+		if !strings.Contains(out, "    "+directive) {
+			t.Fatalf("the generated servers must still set %q", directive)
+		}
+	}
+}
+
 func TestEnsureStreamIncludeAppendsWhenNoBlockExists(t *testing.T) {
 	conf := "worker_processes 1;\nhttp {\n}\n"
 	out, changed := EnsureStreamInclude(conf, "/etc/nginx/xs-ui-stream.conf")

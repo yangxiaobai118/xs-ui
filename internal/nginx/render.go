@@ -66,11 +66,6 @@ func RenderHTTP(d FrontData) (string, error) {
 	var b strings.Builder
 	b.WriteString(managedHeader + "\n\n")
 	b.WriteString("map $http_upgrade $xs_ui_connection_upgrade {\n    default upgrade;\n    ''      close;\n}\n\n")
-	b.WriteString("server_tokens off;\nclient_max_body_size 64m;\n")
-	if d.Front.Gzip {
-		b.WriteString("gzip on;\ngzip_min_length 1024;\ngzip_types text/plain text/css text/xml application/json application/javascript application/xml image/svg+xml;\n")
-	}
-	b.WriteString("\n")
 
 	httpPort := d.Front.HTTPPort
 	if httpPort == 0 {
@@ -81,18 +76,21 @@ func RenderHTTP(d FrontData) (string, error) {
 		webroot = "/var/www/html"
 	}
 	fmt.Fprintf(&b, "server {\n    listen %d default_server;\n    server_name _;\n", httpPort)
+	b.WriteString(serverOptions(d))
 	fmt.Fprintf(&b, "    location ^~ /.well-known/acme-challenge/ {\n        root %s;\n        default_type text/plain;\n        try_files $uri =404;\n    }\n", webroot)
 	b.WriteString("    location / { return 301 https://$host$request_uri; }\n}\n\n")
 
 	tls := renderTLS(d.Front, d.Front.CertFile, d.Front.KeyFile)
 	fmt.Fprintf(&b, "server {\n%s\n    server_name _;\n", d.tlsListen(true))
 	b.WriteString(tls)
+	b.WriteString(serverOptions(d))
 	b.WriteString(fallbackBody(d, "    "))
 	b.WriteString("}\n\n")
 
 	if d.Front.PanelDomain != "" {
 		fmt.Fprintf(&b, "server {\n%s\n    server_name %s;\n", d.tlsListen(false), d.Front.PanelDomain)
 		b.WriteString(tls)
+		b.WriteString(serverOptions(d))
 		if d.Front.HSTS {
 			b.WriteString("    add_header Strict-Transport-Security \"max-age=31536000; includeSubDomains\" always;\n")
 		}
@@ -121,6 +119,7 @@ func RenderHTTP(d FrontData) (string, error) {
 		}
 		fmt.Fprintf(&b, "server {\n%s\n    server_name %s;\n", d.tlsListen(false), d.Front.SubDomain)
 		b.WriteString(tls)
+		b.WriteString(serverOptions(d))
 		trimmedSubPath := strings.TrimSuffix(subPath, "/")
 		if trimmedSubPath != "" && trimmedSubPath != "/" {
 			fmt.Fprintf(&b, "    location = %s { return 301 %s; }\n", trimmedSubPath, subPath)
@@ -142,6 +141,18 @@ func renderTLS(front model.NginxFront, cert, key string) string {
 		block += "    ssl_stapling on;\n    ssl_stapling_verify on;\n    resolver 1.1.1.1 8.8.8.8 valid=300s;\n    resolver_timeout 5s;\n"
 	}
 	return block
+}
+
+// serverOptions carries the front's http-level options, but per server: nginx
+// rejects a repeated directive, and the generated file shares the http context
+// with a hand-written nginx.conf that may already set them.
+func serverOptions(d FrontData) string {
+	var b strings.Builder
+	b.WriteString("    server_tokens off;\n    client_max_body_size 64m;\n")
+	if d.Front.Gzip {
+		b.WriteString("    gzip on;\n    gzip_min_length 1024;\n    gzip_types text/plain text/css text/xml application/json application/javascript application/xml image/svg+xml;\n")
+	}
+	return b.String()
 }
 
 // Location is one path-level reverse proxy inside an http route.
@@ -173,6 +184,7 @@ func renderHTTPSites(d FrontData, tls string, internal int) (string, error) {
 			routeTLS = renderTLS(d.Front, route.CertFile, route.KeyFile)
 		}
 		b.WriteString(routeTLS)
+		b.WriteString(serverOptions(d))
 		if d.Front.HSTS {
 			b.WriteString("    add_header Strict-Transport-Security \"max-age=31536000; includeSubDomains\" always;\n")
 		}

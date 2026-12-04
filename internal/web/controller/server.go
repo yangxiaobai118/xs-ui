@@ -422,22 +422,11 @@ func (a *ServerController) descendants(c *gin.Context) {
 	jsonObj(c, data, err)
 }
 
-// getWebCertFiles returns this panel's own web TLS certificate and key file
-// paths. The central panel calls it on a node (via the node's API token) so
-// "Set Cert from Panel" can fill a node-assigned inbound with paths that exist
-// on the node's filesystem instead of the central panel's — see issue #4854.
+// getWebCertFiles reports the pair this panel hands to TLS consumers (issue
+// #4854): its own web certificate when set, else the first pair it manages.
 func (a *ServerController) getWebCertFiles(c *gin.Context) {
-	certFile, err := a.settingService.GetCertFile()
-	if err != nil {
-		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
-		return
-	}
-	keyFile, err := a.settingService.GetKeyFile()
-	if err != nil {
-		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
-		return
-	}
-	jsonObj(c, gin.H{"webCertFile": certFile, "webKeyFile": keyFile}, nil)
+	pair, _ := service.PreferredCertificate()
+	jsonObj(c, gin.H{"webCertFile": pair.CertFile, "webKeyFile": pair.KeyFile}, nil)
 }
 
 // getNewX25519Cert generates a new X25519 certificate.

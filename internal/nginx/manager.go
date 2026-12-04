@@ -80,8 +80,8 @@ func extractConfPath(output string) string {
 // Manager runs the nginx commands around the generated files.
 type Manager struct{}
 
-// Apply writes both managed files, wires the stream include, validates with
-// nginx -t and rolls the previous files back when validation fails.
+// Apply writes the managed files, wires their includes, validates with nginx -t
+// and rolls everything back when the config is rejected or never loaded.
 func (m *Manager) Apply(ctx context.Context, env Env, d FrontData) (Applied, error) {
 	if err := Validate(d.Front); err != nil {
 		return Applied{}, err
@@ -102,24 +102,61 @@ func (m *Manager) Apply(ctx context.Context, env Env, d FrontData) (Applied, err
 		return Applied{}, err
 	}
 	if err := writeFileAtomic(env.HTTPConfPath(), []byte(httpConf)); err != nil {
-		return Applied{}, err
-	}
-	if err := writeFileAtomic(env.IncludePath, []byte(streamConf)); err != nil {
+		_ = backup.restore()
 		return Applied{}, err
 	}
 	conf, err := os.ReadFile(env.ConfPath)
 	if err != nil {
+		_ = backup.restore()
 		return Applied{}, err
 	}
-	patched, changed := EnsureStreamInclude(string(conf), env.IncludePath)
+	confText := string(conf)
+	if d.httpMode() {
+		// 443 is served by the http file; a leftover stream include would fight it.
+		_ = os.Remove(env.IncludePath)
+		if stripped, changed := removeStreamInclude(confText, env.IncludePath); changed {
+			confText = stripped
+			if err := writeFileAtomic(env.ConfPath, []byte(confText)); err != nil {
+				_ = backup.restore()
+				return Applied{}, err
+			}
+		}
+	} else {
+		if err := writeFileAtomic(env.IncludePath, []byte(streamConf)); err != nil {
+			_ = backup.restore()
+			return Applied{}, err
+		}
+		if patched, changed := EnsureStreamInclude(confText, env.IncludePath); changed {
+			confText = patched
+			if err := writeFileAtomic(env.ConfPath, []byte(confText)); err != nil {
+				_ = backup.restore()
+				return Applied{}, err
+			}
+		}
+	}
+	patched, changed, err := EnsureFrontInclude(confText, env.HTTPConfPath())
+	if err != nil {
+		_ = backup.restore()
+		return Applied{}, err
+	}
 	if changed {
 		if err := writeFileAtomic(env.ConfPath, []byte(patched)); err != nil {
+			_ = backup.restore()
 			return Applied{}, err
 		}
 	}
 	if out, err := m.Test(ctx, env); err != nil {
 		_ = backup.restore()
 		return Applied{}, fmt.Errorf("nginx -t rejected the generated config: %s", strings.TrimSpace(out))
+	}
+	dump, err := m.Dump(ctx, env)
+	if err != nil {
+		_ = backup.restore()
+		return Applied{}, err
+	}
+	if !strings.Contains(dump, env.HTTPConfPath()) {
+		_ = backup.restore()
+		return Applied{}, fmt.Errorf("nginx does not load %s: add an include for it to %s", env.HTTPConfPath(), env.ConfPath)
 	}
 	if err := m.Reload(ctx, env); err != nil {
 		return Applied{}, err
@@ -137,12 +174,16 @@ func (m *Manager) Remove(ctx context.Context, env Env) error {
 	if err != nil {
 		return err
 	}
-	if err := backup.capture(env, false); err != nil {
+	if err := backup.capture(env, true); err != nil {
 		return err
 	}
 	conf, err := os.ReadFile(env.ConfPath)
 	if err == nil {
-		updated, changed := removeStreamInclude(string(conf), env.IncludePath)
+		updated, changed := RemoveFrontInclude(string(conf))
+		if stripped, streamChanged := removeStreamInclude(updated, env.IncludePath); streamChanged {
+			updated = stripped
+			changed = true
+		}
 		if changed {
 			if err := writeFileAtomic(env.ConfPath, []byte(updated)); err != nil {
 				return err
@@ -180,6 +221,15 @@ func removeStreamInclude(conf, includePath string) (string, bool) {
 func (m *Manager) Test(ctx context.Context, env Env) (string, error) {
 	out, err := exec.CommandContext(ctx, env.Binary, "-t").CombinedOutput()
 	return string(out), err
+}
+
+// Dump returns the effective configuration with every included file resolved.
+func (m *Manager) Dump(ctx context.Context, env Env) (string, error) {
+	out, err := exec.CommandContext(ctx, env.Binary, "-T").CombinedOutput()
+	if err != nil {
+		return string(out), fmt.Errorf("nginx -T: %s", strings.TrimSpace(string(out)))
+	}
+	return string(out), nil
 }
 
 // Reload asks systemd first because the distro unit may keep extra state.

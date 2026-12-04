@@ -462,9 +462,12 @@ func (s *SingboxService) clientsByInbound() (map[int][]model.SingboxClient, erro
 }
 
 func (s *SingboxService) options() singbox.Options {
-	setting := &SettingService{}
-	certFile, _ := setting.GetCertFile()
-	keyFile, _ := setting.GetKeyFile()
+	// Inbounds without their own certificate fall back to the panel's pair, and
+	// that pair is the first certificate this host already manages.
+	certFile, keyFile := "", ""
+	if pair, ok := PreferredCertificate(); ok {
+		certFile, keyFile = pair.CertFile, pair.KeyFile
+	}
 	templates := map[int]map[string]any{}
 	var rows []model.SingboxTLS
 	if err := database.GetDB().Find(&rows).Error; err == nil {

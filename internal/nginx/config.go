@@ -1,0 +1,313 @@
+package nginx
+
+import (
+	"fmt"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+)
+
+// frontIncludeMarker tags the include line xs-ui adds to nginx.conf so Remove
+// can take it back out and leave the hand-written configuration as it was.
+const frontIncludeMarker = "# xs-ui: generated 443 front include (managed)"
+
+var (
+	frontCertDirective = regexp.MustCompile(`ssl_certificate\s+([^;]+);`)
+	frontKeyDirective  = regexp.MustCompile(`ssl_certificate_key\s+([^;]+);`)
+)
+
+// nginxToken is one configuration word or structural character.
+type nginxToken struct {
+	word       string
+	ch         byte
+	start, end int
+}
+
+// span is a byte range in the configuration text.
+type span struct {
+	start, end int
+}
+
+func tokenize(config string) []nginxToken {
+	tokens := make([]nginxToken, 0, len(config)/8)
+	for i := 0; i < len(config); {
+		c := config[i]
+		switch {
+		case c == ' ' || c == '\t' || c == '\r' || c == '\n':
+			i++
+		case c == '#':
+			for i < len(config) && config[i] != '\n' {
+				i++
+			}
+		case c == '{' || c == '}' || c == ';':
+			tokens = append(tokens, nginxToken{ch: c, start: i, end: i + 1})
+			i++
+		case c == '"' || c == '\'':
+			start := i
+			i++
+			for i < len(config) {
+				if config[i] == '\\' {
+					i += 2
+					continue
+				}
+				if config[i] == c {
+					i++
+					break
+				}
+				i++
+			}
+			tokens = append(tokens, nginxToken{word: config[start:i], start: start, end: i})
+		default:
+			start := i
+			for i < len(config) && !strings.ContainsRune(" \t\r\n{};#\"'", rune(config[i])) {
+				i++
+			}
+			tokens = append(tokens, nginxToken{word: config[start:i], start: start, end: i})
+		}
+	}
+	return tokens
+}
+
+// httpOpen returns the byte offset just past the opening brace of the http block.
+func httpOpen(config string) (int, bool) {
+	tokens := tokenize(config)
+	depth := 0
+	for i := 0; i < len(tokens); i++ {
+		switch tokens[i].ch {
+		case '{':
+			depth++
+		case '}':
+			depth--
+		}
+		if tokens[i].word == "http" && depth == 0 && i+1 < len(tokens) && tokens[i+1].ch == '{' {
+			return tokens[i+1].end, true
+		}
+	}
+	return 0, false
+}
+
+// httpServerSpans locates every server block that is a direct child of http.
+func httpServerSpans(config string) []span {
+	tokens := tokenize(config)
+	depth := 0
+	inHTTP := false
+	var spans []span
+	for i := 0; i < len(tokens); i++ {
+		switch tokens[i].ch {
+		case '{':
+			depth++
+			continue
+		case '}':
+			depth--
+			if inHTTP && depth == 0 {
+				inHTTP = false
+			}
+			continue
+		}
+		if tokens[i].word == "http" && depth == 0 && i+1 < len(tokens) && tokens[i+1].ch == '{' {
+			inHTTP = true
+			continue
+		}
+		if !inHTTP || depth != 1 || tokens[i].word != "server" {
+			continue
+		}
+		if i+1 >= len(tokens) || tokens[i+1].ch != '{' {
+			continue
+		}
+		closeIndex := matchingBrace(tokens, i+1)
+		if closeIndex < 0 {
+			break
+		}
+		start := tokens[i].start
+		if line := lineStart(config, tokens[i].start); strings.TrimSpace(config[line:tokens[i].start]) == "" {
+			start = line
+		}
+		spans = append(spans, span{start: start, end: tokens[closeIndex].end})
+		i = closeIndex
+	}
+	return spans
+}
+
+func matchingBrace(tokens []nginxToken, openIndex int) int {
+	depth := 0
+	for i := openIndex; i < len(tokens); i++ {
+		switch tokens[i].ch {
+		case '{':
+			depth++
+		case '}':
+			depth--
+			if depth == 0 {
+				return i
+			}
+		}
+	}
+	return -1
+}
+
+func lineStart(config string, pos int) int {
+	for i := pos - 1; i >= 0; i-- {
+		if config[i] == '\n' {
+			return i + 1
+		}
+	}
+	return 0
+}
+
+// FrontBlocks returns the http-level server blocks that listen on one of the
+// given ports, verbatim, so a hand-written site can move into the panel.
+func FrontBlocks(config string, ports ...int) []string {
+	want := map[int]bool{}
+	for _, port := range ports {
+		if port > 0 {
+			want[port] = true
+		}
+	}
+	var blocks []string
+	for _, location := range httpServerSpans(config) {
+		block := strings.TrimRight(config[location.start:location.end], " \t\r\n")
+		listen := listenPorts(block)
+		if len(listen) == 0 {
+			// A server without listen serves port 80.
+			if len(want) == 0 || want[80] {
+				blocks = append(blocks, block)
+			}
+			continue
+		}
+		for _, port := range listen {
+			if len(want) == 0 || want[port] {
+				blocks = append(blocks, block)
+				break
+			}
+		}
+	}
+	return blocks
+}
+
+// listenPorts reports every port a server block listens on.
+func listenPorts(block string) []int {
+	tokens := tokenize(block)
+	var ports []int
+	depth := 0
+	for i := 0; i < len(tokens); i++ {
+		switch tokens[i].ch {
+		case '{':
+			depth++
+			continue
+		case '}':
+			depth--
+			continue
+		}
+		if tokens[i].word != "listen" || depth != 1 {
+			continue
+		}
+		for j := i + 1; j < len(tokens); j++ {
+			if tokens[j].ch == ';' {
+				break
+			}
+			if tokens[j].word == "" {
+				continue
+			}
+			if port, ok := listenPort(tokens[j].word); ok {
+				ports = append(ports, port)
+			}
+			break
+		}
+	}
+	return ports
+}
+
+// listenPort parses the port of one listen address such as *:80, [::]:443 or 443.
+func listenPort(address string) (int, bool) {
+	if address == "" || strings.HasPrefix(address, "unix:") || strings.HasPrefix(address, "$") {
+		return 0, false
+	}
+	if index := strings.LastIndex(address, ":"); index >= 0 {
+		address = address[index+1:]
+	}
+	port, err := strconv.Atoi(address)
+	if err != nil || port <= 0 || port > 65535 {
+		return 0, false
+	}
+	return port, true
+}
+
+// BlockCertificate returns the first certificate/key pair written in the blocks.
+func BlockCertificate(blocks []string) (string, string) {
+	for _, block := range blocks {
+		cert := directiveValue(frontCertDirective, block)
+		key := directiveValue(frontKeyDirective, block)
+		if cert != "" && key != "" {
+			return cert, key
+		}
+	}
+	return "", ""
+}
+
+func directiveValue(directive *regexp.Regexp, block string) string {
+	match := directive.FindStringSubmatch(block)
+	if len(match) < 2 {
+		return ""
+	}
+	// A path may sit on its own line, indented under the directive.
+	return strings.Join(strings.Fields(match[1]), " ")
+}
+
+// HasFrontInclude reports whether the configuration already loads the managed
+// front file, directly or through the glob of its directory.
+func HasFrontInclude(config, includePath string) bool {
+	return includeLineOffset(config, includePath) >= 0 || includeLineOffset(config, includeGlob(includePath)) >= 0
+}
+
+func includeGlob(includePath string) string {
+	return filepath.Join(filepath.Dir(includePath), "*.conf")
+}
+
+func includeLineOffset(config, target string) int {
+	target = filepath.ToSlash(target)
+	offset := 0
+	for _, line := range strings.SplitAfter(config, "\n") {
+		trimmed := strings.TrimSpace(line)
+		if strings.HasPrefix(trimmed, "include ") {
+			value := strings.TrimSuffix(strings.TrimPrefix(trimmed, "include "), ";")
+			if filepath.ToSlash(value) == target {
+				return offset
+			}
+		}
+		offset += len(line)
+	}
+	return -1
+}
+
+// EnsureFrontInclude makes nginx.conf load the managed front file. The include
+// goes above every server block, so the generated copy wins over hand-written ones.
+func EnsureFrontInclude(config, includePath string) (string, bool, error) {
+	if HasFrontInclude(config, includePath) {
+		return config, false, nil
+	}
+	open, ok := httpOpen(config)
+	if !ok {
+		return "", false, fmt.Errorf("no http block found in %s", filepath.Base(includePath))
+	}
+	insert := "\n    " + frontIncludeMarker + "\n    include " + includePath + ";"
+	return config[:open] + insert + config[open:], true, nil
+}
+
+// RemoveFrontInclude takes the guarded include back out, leaving nginx.conf as it
+// was before the takeover.
+func RemoveFrontInclude(config string) (string, bool) {
+	lines := strings.SplitAfter(config, "\n")
+	out := make([]string, 0, len(lines))
+	changed := false
+	for i := 0; i < len(lines); i++ {
+		if strings.TrimSpace(lines[i]) != frontIncludeMarker {
+			out = append(out, lines[i])
+			continue
+		}
+		changed = true
+		if i+1 < len(lines) && strings.HasPrefix(strings.TrimSpace(lines[i+1]), "include ") {
+			i++
+		}
+	}
+	return strings.Join(out, ""), changed
+}

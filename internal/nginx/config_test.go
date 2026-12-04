@@ -1,0 +1,175 @@
+package nginx
+
+import (
+	"strings"
+	"testing"
+)
+
+const handWrittenConfig = `user www-data;
+worker_processes auto;
+
+events {
+    worker_connections 2048;
+}
+
+http {
+    include /etc/nginx/mime.types;
+    default_type application/octet-stream;
+
+    map $http_upgrade $connection_upgrade {
+        default upgrade;
+        ''      close;
+    }
+
+    upstream panel {
+        server 127.0.0.1:23849;
+    }
+
+    server {
+        listen 80;
+        listen [::]:80;
+        server_name www.example.test;
+        location ^~ /.well-known/acme-challenge/ {
+            root /var/www/letsencrypt;
+        }
+        location / { return 301 https://$host$request_uri; }
+    }
+
+    # server { listen 8443; }
+
+    server {
+        listen 443 ssl;
+        listen [::]:443 ssl;
+        server_name www.example.test;
+        ssl_certificate
+            /usr/local/etc/xray/server.crt;
+        ssl_certificate_key
+            /usr/local/etc/xray/server.key;
+        add_header X-Braces "a{b}c";
+        location = /xray {
+            proxy_pass http://127.0.0.1:55555;
+        }
+        location ^~ /managerxsui/ {
+            proxy_pass http://127.0.0.1:23849;
+        }
+    }
+
+    server {
+        listen 8443 ssl;
+        server_name internal.example.test;
+    }
+}
+
+stream {
+    server {
+        listen 443;
+    }
+}
+`
+
+const managedInclude = "/etc/nginx/conf.d/xs-ui-front-http.conf"
+
+func TestFrontBlocksKeepsOnlyPublicHTTPSites(t *testing.T) {
+	blocks := FrontBlocks(handWrittenConfig, 80, 443)
+	if len(blocks) != 2 {
+		t.Fatalf("FrontBlocks returned %d blocks, want the hand-written 80 and 443 sites:\n%v", len(blocks), blocks)
+	}
+	if !strings.Contains(blocks[0], "listen 80;") || !strings.Contains(blocks[0], "server_name www.example.test;") {
+		t.Fatalf("first block = %q, want the port 80 site", blocks[0])
+	}
+	if !strings.Contains(blocks[1], "listen 443 ssl;") || !strings.Contains(blocks[1], "location = /xray {") {
+		t.Fatalf("second block = %q, want the port 443 site", blocks[1])
+	}
+	joined := strings.Join(blocks, "\n")
+	for _, unwanted := range []string{"listen 8443", "upstream panel", "stream {"} {
+		if strings.Contains(joined, unwanted) {
+			t.Fatalf("imported blocks contain %q, which is not a public vhost", unwanted)
+		}
+	}
+}
+
+func TestFrontBlocksReadsDefaultPortAs80(t *testing.T) {
+	config := `http {
+    server {
+        server_name default.example.test;
+        location / { return 204; }
+    }
+}`
+	if blocks := FrontBlocks(config, 80); len(blocks) != 1 {
+		t.Fatalf("FrontBlocks returned %d blocks, want the listen-less default server on 80", len(blocks))
+	}
+	if blocks := FrontBlocks(config, 443); len(blocks) != 0 {
+		t.Fatalf("FrontBlocks returned %d blocks for 443, want none", len(blocks))
+	}
+}
+
+func TestBlockCertificateReadsMultilineDirectives(t *testing.T) {
+	blocks := FrontBlocks(handWrittenConfig, 80, 443)
+	cert, key := BlockCertificate(blocks)
+	if cert != "/usr/local/etc/xray/server.crt" || key != "/usr/local/etc/xray/server.key" {
+		t.Fatalf("BlockCertificate = %q, %q; want the pair the 443 site already uses", cert, key)
+	}
+}
+
+func TestEnsureFrontIncludeTakesOver(t *testing.T) {
+	patched, changed, err := EnsureFrontInclude(handWrittenConfig, managedInclude)
+	if err != nil {
+		t.Fatalf("EnsureFrontInclude: %v", err)
+	}
+	if !changed {
+		t.Fatal("EnsureFrontInclude returned unchanged, so the generated file would never load")
+	}
+	includeAt := strings.Index(patched, "include "+managedInclude+";")
+	if includeAt < 0 {
+		t.Fatalf("patched config has no include for %s", managedInclude)
+	}
+	if serverAt := strings.Index(patched, "server {"); serverAt >= 0 && includeAt > serverAt {
+		t.Fatalf("the include sits after the first server block, so the hand-written site would win")
+	}
+	if mimeAt := strings.Index(patched, "include /etc/nginx/mime.types;"); mimeAt >= 0 && includeAt > mimeAt {
+		t.Fatalf("the include sits after another http directive, want it first in http")
+	}
+
+	if _, addedAgain, err := EnsureFrontInclude(patched, managedInclude); err != nil || addedAgain {
+		t.Fatalf("second EnsureFrontInclude = added %v, %v; want a no-op", addedAgain, err)
+	}
+	if !HasFrontInclude(patched, managedInclude) {
+		t.Fatal("HasFrontInclude does not see the inserted include")
+	}
+}
+
+func TestEnsureFrontIncludeLeavesExistingIncludeAlone(t *testing.T) {
+	withGlob := strings.Replace(handWrittenConfig,
+		"    include /etc/nginx/mime.types;",
+		"    include /etc/nginx/conf.d/*.conf;\n    include /etc/nginx/mime.types;", 1)
+	patched, changed, err := EnsureFrontInclude(withGlob, managedInclude)
+	if err != nil {
+		t.Fatalf("EnsureFrontInclude: %v", err)
+	}
+	if changed || patched != withGlob {
+		t.Fatal("EnsureFrontInclude changed a file that already loads conf.d")
+	}
+	if !HasFrontInclude(withGlob, managedInclude) {
+		t.Fatal("HasFrontInclude does not recognise the conf.d glob")
+	}
+}
+
+func TestEnsureFrontIncludeRejectsMissingHTTP(t *testing.T) {
+	if _, _, err := EnsureFrontInclude("events {\n}\n", managedInclude); err == nil {
+		t.Fatal("EnsureFrontInclude accepted a file without an http block")
+	}
+}
+
+func TestRemoveFrontIncludeRestoresTheHandWrittenFile(t *testing.T) {
+	patched, _, err := EnsureFrontInclude(handWrittenConfig, managedInclude)
+	if err != nil {
+		t.Fatalf("EnsureFrontInclude: %v", err)
+	}
+	restored, changed := RemoveFrontInclude(patched)
+	if !changed {
+		t.Fatal("RemoveFrontInclude did not drop the include it added")
+	}
+	if restored != handWrittenConfig {
+		t.Fatalf("config after remove differs from the original:\n%s", restored)
+	}
+}

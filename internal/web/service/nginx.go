@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
 	"os/exec"
 	"strings"
 
@@ -39,18 +40,73 @@ func DefaultFront() model.NginxFront {
 	}
 }
 
-// GetFront loads the single front row, creating the defaults on first use.
+// GetFront loads the single front row, creating the defaults on first use, and
+// points an empty row at the best certificate this host already has.
 func (s *NginxService) GetFront() (model.NginxFront, error) {
 	var row model.NginxFront
 	err := database.GetDB().First(&row, 1).Error
-	if err == nil {
-		return row, nil
+	if err != nil {
+		row = DefaultFront()
+		if createErr := database.GetDB().Create(&row).Error; createErr != nil {
+			return row, createErr
+		}
 	}
-	row = DefaultFront()
-	if createErr := database.GetDB().Create(&row).Error; createErr != nil {
-		return row, createErr
-	}
+	s.fillFrontCertificate(&row)
 	return row, nil
+}
+
+// fillFrontCertificate lets an empty front inherit a certificate the panel
+// manages: both paths come from one pair so a cert never meets a wrong key.
+func (s *NginxService) fillFrontCertificate(front *model.NginxFront) {
+	if strings.TrimSpace(front.CertFile) != "" && strings.TrimSpace(front.KeyFile) != "" {
+		return
+	}
+	if pair, ok := PreferredCertificate(front.PanelDomain, front.SubDomain); ok {
+		front.CertFile, front.KeyFile = pair.CertFile, pair.KeyFile
+	}
+}
+
+// importHandWrittenFront carries the hand-written 80/443 server blocks and their
+// certificate into the front while nginx.conf does not load the generated file.
+func importHandWrittenFront(front *model.NginxFront) {
+	if front == nil || front.Mode != "http" || strings.TrimSpace(front.ExtraSites) != "" {
+		return
+	}
+	// A configured panel or subscription domain means the panel generates that
+	// vhost itself, so importing the hand-written copy would only shadow it.
+	if strings.TrimSpace(front.PanelDomain) != "" || strings.TrimSpace(front.SubDomain) != "" {
+		return
+	}
+	env, err := nginx.Detect()
+	if err != nil {
+		return
+	}
+	conf, err := os.ReadFile(env.ConfPath)
+	if err != nil || nginx.HasFrontInclude(string(conf), env.HTTPConfPath()) {
+		return
+	}
+	dump, err := (&nginx.Manager{}).Dump(context.Background(), env)
+	if err != nil {
+		return
+	}
+	blocks := nginx.FrontBlocks(dump, frontPort(front.HTTPPort, 80), frontPort(front.HTTPSPort, 443))
+	if len(blocks) == 0 {
+		return
+	}
+	front.ExtraSites = "# imported from nginx.conf by xs-ui; the original blocks stay as fallback\n\n" +
+		strings.Join(blocks, "\n\n")
+	if strings.TrimSpace(front.CertFile) == "" && strings.TrimSpace(front.KeyFile) == "" {
+		if cert, key := nginx.BlockCertificate(blocks); cert != "" && key != "" {
+			front.CertFile, front.KeyFile = cert, key
+		}
+	}
+}
+
+func frontPort(configured, fallback int) int {
+	if configured > 0 {
+		return configured
+	}
+	return fallback
 }
 
 // SaveFront persists the front row and applies it when enabled.
@@ -66,13 +122,8 @@ func (s *NginxService) SaveFront(front *model.NginxFront) (model.NginxFront, err
 		}
 	}
 	if front.Enable {
-		setting := &SettingService{}
-		if strings.TrimSpace(front.CertFile) == "" {
-			front.CertFile, _ = setting.GetCertFile()
-		}
-		if strings.TrimSpace(front.KeyFile) == "" {
-			front.KeyFile, _ = setting.GetKeyFile()
-		}
+		importHandWrittenFront(front)
+		s.fillFrontCertificate(front)
 	}
 	if err := nginx.Validate(*front); err != nil {
 		return *front, err
@@ -219,7 +270,11 @@ func (s *NginxService) Remove() error {
 	if err != nil {
 		return err
 	}
-	return (&nginx.Manager{}).Remove(context.Background(), env)
+	if err := (&nginx.Manager{}).Remove(context.Background(), env); err != nil {
+		return err
+	}
+	// A later apply must not silently rebuild the config the user just removed.
+	return database.GetDB().Model(&model.NginxFront{}).Where("id = ?", 1).Update("enable", false).Error
 }
 
 // Preview renders both files without writing anything.
@@ -274,8 +329,11 @@ func nginxHTTP2Legacy() bool {
 // Status reports nginx facts and the managed file locations.
 func (s *NginxService) Status() NginxStatusView {
 	view := NginxStatusView{}
-	view.PanelCertFile, _ = (&SettingService{}).GetCertFile()
-	view.PanelKeyFile, _ = (&SettingService{}).GetKeyFile()
+	// The front's effective pair is what the panel serves on 443, so every page
+	// that offers "use panel certificate" offers those exact files.
+	if front, err := s.GetFront(); err == nil {
+		view.PanelCertFile, view.PanelKeyFile = front.CertFile, front.KeyFile
+	}
 	routes, err := s.EffectiveRoutes()
 	if err == nil {
 		view.RouteCount = len(routes)
