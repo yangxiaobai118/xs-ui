@@ -20,10 +20,10 @@ func TestRenderHTTPKeepsOneRootLocation(t *testing.T) {
 	if err != nil {
 		t.Fatalf("RenderHTTP: %v", err)
 	}
-	// The panel server owns one "location /"; the route's explicit root is the
-	// other. The renderer must not add a second default root for the route.
-	if got := strings.Count(out, "location / {"); got != 2 {
-		t.Fatalf("root location count = %d, want 2:\n%s", got, out)
+	// 80 redirect, panel, sub page and the route's explicit root own one each.
+	// Without the fix the route server adds a fifth default root.
+	if got := strings.Count(out, "location / {"); got != 4 {
+		t.Fatalf("root location count = %d, want 4:\n%s", got, out)
 	}
 	if !strings.Contains(out, "location /xray {") {
 		t.Fatalf("xray location missing:\n%s", out)
