@@ -2821,7 +2821,11 @@
       "testFailed": "nginx 配置校验失败，请查看下方 nginx -t 输出。",
       "extraSitesMainContext": "自定义 server 配置只能是 http 上下文内容：请把 user、worker_processes、pid、events、http 这类主上下文指令移回 nginx.conf。",
       "applyBlocked": "暂时无法应用 443 前置",
-      "usePanelCert": "使用面板证书"
+      "usePanelCert": "使用面板证书",
+      "locationsJsonPlaceholder": "粘贴 locations JSON 数组，例如 [{\"path\":\"/xray\",\"target\":\"http://127.0.0.1:55555\",\"websocket\":true}]",
+      "parseLocationsJson": "解析 JSON 并填入",
+      "locationsJsonApplied": "已解析并填入下方路径行。",
+      "locationsJsonInvalid": "JSON 无效：需要 {path,target,...} 数组。"
     },
     "ops": {
       "actionFailed": "操作失败",

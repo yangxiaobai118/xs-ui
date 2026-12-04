@@ -2821,7 +2821,11 @@
       "testFailed": "nginx config test failed. Check the nginx -t output below.",
       "extraSitesMainContext": "Custom server config is http-level only: move main-context directives such as user, worker_processes, pid, events or http back into nginx.conf.",
       "applyBlocked": "Cannot apply the 443 front yet",
-      "usePanelCert": "Use panel certificate"
+      "usePanelCert": "Use panel certificate",
+      "locationsJsonPlaceholder": "Paste a locations JSON array, e.g. [{\"path\":\"/xray\",\"target\":\"http://127.0.0.1:55555\",\"websocket\":true}]",
+      "parseLocationsJson": "Parse JSON into rows",
+      "locationsJsonApplied": "Locations parsed into the rows below.",
+      "locationsJsonInvalid": "Invalid JSON: expected an array of {path,target,...}."
     },
     "ops": {
       "actionFailed": "Action failed",

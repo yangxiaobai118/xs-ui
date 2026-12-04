@@ -157,6 +157,7 @@ export default function NginxPage() {
   const [routes, setRoutes] = useState<NginxRoute[]>([]);
   const [routeDraft, setRouteDraft] = useState<Partial<NginxRoute> | null>(null);
   const [locations, setLocations] = useState<NginxLocation[]>([]);
+  const [locationsJson, setLocationsJson] = useState('');
   const [preview, setPreview] = useState<{ http?: string; stream?: string } | null>(null);
   const [applyNotice, setApplyNotice] = useState<string | null>(null);
   const [applyDetail, setApplyDetail] = useState<string | null>(null);
@@ -293,6 +294,30 @@ export default function NginxPage() {
       }
       await reload();
     });
+
+  const applyLocationsJson = () => {
+    try {
+      const parsed: unknown = JSON.parse(locationsJson);
+      if (!Array.isArray(parsed)) throw new Error('array required');
+      const rows = parsed.map((raw) => {
+        const item = (raw ?? {}) as Record<string, unknown>;
+        const match = typeof item.match === 'string' ? item.match : 'prefix';
+        return {
+          match: ['prefix', 'exact', 'regex'].includes(match) ? match : 'prefix',
+          path: typeof item.path === 'string' ? item.path : '/',
+          target: typeof item.target === 'string' ? item.target : '',
+          root: typeof item.root === 'string' ? item.root : '',
+          websocket: Boolean(item.websocket),
+          rewriteHost: Boolean(item.rewriteHost),
+          rewriteBody: Boolean(item.rewriteBody),
+        };
+      });
+      setLocations(rows);
+      message.success(t('pages.nginx.locationsJsonApplied'));
+    } catch {
+      message.error(t('pages.nginx.locationsJsonInvalid'));
+    }
+  };
 
   const generateRouteCertificate = async () => {
     const draft = routeDraft;
@@ -1090,6 +1115,15 @@ export default function NginxPage() {
                   }
                 >
                   {t('pages.nginx.addLocation')}
+                </Button>
+                <Input.TextArea
+                  rows={3}
+                  placeholder={t('pages.nginx.locationsJsonPlaceholder')}
+                  value={locationsJson}
+                  onChange={(event) => setLocationsJson(event.target.value)}
+                />
+                <Button size="small" onClick={applyLocationsJson}>
+                  {t('pages.nginx.parseLocationsJson')}
                 </Button>
               </>
             )}
