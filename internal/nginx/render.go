@@ -188,13 +188,22 @@ func renderHTTPSites(d FrontData, tls string, internal int) (string, error) {
 		if d.Front.HSTS {
 			b.WriteString("    add_header Strict-Transport-Security \"max-age=31536000; includeSubDomains\" always;\n")
 		}
-		switch {
-		case route.Root != "":
-			fmt.Fprintf(&b, "    root %s;\n    index index.html;\n    location / { try_files $uri $uri/ =404; }\n", route.Root)
-		case route.Backend != "":
-			fmt.Fprintf(&b, "    location / {\n        proxy_pass %s;\n        proxy_set_header Host $host;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n%s    }\n", proxyTarget(route.Backend), proxySSL(proxyTarget(route.Backend)))
-		default:
-			b.WriteString("    location / { return 404; }\n")
+		hasRootLocation := false
+		for _, location := range locations {
+			if strings.TrimSpace(location.Path) == "/" && (location.Match == "" || location.Match == "prefix") {
+				hasRootLocation = true
+				break
+			}
+		}
+		if !hasRootLocation {
+			switch {
+			case route.Root != "":
+				fmt.Fprintf(&b, "    root %s;\n    index index.html;\n    location / { try_files $uri $uri/ =404; }\n", route.Root)
+			case route.Backend != "":
+				fmt.Fprintf(&b, "    location / {\n        proxy_pass %s;\n        proxy_set_header Host $host;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n%s    }\n", proxyTarget(route.Backend), proxySSL(proxyTarget(route.Backend)))
+			default:
+				b.WriteString("    location / { return 404; }\n")
+			}
 		}
 		for _, location := range locations {
 			modifier := ""
