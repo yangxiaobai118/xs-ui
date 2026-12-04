@@ -312,6 +312,17 @@ func (a *ClientController) update(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
 		return
 	}
+	targetEmail := email
+	var meta struct {
+		Email string `json:"email"`
+	}
+	if json.Unmarshal(body, &meta) == nil && strings.TrimSpace(meta.Email) != "" {
+		targetEmail = strings.TrimSpace(meta.Email)
+	}
+	singbox := &service.SingboxService{}
+	if ids, idsErr := singbox.ClientInboundIDs(targetEmail); idsErr == nil && len(ids) > 0 {
+		_, _ = singbox.SyncClientInbounds(targetEmail, ids, email)
+	}
 	jsonMsgObj(c, I18nWeb(c, "pages.inbounds.toasts.inboundClientUpdateSuccess"), pendingNodeObj(a.clientService.HasPendingNode(&a.inboundService, email)), nil)
 }
 
