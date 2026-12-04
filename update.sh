@@ -534,7 +534,7 @@ archive_size=$(${curl_bin} -fsSLI --retry 3 --connect-timeout 15 "${archive_url}
 if [ -n "${archive_size}" ]; then
     echo -e "安装包大小: $(awk -v s="${archive_size}" 'BEGIN {printf "%.1f MB", s/1048576}')"
 fi
-${curl_bin} -fL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 15 --speed-time 30 --speed-limit 1024 --max-time 1800 -o ${xsui_folder}-linux-$(arch).tar.gz "${archive_url}"
+${curl_bin} -fL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 15 --speed-limit 1 --speed-time 300 --max-time 1800 -o ${xsui_folder}-linux-$(arch).tar.gz "${archive_url}"
     if [[ $? -ne 0 ]]; then
         _fail "错误：下载 xs-ui 失败，请确认服务器可以访问 GitHub"
     fi
