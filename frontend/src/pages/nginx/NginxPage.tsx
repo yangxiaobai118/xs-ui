@@ -142,6 +142,7 @@ export default function NginxPage() {
   const [locations, setLocations] = useState<NginxLocation[]>([]);
   const [preview, setPreview] = useState<{ http?: string; stream?: string } | null>(null);
   const [applyNotice, setApplyNotice] = useState<string | null>(null);
+  const [applyDetail, setApplyDetail] = useState<string | null>(null);
   const [fetched, setFetched] = useState(false);
   const [loadError, setLoadError] = useState('');
   const { pending, busy, run, actionState } = usePendingAction();
@@ -188,11 +189,11 @@ export default function NginxPage() {
         silent: true,
       });
       if (msg.success) {
-        setApplyNotice(null);
+        clearApplyError();
         message.success(t('pages.nginx.saved'));
         await reload();
       } else {
-        setApplyNotice(explainApplyError(msg.msg || ''));
+        showApplyError(msg.msg || '');
       }
     });
 
@@ -218,9 +219,22 @@ export default function NginxPage() {
     if (lower.includes('needs a certificate and key')) return t('pages.nginx.autoEnableNeedsCert');
     if (lower.includes('is disabled')) return t('pages.nginx.enableFirst');
     if (lower.includes('cannot serve enabled tcp')) return t('pages.nginx.httpModeRoute');
+    if (lower.includes('main-context directive')) return t('pages.nginx.extraSitesMainContext');
     if (lower.includes('nginx -t') || lower.includes('config test'))
       return t('pages.nginx.testFailed');
     return raw;
+  };
+
+  // The mapped notice is a short hint; the raw backend answer carries the exact
+  // nginx line, so both are shown until the next successful apply.
+  const showApplyError = (raw: string) => {
+    setApplyNotice(explainApplyError(raw));
+    setApplyDetail(raw);
+  };
+
+  const clearApplyError = () => {
+    setApplyNotice(null);
+    setApplyDetail(null);
   };
 
   const applyFront = async () =>
@@ -228,6 +242,7 @@ export default function NginxPage() {
       const detected = autoDetectFront(front, front.extraSites);
       if (!detected.enable) {
         setApplyNotice(t('pages.nginx.enableFirst'));
+        setApplyDetail(null);
         return;
       }
       const autoEnabled = detected.enable !== front.enable || detected.mode !== front.mode;
@@ -237,14 +252,14 @@ export default function NginxPage() {
         silent: true,
       });
       if (!saved.success) {
-        setApplyNotice(explainApplyError(saved.msg || ''));
+        showApplyError(saved.msg || '');
         return;
       }
       if (saved.obj) setFront(saved.obj);
       if (autoEnabled) message.info(t('pages.nginx.autoEnabled'));
       const msg = await HttpUtil.post('/panel/api/nginx/apply');
       if (msg.success) {
-        setApplyNotice(null);
+        clearApplyError();
         message.success(t('pages.nginx.applySuccess'));
         // The apply answer names the written files; the modal shows their content.
         const rendered = await HttpUtil.get<Record<string, string>>(
@@ -254,7 +269,7 @@ export default function NginxPage() {
         );
         if (rendered.success && rendered.obj) setPreview(rendered.obj);
       } else {
-        setApplyNotice(explainApplyError(msg.msg || t('pages.nginx.applyFailed')));
+        showApplyError(msg.msg || t('pages.nginx.applyFailed'));
       }
       await reload();
     });
@@ -463,8 +478,24 @@ export default function NginxPage() {
                     showIcon
                     closable
                     message={t('pages.nginx.applyBlocked')}
-                    description={applyNotice}
-                    onClose={() => setApplyNotice(null)}
+                    description={
+                      <>
+                        <div>{applyNotice}</div>
+                        {applyDetail && (
+                          <pre
+                            style={{
+                              margin: '8px 0 0',
+                              fontSize: 12,
+                              whiteSpace: 'pre-wrap',
+                              wordBreak: 'break-word',
+                            }}
+                          >
+                            {applyDetail}
+                          </pre>
+                        )}
+                      </>
+                    }
+                    onClose={clearApplyError}
                   />
                 )}
 

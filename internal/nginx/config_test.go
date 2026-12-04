@@ -173,3 +173,44 @@ func TestRemoveFrontIncludeRestoresTheHandWrittenFile(t *testing.T) {
 		t.Fatalf("config after remove differs from the original:\n%s", restored)
 	}
 }
+
+func TestValidateExtraSitesRejectsMainContextContent(t *testing.T) {
+	tests := []struct {
+		name  string
+		extra string
+		want  string
+	}{
+		{"user", "server {\n    listen 80;\n}\nuser www-data;", `line 4: "user" is a main-context directive`},
+		{"worker-processes", "worker_processes auto;", `line 1: "worker_processes" is a main-context directive`},
+		{"pid", "server {\n    listen 80;\n}\n\npid /run/nginx.pid;", `line 5: "pid" is a main-context directive`},
+		{"events-block", "events {\n    worker_connections 1024;\n}", `line 1: "events" is a main-context directive`},
+		{"http-block", "http {\n    include /etc/nginx/mime.types;\n}", `line 1: "http" is a main-context directive`},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			err := ValidateExtraSites(test.extra)
+			if err == nil || !strings.Contains(err.Error(), test.want) {
+				t.Fatalf("ValidateExtraSites(%q) = %v, want an error containing %q", test.extra, err, test.want)
+			}
+		})
+	}
+}
+
+func TestValidateExtraSitesAcceptsHTTPLevelContent(t *testing.T) {
+	extra := `# hand-maintained vhosts
+server {
+    listen 80;
+    server_name example.com;
+    location / { proxy_pass http://127.0.0.1:8080; }
+}
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+}
+upstream backend {
+    server 127.0.0.1:8080;
+}
+log_format main '$remote_addr - $remote_user - $request';`
+	if err := ValidateExtraSites(extra); err != nil {
+		t.Fatalf("ValidateExtraSites(valid http content) = %v, want nil", err)
+	}
+}

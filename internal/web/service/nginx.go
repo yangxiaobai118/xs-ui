@@ -125,6 +125,9 @@ func (s *NginxService) SaveFront(front *model.NginxFront) (model.NginxFront, err
 		importHandWrittenFront(front)
 		s.fillFrontCertificate(front)
 	}
+	if err := nginx.ValidateExtraSites(front.ExtraSites); err != nil {
+		return *front, err
+	}
 	if err := nginx.Validate(*front); err != nil {
 		return *front, err
 	}
@@ -255,6 +258,9 @@ func (s *NginxService) Apply() (nginx.Applied, error) {
 	}
 	if !front.Enable {
 		return nginx.Applied{}, fmt.Errorf("the 443 front is disabled; enable it first")
+	}
+	if err := nginx.ValidateExtraSites(front.ExtraSites); err != nil {
+		return nginx.Applied{}, err
 	}
 	data, err := s.frontData(front)
 	if err != nil {

@@ -108,6 +108,8 @@ describe('nginx action buttons while a request runs', () => {
     expect(post).toHaveBeenCalledTimes(1);
 
     finish({ success: false, msg: 'nginx -t rejected the generated config', obj: null });
+    expect(await screen.findByText(/nginx config test failed/)).toBeTruthy();
+    expect(screen.getByText('nginx -t rejected the generated config')).toBeTruthy();
     await waitFor(() => expect(button('Save').disabled).toBe(false));
     await waitFor(() =>
       expect(
@@ -116,6 +118,20 @@ describe('nginx action buttons while a request runs', () => {
           .classList.contains('ant-btn-loading'),
       ).toBe(false),
     );
+  });
+
+  it('explains a main-context directive in the custom server config', async () => {
+    const raw =
+      'custom server config line 2: "user" is a main-context directive and cannot go inside http; move it into nginx.conf';
+    const post = vi
+      .spyOn(HttpUtil, 'post')
+      .mockResolvedValue({ success: false, msg: raw, obj: null });
+    renderPage();
+    await waitForFrontLoaded();
+    fireEvent.click(screen.getByRole('button', { name: /Apply and reload/ }));
+    expect(await screen.findByText(/Custom server config is http-level only/)).toBeTruthy();
+    expect(screen.getByText(raw)).toBeTruthy();
+    expect(post.mock.calls[0]?.[0]).toBe('/panel/api/nginx/front');
   });
 
   it('keeps restart and stop locked while the nginx core call is pending', async () => {

@@ -2817,6 +2817,7 @@
       "enableFirst": "The 443 front is disabled. Enable it, fill the certificate and key, then apply.",
       "httpModeRoute": "HTTP mode cannot serve enabled TCP/SNI routes. Disable those routes or switch to stream mode.",
       "testFailed": "nginx config test failed. Check the nginx -t output below.",
+      "extraSitesMainContext": "Custom server config is http-level only: move main-context directives such as user, worker_processes, pid, events or http back into nginx.conf.",
       "applyBlocked": "Cannot apply the 443 front yet",
       "usePanelCert": "Use panel certificate"
     },

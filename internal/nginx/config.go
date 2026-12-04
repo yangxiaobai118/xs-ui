@@ -293,6 +293,59 @@ func EnsureFrontInclude(config, includePath string) (string, bool, error) {
 	return config[:open] + insert + config[open:], true, nil
 }
 
+// mainContextDirectives only exist at the main nginx level; the custom server
+// config is spliced into http, where nginx rejects them and the apply fails.
+var mainContextDirectives = map[string]bool{
+	"user": true, "worker_processes": true, "worker_cpu_affinity": true,
+	"worker_rlimit_nofile": true, "worker_rlimit_core": true,
+	"worker_shutdown_timeout": true, "worker_aio_requests": true,
+	"pid": true, "daemon": true, "master_process": true, "load_module": true,
+	"working_directory": true, "lock_file": true, "pcre_jit": true,
+	"thread_pool": true, "timer_resolution": true, "ssl_engine": true,
+	"env": true, "debug_points": true,
+}
+
+// mainContextBlocks are the top-level blocks a copied nginx.conf drags along;
+// the custom config may only add http-level content.
+var mainContextBlocks = map[string]bool{"events": true, "http": true, "stream": true, "mail": true}
+
+// ValidateExtraSites rejects main-context directives in the custom server
+// config, which the renderer writes verbatim into the http block.
+func ValidateExtraSites(extra string) error {
+	tokens := tokenize(extra)
+	depth := 0
+	atDirective := true
+	for i, token := range tokens {
+		switch token.ch {
+		case '{':
+			depth++
+			atDirective = false
+			continue
+		case '}':
+			depth--
+			atDirective = true
+			continue
+		case ';':
+			atDirective = true
+			continue
+		}
+		if token.word == "" || depth != 0 {
+			atDirective = false
+			continue
+		}
+		if !atDirective {
+			continue
+		}
+		atDirective = false
+		opensBlock := i+1 < len(tokens) && tokens[i+1].ch == '{'
+		if mainContextDirectives[token.word] || (mainContextBlocks[token.word] && opensBlock) {
+			line := 1 + strings.Count(extra[:token.start], "\n")
+			return fmt.Errorf("custom server config line %d: %q is a main-context directive and cannot go inside http; move it into nginx.conf", line, token.word)
+		}
+	}
+	return nil
+}
+
 // RemoveFrontInclude takes the guarded include back out, leaving nginx.conf as it
 // was before the takeover.
 func RemoveFrontInclude(config string) (string, bool) {
