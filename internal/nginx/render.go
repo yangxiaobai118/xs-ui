@@ -200,7 +200,8 @@ func renderHTTPSites(d FrontData, tls string, internal int) (string, error) {
 			case route.Root != "":
 				fmt.Fprintf(&b, "    root %s;\n    index index.html;\n    location / { try_files $uri $uri/ =404; }\n", route.Root)
 			case route.Backend != "":
-				fmt.Fprintf(&b, "    location / {\n        proxy_pass %s;\n        proxy_set_header Host $host;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n%s    }\n", proxyTarget(route.Backend), proxySSL(proxyTarget(route.Backend)))
+				backendHost := proxyHostName(route.Backend)
+				fmt.Fprintf(&b, "    location / {\n        proxy_pass %s;\n        proxy_set_header Host %s;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n%s    }\n", proxyTarget(route.Backend), backendHost, proxySSL(proxyTarget(route.Backend)))
 			default:
 				b.WriteString("    location / { return 404; }\n")
 			}
@@ -276,7 +277,7 @@ func fallbackBody(d FrontData, indent string) string {
 	if d.Front.FallbackUpstr != "" {
 		// proxy_pass rejects a bare host; the shared helper defaults to https.
 		target := proxyTarget(d.Front.FallbackUpstr)
-		return fmt.Sprintf("%slocation / {\n%s    proxy_pass %s;\n%s    proxy_set_header Host $host;\n%s    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n%s%s}\n", indent, indent, target, indent, indent, proxySSL(target), indent)
+		return fmt.Sprintf("%slocation / {\n%s    proxy_pass %s;\n%s    proxy_set_header Host %s;\n%s    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n%s%s}\n", indent, indent, target, indent, proxyHostName(d.Front.FallbackUpstr), indent, proxySSL(target), indent)
 	}
 	if d.Front.FallbackRoot != "" {
 		return fmt.Sprintf("%sroot %s;\n%sindex index.html;\n%slocation / { try_files $uri $uri/ =404; }\n", indent, d.Front.FallbackRoot, indent, indent)
@@ -352,6 +353,18 @@ func proxyHost(host string) string {
 		return "[" + host + "]"
 	}
 	return host
+}
+
+// proxyHostName is the Host header an upstream expects for an absolute target.
+func proxyHostName(target string) string {
+	raw := target
+	if !strings.Contains(raw, "://") {
+		raw = "https://" + raw
+	}
+	if parsed, err := url.Parse(raw); err == nil && parsed.Host != "" {
+		return parsed.Host
+	}
+	return target
 }
 
 // Validate checks the numeric and domain fields the renderer depends on.
