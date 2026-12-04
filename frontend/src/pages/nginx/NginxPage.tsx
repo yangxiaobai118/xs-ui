@@ -87,6 +87,15 @@ interface NginxRoute {
   enable: boolean;
 }
 
+const normalizeLocationTarget = (value: string) => {
+  const trimmed = value.trim();
+  if (!trimmed || /^[a-z]+:\/\//i.test(trimmed)) return trimmed;
+  if (/^(127\.0\.0\.1|localhost|0\.0\.0\.0|\[::1\])(:\d+)?$/i.test(trimmed)) {
+    return `http://${trimmed}`;
+  }
+  return `https://${trimmed}`;
+};
+
 interface NginxLocation {
   match: string;
   path: string;
@@ -305,7 +314,7 @@ export default function NginxPage() {
         return {
           match: ['prefix', 'exact', 'regex'].includes(match) ? match : 'prefix',
           path: typeof item.path === 'string' ? item.path : '/',
-          target: typeof item.target === 'string' ? item.target : '',
+          target: typeof item.target === 'string' ? normalizeLocationTarget(item.target) : '',
           root: typeof item.root === 'string' ? item.root : '',
           websocket: Boolean(item.websocket),
           rewriteHost: Boolean(item.rewriteHost),
@@ -346,7 +355,7 @@ export default function NginxPage() {
         .map((item) => ({
           match: item.match || 'prefix',
           path: item.path.trim(),
-          target: item.target.trim(),
+          target: normalizeLocationTarget(item.target),
           root: item.root.trim(),
           websocket: item.websocket,
           rewriteHost: item.rewriteHost,
@@ -1026,6 +1035,15 @@ export default function NginxPage() {
                         setLocations((current) =>
                           current.map((item, itemIndex) =>
                             itemIndex === index ? { ...item, target: event.target.value } : item,
+                          ),
+                        )
+                      }
+                      onBlur={() =>
+                        setLocations((current) =>
+                          current.map((item, itemIndex) =>
+                            itemIndex === index
+                              ? { ...item, target: normalizeLocationTarget(item.target) }
+                              : item,
                           ),
                         )
                       }
