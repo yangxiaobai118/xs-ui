@@ -542,7 +542,7 @@ update_xs-ui() {
     }
     xsui_probe_speed() {
         local speed
-        speed=$(curl -fsL -r 0-262143 -o /dev/null --max-time 12 --connect-timeout 8 -w '%{speed_download}' "$1" 2>/dev/null)
+        speed=$(curl -fsL -r 0-262143 -o /dev/null --max-time 12 --connect-timeout 8 -w '%{speed_download}' "$1" 2>/dev/null || true)
         [[ "${speed}" =~ ^[0-9]+([.][0-9]+)?$ ]] || speed=0
         printf '%s' "${speed}"
     }
