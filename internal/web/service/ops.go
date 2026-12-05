@@ -338,10 +338,24 @@ func ensureACME(ctx context.Context, email string) (string, string, error) {
 // IssueCertificate runs acme.sh and installs the certificate into the panel paths.
 func (s *OpsService) IssueCertificate(ctx context.Context, req CertIssueRequest) (CertIssueResult, error) {
 	result := CertIssueResult{}
-	domain := strings.TrimSpace(req.Domain)
-	if domain == "" || strings.ContainsAny(domain, " /;{}|\"'`$()") {
+	rawDomain := strings.TrimSpace(req.Domain)
+	domains := make([]string, 0, 3)
+	for _, part := range strings.FieldsFunc(rawDomain, func(r rune) bool {
+		return r == ',' || r == ' ' || r == '\n' || r == '\r' || r == '\t'
+	}) {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		if strings.ContainsAny(part, "/;{}|\"'`$()") {
+			return result, fmt.Errorf("invalid domain")
+		}
+		domains = append(domains, part)
+	}
+	if len(domains) == 0 {
 		return result, fmt.Errorf("invalid domain")
 	}
+	domain := domains[0]
 	webroot := strings.TrimSpace(req.Webroot)
 	if strings.ContainsAny(webroot, "\n\r;|&`$()") {
 		return result, fmt.Errorf("invalid webroot")
@@ -375,9 +389,12 @@ func (s *OpsService) IssueCertificate(ctx context.Context, req CertIssueRequest)
 	}
 	var args []string
 	if dnsMode {
-		args = []string{"--issue", "--force", "--dns", "dns_cf", "-d", domain}
+		args = []string{"--issue", "--force", "--dns", "dns_cf"}
 	} else {
-		args = []string{"--issue", "--force", "-d", domain}
+		args = []string{"--issue", "--force"}
+	}
+	for _, item := range domains {
+		args = append(args, "-d", item)
 	}
 	if webroot != "" {
 		args = append(args, "--webroot", webroot)
