@@ -1707,6 +1707,41 @@ resolve_latest_tag() {
     curl -Ls --retry 5 --retry-delay 3 --connect-timeout 15 --max-time 60 "https://api.github.com/repos/yangxiaobai118/xs-ui/releases/latest" | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/'
 }
 
+# Prefer a working GitHub mirror: probe a small range and pick the fastest.
+xsui_release_bases() {
+    if [[ -n "${XSUI_DOWNLOAD_MIRROR:-}" ]]; then
+        printf '%s\n' "${XSUI_DOWNLOAD_MIRROR%/}"
+        return 0
+    fi
+    printf '%s\n' \
+        "https://ghfast.top/https://github.com/yangxiaobai118/xs-ui/releases/download" \
+        "https://gh-proxy.com/https://github.com/yangxiaobai118/xs-ui/releases/download" \
+        "https://ghproxy.net/https://github.com/yangxiaobai118/xs-ui/releases/download" \
+        "https://github.com/yangxiaobai118/xs-ui/releases/download"
+}
+
+xsui_probe_speed() {
+    local speed
+    speed=$(curl -fsL -r 0-262143 -o /dev/null --max-time 12 --connect-timeout 8 -w '%{speed_download}' "$1" 2>/dev/null)
+    [[ "${speed}" =~ ^[0-9]+([.][0-9]+)?$ ]] || speed=0
+    printf '%s' "${speed}"
+}
+
+xsui_pick_release_base() {
+    local tag="$1" asset="$2" base best="" best_speed=0 speed
+    while IFS= read -r base; do
+        speed=$(xsui_probe_speed "${base}/${tag}/${asset}")
+        if awk -v s="${speed}" -v b="${best_speed}" 'BEGIN{exit !(s > b)}'; then
+            best="${base}"
+            best_speed="${speed}"
+        fi
+    done < <(xsui_release_bases)
+    if [[ -z "${best}" ]]; then
+        best="https://github.com/yangxiaobai118/xs-ui/releases/download"
+    fi
+    printf '%s' "${best}"
+}
+
 # Releases publish <asset>.sha256 next to each archive. A mismatch or a failed
 # sidecar download aborts the install; only a 404 (releases predating the
 # sidecar) is tolerated with a warning.
@@ -1768,7 +1803,10 @@ install_xs-ui() {
             exit 1
         fi
         echo -e "已获取 xs-ui 最新版本: ${tag_version}，开始安装..."
-        curl -fLR --retry 5 --retry-delay 3 --connect-timeout 15 --speed-limit 1 --speed-time 300 -o ${xsui_folder}-linux-$(arch).tar.gz https://github.com/yangxiaobai118/xs-ui/releases/download/${tag_version}/xs-ui-linux-$(arch).tar.gz
+        release_base=$(xsui_pick_release_base "${tag_version}" "xs-ui-linux-$(arch).tar.gz")
+        archive_url="${release_base}/${tag_version}/xs-ui-linux-$(arch).tar.gz"
+        echo "Download: ${archive_url}"
+        curl -fLR --retry 5 --retry-delay 3 --connect-timeout 15 --speed-limit 1 --speed-time 300 -o ${xsui_folder}-linux-$(arch).tar.gz "${archive_url}"
         if [[ $? -ne 0 ]]; then
             echo -e "${red}下载 xs-ui 失败，请确认服务器可以访问 GitHub ${plain}"
             exit 1
@@ -1778,7 +1816,7 @@ install_xs-ui() {
             echo -e "${red}下载的 xs-ui 发布压缩包为空${plain}"
             exit 1
         fi
-        verify_release_checksum "https://github.com/yangxiaobai118/xs-ui/releases/download/${tag_version}/xs-ui-linux-$(arch).tar.gz" "${xsui_folder}-linux-$(arch).tar.gz"
+        verify_release_checksum "${archive_url}" "${xsui_folder}-linux-$(arch).tar.gz"
     else
         tag_version=$1
         # The rolling dev channel ships under a fixed, non-semver tag that is

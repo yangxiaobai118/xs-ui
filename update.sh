@@ -528,7 +528,42 @@ update_xs-ui() {
     # The unit files are only fetched when the release tarball lacks them, so
     # they are checked at that point instead of here.
     [[ $release == "alpine" ]] && require_repo_files "${script_ref}" "xs-ui.rc"
-    local archive_url="https://github.com/yangxiaobai118/xs-ui/releases/download/${tag_version}/xs-ui-linux-$(arch).tar.gz"
+    # Prefer a working GitHub mirror: probe a small range and pick the fastest.
+    xsui_release_bases() {
+        if [[ -n "${XSUI_DOWNLOAD_MIRROR:-}" ]]; then
+            printf '%s\n' "${XSUI_DOWNLOAD_MIRROR%/}"
+            return 0
+        fi
+        printf '%s\n' \
+            "https://ghfast.top/https://github.com/yangxiaobai118/xs-ui/releases/download" \
+            "https://gh-proxy.com/https://github.com/yangxiaobai118/xs-ui/releases/download" \
+            "https://ghproxy.net/https://github.com/yangxiaobai118/xs-ui/releases/download" \
+            "https://github.com/yangxiaobai118/xs-ui/releases/download"
+    }
+    xsui_probe_speed() {
+        local speed
+        speed=$(curl -fsL -r 0-262143 -o /dev/null --max-time 12 --connect-timeout 8 -w '%{speed_download}' "$1" 2>/dev/null)
+        [[ "${speed}" =~ ^[0-9]+([.][0-9]+)?$ ]] || speed=0
+        printf '%s' "${speed}"
+    }
+    xsui_pick_release_base() {
+        local tag="$1" asset="$2" base best="" best_speed=0 speed
+        while IFS= read -r base; do
+            speed=$(xsui_probe_speed "${base}/${tag}/${asset}")
+            if awk -v s="${speed}" -v b="${best_speed}" 'BEGIN{exit !(s > b)}'; then
+                best="${base}"
+                best_speed="${speed}"
+            fi
+        done < <(xsui_release_bases)
+        if [[ -z "${best}" ]]; then
+            best="https://github.com/yangxiaobai118/xs-ui/releases/download"
+        fi
+        printf '%s' "${best}"
+    }
+    local release_base
+    release_base=$(xsui_pick_release_base "${tag_version}" "xs-ui-linux-$(arch).tar.gz")
+    local archive_url="${release_base}/${tag_version}/xs-ui-linux-$(arch).tar.gz"
+    echo -e "Download: ${archive_url}"
 local archive_size
 archive_size=$(${curl_bin} -fsSLI --retry 3 --connect-timeout 15 "${archive_url}" 2>/dev/null | tr -d '\r' | awk 'tolower($1)=="content-length:" {print $2}' | tail -n 1)
 if [ -n "${archive_size}" ]; then
@@ -547,7 +582,7 @@ ${curl_bin} -fL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 1
     # predating the sidecar) is tolerated with a warning.
     archive="${xsui_folder}-linux-$(arch).tar.gz"
     rm -f "${archive}.sha256"
-    sidecar_code=$(${curl_bin} -sL --retry 3 --retry-delay 3 --connect-timeout 15 --max-time 60 -o "${archive}.sha256" -w '%{http_code}' "https://github.com/yangxiaobai118/xs-ui/releases/download/${tag_version}/xs-ui-linux-$(arch).tar.gz.sha256" 2> /dev/null)
+    sidecar_code=$(${curl_bin} -sL --retry 3 --retry-delay 3 --connect-timeout 15 --max-time 60 -o "${archive}.sha256" -w '%{http_code}' "${release_base}/${tag_version}/xs-ui-linux-$(arch).tar.gz.sha256" 2> /dev/null)
     if [[ "${sidecar_code}" == "200" ]]; then
         expected_sha256=$(awk 'NR == 1 {print $1}' "${archive}.sha256")
         actual_sha256=$(sha256sum "${archive}" | awk '{print $1}')
