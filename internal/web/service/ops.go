@@ -520,7 +520,20 @@ func (s *OpsService) Logs(service string, lines int) ([]string, error) {
 	case "sing-box":
 		return singbox.GetManager().Logs(lines)
 	case "xray":
-		return s.serverService.GetLogs(strconv.Itoa(lines), "", ""), nil
+		entries := s.serverService.GetLogs(strconv.Itoa(lines), "", "")
+		if len(entries) == 0 {
+			if out, err := exec.Command("journalctl", "-u", "xs-ui", "-n", strconv.Itoa(lines*4), "--no-pager").Output(); err == nil {
+				for _, line := range strings.Split(strings.TrimRight(string(out), "\n"), "\n") {
+					if strings.Contains(strings.ToLower(line), "xray") {
+						entries = append(entries, line)
+					}
+				}
+				if len(entries) > lines {
+					entries = entries[len(entries)-lines:]
+				}
+			}
+		}
+		return entries, nil
 	case "nginx":
 		return tailFile("/var/log/nginx/error.log", lines), nil
 	case "panel", "sub", "":
