@@ -1299,9 +1299,19 @@ export default function SingboxPage() {
         : '/panel/api/singbox/inbounds/add';
       const msg = await HttpUtil.post<SingboxInboundView>(url, payload);
       if (msg.success) {
+        if (msg.obj) {
+          const created = msg.obj;
+          setInbounds((current) =>
+            draft.id
+              ? current.map((row) => (row.id === created.id ? created : row))
+              : [...current.filter((row) => row.id !== created.id), created],
+          );
+        }
         setDraft(null);
         await loadInbounds();
         await loadStatus();
+      } else {
+        message.error(msg.msg ?? t('pages.ops.actionFailed'));
       }
     });
   };
