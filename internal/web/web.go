@@ -321,6 +321,7 @@ const (
 	// stacks overlapping samplers; subscribers rate-limit alerts to 1/min anyway.
 	cadenceCPUAlarm    = "@every 1m"
 	cadenceMemoryAlarm = "@every 1m"
+	cadenceCertRenew   = "@every 6h"
 )
 
 // startTask schedules background jobs (Xray checks, traffic jobs, cron
@@ -334,6 +335,13 @@ func (s *Server) startTask(restartXray bool, loc *time.Location) {
 	}
 	// Check whether xray is running every second
 	_, _ = s.cron.AddJob(cadenceXrayRunning, job.NewCheckXrayRunningJob())
+
+	// Renew panel certificates inside 30 days, stopping nginx for standalone.
+	_, _ = s.cron.AddFunc(cadenceCertRenew, func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+		defer cancel()
+		_ = (&service.OpsService{}).RenewExpiringCertificates(ctx)
+	})
 
 	// Check if xray needs to be restarted every 30 seconds
 	_, _ = s.cron.AddFunc(cadenceXrayRestart, func() {

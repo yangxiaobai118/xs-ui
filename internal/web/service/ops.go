@@ -512,6 +512,46 @@ func (s *OpsService) Certificates() []OpsCert {
 	return certs
 }
 
+// RenewExpiringCertificates renews panel-managed certificates inside 30 days.
+func (s *OpsService) RenewExpiringCertificates(ctx context.Context) error {
+	certIssueState.mu.Lock()
+	running := certIssueState.running
+	certIssueState.mu.Unlock()
+	if running {
+		return nil
+	}
+	base := filepath.Join(acmeHome(), ".acme.sh")
+	entries, err := os.ReadDir(base)
+	if err != nil {
+		return nil
+	}
+	for _, entry := range entries {
+		if !entry.IsDir() {
+			continue
+		}
+		domain := strings.TrimSuffix(entry.Name(), "_ecc")
+		raw, readErr := os.ReadFile(filepath.Join(base, entry.Name(), "fullchain.cer"))
+		if readErr != nil {
+			continue
+		}
+		block, _ := pem.Decode(raw)
+		if block == nil {
+			continue
+		}
+		cert, parseErr := x509.ParseCertificate(block.Bytes)
+		if parseErr != nil {
+			continue
+		}
+		if time.Until(cert.NotAfter) > 30*24*time.Hour {
+			continue
+		}
+		if _, issueErr := s.IssueCertificate(ctx, CertIssueRequest{Domain: domain}); issueErr != nil {
+			return issueErr
+		}
+	}
+	return nil
+}
+
 func (s *OpsService) Logs(service string, lines int) ([]string, error) {
 	if lines <= 0 || lines > 2000 {
 		lines = 200
