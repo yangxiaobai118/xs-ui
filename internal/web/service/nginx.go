@@ -424,8 +424,9 @@ func (s *NginxService) frontData(front model.NginxFront) (nginx.FrontData, error
 	if err != nil {
 		return nginx.FrontData{}, err
 	}
+	panelTLS := certFile != "" && keyFile != ""
 	return nginx.FrontData{
-		Front: front, PanelHost: listen, PanelPort: port,
+		Front: front, PanelHost: listen, PanelPort: port, PanelTLS: panelTLS,
 		SubHost: subListen, SubPort: subPort, SubPath: subPath,
 		Routes: routes, ACMEWebroot: front.FallbackRoot,
 		HTTP2Legacy: nginxHTTP2Legacy(),
