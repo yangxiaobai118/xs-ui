@@ -751,7 +751,7 @@ export default function NginxPage() {
                         </Space.Compact>
                       )}
                     </Col>
-                    <Col span={12}>
+                    <Col span={24}>
                       <FieldLabel text={t('pages.nginx.udpPort')} tip={t('pages.nginx.tips.udpPort')} />
                       {udpRows.map((row, index) => (
                         <Space key={index} style={{ width: '100%', marginBottom: 6 }}>
@@ -767,7 +767,7 @@ export default function NginxPage() {
                             }
                           />
                           <AutoComplete
-                            style={{ flex: 1 }}
+                            style={{ flex: 1, minWidth: 260 }}
                             value={row.target}
                             options={udpInbounds.map((ib) => ({
                               value: `127.0.0.1:${ib.port}`,
