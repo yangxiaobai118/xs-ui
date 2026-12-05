@@ -769,8 +769,8 @@ func (s *SettingService) SetCertFile(webCertFile string) error {
 
 func (s *SettingService) GetCertFile() (string, error) {
 	value, err := s.getString("webCertFile")
-	if err == nil && strings.TrimSpace(value) != "" {
-		return value, nil
+	if err == nil {
+		return strings.TrimSpace(value), nil
 	}
 	fallback := filepath.Join(filepath.Dir(config.GetDBPath()), "cert", "fullchain.pem")
 	if _, statErr := os.Stat(fallback); statErr == nil {
@@ -887,8 +887,8 @@ func (s *SettingService) SetKeyFile(webKeyFile string) error {
 
 func (s *SettingService) GetKeyFile() (string, error) {
 	value, err := s.getString("webKeyFile")
-	if err == nil && strings.TrimSpace(value) != "" {
-		return value, nil
+	if err == nil {
+		return strings.TrimSpace(value), nil
 	}
 	fallback := filepath.Join(filepath.Dir(config.GetDBPath()), "cert", "key.pem")
 	if _, statErr := os.Stat(fallback); statErr == nil {
