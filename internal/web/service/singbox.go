@@ -478,12 +478,18 @@ func (s *SingboxService) options() singbox.Options {
 			}
 		}
 	}
+	xrayConfig := ""
+	var xraySetting model.Setting
+	if err := database.GetDB().Where("key = ?", "xrayTemplateConfig").First(&xraySetting).Error; err == nil {
+		xrayConfig = xraySetting.Value
+	}
 	return singbox.Options{
-		LogLevel:  "warn",
-		ClashPort: 9090,
-		CertFile:  certFile,
-		KeyFile:   keyFile,
-		TLS:       templates,
+		LogLevel:   "warn",
+		ClashPort:  9090,
+		CertFile:   certFile,
+		KeyFile:    keyFile,
+		TLS:        templates,
+		XrayConfig: xrayConfig,
 	}
 }
 

@@ -18,6 +18,7 @@ type Options struct {
 	V2rayAPIListen string
 	CertFile       string
 	KeyFile        string
+	XrayConfig     string
 }
 
 func (o Options) logLevel() string {
@@ -57,12 +58,24 @@ func BuildConfig(inbounds []*model.SingboxInbound, clients map[int][]model.Singb
 	if opts.LogOutput != "" {
 		logBlock["output"] = opts.LogOutput
 	}
+	outbounds := []any{map[string]any{"type": "direct", "tag": "direct"}}
+	rules := []any{map[string]any{"ip_is_private": true, "outbound": "direct"}}
+	if opts.XrayConfig != "" {
+		extraOutbounds, extraRules := MirrorXrayRoute(opts.XrayConfig)
+		for _, outbound := range extraOutbounds {
+			if item, ok := outbound.(map[string]any); ok && item["tag"] == "direct" {
+				continue
+			}
+			outbounds = append(outbounds, outbound)
+		}
+		rules = append(extraRules, rules...)
+	}
 	cfg := map[string]any{
 		"log":       logBlock,
 		"inbounds":  built,
-		"outbounds": []any{map[string]any{"type": "direct", "tag": "direct"}},
+		"outbounds": outbounds,
 		"route": map[string]any{
-			"rules": []any{map[string]any{"ip_is_private": true, "outbound": "direct"}},
+			"rules": rules,
 			"final": "direct",
 		},
 	}
