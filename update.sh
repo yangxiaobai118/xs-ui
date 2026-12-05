@@ -538,11 +538,14 @@ update_xs-ui() {
             "https://ghfast.top/https://github.com/yangxiaobai118/xs-ui/releases/download" \
             "https://gh-proxy.com/https://github.com/yangxiaobai118/xs-ui/releases/download" \
             "https://ghproxy.net/https://github.com/yangxiaobai118/xs-ui/releases/download" \
+            "https://gh.llkk.cc/https://github.com/yangxiaobai118/xs-ui/releases/download" \
+            "https://github.moeyy.xyz/https://github.com/yangxiaobai118/xs-ui/releases/download" \
+            "https://ghproxy.cc/https://github.com/yangxiaobai118/xs-ui/releases/download" \
             "https://github.com/yangxiaobai118/xs-ui/releases/download"
     }
     xsui_probe_speed() {
         local speed
-        speed=$(curl -fsL -r 0-262143 -o /dev/null --max-time 12 --connect-timeout 8 -w '%{speed_download}' "$1" 2>/dev/null || true)
+        speed=$(${curl_bin} -fsL -r 0-262143 -o /dev/null --max-time 12 --connect-timeout 8 -w '%{speed_download}' "$1" 2>/dev/null || true)
         [[ "${speed}" =~ ^[0-9]+([.][0-9]+)?$ ]] || speed=0
         printf '%s' "${speed}"
     }
@@ -560,19 +563,47 @@ update_xs-ui() {
         fi
         printf '%s' "${best}"
     }
+    # Download with resume; if a source stalls, move to the next candidate.
+    xsui_download_archive() {
+        local tag="$1" asset="$2" dest="$3" base speed
+        local -a bases=() speeds=()
+        while IFS= read -r base; do
+            speed=$(xsui_probe_speed "${base}/${tag}/${asset}")
+            bases+=("${base}")
+            speeds+=("${speed}")
+        done < <(xsui_release_bases)
+        local i j n=${#bases[@]} tmp
+        for ((i = 0; i < n; i++)); do
+            for ((j = i + 1; j < n; j++)); do
+                if awk -v a="${speeds[j]}" -v b="${speeds[i]}" 'BEGIN{exit !(a > b)}'; then
+                    tmp=${speeds[i]}; speeds[i]=${speeds[j]}; speeds[j]=$tmp
+                    tmp=${bases[i]}; bases[i]=${bases[j]}; bases[j]=$tmp
+                fi
+            done
+        done
+        for base in "${bases[@]}"; do
+            echo -e "Source: ${base}"
+            if ${curl_bin} -fL -C - --retry 3 --retry-delay 3 --retry-all-errors --connect-timeout 15 --speed-limit 51200 --speed-time 20 --max-time 1800 -o "${dest}" "${base}/${tag}/${asset}"; then
+                if [[ -s "${dest}" ]]; then
+                    printf '%s' "${base}" > "${dest}.base"
+                    return 0
+                fi
+            fi
+            echo -e "Source too slow, switching to the next one..."
+        done
+        return 1
+    }
     local release_base
-    release_base=$(xsui_pick_release_base "${tag_version}" "xs-ui-linux-$(arch).tar.gz")
+    if ! xsui_download_archive "${tag_version}" "xs-ui-linux-$(arch).tar.gz" "${xsui_folder}-linux-$(arch).tar.gz"; then
+        _fail "下载失败：请检查网络，或设置 XSUI_DOWNLOAD_MIRROR"
+    fi
+    release_base=$(cat "${xsui_folder}-linux-$(arch).tar.gz.base")
     local archive_url="${release_base}/${tag_version}/xs-ui-linux-$(arch).tar.gz"
-    echo -e "Download: ${archive_url}"
 local archive_size
 archive_size=$(${curl_bin} -fsSLI --retry 3 --connect-timeout 15 "${archive_url}" 2>/dev/null | tr -d '\r' | awk 'tolower($1)=="content-length:" {print $2}' | tail -n 1)
 if [ -n "${archive_size}" ]; then
     echo -e "安装包大小: $(awk -v s="${archive_size}" 'BEGIN {printf "%.1f MB", s/1048576}')"
 fi
-${curl_bin} -fL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 15 --speed-limit 1 --speed-time 300 --max-time 1800 -o ${xsui_folder}-linux-$(arch).tar.gz "${archive_url}"
-    if [[ $? -ne 0 ]]; then
-        _fail "错误：下载 xs-ui 失败，请确认服务器可以访问 GitHub"
-    fi
     if [[ ! -s ${xsui_folder}-linux-$(arch).tar.gz ]]; then
         rm ${xsui_folder}-linux-$(arch).tar.gz -f > /dev/null 2>&1
         _fail "错误：下载的 xs-ui 发布压缩包为空，请确认服务器可以访问 GitHub"
