@@ -554,6 +554,14 @@ func (s *OpsService) SetCertRenewSchedule(enable bool, at string) error {
 	return (&SettingService{}).SetCertRenewSchedule(enable, at)
 }
 
+func (s *OpsService) CertConfig() CertConfig {
+	return (&SettingService{}).CertConfig()
+}
+
+func (s *OpsService) SetCertConfig(config CertConfig) error {
+	return (&SettingService{}).SetCertConfig(config)
+}
+
 // RestartCoresForCertificate reloads nginx and restarts sing-box and Xray so
 // every core presents the renewed certificate.
 func (s *OpsService) RestartCoresForCertificate() {

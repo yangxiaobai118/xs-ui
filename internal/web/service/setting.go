@@ -791,6 +791,31 @@ func (s *SettingService) DirectHTTPSConfigured() bool {
 	return err == nil
 }
 
+type CertConfig struct {
+	Domain    string `json:"domain"`
+	Email     string `json:"email"`
+	Mode      string `json:"mode"`
+	CfToken   string `json:"cfToken"`
+	CfAccount string `json:"cfAccount"`
+}
+
+func (s *SettingService) CertConfig() CertConfig {
+	domain, _ := s.getString("certDomain")
+	email, _ := s.getString("certEmail")
+	mode, token, account := s.CertDNSConfig()
+	return CertConfig{Domain: domain, Email: email, Mode: mode, CfToken: token, CfAccount: account}
+}
+
+func (s *SettingService) SetCertConfig(config CertConfig) error {
+	if err := s.setString("certDomain", config.Domain); err != nil {
+		return err
+	}
+	if err := s.setString("certEmail", config.Email); err != nil {
+		return err
+	}
+	return s.SetCertDNSConfig(config.Mode, config.CfToken, config.CfAccount)
+}
+
 func (s *SettingService) CertDNSConfig() (mode, token, account string) {
 	mode, _ = s.getString("certValidateMode")
 	token, _ = s.getString("certCfToken")

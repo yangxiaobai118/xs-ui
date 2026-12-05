@@ -21201,6 +21201,64 @@
         }
       }
     },
+    "/panel/api/ops/cert/config": {
+      "get": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Read the saved certificate request fields.",
+        "operationId": "get_panel_api_ops_cert_config",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Save the certificate request fields without issuing.",
+        "operationId": "post_panel_api_ops_cert_config",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/api/ops/cert/schedule": {
       "get": {
         "tags": [

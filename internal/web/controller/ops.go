@@ -29,6 +29,8 @@ func (a *OpsController) initRouter(g *gin.RouterGroup) {
 	g.GET("/certs", a.certs)
 	g.POST("/cert/issue", a.issueCert)
 	g.GET("/cert/status", a.certStatus)
+	g.GET("/cert/config", a.certConfig)
+	g.POST("/cert/config", a.saveCertConfig)
 	g.GET("/cert/schedule", a.certSchedule)
 	g.POST("/cert/schedule", a.saveCertSchedule)
 	g.GET("/cert/webroot", a.certWebroot)
@@ -79,6 +81,18 @@ func (a *OpsController) issueCert(c *gin.Context) {
 		return
 	}
 	jsonMsgObj(c, "issue certificate", gin.H{"started": true}, nil)
+}
+
+func (a *OpsController) certConfig(c *gin.Context) {
+	jsonObj(c, a.svc.CertConfig(), nil)
+}
+
+func (a *OpsController) saveCertConfig(c *gin.Context) {
+	req, ok := middleware.BindAndValidate[service.CertConfig](c)
+	if !ok {
+		return
+	}
+	jsonMsg(c, "save certificate config", a.svc.SetCertConfig(*req))
 }
 
 func (a *OpsController) certSchedule(c *gin.Context) {

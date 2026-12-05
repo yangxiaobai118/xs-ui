@@ -235,6 +235,43 @@ export default function OpsPage() {
     });
   }, []);
 
+  useEffect(() => {
+    void HttpUtil.get<{
+      domain: string;
+      email: string;
+      mode: string;
+      cfToken: string;
+      cfAccount: string;
+    }>('/panel/api/ops/cert/config', undefined, { silent: true }).then((msg) => {
+      if (msg.success && msg.obj) {
+        setCertDomain(msg.obj.domain);
+        setCertEmail(msg.obj.email);
+        setCertMode(msg.obj.mode || 'http');
+        setCertCfToken(msg.obj.cfToken || '');
+        setCertCfAccount(msg.obj.cfAccount || '');
+      }
+    });
+  }, []);
+
+  const saveCertConfig = async () => {
+    const msg = await HttpUtil.post(
+      '/panel/api/ops/cert/config',
+      {
+        domain: certDomain,
+        email: certEmail,
+        mode: certMode,
+        cfToken: certCfToken,
+        cfAccount: certCfAccount,
+      },
+      { silent: true },
+    );
+    if (msg.success) {
+      message.success(t('pages.ops.actionDone'));
+    } else {
+      message.error(msg.msg ?? t('pages.ops.actionFailed'));
+    }
+  };
+
   const saveCertSchedule = async (enabled: boolean, at: string) => {
     const msg = await HttpUtil.post(
       '/panel/api/ops/cert/schedule',
@@ -615,6 +652,9 @@ export default function OpsPage() {
           message={`自动续签成功（${certRenewAt}）`}
         />
       ) : null}
+      <OpsRow title="保存配置" description="保存域名、邮箱、验证方式和 Token，不会申请证书。">
+        <Button onClick={() => void saveCertConfig()}>保存</Button>
+      </OpsRow>
       <OpsRow title={t('pages.ops.certIssue')}>
         <Button
           type="primary"
