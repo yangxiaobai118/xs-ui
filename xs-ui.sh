@@ -278,7 +278,7 @@ xsui_env_file_path() {
 }
 
 uninstall() {
-    confirm "确定要卸载面板吗？Xray 也会被一并卸载！(Uninstall the panel)" "n"
+    confirm "确定要卸载面板吗？Xray、Sing-box 以及 nginx 中的 xs-ui 配置也会被一并卸载！(Uninstall the panel)" "n"
     if [[ $? != 0 ]]; then
         if [[ $# == 0 ]]; then
             show_menu
@@ -315,8 +315,37 @@ uninstall() {
     rm ${xsui_folder}/ -rf
     rm -f "$db_env_file"
 
+    # Stop stray cores and drop the nginx files/config includes xs-ui owns.
+    pkill -f '/etc/xs-ui/singbox' 2>/dev/null || true
+    pkill -f "${xsui_folder}/bin/config.json" 2>/dev/null || true
+    rm -f /etc/nginx/conf.d/xs-ui-front-http.conf \
+        /etc/nginx/xs-ui-stream.conf \
+        /etc/nginx/xs-ui-udp.conf 2>/dev/null || true
+    if [[ -f /etc/nginx/nginx.conf ]]; then
+        sed -i '\#include /etc/nginx/xs-ui-stream.conf;#d' /etc/nginx/nginx.conf 2>/dev/null || true
+        sed -i '\#include /etc/nginx/xs-ui-udp.conf;#d' /etc/nginx/nginx.conf 2>/dev/null || true
+        if command -v nginx > /dev/null 2>&1 && nginx -t > /dev/null 2>&1; then
+            systemctl reload nginx > /dev/null 2>&1 || true
+        fi
+    fi
+
     if [[ "$panel_used_postgres" == "true" ]] && postgresql_installed; then
         purge_postgresql
+    fi
+
+    confirm "是否同时卸载 nginx 软件包？其他网站会受影响！(Remove the nginx package)" "n"
+    if [[ $? == 0 ]]; then
+        if command -v apt-get > /dev/null 2>&1; then
+            apt-get purge -y nginx nginx-common nginx-full > /dev/null 2>&1 || true
+        elif command -v dnf > /dev/null 2>&1; then
+            dnf remove -y nginx > /dev/null 2>&1 || true
+        elif command -v yum > /dev/null 2>&1; then
+            yum remove -y nginx > /dev/null 2>&1 || true
+        elif command -v apk > /dev/null 2>&1; then
+            apk del nginx > /dev/null 2>&1 || true
+        elif command -v pacman > /dev/null 2>&1; then
+            pacman -Rns --noconfirm nginx > /dev/null 2>&1 || true
+        fi
     fi
 
     echo ""
