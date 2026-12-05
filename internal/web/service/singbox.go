@@ -265,6 +265,9 @@ func (s *SingboxService) ClientLinks(id int, host string) ([]singbox.ClientLink,
 		return nil, err
 	}
 	var tlsClient map[string]any
+	if inbound.FrontDomain != "" {
+		host = inbound.FrontDomain
+	}
 	if inbound.TlsId != nil {
 		var row model.SingboxTLS
 		if err := database.GetDB().First(&row, *inbound.TlsId).Error; err == nil {
