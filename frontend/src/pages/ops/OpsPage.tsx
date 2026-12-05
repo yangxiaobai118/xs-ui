@@ -242,6 +242,7 @@ export default function OpsPage() {
       mode: string;
       cfToken: string;
       cfAccount: string;
+      standalone: boolean;
     }>('/panel/api/ops/cert/config', undefined, { silent: true }).then((msg) => {
       if (msg.success && msg.obj) {
         setCertDomain(msg.obj.domain);
@@ -249,6 +250,7 @@ export default function OpsPage() {
         setCertMode(msg.obj.mode || 'http');
         setCertCfToken(msg.obj.cfToken || '');
         setCertCfAccount(msg.obj.cfAccount || '');
+        setCertStandalone(Boolean(msg.obj.standalone));
       }
     });
   }, []);
@@ -262,6 +264,7 @@ export default function OpsPage() {
         mode: certMode,
         cfToken: certCfToken,
         cfAccount: certCfAccount,
+        standalone: certStandalone,
       },
       { silent: true },
     );
@@ -572,7 +575,10 @@ export default function OpsPage() {
         <Select
           style={{ width: 320 }}
           value={certMode}
-          onChange={setCertMode}
+          onChange={(value) => {
+            setCertMode(value);
+            setCertStandalone(value !== 'dns');
+          }}
           options={[
             { value: 'http', label: 'HTTP-01（80 端口 / webroot）' },
             { value: 'dns', label: 'DNS（Cloudflare Token）' },

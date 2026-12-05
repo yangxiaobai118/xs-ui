@@ -792,18 +792,26 @@ func (s *SettingService) DirectHTTPSConfigured() bool {
 }
 
 type CertConfig struct {
-	Domain    string `json:"domain" form:"domain"`
-	Email     string `json:"email" form:"email"`
-	Mode      string `json:"mode" form:"mode"`
-	CfToken   string `json:"cfToken" form:"cfToken"`
-	CfAccount string `json:"cfAccount" form:"cfAccount"`
+	Domain     string `json:"domain" form:"domain"`
+	Email      string `json:"email" form:"email"`
+	Mode       string `json:"mode" form:"mode"`
+	CfToken    string `json:"cfToken" form:"cfToken"`
+	CfAccount  string `json:"cfAccount" form:"cfAccount"`
+	Standalone bool   `json:"standalone" form:"standalone"`
 }
 
 func (s *SettingService) CertConfig() CertConfig {
 	domain, _ := s.getString("certDomain")
 	email, _ := s.getString("certEmail")
 	mode, token, account := s.CertDNSConfig()
-	return CertConfig{Domain: domain, Email: email, Mode: mode, CfToken: token, CfAccount: account}
+	standalone := mode != "dns"
+	if saved, err := s.getBool("certStandalone"); err == nil {
+		standalone = saved
+	}
+	return CertConfig{
+		Domain: domain, Email: email, Mode: mode, CfToken: token,
+		CfAccount: account, Standalone: standalone,
+	}
 }
 
 func (s *SettingService) SetCertConfig(config CertConfig) error {
@@ -811,6 +819,9 @@ func (s *SettingService) SetCertConfig(config CertConfig) error {
 		return err
 	}
 	if err := s.setString("certEmail", config.Email); err != nil {
+		return err
+	}
+	if err := s.setBool("certStandalone", config.Standalone); err != nil {
 		return err
 	}
 	return s.SetCertDNSConfig(config.Mode, config.CfToken, config.CfAccount)
