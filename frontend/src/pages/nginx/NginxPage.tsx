@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Alert,
+  AutoComplete,
   Button,
   Card,
   Col,
@@ -172,6 +173,8 @@ export default function NginxPage() {
   const [routes, setRoutes] = useState<NginxRoute[]>([]);
   const [routeDraft, setRouteDraft] = useState<Partial<NginxRoute> | null>(null);
   const [locations, setLocations] = useState<NginxLocation[]>([]);
+  const [udpRows, setUdpRows] = useState<{ port: number; target: string }[]>([]);
+  const [udpInbounds, setUdpInbounds] = useState<{ tag: string; protocol: string; port: number }[]>([]);
   const [locationsJson, setLocationsJson] = useState('');
   const [preview, setPreview] = useState<{ http?: string; stream?: string } | null>(null);
   const [applyNotice, setApplyNotice] = useState<string | null>(null);
@@ -219,25 +222,52 @@ export default function NginxPage() {
     );
   }, [status?.panelCertFile, status?.panelKeyFile]);
 
+  useEffect(() => {
+    void HttpUtil.get<{ tag: string; protocol: string; port: number }[]>(
+      '/panel/api/singbox/inbounds',
+      undefined,
+      { silent: true },
+    ).then((msg) => {
+      if (msg.success) {
+        setUdpInbounds((msg.obj ?? []).filter((row) => row.protocol === 'tuic' || row.protocol === 'hysteria2'));
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    try {
+      const rows = JSON.parse(front.udpForwards || '[]') as { port?: unknown; target?: unknown }[];
+      setUdpRows(
+        Array.isArray(rows)
+          ? rows.map((row) => ({ port: Number(row.port) || 0, target: String(row.target ?? '') }))
+          : [],
+      );
+    } catch {
+      setUdpRows([]);
+    }
+  }, [front.udpForwards]);
+
   const saveFront = async () =>
     run('save', async () => {
-      if (front.udpForwards.trim()) {
-        try {
-          const rows = JSON.parse(front.udpForwards) as Array<{ port?: unknown; target?: unknown }>;
-          if (!Array.isArray(rows)) throw new Error('array');
-          const seen = new Set<number>();
-          for (const row of rows) {
-            const port = Number(row.port);
-            const target = String(row.target ?? '').trim();
-            if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('port');
-            if (!target || target.includes(' ') || !target.includes(':')) throw new Error('target');
-            if (seen.has(port)) throw new Error('duplicate');
-            seen.add(port);
+      {
+        const seen = new Set<number>();
+        for (const row of udpRows) {
+          const target = row.target.trim();
+          if (!Number.isInteger(row.port) || row.port < 1 || row.port > 65535) {
+            message.error(t('pages.nginx.udpInvalid'));
+            return;
           }
-        } catch {
-          message.error(t('pages.nginx.udpInvalid'));
-          return;
+          if (!target || target.includes(' ') || !target.includes(':')) {
+            message.error(t('pages.nginx.udpInvalid'));
+            return;
+          }
+          if (seen.has(row.port)) {
+            message.error(t('pages.nginx.udpInvalid'));
+            return;
+          }
+          seen.add(row.port);
         }
+        front.udpForwards = JSON.stringify(udpRows.map((row) => ({ port: row.port, target: row.target.trim() })));
       }
       const msg = await HttpUtil.post<NginxFront>('/panel/api/nginx/front', front, {
         silent: true,
@@ -723,12 +753,44 @@ export default function NginxPage() {
                     </Col>
                     <Col span={12}>
                       <FieldLabel text={t('pages.nginx.udpPort')} tip={t('pages.nginx.tips.udpPort')} />
-                      <Input.TextArea
-                        rows={2}
-                        value={front.udpForwards}
-                        placeholder='[{"port":443,"target":"127.0.0.1:22153"}]'
-                        onChange={(event) => setFront({ ...front, udpForwards: event.target.value })}
-                      />
+                      {udpRows.map((row, index) => (
+                        <Space key={index} style={{ width: '100%', marginBottom: 6 }}>
+                          <InputNumber
+                            style={{ width: 100 }}
+                            min={1}
+                            max={65535}
+                            value={row.port || undefined}
+                            onChange={(value) =>
+                              setUdpRows((current) =>
+                                current.map((item, i) => (i === index ? { ...item, port: Number(value ?? 0) } : item)),
+                              )
+                            }
+                          />
+                          <AutoComplete
+                            style={{ flex: 1 }}
+                            value={row.target}
+                            options={udpInbounds.map((ib) => ({
+                              value: `127.0.0.1:${ib.port}`,
+                              label: `${ib.tag} (${ib.protocol})`,
+                            }))}
+                            placeholder="127.0.0.1:20443"
+                            onChange={(value) =>
+                              setUdpRows((current) =>
+                                current.map((item, i) => (i === index ? { ...item, target: value } : item)),
+                              )
+                            }
+                          />
+                          <Button
+                            danger
+                            onClick={() => setUdpRows((current) => current.filter((_, i) => i !== index))}
+                          >
+                            删除
+                          </Button>
+                        </Space>
+                      ))}
+                      <Button size="small" onClick={() => setUdpRows((current) => [...current, { port: 0, target: '' }])}>
+                        + 添加 UDP 转发
+                      </Button>
                     </Col>
                     <Col span={6}>
                       <FieldLabel text={t('pages.nginx.hsts')} tip={t('pages.nginx.tips.hsts')} />
