@@ -792,11 +792,11 @@ func (s *SettingService) DirectHTTPSConfigured() bool {
 }
 
 type CertConfig struct {
-	Domain    string `json:"domain"`
-	Email     string `json:"email"`
-	Mode      string `json:"mode"`
-	CfToken   string `json:"cfToken"`
-	CfAccount string `json:"cfAccount"`
+	Domain    string `json:"domain" form:"domain"`
+	Email     string `json:"email" form:"email"`
+	Mode      string `json:"mode" form:"mode"`
+	CfToken   string `json:"cfToken" form:"cfToken"`
+	CfAccount string `json:"cfAccount" form:"cfAccount"`
 }
 
 func (s *SettingService) CertConfig() CertConfig {
