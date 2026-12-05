@@ -47,6 +47,7 @@ interface SingboxInboundView {
   listen: string;
   port: number;
   frontDomain: string;
+  frontPort: number;
   security: string;
   network: string;
   path: string;
@@ -184,6 +185,7 @@ interface InboundDraft {
   port: number;
   listen: string;
   frontDomain: string;
+  frontPort: number;
   security: string;
   network: string;
   path: string;
@@ -231,6 +233,7 @@ function emptyDraft(): InboundDraft {
     port: 20443,
     listen: '127.0.0.1',
     frontDomain: '',
+    frontPort: 0,
     security: 'tls',
     network: 'tcp',
     path: '',
@@ -534,6 +537,15 @@ function InboundForm({
           <Input
             value={draft.frontDomain}
             onChange={(event) => update({ frontDomain: event.target.value })}
+          />
+        </Field>
+        <Field span={8} label="前置端口">
+          <InputNumber
+            style={{ width: '100%' }}
+            min={0}
+            max={65535}
+            value={draft.frontPort}
+            onChange={(value) => update({ frontPort: Number(value ?? 0) })}
           />
         </Field>
         {layout.transport && (

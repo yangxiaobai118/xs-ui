@@ -10,6 +10,7 @@ type SingboxInbound struct {
 	Listen      string `json:"listen" form:"listen" example:"127.0.0.1"`
 	Port        int    `json:"port" form:"port" gorm:"index" validate:"omitempty,gte=0,lte=65535" example:"20443"`
 	FrontDomain string `json:"frontDomain" form:"frontDomain" gorm:"column:front_domain;index" example:"hy.example.com"`
+	FrontPort   int    `json:"frontPort" form:"frontPort" gorm:"column:front_port;default:0" example:"443"`
 	Enable      bool   `json:"enable" form:"enable" gorm:"default:true" example:"true"`
 
 	Security                 string `json:"security" form:"security" validate:"omitempty,oneof=none tls reality" example:"tls"`

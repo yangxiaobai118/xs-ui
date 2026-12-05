@@ -44,6 +44,13 @@ func withTemplateTLS(inbound *model.SingboxInbound, tls map[string]any) *model.S
 	return &clone
 }
 
+func sharePort(inbound *model.SingboxInbound) int {
+	if inbound.FrontPort > 0 {
+		return inbound.FrontPort
+	}
+	return sharePort(inbound)
+}
+
 func BuildLinks(inbound *model.SingboxInbound, clients []model.SingboxClient, host string, tlsTemplates ...map[string]any) []ClientLink {
 	if inbound == nil {
 		return nil
@@ -86,9 +93,9 @@ func BuildLinks(inbound *model.SingboxInbound, clients []model.SingboxClient, ho
 		case "naive":
 			link = naiveLink(inbound, client, host)
 		case "socks":
-			link = socksLink(client, host, inbound.Port)
+			link = socksLink(client, host, sharePort(inbound))
 		case "http":
-			link = httpLink(client, host, inbound.Port)
+			link = httpLink(client, host, sharePort(inbound))
 		default:
 			link = outboundJSON(inbound, client, host)
 		}
@@ -108,13 +115,13 @@ func vlessLink(inbound *model.SingboxInbound, client model.SingboxClient, host s
 		params.Set("flow", client.Flow)
 	}
 	applySecurityParams(params, inbound)
-	return fmt.Sprintf("vless://%s@%s:%d?%s#%s", uuid, host, inbound.Port, params.Encode(), url.QueryEscape(linkName(inbound, client)))
+	return fmt.Sprintf("vless://%s@%s:%d?%s#%s", uuid, host, sharePort(inbound), params.Encode(), url.QueryEscape(linkName(inbound, client)))
 }
 
 func vmessLink(inbound *model.SingboxInbound, client model.SingboxClient, host string) string {
 	uuid := firstNonEmpty(client.UUID, client.Name)
 	payload := map[string]any{
-		"v": "2", "ps": linkName(inbound, client), "add": host, "port": strconv.Itoa(inbound.Port),
+		"v": "2", "ps": linkName(inbound, client), "add": host, "port": strconv.Itoa(sharePort(inbound)),
 		"id": uuid, "aid": "0", "scy": "auto", "net": networkName(inbound.Network), "type": "none",
 		"host": inbound.HostHeader, "path": inbound.Path, "tls": "",
 	}
@@ -133,13 +140,13 @@ func trojanLink(inbound *model.SingboxInbound, client model.SingboxClient, host 
 	password := firstNonEmpty(client.Password, client.UUID)
 	params := baseTransportParams(inbound, host)
 	applySecurityParams(params, inbound)
-	return fmt.Sprintf("trojan://%s@%s:%d?%s#%s", url.QueryEscape(password), host, inbound.Port, params.Encode(), url.QueryEscape(linkName(inbound, client)))
+	return fmt.Sprintf("trojan://%s@%s:%d?%s#%s", url.QueryEscape(password), host, sharePort(inbound), params.Encode(), url.QueryEscape(linkName(inbound, client)))
 }
 
 func shadowsocksLink(inbound *model.SingboxInbound, host string) string {
 	userinfo := base64.RawURLEncoding.EncodeToString([]byte(inbound.Method + ":" + inbound.Password))
 	name := url.QueryEscape(firstNonEmpty(inbound.Tag, "shadowsocks"))
-	return fmt.Sprintf("ss://%s@%s:%d#%s", userinfo, host, inbound.Port, name)
+	return fmt.Sprintf("ss://%s@%s:%d#%s", userinfo, host, sharePort(inbound), name)
 }
 
 func hysteria2Link(inbound *model.SingboxInbound, client model.SingboxClient, host string) string {
@@ -150,7 +157,7 @@ func hysteria2Link(inbound *model.SingboxInbound, client model.SingboxClient, ho
 		params.Set("obfs", firstNonEmpty(inbound.ObfsType, "salamander"))
 		params.Set("obfs-password", inbound.ObfsPassword)
 	}
-	return fmt.Sprintf("hysteria2://%s@%s:%d?%s#%s", url.QueryEscape(password), host, inbound.Port, params.Encode(), url.QueryEscape(linkName(inbound, client)))
+	return fmt.Sprintf("hysteria2://%s@%s:%d?%s#%s", url.QueryEscape(password), host, sharePort(inbound), params.Encode(), url.QueryEscape(linkName(inbound, client)))
 }
 
 func hysteriaLink(inbound *model.SingboxInbound, client model.SingboxClient, host string) string {
@@ -164,7 +171,7 @@ func hysteriaLink(inbound *model.SingboxInbound, client model.SingboxClient, hos
 	if inbound.DownMbps > 0 {
 		params.Set("downmbps", strconv.Itoa(inbound.DownMbps))
 	}
-	return fmt.Sprintf("hysteria://%s:%d?%s#%s", host, inbound.Port, params.Encode(), url.QueryEscape(linkName(inbound, client)))
+	return fmt.Sprintf("hysteria://%s:%d?%s#%s", host, sharePort(inbound), params.Encode(), url.QueryEscape(linkName(inbound, client)))
 }
 
 func tuicLink(inbound *model.SingboxInbound, client model.SingboxClient, host string) string {
@@ -176,18 +183,18 @@ func tuicLink(inbound *model.SingboxInbound, client model.SingboxClient, host st
 	if inbound.CongestionControl != "" {
 		params.Set("congestion_control", inbound.CongestionControl)
 	}
-	return fmt.Sprintf("tuic://%s:%s@%s:%d?%s#%s", uuid, url.QueryEscape(password), host, inbound.Port, params.Encode(), url.QueryEscape(linkName(inbound, client)))
+	return fmt.Sprintf("tuic://%s:%s@%s:%d?%s#%s", uuid, url.QueryEscape(password), host, sharePort(inbound), params.Encode(), url.QueryEscape(linkName(inbound, client)))
 }
 
 func anytlsLink(inbound *model.SingboxInbound, client model.SingboxClient, host string) string {
 	password := firstNonEmpty(client.Password, client.UUID)
 	params := url.Values{}
 	params.Set("sni", firstNonEmpty(inbound.Sni, inbound.FrontDomain))
-	return fmt.Sprintf("anytls://%s@%s:%d?%s#%s", url.QueryEscape(password), host, inbound.Port, params.Encode(), url.QueryEscape(linkName(inbound, client)))
+	return fmt.Sprintf("anytls://%s@%s:%d?%s#%s", url.QueryEscape(password), host, sharePort(inbound), params.Encode(), url.QueryEscape(linkName(inbound, client)))
 }
 
 func naiveLink(inbound *model.SingboxInbound, client model.SingboxClient, host string) string {
-	return fmt.Sprintf("naive+https://%s:%s@%s:%d#%s", url.QueryEscape(client.Name), url.QueryEscape(client.Password), host, inbound.Port, url.QueryEscape(linkName(inbound, client)))
+	return fmt.Sprintf("naive+https://%s:%s@%s:%d#%s", url.QueryEscape(client.Name), url.QueryEscape(client.Password), host, sharePort(inbound), url.QueryEscape(linkName(inbound, client)))
 }
 
 func socksLink(client model.SingboxClient, host string, port int) string {
@@ -203,7 +210,7 @@ func httpLink(client model.SingboxClient, host string, port int) string {
 func outboundJSON(inbound *model.SingboxInbound, client model.SingboxClient, host string) string {
 	outbound := map[string]any{
 		"type": inbound.Protocol, "tag": linkName(inbound, client),
-		"server": host, "server_port": inbound.Port,
+		"server": host, "server_port": sharePort(inbound),
 	}
 	if client.Password != "" {
 		outbound["password"] = client.Password

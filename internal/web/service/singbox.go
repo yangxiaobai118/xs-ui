@@ -134,7 +134,7 @@ func (s *SingboxService) UpdateInbound(id int, in *model.SingboxInbound) (*model
 		return nil, err
 	}
 	columns := []string{
-		"tag", "protocol", "listen", "port", "front_domain", "security", "network", "path",
+		"tag", "protocol", "listen", "port", "front_domain", "front_port", "security", "network", "path",
 		"host_header", "sni", "alpn", "tls_id", "cert_file", "key_file", "reality_dest", "reality_private_key",
 		"reality_short_ids", "method", "password", "up_mbps", "down_mbps", "obfs_type",
 		"obfs_password", "congestion_control", "zero_rtt", "handshake_server", "handshake_port",

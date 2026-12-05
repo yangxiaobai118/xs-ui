@@ -28,6 +28,10 @@ func (s *SingboxService) ClientLinksByEmail(host, name string) ([]string, error)
 			continue
 		}
 		seen[inboundID] = true
+		inbound, err := s.GetInbound(inboundID)
+		if err != nil || !inbound.Enable {
+			continue
+		}
 		rendered, err := s.ClientLinks(inboundID, host)
 		if err != nil {
 			continue
