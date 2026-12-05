@@ -514,8 +514,11 @@ func (s *OpsService) Certificates() []OpsCert {
 
 // CertRenewScheduleView is the configurable daily renewal time.
 type CertRenewScheduleView struct {
-	Enabled bool   `json:"enabled"`
-	Time    string `json:"time"`
+	Enabled   bool   `json:"enabled"`
+	Time      string `json:"time"`
+	LastOK    bool   `json:"lastOk"`
+	LastAt    string `json:"lastAt"`
+	LastError string `json:"lastError"`
 }
 
 func (s *OpsService) CertRenewSchedule() CertRenewScheduleView {
@@ -544,18 +547,19 @@ func (s *OpsService) RestartCoresForCertificate() {
 }
 
 // RenewExpiringCertificates renews panel-managed certificates inside 30 days.
-func (s *OpsService) RenewExpiringCertificates(ctx context.Context) error {
+func (s *OpsService) RenewExpiringCertificates(ctx context.Context) (bool, error) {
 	certIssueState.mu.Lock()
 	running := certIssueState.running
 	certIssueState.mu.Unlock()
 	if running {
-		return nil
+		return false, nil
 	}
 	base := filepath.Join(acmeHome(), ".acme.sh")
 	entries, err := os.ReadDir(base)
 	if err != nil {
-		return nil
+		return false, nil
 	}
+	renewed := false
 	for _, entry := range entries {
 		if !entry.IsDir() {
 			continue
@@ -577,10 +581,15 @@ func (s *OpsService) RenewExpiringCertificates(ctx context.Context) error {
 			continue
 		}
 		if _, issueErr := s.IssueCertificate(ctx, CertIssueRequest{Domain: domain}); issueErr != nil {
-			return issueErr
+			_ = (&SettingService{}).SetCertRenewResult(CertRenewResult{At: time.Now().Format("2006-01-02 15:04"), Error: issueErr.Error()})
+			return true, issueErr
 		}
+		renewed = true
 	}
-	return nil
+	if renewed {
+		_ = (&SettingService{}).SetCertRenewResult(CertRenewResult{OK: true, At: time.Now().Format("2006-01-02 15:04")})
+	}
+	return renewed, nil
 }
 
 func (s *OpsService) Logs(service string, lines int) ([]string, error) {

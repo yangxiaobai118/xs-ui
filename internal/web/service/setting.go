@@ -795,9 +795,27 @@ func (s *SettingService) CertRenewSchedule() (bool, string) {
 	enable, _ := s.getBool("certRenewEnable")
 	at, _ := s.getString("certRenewTime")
 	if at == "" {
-		at = "16:00"
+		at = "04:00"
 	}
 	return enable, at
+}
+
+type CertRenewResult struct {
+	OK    bool   `json:"ok"`
+	At    string `json:"at"`
+	Error string `json:"error"`
+}
+
+func (s *SettingService) CertRenewResult() CertRenewResult {
+	raw, _ := s.getString("certRenewResult")
+	var result CertRenewResult
+	_ = json.Unmarshal([]byte(raw), &result)
+	return result
+}
+
+func (s *SettingService) SetCertRenewResult(result CertRenewResult) error {
+	raw, _ := json.Marshal(result)
+	return s.setString("certRenewResult", string(raw))
 }
 
 func (s *SettingService) SetCertRenewSchedule(enable bool, at string) error {

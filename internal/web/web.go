@@ -351,7 +351,7 @@ func (s *Server) startTask(restartXray bool, loc *time.Location) {
 		lastCertRenewDay = today
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 		defer cancel()
-		if err := ops.RenewExpiringCertificates(ctx); err == nil {
+		if renewed, err := ops.RenewExpiringCertificates(ctx); err == nil && renewed {
 			ops.RestartCoresForCertificate()
 		}
 	})

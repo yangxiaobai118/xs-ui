@@ -157,7 +157,10 @@ export default function OpsPage() {
   const [certOutput, setCertOutput] = useState('');
   const [certIssuing, setCertIssuing] = useState(false);
   const [certRenewEnabled, setCertRenewEnabled] = useState(false);
-  const [certRenewTime, setCertRenewTime] = useState('16:00');
+  const [certRenewTime, setCertRenewTime] = useState('04:00');
+  const [certRenewError, setCertRenewError] = useState('');
+  const [certRenewAt, setCertRenewAt] = useState('');
+  const [certRenewOK, setCertRenewOK] = useState(false);
   const [certNotice, setCertNotice] = useState<{
     level: 'success' | 'warning' | 'error';
     text: string;
@@ -237,6 +240,17 @@ export default function OpsPage() {
     );
     if (msg.success) {
       message.success(t('pages.ops.actionDone'));
+      void HttpUtil.get<{ lastOk: boolean; lastAt: string; lastError: string }>(
+        '/panel/api/ops/cert/schedule',
+        undefined,
+        { silent: true },
+      ).then((state) => {
+        if (state.success && state.obj) {
+          setCertRenewOK(state.obj.lastOk);
+          setCertRenewAt(state.obj.lastAt);
+          setCertRenewError(state.obj.lastError);
+        }
+      });
     } else {
       message.error(msg.msg ?? t('pages.ops.actionFailed'));
     }
@@ -543,12 +557,27 @@ export default function OpsPage() {
           <Input
             style={{ width: 110 }}
             value={certRenewTime}
-            placeholder="16:00"
+            placeholder="04:00"
             onChange={(event) => setCertRenewTime(event.target.value)}
             onBlur={() => void saveCertSchedule(certRenewEnabled, certRenewTime)}
           />
         </Space>
       </OpsRow>
+      {certRenewError ? (
+        <Alert
+          style={{ marginTop: 12 }}
+          type="error"
+          showIcon
+          message={`自动续签失败（${certRenewAt}）：${certRenewError}`}
+        />
+      ) : certRenewOK ? (
+        <Alert
+          style={{ marginTop: 12 }}
+          type="success"
+          showIcon
+          message={`自动续签成功（${certRenewAt}）`}
+        />
+      ) : null}
       <OpsRow title={t('pages.ops.certIssue')}>
         <Button
           type="primary"
