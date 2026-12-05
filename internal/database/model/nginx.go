@@ -23,6 +23,7 @@ type NginxFront struct {
 	OCSP            bool   `json:"ocsp" form:"ocsp" gorm:"default:false" example:"false"`
 	UDPPort         int    `json:"udpPort" form:"udpPort" gorm:"column:udp_port;default:0" example:"443"`
 	UDPTarget       string `json:"udpTarget" form:"udpTarget" gorm:"column:udp_target" example:"127.0.0.1:22153"`
+	UDPForwards     string `json:"udpForwards" form:"udpForwards" gorm:"column:udp_forwards;type:text"`
 	UpdatedAt       int64  `json:"updatedAt" gorm:"autoUpdateTime:milli"`
 }
 

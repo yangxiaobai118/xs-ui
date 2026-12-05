@@ -2829,7 +2829,8 @@
       "locationsJsonApplied": "Locations parsed into the rows below.",
       "locationsJsonInvalid": "Invalid JSON: expected an array of {path,target,...}.",
       "udpPort": "UDP forward port",
-      "udpTarget": "UDP forward target"
+      "udpTarget": "UDP forward target",
+      "udpInvalid": "UDP forwards must be a JSON array with unique ports and host:port targets."
     },
     "ops": {
       "actionFailed": "Action failed",

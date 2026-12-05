@@ -319,7 +319,19 @@ func RenderStream(d FrontData) (string, error) {
 	}
 	fmt.Fprintf(&b, "    default 127.0.0.1:%d;\n}\n\n", internal)
 	fmt.Fprintf(&b, "server {\n    listen %d;\n    proxy_pass $xs_ui_front_backend;\n    ssl_preread on;\n    proxy_connect_timeout 10s;\n    proxy_timeout 3600s;\n}\n", httpsPort)
-	if d.Front.UDPPort > 0 && strings.TrimSpace(d.Front.UDPTarget) != "" {
+	if d.Front.UDPForwards != "" {
+		var forwards []struct {
+			Port   int    `json:"port"`
+			Target string `json:"target"`
+		}
+		if err := json.Unmarshal([]byte(d.Front.UDPForwards), &forwards); err == nil {
+			for _, forward := range forwards {
+				if forward.Port > 0 && strings.TrimSpace(forward.Target) != "" {
+					fmt.Fprintf(&b, "server {\n    listen %d udp;\n    proxy_pass %s;\n    proxy_timeout 300s;\n}\n", forward.Port, strings.TrimSpace(forward.Target))
+				}
+			}
+		}
+	} else if d.Front.UDPPort > 0 && strings.TrimSpace(d.Front.UDPTarget) != "" {
 		fmt.Fprintf(&b, "server {\n    listen %d udp;\n    proxy_pass %s;\n    proxy_timeout 300s;\n}\n", d.Front.UDPPort, strings.TrimSpace(d.Front.UDPTarget))
 	}
 	return b.String(), nil
@@ -391,6 +403,29 @@ func Validate(front model.NginxFront) error {
 	}
 	if front.UDPPort < 0 || front.UDPPort > 65535 {
 		return fmt.Errorf("udp port %d is out of range", front.UDPPort)
+	}
+	if strings.TrimSpace(front.UDPForwards) != "" {
+		var forwards []struct {
+			Port   int    `json:"port"`
+			Target string `json:"target"`
+		}
+		if err := json.Unmarshal([]byte(front.UDPForwards), &forwards); err != nil {
+			return fmt.Errorf("udp forwards must be a JSON array")
+		}
+		seen := map[int]bool{}
+		for _, forward := range forwards {
+			if forward.Port < 1 || forward.Port > 65535 {
+				return fmt.Errorf("udp port %d is out of range", forward.Port)
+			}
+			if seen[forward.Port] {
+				return fmt.Errorf("duplicate udp port %d", forward.Port)
+			}
+			seen[forward.Port] = true
+			target := strings.TrimSpace(forward.Target)
+			if target == "" || strings.ContainsAny(target, " /;{}") {
+				return fmt.Errorf("udp forward target must be host:port")
+			}
+		}
 	}
 	if front.UDPPort > 0 {
 		target := strings.TrimSpace(front.UDPTarget)

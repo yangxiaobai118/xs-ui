@@ -74,6 +74,7 @@ interface NginxFront {
   ocsp: boolean;
   udpPort: number;
   udpTarget: string;
+  udpForwards: string;
 }
 
 interface NginxRoute {
@@ -145,6 +146,7 @@ const defaultFront: NginxFront = {
   ocsp: false,
   udpPort: 0,
   udpTarget: '',
+  udpForwards: '',
 };
 
 function FieldLabel({ text, tip }: { text: string; tip?: string }) {
@@ -219,6 +221,24 @@ export default function NginxPage() {
 
   const saveFront = async () =>
     run('save', async () => {
+      if (front.udpForwards.trim()) {
+        try {
+          const rows = JSON.parse(front.udpForwards) as Array<{ port?: unknown; target?: unknown }>;
+          if (!Array.isArray(rows)) throw new Error('array');
+          const seen = new Set<number>();
+          for (const row of rows) {
+            const port = Number(row.port);
+            const target = String(row.target ?? '').trim();
+            if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('port');
+            if (!target || target.includes(' ') || !target.includes(':')) throw new Error('target');
+            if (seen.has(port)) throw new Error('duplicate');
+            seen.add(port);
+          }
+        } catch {
+          message.error(t('pages.nginx.udpInvalid'));
+          return;
+        }
+      }
       const msg = await HttpUtil.post<NginxFront>('/panel/api/nginx/front', front, {
         silent: true,
       });
@@ -701,22 +721,13 @@ export default function NginxPage() {
                         </Space.Compact>
                       )}
                     </Col>
-                    <Col span={6}>
+                    <Col span={12}>
                       <FieldLabel text={t('pages.nginx.udpPort')} tip={t('pages.nginx.tips.udpPort')} />
-                      <InputNumber
-                        style={{ width: '100%' }}
-                        min={0}
-                        max={65535}
-                        value={front.udpPort}
-                        onChange={(value) => setFront({ ...front, udpPort: Number(value ?? 0) })}
-                      />
-                    </Col>
-                    <Col span={6}>
-                      <FieldLabel text={t('pages.nginx.udpTarget')} tip={t('pages.nginx.tips.udpTarget')} />
-                      <Input
-                        value={front.udpTarget}
-                        placeholder="127.0.0.1:22153"
-                        onChange={(event) => setFront({ ...front, udpTarget: event.target.value })}
+                      <Input.TextArea
+                        rows={2}
+                        value={front.udpForwards}
+                        placeholder='[{"port":443,"target":"127.0.0.1:22153"}]'
+                        onChange={(event) => setFront({ ...front, udpForwards: event.target.value })}
                       />
                     </Col>
                     <Col span={6}>

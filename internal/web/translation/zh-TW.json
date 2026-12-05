@@ -2829,7 +2829,8 @@
       "locationsJsonApplied": "已解析并填入下方路径行。",
       "locationsJsonInvalid": "JSON 无效：需要 {path,target,...} 数组。",
       "udpPort": "UDP 转发端口",
-      "udpTarget": "UDP 转发目标"
+      "udpTarget": "UDP 转发目标",
+      "udpInvalid": "UDP 转发格式错误：需要 JSON 数组，端口不重复，目标为 host:port。"
     },
     "ops": {
       "actionFailed": "操作失败",
