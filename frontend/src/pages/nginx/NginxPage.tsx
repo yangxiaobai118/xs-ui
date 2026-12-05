@@ -72,6 +72,8 @@ interface NginxFront {
   http2: boolean;
   gzip: boolean;
   ocsp: boolean;
+  udpPort: number;
+  udpTarget: string;
 }
 
 interface NginxRoute {
@@ -141,6 +143,8 @@ const defaultFront: NginxFront = {
   http2: true,
   gzip: true,
   ocsp: false,
+  udpPort: 0,
+  udpTarget: '',
 };
 
 function FieldLabel({ text, tip }: { text: string; tip?: string }) {
@@ -696,6 +700,24 @@ export default function NginxPage() {
                           />
                         </Space.Compact>
                       )}
+                    </Col>
+                    <Col span={6}>
+                      <FieldLabel text={t('pages.nginx.udpPort')} tip={t('pages.nginx.tips.udpPort')} />
+                      <InputNumber
+                        style={{ width: '100%' }}
+                        min={0}
+                        max={65535}
+                        value={front.udpPort}
+                        onChange={(value) => setFront({ ...front, udpPort: Number(value ?? 0) })}
+                      />
+                    </Col>
+                    <Col span={6}>
+                      <FieldLabel text={t('pages.nginx.udpTarget')} tip={t('pages.nginx.tips.udpTarget')} />
+                      <Input
+                        value={front.udpTarget}
+                        placeholder="127.0.0.1:22153"
+                        onChange={(event) => setFront({ ...front, udpTarget: event.target.value })}
+                      />
                     </Col>
                     <Col span={6}>
                       <FieldLabel text={t('pages.nginx.hsts')} tip={t('pages.nginx.tips.hsts')} />

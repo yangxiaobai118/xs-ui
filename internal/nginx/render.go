@@ -319,6 +319,9 @@ func RenderStream(d FrontData) (string, error) {
 	}
 	fmt.Fprintf(&b, "    default 127.0.0.1:%d;\n}\n\n", internal)
 	fmt.Fprintf(&b, "server {\n    listen %d;\n    proxy_pass $xs_ui_front_backend;\n    ssl_preread on;\n    proxy_connect_timeout 10s;\n    proxy_timeout 3600s;\n}\n", httpsPort)
+	if d.Front.UDPPort > 0 && strings.TrimSpace(d.Front.UDPTarget) != "" {
+		fmt.Fprintf(&b, "server {\n    listen %d udp;\n    proxy_pass %s;\n    proxy_timeout 300s;\n}\n", d.Front.UDPPort, strings.TrimSpace(d.Front.UDPTarget))
+	}
 	return b.String(), nil
 }
 
@@ -385,6 +388,15 @@ func Validate(front model.NginxFront) error {
 	}
 	if front.InternalTLSPort != 0 && (front.InternalTLSPort == front.HTTPSPort || front.InternalTLSPort == front.HTTPPort) {
 		return fmt.Errorf("internal TLS port must differ from the public ports")
+	}
+	if front.UDPPort < 0 || front.UDPPort > 65535 {
+		return fmt.Errorf("udp port %d is out of range", front.UDPPort)
+	}
+	if front.UDPPort > 0 {
+		target := strings.TrimSpace(front.UDPTarget)
+		if target == "" || strings.ContainsAny(target, " /;{}") {
+			return fmt.Errorf("udp forward target must be host:port")
+		}
 	}
 	return nil
 }

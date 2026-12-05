@@ -2807,7 +2807,9 @@
         "extraSites": "Raw Nginx config appended to the http context.",
         "preview": "Only renders a preview; writes nothing and does not reload.",
         "apply": "Render, validate, write and reload Nginx; a snapshot is created first.",
-        "remove": "Remove the 443 front config and generated managed files."
+        "remove": "Remove the 443 front config and generated managed files.",
+        "udpPort": "Forward this UDP port to the target below (TUIC/Hysteria2). 0 disables it.",
+        "udpTarget": "Target host:port, e.g. 127.0.0.1:22153."
       },
       "removeConfirmTitle": "Remove the 443 front?",
       "removeConfirmContent": "This deletes the generated Nginx config files and reloads nginx. Panel data, inbounds and certificates are kept. To only turn it off, use the Enable switch instead.",
@@ -2825,7 +2827,9 @@
       "locationsJsonPlaceholder": "Paste a locations JSON array, e.g. [{\"path\":\"/xray\",\"target\":\"http://127.0.0.1:55555\",\"websocket\":true}]",
       "parseLocationsJson": "Parse JSON into rows",
       "locationsJsonApplied": "Locations parsed into the rows below.",
-      "locationsJsonInvalid": "Invalid JSON: expected an array of {path,target,...}."
+      "locationsJsonInvalid": "Invalid JSON: expected an array of {path,target,...}.",
+      "udpPort": "UDP forward port",
+      "udpTarget": "UDP forward target"
     },
     "ops": {
       "actionFailed": "Action failed",
