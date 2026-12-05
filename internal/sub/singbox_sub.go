@@ -54,7 +54,11 @@ func (s *SubService) singboxSubLinks(subId, host string) ([]string, []string, in
 				_ = json.Unmarshal([]byte(row.Client), &tlsClient)
 			}
 		}
-		for _, entry := range singbox.BuildLinks(inbound, []model.SingboxClient{client}, host, tlsClient) {
+		linkHost := host
+		if inbound.FrontDomain != "" {
+			linkHost = inbound.FrontDomain
+		}
+		for _, entry := range singbox.BuildLinks(inbound, []model.SingboxClient{client}, linkHost, tlsClient) {
 			if entry.Link == "" {
 				continue
 			}
