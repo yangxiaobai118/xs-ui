@@ -398,7 +398,7 @@ func (s *OpsService) IssueCertificate(ctx context.Context, req CertIssueRequest)
 	}
 	if webroot != "" {
 		args = append(args, "--webroot", webroot)
-	} else {
+	} else if !dnsMode {
 		args = append(args, "--standalone")
 	}
 	if email != "" {
