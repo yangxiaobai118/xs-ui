@@ -48,7 +48,7 @@ func sharePort(inbound *model.SingboxInbound) int {
 	if inbound.FrontPort > 0 {
 		return inbound.FrontPort
 	}
-	return sharePort(inbound)
+	return inbound.Port
 }
 
 func BuildLinks(inbound *model.SingboxInbound, clients []model.SingboxClient, host string, tlsTemplates ...map[string]any) []ClientLink {
