@@ -154,6 +154,9 @@ export default function OpsPage() {
   const [certWebroot, setCertWebroot] = useState('/var/www/html');
   const [certStaging, setCertStaging] = useState(false);
   const [certStandalone, setCertStandalone] = useState(true);
+  const [certMode, setCertMode] = useState('http');
+  const [certCfToken, setCertCfToken] = useState('');
+  const [certCfAccount, setCertCfAccount] = useState('');
   const [certOutput, setCertOutput] = useState('');
   const [certIssuing, setCertIssuing] = useState(false);
   const [certRenewEnabled, setCertRenewEnabled] = useState(false);
@@ -494,6 +497,9 @@ export default function OpsPage() {
         email: certEmail,
         webroot: certStandalone ? '' : certWebroot,
         staging: certStaging,
+        mode: certMode,
+        cfToken: certCfToken,
+        cfAccount: certCfAccount,
       },
       { silent: true },
     );
@@ -525,6 +531,37 @@ export default function OpsPage() {
           placeholder="admin@example.com"
         />
       </OpsRow>
+      <OpsRow title="验证方式">
+        <Select
+          style={{ width: 320 }}
+          value={certMode}
+          onChange={setCertMode}
+          options={[
+            { value: 'http', label: 'HTTP-01（80 端口 / webroot）' },
+            { value: 'dns', label: 'DNS（Cloudflare Token）' },
+          ]}
+        />
+      </OpsRow>
+      {certMode === 'dns' ? (
+        <>
+          <OpsRow title="Cloudflare API Token" description="需要 Zone.DNS 编辑权限，仅用于签发与续签。">
+            <Input.Password
+              style={{ width: 420 }}
+              value={certCfToken}
+              onChange={(event) => setCertCfToken(event.target.value)}
+              placeholder="粘贴 API Token"
+            />
+          </OpsRow>
+          <OpsRow title="Cloudflare Account ID">
+            <Input
+              style={{ width: 420 }}
+              value={certCfAccount}
+              onChange={(event) => setCertCfAccount(event.target.value)}
+              placeholder="可选，建议填写"
+            />
+          </OpsRow>
+        </>
+      ) : null}
       <OpsRow
         title={t('pages.ops.certWebroot')}
         description={

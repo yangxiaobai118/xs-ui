@@ -791,6 +791,26 @@ func (s *SettingService) DirectHTTPSConfigured() bool {
 	return err == nil
 }
 
+func (s *SettingService) CertDNSConfig() (mode, token, account string) {
+	mode, _ = s.getString("certValidateMode")
+	token, _ = s.getString("certCfToken")
+	account, _ = s.getString("certCfAccount")
+	if mode == "" {
+		mode = "http"
+	}
+	return mode, token, account
+}
+
+func (s *SettingService) SetCertDNSConfig(mode, token, account string) error {
+	if err := s.setString("certValidateMode", mode); err != nil {
+		return err
+	}
+	if err := s.setString("certCfToken", token); err != nil {
+		return err
+	}
+	return s.setString("certCfAccount", account)
+}
+
 func (s *SettingService) CertRenewSchedule() (bool, string) {
 	enable, _ := s.getBool("certRenewEnable")
 	at, _ := s.getString("certRenewTime")

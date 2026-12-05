@@ -200,10 +200,13 @@ func (s *OpsService) StopCore(name string) error {
 
 // CertIssueRequest describes one acme.sh issuance.
 type CertIssueRequest struct {
-	Domain  string `json:"domain" form:"domain"`
-	Email   string `json:"email" form:"email"`
-	Webroot string `json:"webroot" form:"webroot"`
-	Staging bool   `json:"staging" form:"staging"`
+	Domain    string `json:"domain" form:"domain"`
+	Email     string `json:"email" form:"email"`
+	Webroot   string `json:"webroot" form:"webroot"`
+	Staging   bool   `json:"staging" form:"staging"`
+	Mode      string `json:"mode" form:"mode"`
+	CfToken   string `json:"cfToken" form:"cfToken"`
+	CfAccount string `json:"cfAccount" form:"cfAccount"`
 }
 
 // CertIssueResult carries the acme.sh output and the installed file paths.
@@ -352,7 +355,14 @@ func (s *OpsService) IssueCertificate(ctx context.Context, req CertIssueRequest)
 		return result, err
 	}
 	result.Output = installOutput
-	if webroot == "" {
+	dnsMode := strings.EqualFold(strings.TrimSpace(req.Mode), "dns")
+	if dnsMode {
+		if strings.TrimSpace(req.CfToken) == "" {
+			return result, fmt.Errorf("Cloudflare API token is required for DNS validation")
+		}
+		_ = (&SettingService{}).SetCertDNSConfig("dns", req.CfToken, req.CfAccount)
+	}
+	if webroot == "" && !dnsMode {
 		wasActive := nginxActive()
 		if wasActive {
 			nginxStop()
@@ -363,7 +373,12 @@ func (s *OpsService) IssueCertificate(ctx context.Context, req CertIssueRequest)
 			}
 		}()
 	}
-	args := []string{"--issue", "--force", "-d", domain}
+	var args []string
+	if dnsMode {
+		args = []string{"--issue", "--force", "--dns", "dns_cf", "-d", domain}
+	} else {
+		args = []string{"--issue", "--force", "-d", domain}
+	}
 	if webroot != "" {
 		args = append(args, "--webroot", webroot)
 	} else {
@@ -379,6 +394,9 @@ func (s *OpsService) IssueCertificate(ctx context.Context, req CertIssueRequest)
 	defer cancel()
 	issueCmd := exec.CommandContext(runCtx, acme, args...)
 	issueCmd.Env = append(os.Environ(), "HOME="+acmeHome())
+	if dnsMode {
+		issueCmd.Env = append(issueCmd.Env, "CF_Token="+req.CfToken, "CF_Account_ID="+req.CfAccount)
+	}
 	output, err := issueCmd.CombinedOutput()
 	result.Output = strings.TrimSpace(string(output))
 	if err != nil {
@@ -580,7 +598,8 @@ func (s *OpsService) RenewExpiringCertificates(ctx context.Context) (bool, error
 		if time.Until(cert.NotAfter) > 30*24*time.Hour {
 			continue
 		}
-		if _, issueErr := s.IssueCertificate(ctx, CertIssueRequest{Domain: domain}); issueErr != nil {
+		mode, token, account := (&SettingService{}).CertDNSConfig()
+		if _, issueErr := s.IssueCertificate(ctx, CertIssueRequest{Domain: domain, Mode: mode, CfToken: token, CfAccount: account}); issueErr != nil {
 			_ = (&SettingService{}).SetCertRenewResult(CertRenewResult{At: time.Now().Format("2006-01-02 15:04"), Error: issueErr.Error()})
 			return true, issueErr
 		}
