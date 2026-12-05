@@ -791,6 +791,22 @@ func (s *SettingService) DirectHTTPSConfigured() bool {
 	return err == nil
 }
 
+func (s *SettingService) CertRenewSchedule() (bool, string) {
+	enable, _ := s.getBool("certRenewEnable")
+	at, _ := s.getString("certRenewTime")
+	if at == "" {
+		at = "16:00"
+	}
+	return enable, at
+}
+
+func (s *SettingService) SetCertRenewSchedule(enable bool, at string) error {
+	if err := s.setBool("certRenewEnable", enable); err != nil {
+		return err
+	}
+	return s.setString("certRenewTime", at)
+}
+
 func (s *SettingService) SetKeyFile(webKeyFile string) error {
 	return s.setString("webKeyFile", webKeyFile)
 }

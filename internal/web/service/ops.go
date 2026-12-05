@@ -512,6 +512,37 @@ func (s *OpsService) Certificates() []OpsCert {
 	return certs
 }
 
+// CertRenewScheduleView is the configurable daily renewal time.
+type CertRenewScheduleView struct {
+	Enabled bool   `json:"enabled"`
+	Time    string `json:"time"`
+}
+
+func (s *OpsService) CertRenewSchedule() CertRenewScheduleView {
+	enable, at := (&SettingService{}).CertRenewSchedule()
+	return CertRenewScheduleView{Enabled: enable, Time: at}
+}
+
+func (s *OpsService) SetCertRenewSchedule(enable bool, at string) error {
+	if at == "" {
+		return fmt.Errorf("renewal time is required")
+	}
+	if _, err := time.Parse("15:04", at); err != nil {
+		return fmt.Errorf("renewal time must be HH:MM")
+	}
+	return (&SettingService{}).SetCertRenewSchedule(enable, at)
+}
+
+// RestartCoresForCertificate reloads nginx and restarts sing-box and Xray so
+// every core presents the renewed certificate.
+func (s *OpsService) RestartCoresForCertificate() {
+	_ = exec.Command("systemctl", "reload", "nginx").Run()
+	manager := singbox.GetManager()
+	_ = manager.Stop()
+	_ = manager.EnsureRunning()
+	_ = s.serverService.RestartXrayService()
+}
+
 // RenewExpiringCertificates renews panel-managed certificates inside 30 days.
 func (s *OpsService) RenewExpiringCertificates(ctx context.Context) error {
 	certIssueState.mu.Lock()

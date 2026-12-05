@@ -3587,6 +3587,16 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'GET',
+        path: '/panel/api/ops/cert/schedule',
+        summary: 'Read the daily certificate renewal schedule.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/ops/cert/schedule',
+        summary: 'Set the daily certificate renewal schedule.',
+      },
+      {
+        method: 'GET',
         path: '/panel/api/ops/cert/status',
         summary: 'Report the background certificate issuance state.',
       },

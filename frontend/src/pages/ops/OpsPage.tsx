@@ -156,6 +156,8 @@ export default function OpsPage() {
   const [certStandalone, setCertStandalone] = useState(true);
   const [certOutput, setCertOutput] = useState('');
   const [certIssuing, setCertIssuing] = useState(false);
+  const [certRenewEnabled, setCertRenewEnabled] = useState(false);
+  const [certRenewTime, setCertRenewTime] = useState('16:00');
   const [certNotice, setCertNotice] = useState<{
     level: 'success' | 'warning' | 'error';
     text: string;
@@ -213,6 +215,32 @@ export default function OpsPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    void HttpUtil.get<{ enabled: boolean; time: string }>(
+      '/panel/api/ops/cert/schedule',
+      undefined,
+      { silent: true },
+    ).then((msg) => {
+      if (msg.success && msg.obj) {
+        setCertRenewEnabled(msg.obj.enabled);
+        setCertRenewTime(msg.obj.time || '16:00');
+      }
+    });
+  }, []);
+
+  const saveCertSchedule = async (enabled: boolean, at: string) => {
+    const msg = await HttpUtil.post(
+      '/panel/api/ops/cert/schedule',
+      { enabled, time: at },
+      { silent: true },
+    );
+    if (msg.success) {
+      message.success(t('pages.ops.actionDone'));
+    } else {
+      message.error(msg.msg ?? t('pages.ops.actionFailed'));
+    }
+  };
 
   useEffect(() => {
     void HttpUtil.get<{ webroot: string }>('/panel/api/ops/cert/webroot', undefined, {
@@ -502,6 +530,24 @@ export default function OpsPage() {
       </OpsRow>
       <OpsRow title={t('pages.ops.certStandalone')} description={t('pages.ops.certStandaloneHint')}>
         <Switch checked={certStandalone} onChange={setCertStandalone} />
+      </OpsRow>
+      <OpsRow title="自动续签" description="每日检查证书，30 天内到期时自动续签，并重启 Nginx、Sing-box、Xray。">
+        <Space>
+          <Switch
+            checked={certRenewEnabled}
+            onChange={(checked) => {
+              setCertRenewEnabled(checked);
+              void saveCertSchedule(checked, certRenewTime);
+            }}
+          />
+          <Input
+            style={{ width: 110 }}
+            value={certRenewTime}
+            placeholder="16:00"
+            onChange={(event) => setCertRenewTime(event.target.value)}
+            onBlur={() => void saveCertSchedule(certRenewEnabled, certRenewTime)}
+          />
+        </Space>
       </OpsRow>
       <OpsRow title={t('pages.ops.certIssue')}>
         <Button

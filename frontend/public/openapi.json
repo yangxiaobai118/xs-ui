@@ -21201,6 +21201,64 @@
         }
       }
     },
+    "/panel/api/ops/cert/schedule": {
+      "get": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Read the daily certificate renewal schedule.",
+        "operationId": "get_panel_api_ops_cert_schedule",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Set the daily certificate renewal schedule.",
+        "operationId": "post_panel_api_ops_cert_schedule",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/api/ops/cert/status": {
       "get": {
         "tags": [
