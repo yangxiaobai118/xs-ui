@@ -254,6 +254,16 @@ func (s *SingboxService) DeleteClient(id int) error {
 	return s.Apply()
 }
 
+// ClientInboundTags lists the sing-box inbound tags a client name is attached to.
+func (s *SingboxService) ClientInboundTags(name string) []string {
+	var tags []string
+	_ = database.GetDB().Table("singbox_clients").
+		Joins("JOIN singbox_inbounds ON singbox_inbounds.id = singbox_clients.inbound_id").
+		Where("singbox_clients.name = ?", name).
+		Pluck("singbox_inbounds.tag", &tags).Error
+	return tags
+}
+
 // ClientLinks renders share links for every enabled client of an inbound.
 func (s *SingboxService) ClientLinks(id int, host string) ([]singbox.ClientLink, error) {
 	inbound, err := s.GetInbound(id)

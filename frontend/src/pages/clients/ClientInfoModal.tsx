@@ -571,6 +571,18 @@ export default function ClientInfoModal({
                     })()}
                   </td>
                 </tr>
+                {((client as unknown as { singboxInbounds?: string[] }).singboxInbounds ?? []).length > 0 && (
+                  <tr>
+                    <td>sing-box</td>
+                    <td>
+                      <div className="chips">
+                        {((client as unknown as { singboxInbounds?: string[] }).singboxInbounds ?? []).map((tag) => (
+                          <Tag key={tag}>{tag}</Tag>
+                        ))}
+                      </div>
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
 

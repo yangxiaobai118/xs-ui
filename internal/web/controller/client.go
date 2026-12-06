@@ -177,9 +177,11 @@ func (a *ClientController) buildClientPayload(rec *model.ClientRecord) (gin.H, e
 	if err != nil {
 		return nil, err
 	}
+	singboxTags := (&service.SingboxService{}).ClientInboundTags(rec.Email)
 	return gin.H{
 		"client":           rec,
 		"inboundIds":       inboundIds,
+		"singboxInbounds":  singboxTags,
 		"externalLinks":    externalLinks,
 		"usedTraffic":      usedTraffic,
 		"tunnelAllowedIPs": tunnelAllowedIPs,
