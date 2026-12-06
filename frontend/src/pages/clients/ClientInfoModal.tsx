@@ -48,7 +48,10 @@ const INBOUND_PROTOCOL_COLORS: Record<string, string> = {
   http: 'purple',
   mixed: 'lime',
   tunnel: 'orange',
+  anytls: 'gold',
   tuic: 'orange',
+  naive: 'cyan',
+  socks: 'lime',
 };
 
 const INBOUND_CHIP_LIMIT = 1;
@@ -530,7 +533,7 @@ export default function ClientInfoModal({
                   </tr>
                 )}
                 <tr>
-                  <td>{t('pages.clients.attachedInbounds')}</td>
+                  <td>{t('pages.clients.attachedInbounds')} (Xray)</td>
                   <td>
                     {(() => {
                       const ids = client.inboundIds || [];
@@ -571,13 +574,15 @@ export default function ClientInfoModal({
                     })()}
                   </td>
                 </tr>
-                {((client as unknown as { singboxInbounds?: string[] }).singboxInbounds ?? []).length > 0 && (
+                {((client as unknown as { singboxInbounds?: { tag: string; protocol: string }[] }).singboxInbounds ?? []).length > 0 && (
                   <tr>
-                    <td>sing-box</td>
+                    <td>{t('pages.clients.attachedInbounds')} (Sing-box)</td>
                     <td>
                       <div className="chips">
-                        {((client as unknown as { singboxInbounds?: string[] }).singboxInbounds ?? []).map((tag) => (
-                          <Tag key={tag}>{tag}</Tag>
+                        {((client as unknown as { singboxInbounds?: { tag: string; protocol: string }[] }).singboxInbounds ?? []).map((inbound) => (
+                          <Tag key={inbound.tag} color={INBOUND_PROTOCOL_COLORS[inbound.protocol.toLowerCase()] ?? 'default'}>
+                            {inbound.tag}
+                          </Tag>
                         ))}
                       </div>
                     </td>

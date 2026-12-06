@@ -308,13 +308,14 @@ func (s *SingboxService) DeleteClient(id int) error {
 	return s.Apply()
 }
 
-// ClientInboundTags lists the sing-box inbound tags a client name is attached to.
-func (s *SingboxService) ClientInboundTags(name string) []string {
-	var tags []string
+// ClientInboundTags lists the sing-box inbounds a client name is attached to.
+func (s *SingboxService) ClientInboundTags(name string) []model.SingboxInboundTag {
+	var tags []model.SingboxInboundTag
 	_ = database.GetDB().Table("singbox_clients").
 		Joins("JOIN singbox_inbounds ON singbox_inbounds.id = singbox_clients.inbound_id").
 		Where("singbox_clients.name = ?", name).
-		Pluck("singbox_inbounds.tag", &tags).Error
+		Select("singbox_inbounds.tag AS tag, singbox_inbounds.protocol AS protocol").
+		Scan(&tags).Error
 	return tags
 }
 

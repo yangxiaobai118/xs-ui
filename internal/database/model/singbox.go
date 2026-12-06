@@ -2,6 +2,12 @@ package model
 
 // SingboxInbound is one inbound rendered into the sing-box config.json the
 // panel supervises; FrontDomain is the SNI the nginx 443 front routes here.
+// SingboxInboundTag identifies one sing-box inbound attached to a client.
+type SingboxInboundTag struct {
+	Tag      string `json:"tag"`
+	Protocol string `json:"protocol"`
+}
+
 type SingboxInbound struct {
 	Id          int    `json:"id" form:"id" gorm:"primaryKey;autoIncrement" example:"1"`
 	Tag         string `json:"tag" form:"tag" gorm:"uniqueIndex" validate:"required" example:"sb-anytls-20443"`
