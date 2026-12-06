@@ -28,8 +28,9 @@ const BARE =
   /\b(EMERG|ALERT|CRIT|CRITICAL|FATAL|PANIC|ERR|ERROR|WARN|WARNING|NOTICE|INFO|DEBUG|TRACE|VERBOSE)\b/;
 
 export function detectLogTone(line: string): OpsLogTone | null {
-  const bracketed = BRACKETED.exec(line);
-  const bare = BARE.exec(line);
+  const clean = line.replace(/\u001b\[[0-9;]*m/g, '');
+  const bracketed = BRACKETED.exec(clean);
+  const bare = BARE.exec(clean);
   const first = !bracketed
     ? bare
     : !bare
