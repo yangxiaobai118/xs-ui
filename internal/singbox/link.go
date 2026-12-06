@@ -51,6 +51,12 @@ func sharePort(inbound *model.SingboxInbound) int {
 	return inbound.Port
 }
 
+// fragmentEscape keeps spaces as %20; QueryEscape's "+" is shown literally by
+// clients because it sits in the URL fragment, not the query.
+func fragmentEscape(name string) string {
+	return strings.ReplaceAll(url.QueryEscape(name), "+", "%20")
+}
+
 func BuildLinks(inbound *model.SingboxInbound, clients []model.SingboxClient, host string, tlsTemplates ...map[string]any) []ClientLink {
 	if inbound == nil {
 		return nil
@@ -115,7 +121,7 @@ func vlessLink(inbound *model.SingboxInbound, client model.SingboxClient, host s
 		params.Set("flow", client.Flow)
 	}
 	applySecurityParams(params, inbound)
-	return fmt.Sprintf("vless://%s@%s:%d?%s#%s", uuid, host, sharePort(inbound), params.Encode(), url.QueryEscape(linkName(inbound, client)))
+	return fmt.Sprintf("vless://%s@%s:%d?%s#%s", uuid, host, sharePort(inbound), params.Encode(), fragmentEscape(linkName(inbound, client)))
 }
 
 func vmessLink(inbound *model.SingboxInbound, client model.SingboxClient, host string) string {
@@ -140,12 +146,12 @@ func trojanLink(inbound *model.SingboxInbound, client model.SingboxClient, host 
 	password := firstNonEmpty(client.Password, client.UUID)
 	params := baseTransportParams(inbound, host)
 	applySecurityParams(params, inbound)
-	return fmt.Sprintf("trojan://%s@%s:%d?%s#%s", url.QueryEscape(password), host, sharePort(inbound), params.Encode(), url.QueryEscape(linkName(inbound, client)))
+	return fmt.Sprintf("trojan://%s@%s:%d?%s#%s", url.QueryEscape(password), host, sharePort(inbound), params.Encode(), fragmentEscape(linkName(inbound, client)))
 }
 
 func shadowsocksLink(inbound *model.SingboxInbound, host string) string {
 	userinfo := base64.RawURLEncoding.EncodeToString([]byte(inbound.Method + ":" + inbound.Password))
-	name := url.QueryEscape(firstNonEmpty(inbound.Tag, "shadowsocks"))
+	name := fragmentEscape(firstNonEmpty(inbound.Tag, "shadowsocks"))
 	return fmt.Sprintf("ss://%s@%s:%d#%s", userinfo, host, sharePort(inbound), name)
 }
 
@@ -157,7 +163,7 @@ func hysteria2Link(inbound *model.SingboxInbound, client model.SingboxClient, ho
 		params.Set("obfs", firstNonEmpty(inbound.ObfsType, "salamander"))
 		params.Set("obfs-password", inbound.ObfsPassword)
 	}
-	return fmt.Sprintf("hysteria2://%s@%s:%d?%s#%s", url.QueryEscape(password), host, sharePort(inbound), params.Encode(), url.QueryEscape(linkName(inbound, client)))
+	return fmt.Sprintf("hysteria2://%s@%s:%d?%s#%s", url.QueryEscape(password), host, sharePort(inbound), params.Encode(), fragmentEscape(linkName(inbound, client)))
 }
 
 func hysteriaLink(inbound *model.SingboxInbound, client model.SingboxClient, host string) string {
@@ -171,7 +177,7 @@ func hysteriaLink(inbound *model.SingboxInbound, client model.SingboxClient, hos
 	if inbound.DownMbps > 0 {
 		params.Set("downmbps", strconv.Itoa(inbound.DownMbps))
 	}
-	return fmt.Sprintf("hysteria://%s:%d?%s#%s", host, sharePort(inbound), params.Encode(), url.QueryEscape(linkName(inbound, client)))
+	return fmt.Sprintf("hysteria://%s:%d?%s#%s", host, sharePort(inbound), params.Encode(), fragmentEscape(linkName(inbound, client)))
 }
 
 func tuicLink(inbound *model.SingboxInbound, client model.SingboxClient, host string) string {
@@ -183,28 +189,28 @@ func tuicLink(inbound *model.SingboxInbound, client model.SingboxClient, host st
 	if inbound.CongestionControl != "" {
 		params.Set("congestion_control", inbound.CongestionControl)
 	}
-	return fmt.Sprintf("tuic://%s:%s@%s:%d?%s#%s", uuid, url.QueryEscape(password), host, sharePort(inbound), params.Encode(), url.QueryEscape(linkName(inbound, client)))
+	return fmt.Sprintf("tuic://%s:%s@%s:%d?%s#%s", uuid, url.QueryEscape(password), host, sharePort(inbound), params.Encode(), fragmentEscape(linkName(inbound, client)))
 }
 
 func anytlsLink(inbound *model.SingboxInbound, client model.SingboxClient, host string) string {
 	password := firstNonEmpty(client.Password, client.UUID)
 	params := url.Values{}
 	params.Set("sni", firstNonEmpty(inbound.Sni, inbound.FrontDomain))
-	return fmt.Sprintf("anytls://%s@%s:%d?%s#%s", url.QueryEscape(password), host, sharePort(inbound), params.Encode(), url.QueryEscape(linkName(inbound, client)))
+	return fmt.Sprintf("anytls://%s@%s:%d?%s#%s", url.QueryEscape(password), host, sharePort(inbound), params.Encode(), fragmentEscape(linkName(inbound, client)))
 }
 
 func naiveLink(inbound *model.SingboxInbound, client model.SingboxClient, host string) string {
-	return fmt.Sprintf("naive+https://%s:%s@%s:%d#%s", url.QueryEscape(client.Name), url.QueryEscape(client.Password), host, sharePort(inbound), url.QueryEscape(linkName(inbound, client)))
+	return fmt.Sprintf("naive+https://%s:%s@%s:%d#%s", fragmentEscape(client.Name), url.QueryEscape(client.Password), host, sharePort(inbound), fragmentEscape(linkName(inbound, client)))
 }
 
 func socksLink(client model.SingboxClient, host string, port int) string {
 	userinfo := base64.RawURLEncoding.EncodeToString([]byte(client.Name + ":" + client.Password))
-	return fmt.Sprintf("socks://%s@%s:%d#%s", userinfo, host, port, url.QueryEscape(client.Name))
+	return fmt.Sprintf("socks://%s@%s:%d#%s", userinfo, host, port, fragmentEscape(client.Name))
 }
 
 func httpLink(client model.SingboxClient, host string, port int) string {
 	userinfo := base64.RawURLEncoding.EncodeToString([]byte(client.Name + ":" + client.Password))
-	return fmt.Sprintf("http://%s@%s:%d#%s", userinfo, host, port, url.QueryEscape(client.Name))
+	return fmt.Sprintf("http://%s@%s:%d#%s", userinfo, host, port, fragmentEscape(client.Name))
 }
 
 func outboundJSON(inbound *model.SingboxInbound, client model.SingboxClient, host string) string {

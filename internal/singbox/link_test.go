@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
@@ -90,5 +91,20 @@ func TestBuildLinksShadowTLSUsesOutboundJSON(t *testing.T) {
 	}
 	if outbound["type"] != "shadowtls" || outbound["server"] != "203.0.113.10" || outbound["server_port"] != float64(443) {
 		t.Fatalf("outbound = %#v", outbound)
+	}
+}
+
+func TestBuildLinksEscapesSpacesInFragment(t *testing.T) {
+	inbound := &model.SingboxInbound{Tag: "US Reality", Protocol: "anytls", Port: 443, Security: "tls", FrontDomain: "203.0.113.9"}
+	clients := []model.SingboxClient{{Name: "alice", Password: "pw", Enable: true}}
+	links := BuildLinks(inbound, clients, "")
+	if len(links) != 1 {
+		t.Fatalf("links = %#v", links)
+	}
+	if !strings.Contains(links[0].Link, "#US%20Reality") {
+		t.Fatalf("fragment not percent-encoded: %s", links[0].Link)
+	}
+	if strings.Contains(links[0].Link, "#US+Reality") {
+		t.Fatalf("fragment kept QueryEscape plus: %s", links[0].Link)
 	}
 }
