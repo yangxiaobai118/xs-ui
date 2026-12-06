@@ -175,7 +175,7 @@ func (s *SingboxService) DeleteInbound(id int) error {
 
 // CollectTraffic folds per-user byte deltas into the sing-box client rows.
 func (s *SingboxService) CollectTraffic() {
-	deltas := singbox.GetManager().CollectUserTraffic()
+	deltas := singbox.CollectClashTraffic()
 	for name, delta := range deltas {
 		if delta[0] == 0 && delta[1] == 0 {
 			continue
