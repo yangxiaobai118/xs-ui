@@ -513,13 +513,12 @@ func (s *SingboxService) options() singbox.Options {
 		xrayConfig = xraySetting.Value
 	}
 	return singbox.Options{
-		LogLevel:       "warn",
-		ClashPort:      9090,
-		V2rayAPIListen: "127.0.0.1:10086",
-		CertFile:       certFile,
-		KeyFile:        keyFile,
-		TLS:            templates,
-		XrayConfig:     xrayConfig,
+		LogLevel:   "warn",
+		ClashPort:  9090,
+		CertFile:   certFile,
+		KeyFile:    keyFile,
+		TLS:        templates,
+		XrayConfig: xrayConfig,
 	}
 }
 
