@@ -355,6 +355,11 @@ func (s *Server) startTask(restartXray bool, loc *time.Location) {
 			ops.RestartCoresForCertificate()
 		}
 	})
+	_, _ = s.cron.AddFunc("@every 2m", func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		(&service.OpsService{}).CheckMonitor(ctx)
+	})
 
 	// Check if xray needs to be restarted every 30 seconds
 	_, _ = s.cron.AddFunc(cadenceXrayRestart, func() {

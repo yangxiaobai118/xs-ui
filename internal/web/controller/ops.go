@@ -162,18 +162,23 @@ func (a *OpsController) audit(c *gin.Context) {
 }
 
 func (a *OpsController) alerts(c *gin.Context) {
-	jsonObj(c, gin.H{"webhook": a.svc.Webhook()}, nil)
+	jsonObj(c, gin.H{"webhook": a.svc.Webhook(), "monitor": a.svc.MonitorURL()}, nil)
 }
 
 func (a *OpsController) saveAlerts(c *gin.Context) {
 	var payload struct {
 		Webhook string `json:"webhook" form:"webhook"`
+		Monitor string `json:"monitor" form:"monitor"`
 	}
 	if err := c.ShouldBind(&payload); err != nil {
 		jsonMsg(c, "save alerts", err)
 		return
 	}
-	jsonMsg(c, "save alerts", a.svc.SetWebhook(payload.Webhook))
+	if err := a.svc.SetWebhook(payload.Webhook); err != nil {
+		jsonMsg(c, "save alerts", err)
+		return
+	}
+	jsonMsg(c, "save alerts", a.svc.SetMonitorURL(payload.Monitor))
 }
 
 func (a *OpsController) testAlerts(c *gin.Context) {

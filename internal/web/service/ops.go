@@ -868,6 +868,81 @@ func (s *OpsService) SetWebhook(url string) error {
 	return s.setSetting("opsAlertWebhook", strings.TrimSpace(url))
 }
 
+var monitorState struct {
+	mu   sync.Mutex
+	down bool
+}
+
+// MonitorURL is the public health-check target, usually the tunnel hostname.
+func (s *OpsService) MonitorURL() string {
+	return s.getSetting("opsMonitorURL")
+}
+
+func (s *OpsService) SetMonitorURL(url string) error {
+	url = strings.TrimSpace(url)
+	if url != "" && !strings.HasPrefix(url, "http://") && !strings.HasPrefix(url, "https://") {
+		return fmt.Errorf("monitor URL must start with http:// or https://")
+	}
+	return s.setSetting("opsMonitorURL", url)
+}
+
+func (s *OpsService) SendAlert(text string) error {
+	url := s.Webhook()
+	if url == "" {
+		return fmt.Errorf("webhook is not configured")
+	}
+	payload, _ := json.Marshal(map[string]string{"text": text})
+	client := &http.Client{Timeout: 10 * time.Second}
+	resp, err := client.Post(url, "application/json", strings.NewReader(string(payload)))
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 300 {
+		return fmt.Errorf("webhook returned %d", resp.StatusCode)
+	}
+	return nil
+}
+
+// CheckMonitor probes the public URL and alerts only on state changes.
+func (s *OpsService) CheckMonitor(ctx context.Context) {
+	url := s.MonitorURL()
+	if url == "" {
+		return
+	}
+	client := &http.Client{Timeout: 10 * time.Second}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return
+	}
+	down := false
+	status := 0
+	if err == nil {
+		resp, reqErr := client.Do(req)
+		if reqErr != nil {
+			down = true
+		} else {
+			status = resp.StatusCode
+			resp.Body.Close()
+			down = status >= 500
+		}
+	}
+	monitorState.mu.Lock()
+	changed := down != monitorState.down
+	monitorState.down = down
+	monitorState.mu.Unlock()
+	if !changed {
+		return
+	}
+	if down {
+		_ = s.SendAlert(fmt.Sprintf("xs-ui monitor DOWN: %s (status %d)", url, status))
+		s.logAction("monitor.down", url)
+		return
+	}
+	_ = s.SendAlert(fmt.Sprintf("xs-ui monitor UP: %s", url))
+	s.logAction("monitor.up", url)
+}
+
 func (s *OpsService) TestWebhook() error {
 	url := s.Webhook()
 	if url == "" {

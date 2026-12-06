@@ -143,6 +143,7 @@ export default function OpsPage() {
   const [audit, setAudit] = useState<OpsAudit[]>([]);
   const [topology, setTopology] = useState<OpsTopology[]>([]);
   const [webhook, setWebhook] = useState('');
+  const [monitor, setMonitor] = useState('');
   const [service, setService] = useState('panel');
   const [logLines, setLogLines] = useState('');
   const [logLevel, setLogLevel] = useState('all');
@@ -195,7 +196,7 @@ export default function OpsPage() {
       get<OpsSnapshot[]>('/panel/api/ops/snapshots'),
       get<OpsAudit[]>('/panel/api/ops/audit?limit=200'),
       get<OpsTopology[]>('/panel/api/ops/topology'),
-      get<{ webhook: string }>('/panel/api/ops/alerts'),
+      get<{ webhook: string; monitor: string }>('/panel/api/ops/alerts'),
     ]);
     setCores(coresData ?? []);
     setPorts(portsData ?? []);
@@ -205,6 +206,7 @@ export default function OpsPage() {
     setAudit(auditData ?? []);
     setTopology(topologyData ?? []);
     setWebhook(alertData?.webhook ?? '');
+    setMonitor(alertData?.monitor ?? '');
     setLoadFailed(
       coresData === undefined ||
         portsData === undefined ||
@@ -369,7 +371,7 @@ export default function OpsPage() {
 
   const saveWebhook = async () => {
     await run('webhook-save', async () => {
-      const msg = await HttpUtil.post('/panel/api/ops/alerts', { webhook });
+      const msg = await HttpUtil.post('/panel/api/ops/alerts', { webhook, monitor });
       if (msg?.success) message.success(t('pages.ops.saved'));
       else message.error(msg?.msg ?? t('pages.ops.actionFailed'));
     });
@@ -921,6 +923,14 @@ export default function OpsPage() {
             {t('pages.ops.save')}
           </Button>
         </Space.Compact>
+      </OpsRow>
+      <OpsRow title="Monitor URL" description="Probe every 2 minutes; alert on failure or 5xx.">
+        <Input
+          style={{ width: 320 }}
+          value={monitor}
+          onChange={(event) => setMonitor(event.target.value)}
+          placeholder="https://managerxsui.yangxiaobaicdn.top/managerxsui/"
+        />
       </OpsRow>
       <OpsRow title={t('pages.ops.testWebhook')}>
         <Button {...actionState('webhook-test')} onClick={() => void testWebhook()}>
