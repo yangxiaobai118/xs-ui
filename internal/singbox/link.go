@@ -271,5 +271,5 @@ func networkName(network string) string {
 }
 
 func linkName(inbound *model.SingboxInbound, client model.SingboxClient) string {
-	return firstNonEmpty(client.Name, inbound.Tag, inbound.Protocol)
+	return firstNonEmpty(inbound.Tag, client.Name, inbound.Protocol)
 }
