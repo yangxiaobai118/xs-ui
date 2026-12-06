@@ -44,6 +44,9 @@ func DumpSQLiteToBytes(srcPath string) ([]byte, error) {
 		return nil, err
 	}
 	defer sqlDB.Close()
+	if err := checkSQLiteIntegrity(sqlDB); err != nil {
+		return nil, fmt.Errorf("source sqlite failed integrity check: %w", err)
+	}
 
 	var b strings.Builder
 	b.WriteString("PRAGMA foreign_keys=OFF;\n")
@@ -133,7 +136,24 @@ func RestoreSQLite(dumpPath, dstPath string) error {
 		os.Remove(dstPath)
 		return fmt.Errorf("restore failed: %w", err)
 	}
+	if err := checkSQLiteIntegrity(sqlDB); err != nil {
+		sqlDB.Close()
+		os.Remove(dstPath)
+		return fmt.Errorf("restored sqlite failed integrity check: %w", err)
+	}
 	return sqlDB.Close()
+}
+
+// checkSQLiteIntegrity refuses a database whose pages are damaged.
+func checkSQLiteIntegrity(db *sql.DB) error {
+	var result string
+	if err := db.QueryRow("PRAGMA integrity_check").Scan(&result); err != nil {
+		return err
+	}
+	if strings.EqualFold(strings.TrimSpace(result), "ok") {
+		return nil
+	}
+	return fmt.Errorf("%s", result)
 }
 
 // replayDump runs the script on one connection that cannot open a second database

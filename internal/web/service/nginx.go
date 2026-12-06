@@ -230,11 +230,9 @@ func (s *NginxService) EffectiveRoutes() ([]model.NginxRoute, error) {
 		return nil, err
 	}
 	seen := map[string]bool{}
-	backends := map[string]bool{}
 	out := make([]model.NginxRoute, 0, len(explicit))
 	for _, route := range explicit {
 		seen[strings.ToLower(route.Domain)] = true
-		backends[route.Backend] = true
 		out = append(out, route)
 	}
 	var inbounds []model.SingboxInbound
@@ -247,7 +245,7 @@ func (s *NginxService) EffectiveRoutes() ([]model.NginxRoute, error) {
 		}
 		// A wildcard listener is already exposed directly; an SNI route would
 		// duplicate its address in the stream map.
-		if inbound.Listen != "127.0.0.1" && inbound.Listen != "::1" {
+		if inbound.Listen != "" && inbound.Listen != "127.0.0.1" && inbound.Listen != "::1" {
 			continue
 		}
 		domain := strings.ToLower(strings.TrimSpace(inbound.FrontDomain))
@@ -259,12 +257,7 @@ func (s *NginxService) EffectiveRoutes() ([]model.NginxRoute, error) {
 			host = "127.0.0.1"
 		}
 		backend := fmt.Sprintf("%s:%d", host, inbound.Port)
-		// An explicit route already owns this backend; a synthesized address
-		// route would collide on the same stream key.
-		if backends[backend] {
-			continue
-		}
-		backends[backend] = true
+		seen[domain] = true
 		out = append(out, model.NginxRoute{
 			Domain: inbound.FrontDomain, Backend: backend,
 			Kind: "inbound", Note: inbound.Tag, Enable: true,

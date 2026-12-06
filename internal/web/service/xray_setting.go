@@ -64,6 +64,11 @@ func (s *XraySettingService) SaveXraySetting(newXraySettings string) error {
 	if err := s.CheckXrayConfig(newXraySettings); err != nil {
 		return err
 	}
+	if previous, err := s.getSetting("xrayTemplateConfig"); err == nil && previous != nil && previous.Value != "" {
+		if err := checkRemovedTemplateReferences(previous.Value, newXraySettings); err != nil {
+			return err
+		}
+	}
 	if hoisted, err := EnsureStatsRouting(newXraySettings); err == nil {
 		newXraySettings = hoisted
 	}
@@ -74,6 +79,60 @@ func (s *XraySettingService) SaveXraySetting(newXraySettings string) error {
 		newXraySettings = spelled
 	}
 	return s.saveSetting("xrayTemplateConfig", newXraySettings)
+}
+
+type templateReferenceDoc struct {
+	Outbounds []struct {
+		Tag string `json:"tag"`
+	} `json:"outbounds"`
+	Routing struct {
+		Balancers []struct {
+			Tag string `json:"tag"`
+		} `json:"balancers"`
+		Rules []struct {
+			OutboundTag string `json:"outboundTag"`
+			BalancerTag string `json:"balancerTag"`
+		} `json:"rules"`
+	} `json:"routing"`
+}
+
+// checkRemovedTemplateReferences refuses a save that deletes an outbound or
+// balancer still named by a routing rule. Only tags removed by this save are
+// checked, so runtime-injected outbounds keep working.
+func checkRemovedTemplateReferences(previous, next string) error {
+	var before, after templateReferenceDoc
+	if json.Unmarshal([]byte(previous), &before) != nil || json.Unmarshal([]byte(next), &after) != nil {
+		return nil
+	}
+	afterOutbounds := map[string]bool{}
+	for _, outbound := range after.Outbounds {
+		afterOutbounds[outbound.Tag] = true
+	}
+	afterBalancers := map[string]bool{}
+	for _, balancer := range after.Routing.Balancers {
+		afterBalancers[balancer.Tag] = true
+	}
+	removedOutbound := map[string]bool{}
+	for _, outbound := range before.Outbounds {
+		if outbound.Tag != "" && !afterOutbounds[outbound.Tag] {
+			removedOutbound[outbound.Tag] = true
+		}
+	}
+	removedBalancer := map[string]bool{}
+	for _, balancer := range before.Routing.Balancers {
+		if balancer.Tag != "" && !afterBalancers[balancer.Tag] {
+			removedBalancer[balancer.Tag] = true
+		}
+	}
+	for _, rule := range after.Routing.Rules {
+		if removedOutbound[rule.OutboundTag] {
+			return common.NewErrorf("routing still references removed outbound %q", rule.OutboundTag)
+		}
+		if removedBalancer[rule.BalancerTag] {
+			return common.NewErrorf("routing still references removed balancer %q", rule.BalancerTag)
+		}
+	}
+	return nil
 }
 
 func (s *XraySettingService) CheckXrayConfig(XrayTemplateConfig string) error {
