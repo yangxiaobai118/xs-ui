@@ -33,7 +33,7 @@ func TestSingboxSubLinksSelectsClientsBySubId(t *testing.T) {
 	if len(links) != 1 {
 		t.Fatalf("links = %#v, want one", links)
 	}
-	if !strings.Contains(links[0], "anytls://pw@edge.example.com:20443") {
+	if !strings.Contains(links[0], "anytls://pw@vpn.example.com:20443") {
 		t.Fatalf("link = %q", links[0])
 	}
 	if len(emails) != 1 || emails[0] != "alice" {

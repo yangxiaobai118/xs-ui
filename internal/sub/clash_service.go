@@ -31,6 +31,34 @@ func NewSubClashService(enableRouting bool, clashRules string, clashRemoteDNS bo
 	return &SubClashService{enableRouting: enableRouting, clashRules: clashRules, clashRemoteDNS: clashRemoteDNS, SubService: subService}
 }
 
+// clashWSHeaders keeps every WebSocket header for Clash; the Host entry is
+// canonicalised because Clash ignores the lowercase spelling.
+func clashWSHeaders(ws map[string]any) map[string]any {
+	out := map[string]any{}
+	if headers, ok := ws["headers"].(map[string]any); ok {
+		for key, raw := range headers {
+			name := key
+			if strings.EqualFold(key, "host") {
+				name = "Host"
+			}
+			switch value := raw.(type) {
+			case string:
+				out[name] = value
+			case []any:
+				if len(value) > 0 {
+					if first, ok := value[0].(string); ok {
+						out[name] = first
+					}
+				}
+			}
+		}
+	}
+	if host, ok := ws["host"].(string); ok && host != "" {
+		out["Host"] = host
+	}
+	return out
+}
+
 func (s *SubClashService) GetClash(subId string, host string) (string, string, error) {
 	return s.getClash(subId, host, false)
 }
@@ -1193,14 +1221,8 @@ func (s *SubClashService) applyTransport(proxy map[string]any, network string, s
 			if path, ok := ws["path"].(string); ok && path != "" {
 				wsOpts["path"] = path
 			}
-			host := ""
-			if v, ok := ws["host"].(string); ok && v != "" {
-				host = v
-			} else if headers, ok := ws["headers"].(map[string]any); ok {
-				host = searchHost(headers)
-			}
-			if host != "" {
-				wsOpts["headers"] = map[string]any{"Host": host}
+			if headers := clashWSHeaders(ws); len(headers) > 0 {
+				wsOpts["headers"] = headers
 			}
 		}
 		if len(wsOpts) > 0 {
