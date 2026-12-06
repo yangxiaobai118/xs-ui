@@ -178,6 +178,7 @@ func (a *ClientController) buildClientPayload(rec *model.ClientRecord) (gin.H, e
 		return nil, err
 	}
 	singboxTags := (&service.SingboxService{}).ClientInboundTags(rec.Email)
+	rec.SingboxInbounds = singboxTags
 	return gin.H{
 		"client":           rec,
 		"inboundIds":       inboundIds,

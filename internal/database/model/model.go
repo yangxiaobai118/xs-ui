@@ -1037,6 +1037,7 @@ type Client struct {
 type ClientRecord struct {
 	Id                int               `json:"id" gorm:"primaryKey;autoIncrement"`
 	Email             string            `json:"email" gorm:"uniqueIndex;not null"`
+	SingboxInbounds   []string          `json:"singboxInbounds" gorm:"-"`
 	SubID             string            `json:"subId" gorm:"index;column:sub_id"`
 	UUID              string            `json:"uuid" gorm:"column:uuid"`
 	Password          string            `json:"password"`
