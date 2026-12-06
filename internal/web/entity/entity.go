@@ -314,6 +314,11 @@ func normalizeDomain(name, value string) (string, error) {
 	if domain == "" || net.ParseIP(domain) != nil {
 		return domain, nil
 	}
+	if strings.HasPrefix(domain, "[") && strings.HasSuffix(domain, "]") {
+		if net.ParseIP(strings.TrimSuffix(strings.TrimPrefix(domain, "["), "]")) != nil {
+			return domain, nil
+		}
+	}
 	if strings.ContainsAny(domain, ":/@[]?#\\") || strings.IndexFunc(domain, unicode.IsSpace) >= 0 {
 		return "", common.NewErrorf("%s must be a bare host name without scheme, port or path: %s", name, value)
 	}

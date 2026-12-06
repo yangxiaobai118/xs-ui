@@ -12,6 +12,7 @@ import (
 
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/logger"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/singbox"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/common"
 	"golang.org/x/crypto/curve25519"
@@ -83,6 +84,13 @@ func (s *SingboxService) GetInbound(id int) (*model.SingboxInbound, error) {
 	return &row, nil
 }
 
+// warnGrpcServiceName flags names the core may reject; save still succeeds.
+func warnGrpcServiceName(in *model.SingboxInbound) {
+	if in.Network == "grpc" && strings.Contains(in.GrpcServiceName, "/") {
+		logger.Warning("sing-box gRPC service name contains '/', the core may reject it:", in.GrpcServiceName)
+	}
+}
+
 // AddInbound validates, saves and applies an inbound; a failed apply rolls
 // the row back so the database never advertises a config the core rejected.
 func (s *SingboxService) AddInbound(in *model.SingboxInbound) (*model.SingboxInbound, error) {
@@ -94,6 +102,7 @@ func (s *SingboxService) AddInbound(in *model.SingboxInbound) (*model.SingboxInb
 	if err := singbox.ValidateInbound(in); err != nil {
 		return nil, err
 	}
+	warnGrpcServiceName(in)
 	if err := s.ensureTagFree(in.Tag, 0); err != nil {
 		return nil, err
 	}
@@ -128,6 +137,7 @@ func (s *SingboxService) UpdateInbound(id int, in *model.SingboxInbound) (*model
 	if err := singbox.ValidateInbound(in); err != nil {
 		return nil, err
 	}
+	warnGrpcServiceName(in)
 	if err := s.ensureTagFree(in.Tag, id); err != nil {
 		return nil, err
 	}

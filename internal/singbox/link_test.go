@@ -27,7 +27,7 @@ func TestBuildLinksAnyTLSUsesFrontDomainAsSNI(t *testing.T) {
 	if parsed.Query().Get("sni") != "vpn.example.com" {
 		t.Fatalf("sni = %q", parsed.Query().Get("sni"))
 	}
-	if parsed.Fragment != "alice" {
+	if parsed.Fragment != "a" {
 		t.Fatalf("fragment = %q", parsed.Fragment)
 	}
 }

@@ -237,3 +237,32 @@ func TestTestDiscordEndpoint(t *testing.T) {
 		t.Fatalf("expected success, got %s", resp.Body.String())
 	}
 }
+
+func TestUpdateSettingPartialKeepsOmittedFields(t *testing.T) {
+	t.Setenv("XSUI_DB_FOLDER", t.TempDir())
+	dbtest.InitDB(t, filepath.Join(t.TempDir(), "xs-ui.db"))
+
+	svc := service.SettingService{}
+	if err := svc.SetTgbotEnabled(true); err != nil {
+		t.Fatalf("seed tg: %v", err)
+	}
+
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+	NewSettingController(router.Group("/panel/api"))
+	req := httptest.NewRequest(http.MethodPost, "/panel/api/setting/update", strings.NewReader(`{"pageSize":50}`))
+	req.Header.Set("Content-Type", "application/json")
+	resp := httptest.NewRecorder()
+	router.ServeHTTP(resp, req)
+	if !strings.Contains(resp.Body.String(), `"success":true`) {
+		t.Fatalf("partial save failed: %s", resp.Body.String())
+	}
+	pageSize, err := svc.GetPageSize()
+	if err != nil || pageSize != 50 {
+		t.Fatalf("pageSize = %d, %v; want 50", pageSize, err)
+	}
+	enabled, err := svc.GetTgbotEnabled()
+	if err != nil || !enabled {
+		t.Fatalf("omitted tg enable changed to %v, %v", enabled, err)
+	}
+}

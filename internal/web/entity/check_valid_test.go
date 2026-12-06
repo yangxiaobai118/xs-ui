@@ -117,7 +117,7 @@ func TestCheckValidNormalizesPanelAndSubDomains(t *testing.T) {
 		{"port", "panel.example.com:8443", "", "must be a bare host name without scheme, port or path: panel.example.com:8443"},
 		{"path", "panel.example.com/x", "", "must be a bare host name without scheme, port or path: panel.example.com/x"},
 		{"inner space", "panel example.com", "", "must be a bare host name without scheme, port or path: panel example.com"},
-		{"bracketed IPv6", "[2001:db8::1]", "", "must be a bare host name without scheme, port or path: [2001:db8::1]"},
+		{"bracketed IPv6", "[2001:db8::1]", "[2001:db8::1]", ""},
 	}
 	for _, tc := range tests {
 		for _, field := range []string{"web domain", "subscription domain"} {
@@ -172,5 +172,20 @@ func TestCheckValidPublicIPOverride(t *testing.T) {
 		if err == nil || err.Error() != c.want {
 			t.Errorf("v4=%q v6=%q: err=%v, want %q", c.v4, c.v6, err, c.want)
 		}
+	}
+}
+
+func TestNormalizeDomainAcceptsIPAndBracketedIPv6(t *testing.T) {
+	for _, in := range []string{"1.2.3.4", "[2001:db8::1]"} {
+		got, err := normalizeDomain("web domain", in)
+		if err != nil {
+			t.Fatalf("normalizeDomain(%q): %v", in, err)
+		}
+		if got != in {
+			t.Fatalf("normalizeDomain(%q) = %q", in, got)
+		}
+	}
+	if _, err := normalizeDomain("web domain", "[not-an-ip]"); err == nil {
+		t.Fatal("expected bracketed non-IP to fail")
 	}
 }

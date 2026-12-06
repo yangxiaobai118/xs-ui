@@ -83,8 +83,14 @@ export function useAllSettings() {
 
   const saveAll = useCallback(async () => {
     const saved = new AllSetting(allSetting);
-    return (await saveMut.mutateAsync({ payload: { ...saved }, saved })).msg;
-  }, [allSetting, saveMut]);
+    const payload: Record<string, unknown> = {};
+    for (const key of Object.keys(saved)) {
+      const current = (saved as unknown as Record<string, unknown>)[key];
+      const stored = (server as unknown as Record<string, unknown>)[key];
+      if (!Object.is(current, stored)) payload[key] = current;
+    }
+    return (await saveMut.mutateAsync({ payload: payload as SettingSavePayload, saved })).msg;
+  }, [allSetting, saveMut, server]);
   const savePayload = useCallback(
     async (payload: SettingSavePayload) => {
       const saved = new AllSetting(allSetting);

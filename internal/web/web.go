@@ -677,6 +677,11 @@ func (s *Server) start(restartXray bool, startTgBot bool) (err error) {
 			logger.Info("Web server running HTTPS on", listener.Addr())
 		} else {
 			logger.Error("Error loading certificates:", err)
+			// Clear paths the panel cannot load so the next start does not
+			// repeat the same failure; TLS can be configured again later.
+			_ = s.settingService.SetCertFile("")
+			_ = s.settingService.SetKeyFile("")
+			logger.Warning("Cleared unusable panel certificate paths after load failure")
 			logger.Info("Web server running HTTP on", listener.Addr())
 		}
 	} else {

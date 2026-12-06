@@ -1,7 +1,10 @@
 package controller
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
+	"io"
 	"net"
 	"net/http"
 	"strconv"
@@ -127,9 +130,56 @@ func (a *SettingController) getFactoryDefaults(c *gin.Context) {
 }
 
 // updateSetting updates all settings with the provided data.
+// bindSettingUpdate merges a partial JSON body over the stored settings so an
+// old form cannot overwrite fields it never touched. A non-JSON body keeps the
+// legacy whole-form binding.
+func (a *SettingController) bindSettingUpdate(c *gin.Context) (*updateSettingForm, bool) {
+	raw, err := c.GetRawData()
+	if err != nil {
+		return nil, false
+	}
+	c.Request.Body = io.NopCloser(bytes.NewReader(raw))
+	var patch map[string]json.RawMessage
+	if json.Unmarshal(raw, &patch) != nil {
+		form, ok := middleware.BindAndValidate[updateSettingForm](c)
+		if !ok {
+			return nil, true
+		}
+		return form, false
+	}
+	current, err := a.settingService.GetAllSetting()
+	if err != nil {
+		logger.Error("read settings before partial update:", err)
+		return nil, false
+	}
+	base, err := json.Marshal(current)
+	if err != nil {
+		return nil, false
+	}
+	merged := map[string]json.RawMessage{}
+	if err := json.Unmarshal(base, &merged); err != nil {
+		return nil, false
+	}
+	for key, value := range patch {
+		merged[key] = value
+	}
+	body, err := json.Marshal(merged)
+	if err != nil {
+		return nil, false
+	}
+	form := &updateSettingForm{}
+	if err := json.Unmarshal(body, form); err != nil {
+		return nil, false
+	}
+	return form, false
+}
+
 func (a *SettingController) updateSetting(c *gin.Context) {
-	form, ok := middleware.BindAndValidate[updateSettingForm](c)
-	if !ok {
+	form, handled := a.bindSettingUpdate(c)
+	if form == nil {
+		if !handled {
+			jsonMsg(c, I18nWeb(c, "pages.settings.toasts.modifySettings"), errors.New("invalid settings payload"))
+		}
 		return
 	}
 	allSetting := &form.AllSetting
