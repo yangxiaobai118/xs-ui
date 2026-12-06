@@ -1174,6 +1174,7 @@ export default function ClientsPage() {
               inboundsById={inboundsById}
               protocolColors={INBOUND_PROTOCOL_COLORS}
               chipLimit={INBOUND_CHIP_LIMIT}
+              singbox={(record as unknown as { singboxInbounds?: { tag: string; protocol: string }[] }).singboxInbounds}
             />
           );
         },

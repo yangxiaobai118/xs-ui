@@ -110,6 +110,13 @@ interface ClientInboundChipsProps {
   inboundsById: Record<number, InboundOption>;
   protocolColors: Record<string, string>;
   chipLimit: number;
+  singbox?: { tag: string; protocol: string }[];
+}
+
+interface InboundChip {
+  key: string;
+  label: string;
+  color: string;
 }
 
 // Attachments never change on a traffic push either, so the same memoisation
@@ -119,26 +126,35 @@ export const ClientInboundChips = memo(function ClientInboundChips({
   inboundsById,
   protocolColors,
   chipLimit,
+  singbox,
 }: ClientInboundChipsProps) {
-  if (ids.length === 0) return <span className="cell-empty">—</span>;
-
-  const label = (id: number) => {
+  const chips: InboundChip[] = ids.map((id) => {
     const ib = inboundsById[id];
-    return formatInboundLabel(ib?.tag, ib?.remark);
-  };
-  const chip = (id: number) => {
-    const proto = (inboundsById[id]?.protocol || '').toLowerCase();
-    return (
-      <Tooltip key={id} title={label(id)}>
-        <Tag color={protocolColors[proto] ?? 'default'} style={CHIP_STYLE}>
-          {label(id)}
-        </Tag>
-      </Tooltip>
-    );
-  };
+    return {
+      key: `xray-${id}`,
+      label: formatInboundLabel(ib?.tag, ib?.remark),
+      color: protocolColors[(ib?.protocol || '').toLowerCase()] ?? 'default',
+    };
+  });
+  for (const entry of singbox ?? []) {
+    chips.push({
+      key: `singbox-${entry.tag}`,
+      label: entry.tag,
+      color: protocolColors[entry.protocol.toLowerCase()] ?? 'default',
+    });
+  }
+  if (chips.length === 0) return <span className="cell-empty">—</span>;
 
-  const visible = ids.slice(0, chipLimit);
-  const overflow = ids.slice(chipLimit);
+  const chip = (item: InboundChip) => (
+    <Tooltip key={item.key} title={item.label}>
+      <Tag color={item.color} style={CHIP_STYLE}>
+        {item.label}
+      </Tag>
+    </Tooltip>
+  );
+
+  const visible = chips.slice(0, chipLimit);
+  const overflow = chips.slice(chipLimit);
   return (
     <>
       {visible.map(chip)}

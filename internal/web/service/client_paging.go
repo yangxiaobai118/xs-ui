@@ -19,23 +19,24 @@ import (
 // so the list payload stays compact even when the panel manages thousands
 // of clients. Modals that need the full record still call /get/:email.
 type ClientSlim struct {
-	Email        string              `json:"email" example:"alice@example.com"`
-	SubID        string              `json:"subId" example:"abcd1234"`
-	Enable       bool                `json:"enable" example:"true"`
-	TotalGB      int64               `json:"totalGB" example:"53687091200"`
-	ExpiryTime   int64               `json:"expiryTime" example:"1735689600000"`
-	LimitIP      int                 `json:"limitIp" example:"0"`
-	LimitHwid    int                 `json:"limitHwid" example:"0"`
-	Reset        int                 `json:"reset" example:"0"`
-	ResetDay     int                 `json:"resetDay" example:"0"`
-	ResetWeekday int                 `json:"resetWeekday" example:"0"`
-	ResetMax     int                 `json:"resetMax" example:"0"`
-	Group        string              `json:"group,omitempty" example:"staff"`
-	Comment      string              `json:"comment,omitempty" example:"Primary device"`
-	InboundIds   []int               `json:"inboundIds" example:"[3,5]"`
-	Traffic      *xray.ClientTraffic `json:"traffic,omitempty"`
-	CreatedAt    int64               `json:"createdAt" example:"1735000000000"`
-	UpdatedAt    int64               `json:"updatedAt" example:"1735100000000"`
+	Email           string                    `json:"email" example:"alice@example.com"`
+	SubID           string                    `json:"subId" example:"abcd1234"`
+	Enable          bool                      `json:"enable" example:"true"`
+	TotalGB         int64                     `json:"totalGB" example:"53687091200"`
+	ExpiryTime      int64                     `json:"expiryTime" example:"1735689600000"`
+	LimitIP         int                       `json:"limitIp" example:"0"`
+	LimitHwid       int                       `json:"limitHwid" example:"0"`
+	Reset           int                       `json:"reset" example:"0"`
+	ResetDay        int                       `json:"resetDay" example:"0"`
+	ResetWeekday    int                       `json:"resetWeekday" example:"0"`
+	ResetMax        int                       `json:"resetMax" example:"0"`
+	Group           string                    `json:"group,omitempty" example:"staff"`
+	Comment         string                    `json:"comment,omitempty" example:"Primary device"`
+	InboundIds      []int                     `json:"inboundIds" example:"[3,5]"`
+	SingboxInbounds []model.SingboxInboundTag `json:"singboxInbounds"`
+	Traffic         *xray.ClientTraffic       `json:"traffic,omitempty"`
+	CreatedAt       int64                     `json:"createdAt" example:"1735000000000"`
+	UpdatedAt       int64                     `json:"updatedAt" example:"1735100000000"`
 }
 
 // ClientPageParams are the query params accepted by /panel/api/clients/list/paged.
@@ -440,6 +441,34 @@ func (s *ClientService) ListPaged(inboundSvc *InboundService, settingSvc *Settin
 // attachments and traffic for those ids only. A page never exceeds
 // clientPageMaxSize rows, which stays under sqlInChunk, so the follow-up IN
 // lists need no chunking.
+// attachSingboxInbounds fills the sing-box chips for one page in a single query.
+func attachSingboxInbounds(items []ClientSlim) {
+	if len(items) == 0 {
+		return
+	}
+	emails := make([]string, 0, len(items))
+	for i := range items {
+		emails = append(emails, items[i].Email)
+	}
+	var rows []struct {
+		Name     string
+		Tag      string
+		Protocol string
+	}
+	_ = database.GetDB().Table("singbox_clients").
+		Select("singbox_clients.name AS name, singbox_inbounds.tag AS tag, singbox_inbounds.protocol AS protocol").
+		Joins("JOIN singbox_inbounds ON singbox_inbounds.id = singbox_clients.inbound_id").
+		Where("singbox_clients.name IN ?", emails).
+		Scan(&rows).Error
+	byName := map[string][]model.SingboxInboundTag{}
+	for _, row := range rows {
+		byName[row.Name] = append(byName[row.Name], model.SingboxInboundTag{Tag: row.Tag, Protocol: row.Protocol})
+	}
+	for i := range items {
+		items[i].SingboxInbounds = byName[items[i].Email]
+	}
+}
+
 func (q clientQuery) pageRows(params ClientPageParams, onlines []string, offset, limit int) ([]ClientSlim, error) {
 	tx, _ := q.applyParams(q.from(), params, onlines)
 	var ids []int
@@ -498,6 +527,7 @@ func (q clientQuery) pageRows(params ClientPageParams, onlines []string, offset,
 			Traffic:      trafficByEmail[rec.Email],
 		}))
 	}
+	attachSingboxInbounds(items)
 	return items, nil
 }
 
