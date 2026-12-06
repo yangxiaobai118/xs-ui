@@ -243,6 +243,11 @@ func (s *NginxService) EffectiveRoutes() ([]model.NginxRoute, error) {
 		if !tcpProtocol(inbound.Protocol) || inbound.Port <= 0 {
 			continue
 		}
+		// A wildcard listener is already exposed directly; an SNI route would
+		// duplicate its address in the stream map.
+		if inbound.Listen != "127.0.0.1" && inbound.Listen != "::1" {
+			continue
+		}
 		domain := strings.ToLower(strings.TrimSpace(inbound.FrontDomain))
 		if domain == "" || seen[domain] {
 			continue
