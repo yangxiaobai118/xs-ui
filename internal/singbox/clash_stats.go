@@ -69,6 +69,9 @@ func (t *clashTracker) Sample(ctx context.Context, addr string) (map[string][2]i
 		if user == "" {
 			user = prev.user
 		}
+		if user == "" {
+			user = "inbound:" + conn.Metadata.Inbound
+		}
 		if !ok {
 			// First sighting counts bytes already transferred.
 			prev = clashConnState{}

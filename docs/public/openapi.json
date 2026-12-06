@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "XS-UI Panel API",
-    "version": "1.0.44",
+    "version": "1.0.45",
     "description": "Programmatic interface to a XS-UI panel. Authenticate either by logging in (cookie) or with a scoped API token from Settings 鈫?Security 鈫?API Token (Bearer). Token access is limited by its admin, monitor, node-sync, or node-admin scope; treat admin tokens like the panel password."
   },
   "servers": [

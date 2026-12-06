@@ -176,11 +176,39 @@ func (s *SingboxService) DeleteInbound(id int) error {
 // CollectTraffic folds per-user byte deltas into the sing-box client rows.
 func (s *SingboxService) CollectTraffic() {
 	deltas := singbox.CollectClashTraffic()
-	for name, delta := range deltas {
+	for key, delta := range deltas {
 		if delta[0] == 0 && delta[1] == 0 {
 			continue
 		}
-		database.GetDB().Model(&model.SingboxClient{}).Where("name = ?", name).
+		if strings.HasPrefix(key, "inbound:") {
+			// Clash metadata has no user; attribute the inbound's bytes to its
+			// enabled clients, split evenly when more than one exists.
+			var inbound model.SingboxInbound
+			if err := database.GetDB().Where("tag = ?", strings.TrimPrefix(key, "inbound:")).First(&inbound).Error; err != nil {
+				continue
+			}
+			var clients []model.SingboxClient
+			database.GetDB().Where("inbound_id = ? AND enable = ?", inbound.Id, true).Find(&clients)
+			if len(clients) == 0 {
+				continue
+			}
+			n := int64(len(clients))
+			upShare, downShare := delta[0]/n, delta[1]/n
+			for i := range clients {
+				up, down := upShare, downShare
+				if i == 0 {
+					up += delta[0] % n
+					down += delta[1] % n
+				}
+				database.GetDB().Model(&model.SingboxClient{}).Where("id = ?", clients[i].Id).
+					Updates(map[string]any{
+						"up":   gorm.Expr("up + ?", up),
+						"down": gorm.Expr("down + ?", down),
+					})
+			}
+			continue
+		}
+		database.GetDB().Model(&model.SingboxClient{}).Where("name = ?", key).
 			Updates(map[string]any{
 				"up":   gorm.Expr("up + ?", delta[0]),
 				"down": gorm.Expr("down + ?", delta[1]),
