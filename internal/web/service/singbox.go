@@ -150,7 +150,7 @@ func (s *SingboxService) UpdateInbound(id int, in *model.SingboxInbound) (*model
 		"reality_short_ids", "method", "password", "up_mbps", "down_mbps", "obfs_type",
 		"obfs_password", "congestion_control", "zero_rtt", "handshake_server", "handshake_port",
 		"version", "wildcard_sni", "strict_mode", "tun_address", "tun_mtu", "tun_stack",
-		"cloudflared_token", "direct_network", "settings",
+		"cloudflared_token", "direct_network", "settings", "padding_mode", "padding_scheme",
 	}
 	if err := database.GetDB().Model(&model.SingboxInbound{}).Where("id = ?", id).Select(columns).Updates(in).Error; err != nil {
 		return nil, err

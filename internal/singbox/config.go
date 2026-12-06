@@ -3,6 +3,7 @@ package singbox
 import (
 	"encoding/json"
 	"fmt"
+	"math/rand"
 	"strconv"
 	"strings"
 
@@ -30,6 +31,34 @@ func (o Options) logLevel() string {
 
 // BuildConfig renders the complete sing-box config.json for the enabled
 // inbounds; the bytes double as the config fingerprint for restarts.
+// anytlsPaddingScheme resolves the padding mode; an empty result keeps the
+// core's built-in default scheme.
+func anytlsPaddingScheme(ib *model.SingboxInbound) []string {
+	switch strings.ToLower(strings.TrimSpace(ib.PaddingMode)) {
+	case "custom":
+		var lines []string
+		if err := json.Unmarshal([]byte(ib.PaddingScheme), &lines); err != nil {
+			return nil
+		}
+		return lines
+	case "random":
+		lines := []string{"stop=8"}
+		used := map[int]bool{}
+		for len(lines) < 8 {
+			n := rand.Intn(8)
+			if used[n] {
+				continue
+			}
+			used[n] = true
+			low := 200 + rand.Intn(800)
+			lines = append(lines, fmt.Sprintf("%d=%d-%d", n, low, low+200+rand.Intn(300)))
+		}
+		return lines
+	default:
+		return nil
+	}
+}
+
 func BuildConfig(inbounds []*model.SingboxInbound, clients map[int][]model.SingboxClient, opts Options) ([]byte, error) {
 	built := make([]any, 0, len(inbounds))
 	tags := make([]string, 0, len(inbounds))
@@ -272,6 +301,9 @@ func applyProtocolFields(inbound map[string]any, ib *model.SingboxInbound, users
 		inbound["users"] = mapUsers(users, func(cl model.SingboxClient) map[string]any {
 			return dropEmpty(map[string]any{"name": cl.Name, "password": firstNonEmpty(cl.Password, cl.UUID)})
 		})
+		if scheme := anytlsPaddingScheme(ib); len(scheme) > 0 {
+			inbound["padding_scheme"] = scheme
+		}
 	case "naive":
 		inbound["users"] = mapUsers(users, func(cl model.SingboxClient) map[string]any {
 			return dropEmpty(map[string]any{"username": cl.Name, "password": cl.Password})

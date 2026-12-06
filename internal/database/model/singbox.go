@@ -32,6 +32,8 @@ type SingboxInbound struct {
 	IdleTimeout              string `json:"idleTimeout" form:"idleTimeout" gorm:"column:idle_timeout"`
 	MinIdleSession           int    `json:"minIdleSession" form:"minIdleSession" gorm:"column:min_idle_session"`
 	Heartbeat                string `json:"heartbeat" form:"heartbeat"`
+	PaddingMode              string `json:"paddingMode" form:"paddingMode" gorm:"column:padding_mode"`
+	PaddingScheme            string `json:"paddingScheme" form:"paddingScheme" gorm:"column:padding_scheme;type:text"`
 	Sni                      string `json:"sni" form:"sni" example:"hy.example.com"`
 	Alpn                     string `json:"alpn" form:"alpn" example:"h2,http/1.1"`
 	CertFile                 string `json:"certFile" form:"certFile" gorm:"column:cert_file"`

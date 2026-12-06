@@ -66,6 +66,8 @@ interface SingboxInboundView {
   idleCheckInterval: string;
   idleTimeout: string;
   minIdleSession: number;
+  paddingMode: string;
+  paddingScheme: string;
   heartbeat: string;
   sni: string;
   alpn: string;
@@ -204,6 +206,8 @@ interface InboundDraft {
   idleCheckInterval: string;
   idleTimeout: string;
   minIdleSession: number;
+  paddingMode: string;
+  paddingScheme: string;
   heartbeat: string;
   sni: string;
   alpn: string;
@@ -252,6 +256,8 @@ function emptyDraft(): InboundDraft {
     idleCheckInterval: '',
     idleTimeout: '',
     minIdleSession: 0,
+    paddingMode: '',
+    paddingScheme: '',
     heartbeat: '',
     sni: '',
     alpn: '',
@@ -994,6 +1000,33 @@ function InboundForm({
               onChange={(value) => update({ minIdleSession: Number(value ?? 0) })}
             />
           </Field>
+        </Row>
+      )}
+      {draft.protocol === 'anytls' && (
+        <Row gutter={12}>
+          <Field span={8} label="AnyTLS padding">
+            <Select
+              style={{ width: '100%' }}
+              allowClear
+              value={draft.paddingMode || undefined}
+              options={[
+                { value: 'default', label: 'Default' },
+                { value: 'random', label: 'Random' },
+                { value: 'custom', label: 'Custom' },
+              ]}
+              onChange={(value) => update({ paddingMode: value ?? '' })}
+            />
+          </Field>
+          {draft.paddingMode === 'custom' && (
+            <Field span={16} label="Padding scheme (JSON array)">
+              <Input.TextArea
+                rows={4}
+                value={draft.paddingScheme}
+                placeholder='["stop=8", "0=30-30"]'
+                onChange={(event) => update({ paddingScheme: event.target.value })}
+              />
+            </Field>
+          )}
         </Row>
       )}
       {draft.protocol === 'tuic' && (

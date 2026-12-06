@@ -1,6 +1,7 @@
 package singbox
 
 import (
+	"encoding/json"
 	"fmt"
 	"sort"
 	"strings"
@@ -94,6 +95,12 @@ func ValidateInbound(ib *model.SingboxInbound) error {
 	}
 	if security == "reality" && strings.TrimSpace(ib.RealityDest) == "" {
 		return fmt.Errorf("reality requires a handshake destination")
+	}
+	if ib.Protocol == "anytls" && strings.EqualFold(strings.TrimSpace(ib.PaddingMode), "custom") {
+		var lines []string
+		if err := json.Unmarshal([]byte(ib.PaddingScheme), &lines); err != nil || len(lines) == 0 {
+			return fmt.Errorf("anytls padding scheme must be a non-empty JSON array")
+		}
 	}
 	return nil
 }
