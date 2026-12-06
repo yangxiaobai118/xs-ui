@@ -320,7 +320,7 @@ func (a *ClientController) update(c *gin.Context) {
 		targetEmail = strings.TrimSpace(meta.Email)
 	}
 	singbox := &service.SingboxService{}
-	if ids, idsErr := singbox.ClientInboundIDs(targetEmail); idsErr == nil && len(ids) > 0 {
+	if ids, idsErr := singbox.ClientInboundIDs(email); idsErr == nil && len(ids) > 0 {
 		_, _ = singbox.SyncClientInbounds(targetEmail, ids, email)
 	}
 	jsonMsgObj(c, I18nWeb(c, "pages.inbounds.toasts.inboundClientUpdateSuccess"), pendingNodeObj(a.clientService.HasPendingNode(&a.inboundService, email)), nil)
