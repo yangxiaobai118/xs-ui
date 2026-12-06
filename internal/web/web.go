@@ -360,6 +360,9 @@ func (s *Server) startTask(restartXray bool, loc *time.Location) {
 		defer cancel()
 		(&service.OpsService{}).CheckMonitor(ctx)
 	})
+	_, _ = s.cron.AddFunc("@every 1m", func() {
+		(&service.SingboxService{}).CollectTraffic()
+	})
 
 	// Check if xray needs to be restarted every 30 seconds
 	_, _ = s.cron.AddFunc(cadenceXrayRestart, func() {

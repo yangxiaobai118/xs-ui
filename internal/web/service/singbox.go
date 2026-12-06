@@ -30,6 +30,7 @@ func singboxStatsAddress() string {
 // singboxApply is the process boundary; tests replace it to observe configs.
 var singboxApply = func(data []byte) error {
 	_, err := singbox.GetManager().Apply(data)
+	singbox.GetManager().SetStatsAddr("127.0.0.1:10086")
 	return err
 }
 
@@ -170,6 +171,21 @@ func (s *SingboxService) DeleteInbound(id int) error {
 		return err
 	}
 	return s.Apply()
+}
+
+// CollectTraffic folds per-user byte deltas into the sing-box client rows.
+func (s *SingboxService) CollectTraffic() {
+	deltas := singbox.GetManager().CollectUserTraffic()
+	for name, delta := range deltas {
+		if delta[0] == 0 && delta[1] == 0 {
+			continue
+		}
+		database.GetDB().Model(&model.SingboxClient{}).Where("name = ?", name).
+			Updates(map[string]any{
+				"up":   gorm.Expr("up + ?", delta[0]),
+				"down": gorm.Expr("down + ?", delta[1]),
+			})
+	}
 }
 
 // ListClients returns every client of one inbound in id order.
@@ -497,12 +513,13 @@ func (s *SingboxService) options() singbox.Options {
 		xrayConfig = xraySetting.Value
 	}
 	return singbox.Options{
-		LogLevel:   "warn",
-		ClashPort:  9090,
-		CertFile:   certFile,
-		KeyFile:    keyFile,
-		TLS:        templates,
-		XrayConfig: xrayConfig,
+		LogLevel:       "warn",
+		ClashPort:      9090,
+		V2rayAPIListen: "127.0.0.1:10086",
+		CertFile:       certFile,
+		KeyFile:        keyFile,
+		TLS:            templates,
+		XrayConfig:     xrayConfig,
 	}
 }
 

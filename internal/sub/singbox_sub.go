@@ -67,6 +67,11 @@ func (s *SubService) singboxSubLinks(subId, host string) ([]string, []string, in
 			if client.Enable {
 				hasEnabled = true
 			}
+			traffic.Up += client.Up
+			traffic.Down += client.Down
+			if client.ExpiryTime > 0 && (traffic.ExpiryTime == 0 || client.ExpiryTime < traffic.ExpiryTime) {
+				traffic.ExpiryTime = client.ExpiryTime
+			}
 		}
 	}
 	traffic.Enable = hasEnabled

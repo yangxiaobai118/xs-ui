@@ -38,12 +38,45 @@ type Manager struct {
 	startedAt  int64
 	lastErr    string
 	configHash string
+	statsAddr  string
+	stats      *v2rayStats
+	statsMu    sync.Mutex
 }
 
 var defaultManager = &Manager{}
 
 // GetManager returns the process-wide sing-box manager.
 func GetManager() *Manager { return defaultManager }
+
+// SetStatsAddr points the traffic sampler at the core's v2ray_api listener.
+func (m *Manager) SetStatsAddr(addr string) {
+	m.statsMu.Lock()
+	defer m.statsMu.Unlock()
+	if m.statsAddr == addr {
+		return
+	}
+	m.statsAddr = addr
+	m.stats = nil
+}
+
+// CollectUserTraffic returns per-user byte deltas since the previous call.
+func (m *Manager) CollectUserTraffic() map[string][2]int64 {
+	m.statsMu.Lock()
+	addr := m.statsAddr
+	if m.stats == nil && addr != "" {
+		m.stats = newV2rayStats(addr)
+	}
+	stats := m.stats
+	m.statsMu.Unlock()
+	if stats == nil {
+		return nil
+	}
+	out, err := stats.CollectUsers()
+	if err != nil {
+		return nil
+	}
+	return out
+}
 
 // BinPath is where the release binary lives.
 func BinPath() string {
