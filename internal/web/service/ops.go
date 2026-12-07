@@ -55,6 +55,65 @@ type OpsCert struct {
 	Error    string `json:"error"`
 }
 
+type OpsRetention struct {
+	AuditDays    int `json:"auditDays"`
+	SnapshotKeep int `json:"snapshotKeep"`
+}
+
+// Retention reports how long audit rows live and how many snapshots to keep.
+func (s *OpsService) Retention() OpsRetention {
+	days, err := s.settingService.getInt("auditRetentionDays")
+	if err != nil {
+		days = 90
+	}
+	keep, err := s.settingService.getInt("snapshotRetentionCount")
+	if err != nil {
+		keep = 20
+	}
+	return OpsRetention{AuditDays: days, SnapshotKeep: keep}
+}
+
+// SetRetention stores the retention policy; 0 keeps rows or snapshots forever.
+func (s *OpsService) SetRetention(auditDays, snapshotKeep int) error {
+	if auditDays < 0 || auditDays > 3650 {
+		return fmt.Errorf("audit retention days must be between 0 and 3650")
+	}
+	if snapshotKeep < 0 || snapshotKeep > 1000 {
+		return fmt.Errorf("snapshot retention count must be between 0 and 1000")
+	}
+	if err := s.settingService.setInt("auditRetentionDays", auditDays); err != nil {
+		return err
+	}
+	return s.settingService.setInt("snapshotRetentionCount", snapshotKeep)
+}
+
+// CleanupRetention trims audit rows and snapshot files past the policy.
+func (s *OpsService) CleanupRetention() error {
+	policy := s.Retention()
+	if policy.AuditDays > 0 {
+		cutoff := time.Now().AddDate(0, 0, -policy.AuditDays).UnixMilli()
+		if err := database.GetDB().Where("at < ?", cutoff).Delete(&model.AuditLog{}).Error; err != nil {
+			return err
+		}
+	}
+	if policy.SnapshotKeep > 0 {
+		snapshots, err := s.Snapshots()
+		if err != nil {
+			return err
+		}
+		keep := policy.SnapshotKeep
+		if keep > len(snapshots) {
+			keep = len(snapshots)
+		}
+		for _, snapshot := range snapshots[keep:] {
+			if err := os.Remove(filepath.Join(snapshotDir(), snapshot.Name)); err != nil && !os.IsNotExist(err) {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 type OpsCheck struct {
 	Level  string `json:"level"`
 	Title  string `json:"title"`

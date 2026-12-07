@@ -43,6 +43,7 @@ func run(root, outDir string) error {
 				"SubBalancer",
 				"ClientTrafficWindow",
 				"ClientChangeLog",
+				"SingboxInboundTag",
 			),
 			AliasAllow: setOf("Protocol"),
 			Overrides: map[string][]walkOverride{
@@ -115,6 +116,7 @@ func run(root, outDir string) error {
 				"BulkAdjustReport",
 				"BulkExternalLinksResult",
 				"ExternalLinkInput",
+				"OpsRetention",
 				"ClientsSummary",
 				"InboundTrafficSummary",
 				"LogEntry",

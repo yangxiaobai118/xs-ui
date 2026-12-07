@@ -629,6 +629,7 @@ export const ClientRecordSchema = z.object({
   reverse: z.unknown(),
   secret: z.string(),
   security: z.string(),
+  singboxInbounds: z.array(z.lazy(() => SingboxInboundTagSchema)),
   subId: z.string(),
   tgId: z.number().int(),
   totalGB: z.number().int(),
@@ -683,6 +684,7 @@ export const ClientSlimSchema = z.object({
   resetDay: z.number().int(),
   resetMax: z.number().int(),
   resetWeekday: z.number().int(),
+  singboxInbounds: z.array(z.lazy(() => SingboxInboundTagSchema)),
   subId: z.string(),
   totalGB: z.number().int(),
   traffic: z.lazy(() => ClientTrafficSchema).nullable().optional(),
@@ -1159,6 +1161,12 @@ export const NodeViewSchema = z.object({
 });
 export type NodeView = z.infer<typeof NodeViewSchema>;
 
+export const OpsRetentionSchema = z.object({
+  auditDays: z.number().int(),
+  snapshotKeep: z.number().int(),
+});
+export type OpsRetention = z.infer<typeof OpsRetentionSchema>;
+
 export const OutboundTrafficsSchema = z.object({
   down: z.number().int(),
   id: z.number().int(),
@@ -1322,6 +1330,12 @@ export const SettingSchema = z.object({
   value: z.string(),
 });
 export type Setting = z.infer<typeof SettingSchema>;
+
+export const SingboxInboundTagSchema = z.object({
+  protocol: z.string(),
+  tag: z.string(),
+});
+export type SingboxInboundTag = z.infer<typeof SingboxInboundTagSchema>;
 
 export const StatusSchema = z.object({
   amneziawg: z.unknown(),

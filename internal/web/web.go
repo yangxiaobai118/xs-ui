@@ -363,6 +363,11 @@ func (s *Server) startTask(restartXray bool, loc *time.Location) {
 	_, _ = s.cron.AddFunc("@every 1m", func() {
 		(&service.SingboxService{}).CollectTraffic()
 	})
+	_, _ = s.cron.AddFunc("@every 6h", func() {
+		if err := (&service.OpsService{}).CleanupRetention(); err != nil {
+			logger.Warning("retention cleanup failed:", err)
+		}
+	})
 
 	// Check if xray needs to be restarted every 30 seconds
 	_, _ = s.cron.AddFunc(cadenceXrayRestart, func() {

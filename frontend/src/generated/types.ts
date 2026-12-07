@@ -601,6 +601,7 @@ export interface ClientRecord {
   reverse: unknown;
   secret: string;
   security: string;
+  singboxInbounds: SingboxInboundTag[];
   subId: string;
   tgId: number;
   totalGB: number;
@@ -651,6 +652,7 @@ export interface ClientSlim {
   resetDay: number;
   resetMax: number;
   resetWeekday: number;
+  singboxInbounds: SingboxInboundTag[];
   subId: string;
   totalGB: number;
   traffic?: ClientTraffic | null;
@@ -1093,6 +1095,11 @@ export interface NodeView {
   xrayVersion: string;
 }
 
+export interface OpsRetention {
+  auditDays: number;
+  snapshotKeep: number;
+}
+
 export interface OutboundTraffics {
   down: number;
   id: number;
@@ -1243,6 +1250,11 @@ export interface Setting {
   id: number;
   key: string;
   value: string;
+}
+
+export interface SingboxInboundTag {
+  protocol: string;
+  tag: string;
 }
 
 export interface Status {

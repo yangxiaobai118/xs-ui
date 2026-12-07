@@ -37,6 +37,8 @@ func (a *OpsController) initRouter(g *gin.RouterGroup) {
 	g.GET("/logs", a.logs)
 	g.GET("/doctor", a.doctor)
 
+	g.GET("/retention", a.retention)
+	g.POST("/retention", a.saveRetention)
 	g.GET("/snapshots", a.snapshots)
 	g.POST("/snapshots", a.createSnapshot)
 	g.POST("/snapshots/restore/:name", a.restoreSnapshot)
@@ -127,6 +129,22 @@ func (a *OpsController) logs(c *gin.Context) {
 
 func (a *OpsController) doctor(c *gin.Context) {
 	jsonObj(c, a.svc.Doctor(), nil)
+}
+
+func (a *OpsController) retention(c *gin.Context) {
+	jsonObj(c, a.svc.Retention(), nil)
+}
+
+func (a *OpsController) saveRetention(c *gin.Context) {
+	var req struct {
+		AuditDays    int `json:"auditDays" form:"auditDays"`
+		SnapshotKeep int `json:"snapshotKeep" form:"snapshotKeep"`
+	}
+	if err := c.ShouldBind(&req); err != nil {
+		jsonMsg(c, "save retention policy", err)
+		return
+	}
+	jsonMsg(c, "save retention policy", a.svc.SetRetention(req.AuditDays, req.SnapshotKeep))
 }
 
 func (a *OpsController) snapshots(c *gin.Context) {

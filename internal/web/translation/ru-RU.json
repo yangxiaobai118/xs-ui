@@ -2886,7 +2886,9 @@
       "certStandaloneHint": "Frees port 80 for ACME; Nginx is started again after issuance.",
       "certWebrootHint": "Used only in webroot mode: the directory nginx serves /.well-known/acme-challenge/ from.",
       "certWebrootStandaloneHint": "Standalone mode stops nginx for port 80, so the webroot is not needed.",
-      "certIssuing": "Issuing..."
+      "certIssuing": "Issuing...",
+      "auditRetentionDays": "Audit log retention (days, 0 = forever)",
+      "snapshotRetentionCount": "Snapshots to keep (0 = all)"
     }
   },
   "tgbot": {

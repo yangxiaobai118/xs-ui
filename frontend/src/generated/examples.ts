@@ -609,6 +609,12 @@ export const EXAMPLES: Record<string, unknown> = {
         "resetDay": 0,
         "resetMax": 0,
         "resetWeekday": 0,
+        "singboxInbounds": [
+          {
+            "protocol": "",
+            "tag": ""
+          }
+        ],
         "subId": "abcd1234",
         "totalGB": 53687091200,
         "traffic": null,
@@ -666,6 +672,12 @@ export const EXAMPLES: Record<string, unknown> = {
     "reverse": null,
     "secret": "",
     "security": "",
+    "singboxInbounds": [
+      {
+        "protocol": "",
+        "tag": ""
+      }
+    ],
     "subId": "",
     "tgId": 0,
     "totalGB": 0,
@@ -727,6 +739,12 @@ export const EXAMPLES: Record<string, unknown> = {
     "resetDay": 0,
     "resetMax": 0,
     "resetWeekday": 0,
+    "singboxInbounds": [
+      {
+        "protocol": "",
+        "tag": ""
+      }
+    ],
     "subId": "abcd1234",
     "totalGB": 53687091200,
     "traffic": null,
@@ -1245,6 +1263,10 @@ export const EXAMPLES: Record<string, unknown> = {
     "xrayState": "running",
     "xrayVersion": "25.10.31"
   },
+  "OpsRetention": {
+    "auditDays": 0,
+    "snapshotKeep": 0
+  },
   "OutboundTraffics": {
     "down": 0,
     "id": 0,
@@ -1406,6 +1428,10 @@ export const EXAMPLES: Record<string, unknown> = {
     "id": 0,
     "key": "",
     "value": ""
+  },
+  "SingboxInboundTag": {
+    "protocol": "",
+    "tag": ""
   },
   "Status": {
     "amneziawg": null,

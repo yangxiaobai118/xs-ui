@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "XS-UI Panel API",
-    "version": "1.0.55",
+    "version": "1.0.56",
     "description": "Programmatic interface to a XS-UI panel. Authenticate either by logging in (cookie) or with a scoped API token from Settings 鈫?Security 鈫?API Token (Bearer). Token access is limited by its admin, monitor, node-sync, or node-admin scope; treat admin tokens like the panel password."
   },
   "servers": [
@@ -2569,6 +2569,12 @@
           "security": {
             "type": "string"
           },
+          "singboxInbounds": {
+            "items": {
+              "$ref": "#/components/schemas/SingboxInboundTag"
+            },
+            "type": "array"
+          },
           "subId": {
             "type": "string"
           },
@@ -2630,6 +2636,7 @@
           "reverse",
           "secret",
           "security",
+          "singboxInbounds",
           "subId",
           "tgId",
           "totalGB",
@@ -2807,6 +2814,12 @@
             "example": 0,
             "type": "integer"
           },
+          "singboxInbounds": {
+            "items": {
+              "$ref": "#/components/schemas/SingboxInboundTag"
+            },
+            "type": "array"
+          },
           "subId": {
             "example": "abcd1234",
             "type": "string"
@@ -2842,6 +2855,7 @@
           "resetDay",
           "resetMax",
           "resetWeekday",
+          "singboxInbounds",
           "subId",
           "totalGB",
           "updatedAt"
@@ -4868,6 +4882,21 @@
         ],
         "type": "object"
       },
+      "OpsRetention": {
+        "properties": {
+          "auditDays": {
+            "type": "integer"
+          },
+          "snapshotKeep": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "auditDays",
+          "snapshotKeep"
+        ],
+        "type": "object"
+      },
       "OutboundTraffics": {
         "description": "OutboundTraffics tracks traffic statistics for Xray outbound connections.",
         "properties": {
@@ -5518,6 +5547,22 @@
           "id",
           "key",
           "value"
+        ],
+        "type": "object"
+      },
+      "SingboxInboundTag": {
+        "description": "SingboxInbound is one inbound rendered into the sing-box config.json the\npanel supervises; FrontDomain is the SNI the nginx 443 front routes here.\nSingboxInboundTag identifies one sing-box inbound attached to a client.",
+        "properties": {
+          "protocol": {
+            "type": "string"
+          },
+          "tag": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "protocol",
+          "tag"
         ],
         "type": "object"
       },
@@ -9843,6 +9888,12 @@
                         "resetDay": 0,
                         "resetMax": 0,
                         "resetWeekday": 0,
+                        "singboxInbounds": [
+                          {
+                            "protocol": "",
+                            "tag": ""
+                          }
+                        ],
                         "subId": "abcd1234",
                         "totalGB": 53687091200,
                         "traffic": null,
@@ -21425,6 +21476,64 @@
         ],
         "summary": "Run the operational checks: cores, nginx config, certs, ports and database.",
         "operationId": "get_panel_api_ops_doctor",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/ops/retention": {
+      "get": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Read the audit and snapshot retention policy.",
+        "operationId": "get_panel_api_ops_retention",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Save the audit and snapshot retention policy.",
+        "operationId": "post_panel_api_ops_retention",
         "responses": {
           "200": {
             "description": "Successful response",

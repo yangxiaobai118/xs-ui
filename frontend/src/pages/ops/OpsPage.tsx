@@ -9,6 +9,7 @@ import {
   Col,
   ConfigProvider,
   Input,
+  InputNumber,
   Layout,
   Result,
   Row,
@@ -75,6 +76,11 @@ interface OpsSnapshot {
   size: number;
   createdAt: number;
 }
+interface OpsRetention {
+  auditDays: number;
+  snapshotKeep: number;
+}
+
 interface OpsAudit {
   id: number;
   at: number;
@@ -141,6 +147,7 @@ export default function OpsPage() {
   const [checks, setChecks] = useState<OpsCheck[]>([]);
   const [snapshots, setSnapshots] = useState<OpsSnapshot[]>([]);
   const [audit, setAudit] = useState<OpsAudit[]>([]);
+  const [retention, setRetention] = useState<OpsRetention>({ auditDays: 90, snapshotKeep: 20 });
   const [topology, setTopology] = useState<OpsTopology[]>([]);
   const [webhook, setWebhook] = useState('');
   const [monitor, setMonitor] = useState('');
@@ -186,6 +193,7 @@ export default function OpsPage() {
       checksData,
       snapshotsData,
       auditData,
+      retentionData,
       topologyData,
       alertData,
     ] = await Promise.all([
@@ -195,6 +203,7 @@ export default function OpsPage() {
       get<OpsCheck[]>('/panel/api/ops/doctor'),
       get<OpsSnapshot[]>('/panel/api/ops/snapshots'),
       get<OpsAudit[]>('/panel/api/ops/audit?limit=200'),
+      get<OpsRetention>('/panel/api/ops/retention'),
       get<OpsTopology[]>('/panel/api/ops/topology'),
       get<{ webhook: string; monitor: string }>('/panel/api/ops/alerts'),
     ]);
@@ -204,6 +213,7 @@ export default function OpsPage() {
     setChecks(checksData ?? []);
     setSnapshots(snapshotsData ?? []);
     setAudit(auditData ?? []);
+    if (retentionData) setRetention(retentionData);
     setTopology(topologyData ?? []);
     setWebhook(alertData?.webhook ?? '');
     setMonitor(alertData?.monitor ?? '');
@@ -214,6 +224,7 @@ export default function OpsPage() {
         checksData === undefined ||
         snapshotsData === undefined ||
         auditData === undefined ||
+        retentionData === undefined ||
         topologyData === undefined ||
         alertData === undefined,
     );
@@ -853,6 +864,15 @@ export default function OpsPage() {
     </>
   );
 
+  const saveRetention = async () => {
+    await run('retention-save', async () => {
+      const msg = await HttpUtil.post('/panel/api/ops/retention', retention);
+      if (msg.success) {
+        message.success(t('pages.ops.saved'));
+      }
+    });
+  };
+
   const snapshotsBody = (
     <>
       <OpsRow title={t('pages.ops.tabSnapshots')}>
@@ -899,13 +919,42 @@ export default function OpsPage() {
     </>
   );
 
-  const auditBody = audit.map((entry) => (
-    <OpsRow
-      key={entry.id}
-      title={`${new Date(entry.at).toLocaleString()} 路 ${entry.action}`}
-      description={`${entry.actor} 路 ${entry.detail}`}
-    />
-  ));
+  const auditBody = (
+    <>
+      <OpsRow title={t('pages.ops.auditRetentionDays')}>
+        <Space>
+          <InputNumber
+            min={0}
+            max={3650}
+            value={retention.auditDays}
+            onChange={(value) =>
+              setRetention((current) => ({ ...current, auditDays: Number(value ?? 0) }))
+            }
+          />
+          <InputNumber
+            min={0}
+            max={1000}
+            value={retention.snapshotKeep}
+            onChange={(value) =>
+              setRetention((current) => ({ ...current, snapshotKeep: Number(value ?? 0) }))
+            }
+            aria-label={t('pages.ops.snapshotRetentionCount')}
+          />
+          <Button {...actionState('retention-save')} onClick={() => void saveRetention()}>
+            {t('pages.ops.save')}
+          </Button>
+          <span>{t('pages.ops.snapshotRetentionCount')}</span>
+        </Space>
+      </OpsRow>
+      {audit.map((entry) => (
+        <OpsRow
+          key={entry.id}
+          title={`${new Date(entry.at).toLocaleString()} 路 ${entry.action}`}
+          description={`${entry.actor} 路 ${entry.detail}`}
+        />
+      ))}
+    </>
+  );
 
   const alerts = checks.filter((check) => check.level !== 'ok');
 

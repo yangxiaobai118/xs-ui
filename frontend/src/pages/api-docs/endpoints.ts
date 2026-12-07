@@ -3632,6 +3632,16 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'GET',
+        path: '/panel/api/ops/retention',
+        summary: 'Read the audit and snapshot retention policy.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/ops/retention',
+        summary: 'Save the audit and snapshot retention policy.',
+      },
+      {
+        method: 'GET',
         path: '/panel/api/ops/snapshots',
         summary:
           'List the configuration snapshots.',

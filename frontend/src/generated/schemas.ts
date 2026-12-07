@@ -2543,6 +2543,12 @@ export const SCHEMAS: Record<string, unknown> = {
       "security": {
         "type": "string"
       },
+      "singboxInbounds": {
+        "items": {
+          "$ref": "#/components/schemas/SingboxInboundTag"
+        },
+        "type": "array"
+      },
       "subId": {
         "type": "string"
       },
@@ -2604,6 +2610,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "reverse",
       "secret",
       "security",
+      "singboxInbounds",
       "subId",
       "tgId",
       "totalGB",
@@ -2781,6 +2788,12 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": 0,
         "type": "integer"
       },
+      "singboxInbounds": {
+        "items": {
+          "$ref": "#/components/schemas/SingboxInboundTag"
+        },
+        "type": "array"
+      },
       "subId": {
         "example": "abcd1234",
         "type": "string"
@@ -2816,6 +2829,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "resetDay",
       "resetMax",
       "resetWeekday",
+      "singboxInbounds",
       "subId",
       "totalGB",
       "updatedAt"
@@ -4842,6 +4856,21 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "OpsRetention": {
+    "properties": {
+      "auditDays": {
+        "type": "integer"
+      },
+      "snapshotKeep": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "auditDays",
+      "snapshotKeep"
+    ],
+    "type": "object"
+  },
   "OutboundTraffics": {
     "description": "OutboundTraffics tracks traffic statistics for Xray outbound connections.",
     "properties": {
@@ -5492,6 +5521,22 @@ export const SCHEMAS: Record<string, unknown> = {
       "id",
       "key",
       "value"
+    ],
+    "type": "object"
+  },
+  "SingboxInboundTag": {
+    "description": "SingboxInbound is one inbound rendered into the sing-box config.json the\npanel supervises; FrontDomain is the SNI the nginx 443 front routes here.\nSingboxInboundTag identifies one sing-box inbound attached to a client.",
+    "properties": {
+      "protocol": {
+        "type": "string"
+      },
+      "tag": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "protocol",
+      "tag"
     ],
     "type": "object"
   },
