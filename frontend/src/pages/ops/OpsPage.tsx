@@ -19,6 +19,7 @@ import {
   Switch,
   Tabs,
   Tag,
+  Tooltip,
   Typography,
   message,
 } from 'antd';
@@ -33,6 +34,7 @@ import {
   FileTextOutlined,
   SafetyCertificateOutlined,
   SyncOutlined,
+  QuestionCircleOutlined,
   ToolOutlined,
 } from '@ant-design/icons';
 import { useTheme } from '@/hooks/useTheme';
@@ -103,7 +105,7 @@ function OpsRow({
   description,
   children,
 }: {
-  title: string;
+  title: ReactNode;
   description?: string;
   children?: ReactNode;
 }) {
@@ -875,6 +877,30 @@ export default function OpsPage() {
 
   const snapshotsBody = (
     <>
+      <OpsRow
+        title={
+          <Space>
+            {t('pages.ops.snapshotRetentionCount')}
+            <Tooltip title={t('pages.ops.snapshotRetentionCountHint')}>
+              <QuestionCircleOutlined />
+            </Tooltip>
+          </Space>
+        }
+      >
+        <Space>
+          <InputNumber
+            min={0}
+            max={1000}
+            value={retention.snapshotKeep}
+            onChange={(value) =>
+              setRetention((current) => ({ ...current, snapshotKeep: Number(value ?? 0) }))
+            }
+          />
+          <Button {...actionState('retention-save')} onClick={() => void saveRetention()}>
+            {t('pages.ops.save')}
+          </Button>
+        </Space>
+      </OpsRow>
       <OpsRow title={t('pages.ops.tabSnapshots')}>
         <Button
           type="primary"
@@ -921,7 +947,16 @@ export default function OpsPage() {
 
   const auditBody = (
     <>
-      <OpsRow title={t('pages.ops.auditRetentionDays')}>
+      <OpsRow
+        title={
+          <Space>
+            {t('pages.ops.auditRetentionDays')}
+            <Tooltip title={t('pages.ops.auditRetentionDaysHint')}>
+              <QuestionCircleOutlined />
+            </Tooltip>
+          </Space>
+        }
+      >
         <Space>
           <InputNumber
             min={0}
@@ -931,19 +966,9 @@ export default function OpsPage() {
               setRetention((current) => ({ ...current, auditDays: Number(value ?? 0) }))
             }
           />
-          <InputNumber
-            min={0}
-            max={1000}
-            value={retention.snapshotKeep}
-            onChange={(value) =>
-              setRetention((current) => ({ ...current, snapshotKeep: Number(value ?? 0) }))
-            }
-            aria-label={t('pages.ops.snapshotRetentionCount')}
-          />
           <Button {...actionState('retention-save')} onClick={() => void saveRetention()}>
             {t('pages.ops.save')}
           </Button>
-          <span>{t('pages.ops.snapshotRetentionCount')}</span>
         </Space>
       </OpsRow>
       {audit.map((entry) => (

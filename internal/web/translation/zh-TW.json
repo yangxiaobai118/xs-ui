@@ -2888,7 +2888,9 @@
       "certWebrootStandaloneHint": "standalone 模式会自动停止 nginx 占用 80，无需填写网站根目录。",
       "certIssuing": "申请中...",
       "auditRetentionDays": "稽核保留天數（0 = 永久）",
-      "snapshotRetentionCount": "快照保留數量（0 = 全部）"
+      "snapshotRetentionCount": "快照保留數量（0 = 全部）",
+      "auditRetentionDaysHint": "超過該天數的稽核記錄會每 6 小時清理一次，0 表示永久保留。",
+      "snapshotRetentionCountHint": "只保留最近 N 個快照，多餘的會每 6 小時刪除，0 表示全部保留。"
     }
   },
   "tgbot": {

@@ -2888,7 +2888,9 @@
       "certWebrootStandaloneHint": "Standalone mode stops nginx for port 80, so the webroot is not needed.",
       "certIssuing": "Issuing...",
       "auditRetentionDays": "Audit log retention (days, 0 = forever)",
-      "snapshotRetentionCount": "Snapshots to keep (0 = all)"
+      "snapshotRetentionCount": "Snapshots to keep (0 = all)",
+      "auditRetentionDaysHint": "Audit entries older than this are deleted every 6 hours. 0 keeps them forever.",
+      "snapshotRetentionCountHint": "Only the newest N snapshots are kept; older files are deleted every 6 hours. 0 keeps all."
     }
   },
   "tgbot": {
