@@ -357,21 +357,19 @@ func (a *ServerController) getConfigJson(c *gin.Context) {
 
 // getDb downloads the database file.
 func (a *ServerController) getDb(c *gin.Context) {
-	db, err := a.serverService.GetDb()
+	bundle, filename, err := a.serverService.GetBackupBundle(c.Request.Host)
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "pages.index.getDatabaseError"), err)
 		return
 	}
-
-	filename := a.serverService.BackupFilename(c.Request.Host)
 	if !filenameRegex.MatchString(filename) {
 		_ = c.AbortWithError(http.StatusBadRequest, fmt.Errorf("invalid filename"))
 		return
 	}
 
-	c.Header("Content-Type", "application/octet-stream")
+	c.Header("Content-Type", "application/gzip")
 	c.Header("Content-Disposition", "attachment; filename="+filename)
-	_, _ = c.Writer.Write(db)
+	_, _ = c.Writer.Write(bundle)
 }
 
 // getMigration downloads a cross-engine migration file: a .dump on SQLite or a

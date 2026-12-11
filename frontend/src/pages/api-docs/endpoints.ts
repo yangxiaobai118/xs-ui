@@ -596,7 +596,7 @@ export const sections: readonly Section[] = [
         method: 'GET',
         path: '/panel/api/server/getDb',
         summary:
-          'Stream a full database backup as an attachment: the SQLite .db file on SQLite panels, or a pg_dump custom-format archive (.dump) on PostgreSQL panels. Use as a manual backup.',
+          'Stream a .tar.gz bundle: the database backup (SQLite .db or PostgreSQL .dump), the rendered sing-box config, and the nginx http/stream configs. Use as a manual backup.',
       },
       {
         method: 'GET',

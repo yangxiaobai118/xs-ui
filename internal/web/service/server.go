@@ -1,10 +1,12 @@
 package service
 
 import (
+	"archive/tar"
 	"archive/zip"
 	"bufio"
 	"bytes"
 	"cmp"
+	"compress/gzip"
 	"context"
 	"crypto/sha256"
 	"crypto/x509"
@@ -40,6 +42,8 @@ import (
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/logger"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/nginx"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/singbox"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/common"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/netsafe"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/sys"
@@ -1911,7 +1915,166 @@ var lazilyMintedSettingKeys = map[string]bool{
 	"nodeMtlsClientCAPem":   true,
 }
 
+const (
+	backupDBNeedle   = "database/"
+	backupSingboxKey = "singbox/config.json"
+	backupNginxHTTP  = "nginx/http.conf"
+	backupNginxSNI   = "nginx/stream.conf"
+)
+
+// GetBackupBundle packages the database plus the rendered sing-box and nginx
+// configuration, so a restore can rebuild both even without regenerating them.
+func (s *ServerService) GetBackupBundle(requestHost string) ([]byte, string, error) {
+	dbData, err := s.GetDb()
+	if err != nil {
+		return nil, "", err
+	}
+	dbName := s.BackupFilename(requestHost)
+	filename := strings.TrimSuffix(dbName, filepath.Ext(dbName)) + ".tar.gz"
+
+	var buf bytes.Buffer
+	gz := gzip.NewWriter(&buf)
+	tw := tar.NewWriter(gz)
+	now := time.Now()
+	add := func(name string, data []byte) error {
+		if err := tw.WriteHeader(&tar.Header{Name: name, Mode: 0o600, Size: int64(len(data)), ModTime: now}); err != nil {
+			return err
+		}
+		_, err := tw.Write(data)
+		return err
+	}
+	manifest, _ := json.Marshal(map[string]any{"version": config.GetPanelVersion(), "createdAt": now.UnixMilli()})
+	if err := add("manifest.json", manifest); err != nil {
+		return nil, "", err
+	}
+	if err := add(backupDBNeedle+dbName, dbData); err != nil {
+		return nil, "", err
+	}
+	if env, err := nginx.Detect(); err == nil {
+		if data, err := os.ReadFile(env.HTTPConfPath()); err == nil {
+			_ = add(backupNginxHTTP, data)
+		}
+		if data, err := os.ReadFile(env.IncludePath); err == nil {
+			_ = add(backupNginxSNI, data)
+		}
+	}
+	if data, err := os.ReadFile(singbox.ConfigPath()); err == nil {
+		_ = add(backupSingboxKey, data)
+	}
+	if err := tw.Close(); err != nil {
+		return nil, "", err
+	}
+	if err := gz.Close(); err != nil {
+		return nil, "", err
+	}
+	return buf.Bytes(), filename, nil
+}
+
+// ImportDB accepts a bundle (.tar.gz) or a plain database/dump upload.
 func (s *ServerService) ImportDB(file multipart.File, keepHostSettings bool) error {
+	data, err := io.ReadAll(file)
+	if err != nil {
+		return common.NewErrorf("Error reading uploaded file: %v", err)
+	}
+	if len(data) >= 2 && data[0] == 0x1f && data[1] == 0x8b {
+		dbData, configs, err := unpackBackupBundle(data)
+		if err != nil {
+			return err
+		}
+		tmp, err := os.CreateTemp("", "xs-ui-restore-*.db")
+		if err != nil {
+			return common.NewErrorf("Error preparing restored database: %v", err)
+		}
+		tmpPath := tmp.Name()
+		defer os.Remove(tmpPath)
+		if _, err := tmp.Write(dbData); err != nil {
+			tmp.Close()
+			return common.NewErrorf("Error preparing restored database: %v", err)
+		}
+		if _, err := tmp.Seek(0, io.SeekStart); err != nil {
+			tmp.Close()
+			return common.NewErrorf("Error preparing restored database: %v", err)
+		}
+		if err := s.importDBFile(tmp, keepHostSettings); err != nil {
+			tmp.Close()
+			return err
+		}
+		tmp.Close()
+		if !keepHostSettings {
+			return writeBackupConfigs(configs)
+		}
+		return nil
+	}
+	if _, err := file.Seek(0, io.SeekStart); err != nil {
+		return common.NewErrorf("Error reading uploaded file: %v", err)
+	}
+	return s.importDBFile(file, keepHostSettings)
+}
+
+func unpackBackupBundle(data []byte) ([]byte, map[string][]byte, error) {
+	gz, err := gzip.NewReader(bytes.NewReader(data))
+	if err != nil {
+		return nil, nil, common.NewErrorf("Invalid backup archive: %v", err)
+	}
+	defer gz.Close()
+	tr := tar.NewReader(gz)
+	var db []byte
+	configs := map[string][]byte{}
+	for {
+		hdr, err := tr.Next()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return nil, nil, common.NewErrorf("Invalid backup archive: %v", err)
+		}
+		switch {
+		case strings.HasPrefix(hdr.Name, backupDBNeedle):
+			db, err = io.ReadAll(tr)
+			if err != nil {
+				return nil, nil, common.NewErrorf("Invalid backup archive: %v", err)
+			}
+		case hdr.Name == backupSingboxKey || hdr.Name == backupNginxHTTP || hdr.Name == backupNginxSNI:
+			configs[hdr.Name], err = io.ReadAll(tr)
+			if err != nil {
+				return nil, nil, common.NewErrorf("Invalid backup archive: %v", err)
+			}
+		}
+	}
+	if len(db) == 0 {
+		return nil, nil, common.NewError("Backup archive contains no database")
+	}
+	return db, configs, nil
+}
+
+func writeBackupConfigs(configs map[string][]byte) error {
+	if data, ok := configs[backupSingboxKey]; ok {
+		path := singbox.ConfigPath()
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			return err
+		}
+		if err := os.WriteFile(path, data, 0o600); err != nil {
+			return err
+		}
+	}
+	env, err := nginx.Detect()
+	if err != nil {
+		return nil
+	}
+	if data, ok := configs[backupNginxHTTP]; ok {
+		if err := os.WriteFile(env.HTTPConfPath(), data, 0o644); err != nil {
+			return err
+		}
+	}
+	if data, ok := configs[backupNginxSNI]; ok {
+		if err := os.WriteFile(env.IncludePath, data, 0o644); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *ServerService) importDBFile(file multipart.File, keepHostSettings bool) error {
 	if database.IsPostgres() {
 		return s.importPostgresDB(file, keepHostSettings)
 	}
