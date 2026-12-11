@@ -252,6 +252,7 @@ func applySecurityParams(params url.Values, inbound *model.SingboxInbound) {
 		params.Set("sni", firstNonEmpty(inbound.Sni, inbound.FrontDomain))
 	}
 	if inbound.Security == "reality" {
+		params.Set("fp", "chrome")
 		params.Set("pbk", inbound.RealityPrivateKey)
 		shortId := strings.Split(inbound.RealityShortIds, ",")[0]
 		if shortId != "" {

@@ -1435,6 +1435,22 @@ export default function SingboxPage() {
 
   const clientColumns: ColumnsType<SingboxClient> = [
     { title: t('pages.singbox.name'), dataIndex: 'name' },
+    {
+      title: t('pages.inbounds.flow'),
+      dataIndex: 'flow',
+      render: (value: string, row: SingboxClient) => (
+        <Select
+          size="small"
+          value={value || ''}
+          style={{ width: 160 }}
+          options={[
+            { value: '', label: 'none' },
+            { value: 'xtls-rprx-vision', label: 'xtls-rprx-vision' },
+          ]}
+          onChange={(next) => void updateClientFlow(row, next)}
+        />
+      ),
+    },
     { title: t('pages.singbox.uuid'), dataIndex: 'uuid', render: (value: string) => value || '—' },
     {
       title: t('pages.singbox.password'),
@@ -1458,6 +1474,20 @@ export default function SingboxPage() {
       ),
     },
   ];
+
+  const updateClientFlow = async (row: SingboxClient, flow: string) => {
+    await run(`client-flow-${row.id}`, async () => {
+      const msg = await HttpUtil.post(`/panel/api/singbox/clients/update/${row.id}`, {
+        ...row,
+        flow,
+      });
+      if (msg.success) {
+        setClients((current) =>
+          current.map((item) => (item.id === row.id ? { ...item, flow } : item)),
+        );
+      }
+    });
+  };
 
   const generateRealityKeys = async () => {
     await run('reality-keys', async () => {
