@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -749,6 +750,30 @@ func (s *OpsService) Logs(service string, lines int) ([]string, error) {
 	}
 }
 
+var cloudflaredOriginPattern = regexp.MustCompile(`service:\s*(https?)://(?:127\.0\.0\.1|localhost|\[::1\]):(\d+)`)
+
+// cloudflaredOriginScheme reports the configured origin scheme for port.
+func cloudflaredOriginScheme(port int) (string, bool) {
+	home, _ := os.UserHomeDir()
+	candidates := []string{"/etc/cloudflared/config.yml", "/etc/cloudflared/config.yaml"}
+	if home != "" {
+		candidates = append(candidates, filepath.Join(home, ".cloudflared", "config.yml"), filepath.Join(home, ".cloudflared", "config.yaml"))
+	}
+	wantPort := strconv.Itoa(port)
+	for _, path := range candidates {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			continue
+		}
+		for _, match := range cloudflaredOriginPattern.FindAllStringSubmatch(string(data), -1) {
+			if match[2] == wantPort {
+				return match[1], true
+			}
+		}
+	}
+	return "", false
+}
+
 func (s *OpsService) Doctor() []OpsCheck {
 	var checks []OpsCheck
 	checks = append(checks, coreCheck("xray", "xray", processRunning("xray")))
@@ -759,6 +784,17 @@ func (s *OpsService) Doctor() []OpsCheck {
 			checks = append(checks, OpsCheck{Level: "error", Title: "Nginx config", Detail: strings.TrimSpace(output)})
 		} else {
 			checks = append(checks, OpsCheck{Level: "ok", Title: "Nginx config", Detail: "Config test passed"})
+		}
+	}
+	if cert, err := s.settingService.GetCertFile(); err == nil && strings.TrimSpace(cert) != "" {
+		if port, err := s.settingService.GetListenPort(); err == nil {
+			if scheme, ok := cloudflaredOriginScheme(port); ok && scheme == "http" {
+				checks = append(checks, OpsCheck{
+					Level:  "warn",
+					Title:  "Cloudflare Tunnel origin",
+					Detail: fmt.Sprintf("The panel serves HTTPS but the tunnel origin for port %d is http://; requests will redirect-loop. Clear the panel certificate or switch the origin to https:// with noTLSVerify.", port),
+				})
+			}
 		}
 	}
 	for _, cert := range s.Certificates() {
