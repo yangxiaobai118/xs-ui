@@ -257,6 +257,12 @@ func (s *OpsService) StopCore(name string) error {
 	}
 }
 
+// needsLECAFallback spots ZeroSSL's missing EAB credentials, which break the
+// default CA; Let's Encrypt needs no EAB and always signs the same request.
+func needsLECAFallback(output string) bool {
+	return strings.Contains(output, "EAB") || strings.Contains(output, "_eab_kid")
+}
+
 // CertIssueRequest describes one acme.sh issuance.
 type CertIssueRequest struct {
 	Domain    string `json:"domain" form:"domain"`
@@ -468,12 +474,23 @@ func (s *OpsService) IssueCertificate(ctx context.Context, req CertIssueRequest)
 	}
 	runCtx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
-	issueCmd := exec.CommandContext(runCtx, acme, args...)
-	issueCmd.Env = append(os.Environ(), "HOME="+acmeHome())
-	if dnsMode {
-		issueCmd.Env = append(issueCmd.Env, "CF_Token="+req.CfToken, "CF_Account_ID="+req.CfAccount)
+	runACME := func(acmeArgs []string) ([]byte, error) {
+		cmd := exec.CommandContext(runCtx, acme, acmeArgs...)
+		cmd.Env = append(os.Environ(), "HOME="+acmeHome())
+		if dnsMode {
+			cmd.Env = append(cmd.Env, "CF_Token="+req.CfToken, "CF_Account_ID="+req.CfAccount)
+		}
+		return cmd.CombinedOutput()
 	}
-	output, err := issueCmd.CombinedOutput()
+	output, err := runACME(args)
+	if err != nil && needsLECAFallback(string(output)) {
+		retry := append(append([]string{}, args...), "--server", "letsencrypt")
+		if retryOutput, retryErr := runACME(retry); retryErr == nil {
+			output, err = retryOutput, nil
+		} else {
+			output = append(output, retryOutput...)
+		}
+	}
 	result.Output = strings.TrimSpace(string(output))
 	if err != nil {
 		return result, fmt.Errorf("acme.sh failed: %s", result.Output)
