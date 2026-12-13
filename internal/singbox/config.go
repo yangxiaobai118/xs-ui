@@ -67,6 +67,10 @@ func BuildConfig(inbounds []*model.SingboxInbound, clients map[int][]model.Singb
 		if ib == nil || !ib.Enable {
 			continue
 		}
+		// Naive refuses to start without users; keep it out until one exists.
+		if ib.Protocol == "naive" && len(clients[ib.Id]) == 0 {
+			continue
+		}
 		if err := ValidateInbound(ib); err != nil {
 			return nil, fmt.Errorf("inbound %s: %w", ib.Tag, err)
 		}
