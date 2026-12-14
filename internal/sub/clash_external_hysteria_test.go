@@ -35,6 +35,14 @@ func TestClashExternalHysteriaPreservesStreamOptions(t *testing.T) {
 			},
 		},
 		{
+			name:  "gecko packet size aliases and bbr profile survive conversion",
+			query: "obfs=gecko&obfs-password=pw&obfs-min-packet-size=512&obfs-max-packet-size=1200&bbr-profile=aggressive",
+			want: map[string]any{
+				"obfs": "gecko", "obfs-password": "pw", "obfs-min-packet-size": 512,
+				"obfs-max-packet-size": 1200, "bbr-profile": "aggressive",
+			},
+		},
+		{
 			name:  "certificate pin remains distinct from client fingerprint",
 			query: "fp=firefox&pinSHA256=invalid," + pin,
 			want:  map[string]any{"client-fingerprint": "firefox", "fingerprint": fingerprint},

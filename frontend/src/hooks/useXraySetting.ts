@@ -150,6 +150,7 @@ export function useXraySetting(): UseXraySettingResult {
   const [templateSettings, setTemplateSettingsState] = useState<XraySettingsValue | null>(null);
   const [outboundTestUrl, setOutboundTestUrlState] = useState(DEFAULT_TEST_URL);
   const [savedXraySetting, setSavedXraySetting] = useState('');
+  const [configStamp, setConfigStamp] = useState('');
   const [savedOutboundTestUrl, setSavedOutboundTestUrl] = useState(DEFAULT_TEST_URL);
   const config = configQuery.data;
   const inboundTags = useMemo(() => config?.inboundTags || [], [config]);
@@ -173,6 +174,7 @@ export function useXraySetting(): UseXraySettingResult {
   const xraySettingRef = useRef('');
   const outboundTestUrlRef = useRef(outboundTestUrl);
   const savedXraySettingRef = useRef(savedXraySetting);
+  const configStampRef = useRef(configStamp);
   const savedOutboundTestUrlRef = useRef(savedOutboundTestUrl);
   const templateSettingsRef = useRef<XraySettingsValue | null>(null);
   const subscriptionOutboundsRef = useRef<unknown[]>([]);
@@ -183,6 +185,7 @@ export function useXraySetting(): UseXraySettingResult {
     xraySettingRef.current = xraySetting;
     outboundTestUrlRef.current = outboundTestUrl;
     savedXraySettingRef.current = savedXraySetting;
+    configStampRef.current = configStamp;
     savedOutboundTestUrlRef.current = savedOutboundTestUrl;
     templateSettingsRef.current = templateSettings;
     subscriptionOutboundsRef.current = subscriptionOutbounds;
@@ -201,6 +204,7 @@ export function useXraySetting(): UseXraySettingResult {
       setXraySettingState(pretty);
       setTemplateSettingsState(config.xraySetting);
       setSavedXraySetting(pretty);
+      setConfigStamp(config.configStamp || '');
       setOutboundTestUrlState(nextUrl);
       setSavedOutboundTestUrl(nextUrl);
     }
@@ -257,11 +261,17 @@ export function useXraySetting(): UseXraySettingResult {
       const msg = await HttpUtil.post('/panel/api/xray/update', {
         xraySetting: sentXraySetting,
         outboundTestUrl: sentTestUrl,
+        configStamp: configStampRef.current,
       });
       return { msg, sentXraySetting, sentTestUrl };
     },
     onSuccess: ({ msg, sentXraySetting, sentTestUrl }) => {
       if (!msg?.success) return;
+      const nextStamp = (msg.obj as { configStamp?: string } | undefined)?.configStamp;
+      if (nextStamp) {
+        setConfigStamp(nextStamp);
+        configStampRef.current = nextStamp;
+      }
       setSavedXraySetting(sentXraySetting);
       setSavedOutboundTestUrl(sentTestUrl);
       queryClient.invalidateQueries({ queryKey: keys.xray.config() });

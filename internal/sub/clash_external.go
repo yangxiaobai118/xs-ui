@@ -131,6 +131,11 @@ func clashHysteriaFromExternal(settings, stream map[string]any, name string) map
 		"password": auth,
 		"udp":      true,
 	}
+	if hy != nil {
+		if bbr, _ := hy["bbrProfile"].(string); bbr != "" {
+			proxy["bbr-profile"] = bbr
+		}
+	}
 	tls, _ := stream["tlsSettings"].(map[string]any)
 	applyHysteriaTLS(proxy, tls, tls)
 	applyHysteriaFinalMask(proxy, stream)

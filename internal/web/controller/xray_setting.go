@@ -1,6 +1,8 @@
 package controller
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -114,6 +116,7 @@ func (a *XraySettingController) getXraySetting(c *gin.Context) {
 	}
 	xrayResponse := map[string]any{
 		"xraySetting":       json.RawMessage(xraySetting),
+		"configStamp":       xrayConfigStamp(xraySetting),
 		"inboundTags":       json.RawMessage(inboundTags),
 		"clientReverseTags": json.RawMessage(clientReverseTags),
 		"outboundTestUrl":   outboundTestUrl,
@@ -143,6 +146,12 @@ func (a *XraySettingController) getXraySetting(c *gin.Context) {
 // outbounds or routing rules changed, with a process restart otherwise.
 func (a *XraySettingController) updateSetting(c *gin.Context) {
 	xraySetting := c.PostForm("xraySetting")
+	if current, err := a.SettingService.GetXrayConfigTemplate(); err == nil {
+		if stampErr := checkXrayConfigStamp(c.PostForm("configStamp"), current); stampErr != nil {
+			jsonMsg(c, I18nWeb(c, "pages.settings.toasts.modifySettings"), stampErr)
+			return
+		}
+	}
 	if err := a.XraySettingService.SaveXraySetting(xraySetting); err != nil {
 		jsonMsg(c, I18nWeb(c, "pages.settings.toasts.modifySettings"), err)
 		return
@@ -162,7 +171,28 @@ func (a *XraySettingController) updateSetting(c *gin.Context) {
 			return
 		}
 	}
-	jsonMsg(c, I18nWeb(c, "pages.settings.toasts.modifySettings"), nil)
+	stamp := ""
+	if saved, err := a.SettingService.GetXrayConfigTemplate(); err == nil {
+		stamp = xrayConfigStamp(saved)
+	}
+	jsonMsgObj(c, I18nWeb(c, "pages.settings.toasts.modifySettings"), gin.H{"configStamp": stamp}, nil)
+}
+
+func xrayConfigStamp(template string) string {
+	sum := sha256.Sum256([]byte(service.UnwrapXrayTemplateConfig(template)))
+	return hex.EncodeToString(sum[:])
+}
+
+// checkXrayConfigStamp refuses a stale editor save; callers without a stamp
+// keep working for backwards compatibility with API clients.
+func checkXrayConfigStamp(stamp, current string) error {
+	if stamp == "" {
+		return nil
+	}
+	if stamp != xrayConfigStamp(current) {
+		return common.NewError("Xray 配置已被其他页面修改，请刷新后再保存")
+	}
+	return nil
 }
 
 // getDefaultXrayConfig retrieves the default Xray configuration.

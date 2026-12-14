@@ -643,6 +643,11 @@ func parseHysteria2(link string) (*ParseResult, error) {
 	applyFinalMask(stream, params)
 	applyHysteria2Obfs(stream, params)
 	applyHysteria2Hop(stream, params)
+	if bbr := firstParam(params, "bbr-profile", "bbr_profile", "bbr"); bbr != "" {
+		if hy, ok := stream["hysteriaSettings"].(map[string]any); ok {
+			hy["bbrProfile"] = bbr
+		}
+	}
 
 	identity := "hysteria2:" + auth + "@" + host + ":" + strconv.Itoa(port) + "?" + canonicalQuery(params)
 
@@ -1160,8 +1165,8 @@ func applyHysteria2Obfs(stream map[string]any, p url.Values) {
 	if isGecko {
 		// Both halves required with digit+range validation, matching the
 		// export side; half-specified or non-numeric values are dropped.
-		minSize := strings.TrimSpace(p.Get("minPacketSize"))
-		maxSize := strings.TrimSpace(p.Get("maxPacketSize"))
+		minSize := strings.TrimSpace(firstParam(p, "minPacketSize", "min_packet_size", "obfs-min-packet-size"))
+		maxSize := strings.TrimSpace(firstParam(p, "maxPacketSize", "max_packet_size", "obfs-max-packet-size"))
 		if min, max, ok := parsePacketSizeRange(minSize, maxSize); ok {
 			packetSize = fmt.Sprintf("%d-%d", min, max)
 		}

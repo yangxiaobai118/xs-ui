@@ -49,6 +49,7 @@ export const XraySettingsValueSchema = z
 export const XrayConfigPayloadSchema = z
   .object({
     xraySetting: XraySettingsValueSchema,
+    configStamp: z.string().optional(),
     inboundTags: z.array(z.string()).optional(),
     clientReverseTags: z.array(z.string()).optional(),
     outboundTestUrl: z.string().optional(),
