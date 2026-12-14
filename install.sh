@@ -2189,7 +2189,7 @@ install_bundled_singbox() {
     if [ -f "${tmp}/sing-box.version" ]; then
         cp "${tmp}/sing-box.version" "${xsui_folder}/bin/sing-box.version"
     else
-        echo "1.14.6" > "${xsui_folder}/bin/sing-box.version"
+        echo "1.14.9" > "${xsui_folder}/bin/sing-box.version"
     fi
     version=$(cat "${xsui_folder}/bin/sing-box.version")
     rm -rf "${tmp}"

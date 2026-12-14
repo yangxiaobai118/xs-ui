@@ -392,7 +392,7 @@ jobs:
         id: cache
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SINGBOX_VERSION: "1.14.6"
+          SINGBOX_VERSION: "1.14.9"
         run: |
           set -eu
           asset="sing-box-linux-${{ matrix.platform }}.tar.gz"
@@ -410,7 +410,7 @@ jobs:
       - name: Build sing-box
         if: steps.cache.outputs.hit != 'true'
         env:
-          SINGBOX_VERSION: "1.14.6"
+          SINGBOX_VERSION: "1.14.9"
           GOARCH: ${{ matrix.goarch }}
           GOARM: ${{ matrix.goarm }}
         run: |
@@ -445,7 +445,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SINGBOX_VERSION: "1.14.6"
+          SINGBOX_VERSION: "1.14.9"
         run: |
           $asset = "sing-box-windows-amd64.zip"
           $source = gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.draft == false) | select(any(.assets[]; .name == `"$asset`")) | .tag_name" | Select-Object -First 1
@@ -464,7 +464,7 @@ jobs:
         if: steps.cache.outputs.hit != 'true'
         shell: pwsh
         env:
-          SINGBOX_VERSION: "1.14.6"
+          SINGBOX_VERSION: "1.14.9"
         run: |
           git clone --depth 1 --branch "v$env:SINGBOX_VERSION" https://github.com/SagerNet/sing-box.git "$env:RUNNER_TEMP\sing-box-src"
           Set-Location "$env:RUNNER_TEMP\sing-box-src"
