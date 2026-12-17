@@ -2083,9 +2083,12 @@ func applyVmessNetworkParams(stream map[string]any, network string, obj map[stri
 	case "xhttp":
 		xhttp, _ := stream["xhttpSettings"].(map[string]any)
 		applyPathAndHostObj(xhttp, obj)
-		if mode, ok := xhttp["mode"].(string); ok {
-			obj["mode"] = mode
+		mode, _ := xhttp["mode"].(string)
+		if mode == "" {
+			mode = "auto"
 		}
+		obj["type"] = mode
+		obj["mode"] = mode
 		applyXhttpExtraObj(xhttp, obj)
 	}
 }

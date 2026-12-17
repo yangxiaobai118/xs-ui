@@ -212,6 +212,40 @@ function serializeFinalMask(finalmask: FinalMaskStreamSettings | undefined): str
   return hasShareableFinalMaskValue(shareable) ? JSON.stringify(shareable) : '';
 }
 
+const KCP_HEADER_TYPE_TO_MASK: Record<string, string> = {
+  dns: 'dns',
+  dtls: 'dtls',
+  srtp: 'srtp',
+  utp: 'utp',
+  'wechat-video': 'wechat',
+  wireguard: 'wireguard',
+};
+
+const KCP_MASK_TO_HEADER_TYPE: Record<string, string> = Object.fromEntries(
+  Object.entries(KCP_HEADER_TYPE_TO_MASK).map(([headerType, mask]) => [mask, headerType]),
+);
+
+// Mirrors extractKcpShareFields in internal/sub: an empty-header mask carries the seed.
+function kcpLegacyShareFields(
+  finalmask: FinalMaskStreamSettings | undefined,
+): { headerType: string; seed: string } {
+  const fields = { headerType: '', seed: '' };
+  const udp: unknown[] = Array.isArray(finalmask?.udp) ? finalmask.udp : [];
+  for (const raw of udp) {
+    const mask = raw as { type?: unknown; settings?: Record<string, unknown> } | null;
+    if (mask?.type !== 'mkcp-legacy') continue;
+    const header = typeof mask.settings?.header === 'string' ? mask.settings.header : '';
+    const value = typeof mask.settings?.value === 'string' ? mask.settings.value : '';
+    if (!header) {
+      if (value) fields.seed = value;
+      continue;
+    }
+    const mapped = KCP_MASK_TO_HEADER_TYPE[header];
+    if (mapped) fields.headerType = mapped;
+  }
+  return fields;
+}
+
 function applyFinalMaskToObj(
   finalmask: FinalMaskStreamSettings | undefined,
   obj: Record<string, unknown>,
@@ -315,7 +349,7 @@ export function genVmessLink(input: GenVmessLinkInput): string {
       if (header.type === 'http') {
         const request = header.request;
         if (request) {
-          obj.path = request.path.join(',');
+          obj.path = request.path[0] ?? '';
           const host =
             getHeaderValue(header.response?.headers, 'host') ||
             getHeaderValue(request.headers, 'host');
@@ -329,6 +363,9 @@ export function genVmessLink(input: GenVmessLinkInput): string {
     const kcp = stream.kcpSettings;
     obj.mtu = kcp.mtu;
     obj.tti = kcp.tti;
+    const { headerType, seed } = kcpLegacyShareFields(stream.finalmask);
+    if (headerType) obj.type = headerType;
+    if (seed) obj.path = seed;
   } else if (stream.network === 'ws') {
     const ws = stream.wsSettings;
     obj.path = ws.path;
@@ -483,7 +520,7 @@ export function genVlessLink(input: GenVlessLinkInput): string {
     if (tcp.header?.type === 'http') {
       const request = tcp.header.request;
       if (request) {
-        params.set('path', request.path.join(','));
+        params.set('path', request.path[0] ?? '');
         const host =
           getHeaderValue(tcp.header.response?.headers, 'host') ||
           getHeaderValue(request.headers, 'host');
@@ -495,6 +532,9 @@ export function genVlessLink(input: GenVlessLinkInput): string {
     const kcp = stream.kcpSettings;
     params.set('mtu', String(kcp.mtu));
     params.set('tti', String(kcp.tti));
+    const { headerType, seed } = kcpLegacyShareFields(stream.finalmask);
+    if (headerType) params.set('headerType', headerType);
+    if (seed) params.set('seed', seed);
   } else if (stream.network === 'ws') {
     const ws = stream.wsSettings;
     params.set('path', ws.path);
@@ -591,7 +631,7 @@ function writeNetworkParams(
     if (tcp.header?.type === 'http') {
       const request = tcp.header.request;
       if (request) {
-        params.set('path', request.path.join(','));
+        params.set('path', request.path[0] ?? '');
         const host =
           getHeaderValue(tcp.header.response?.headers, 'host') ||
           getHeaderValue(request.headers, 'host');
@@ -603,6 +643,9 @@ function writeNetworkParams(
     const kcp = stream.kcpSettings;
     params.set('mtu', String(kcp.mtu));
     params.set('tti', String(kcp.tti));
+    const { headerType, seed } = kcpLegacyShareFields(stream.finalmask);
+    if (headerType) params.set('headerType', headerType);
+    if (seed) params.set('seed', seed);
   } else if (stream.network === 'ws') {
     const ws = stream.wsSettings;
     params.set('path', ws.path);

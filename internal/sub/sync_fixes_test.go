@@ -34,3 +34,15 @@ func TestTCPHeaderAcceptsRootPathForms(t *testing.T) {
 		}
 	}
 }
+
+func TestVmessXhttpCarriesType(t *testing.T) {
+	cases := map[string]string{"": "auto", "packet-up": "packet-up"}
+	for mode, want := range cases {
+		obj := map[string]any{}
+		stream := map[string]any{"xhttpSettings": map[string]any{"mode": mode, "path": "/x", "host": "h"}}
+		applyVmessNetworkParams(stream, "xhttp", obj)
+		if obj["type"] != want || obj["mode"] != want {
+			t.Errorf("mode %q: type=%v mode=%v, want %q", mode, obj["type"], obj["mode"], want)
+		}
+	}
+}
