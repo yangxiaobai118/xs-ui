@@ -248,9 +248,7 @@ function applyExternalProxyTLSObj(
   security: string,
 ): void {
   if (!externalProxy || security !== 'tls') return;
-  const sni =
-    externalProxy.sni && externalProxy.sni.length > 0 ? externalProxy.sni : externalProxy.dest;
-  if (sni && sni.length > 0) obj.sni = sni;
+  if (externalProxy.sni && externalProxy.sni.length > 0) obj.sni = externalProxy.sni;
   if (externalProxy.fingerprint && externalProxy.fingerprint.length > 0)
     obj.fp = externalProxy.fingerprint;
   const alpn = externalProxyAlpn(externalProxy.alpn);
@@ -413,9 +411,7 @@ function applyExternalProxyTLSParams(
   security: string,
 ): void {
   if (!externalProxy || security !== 'tls') return;
-  const sni =
-    externalProxy.sni && externalProxy.sni.length > 0 ? externalProxy.sni : externalProxy.dest;
-  if (sni && sni.length > 0) params.set('sni', sni);
+  if (externalProxy.sni && externalProxy.sni.length > 0) params.set('sni', externalProxy.sni);
   if (externalProxy.fingerprint && externalProxy.fingerprint.length > 0)
     params.set('fp', externalProxy.fingerprint);
   const alpn = externalProxyAlpn(externalProxy.alpn);
@@ -1043,6 +1039,11 @@ export function genWireguardLink(input: GenWireguardLinkInput): string {
   }
   if (typeof settings.mtu === 'number' && settings.mtu > 0) {
     url.searchParams.set('mtu', String(settings.mtu));
+  }
+  if (settings.dns) url.searchParams.set('dns', settings.dns);
+  if (peer.preSharedKey) url.searchParams.set('presharedkey', peer.preSharedKey);
+  if (typeof peer.keepAlive === 'number' && peer.keepAlive > 0) {
+    url.searchParams.set('keepalive', String(peer.keepAlive));
   }
   applyFinalMaskToParams(input.finalmask, url.searchParams);
 

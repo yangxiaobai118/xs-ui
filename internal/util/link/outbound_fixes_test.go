@@ -2,6 +2,7 @@ package link
 
 import (
 	"encoding/base64"
+	"net/url"
 	"testing"
 )
 
@@ -28,5 +29,17 @@ func TestParseShadowsocksIPv6HostPort(t *testing.T) {
 	server, _ := servers[0].(map[string]any)
 	if server["address"] != "2001:db8::1" || server["port"] != 8388 {
 		t.Fatalf("server = %#v", server)
+	}
+}
+
+func TestParseWireguardKeepsFinalmask(t *testing.T) {
+	fm := url.QueryEscape(`{"udp":[{"type":"salamander","settings":{"password":"pw"}}]}`)
+	res, err := ParseLink("wireguard://secret@192.0.2.1:51820?publickey=pub&fm=" + fm + "#wg")
+	if err != nil {
+		t.Fatalf("ParseLink: %v", err)
+	}
+	stream, _ := res.Outbound["streamSettings"].(map[string]any)
+	if stream == nil || stream["finalmask"] == nil {
+		t.Fatalf("finalmask missing: %#v", res.Outbound)
 	}
 }
