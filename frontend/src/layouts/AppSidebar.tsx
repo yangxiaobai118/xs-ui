@@ -340,7 +340,7 @@ export default function AppSidebar() {
       >
         <div className="sider-brand">
           <div className="brand-block">
-            <span className="brand-text">{railCollapsed ? '3X' : 'XS-UI'}</span>
+            <span className="brand-text">{railCollapsed ? 'XS' : 'XS-UI'}</span>
           </div>
           {!railCollapsed && (
             <div className="brand-actions">
