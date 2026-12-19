@@ -2197,19 +2197,120 @@ install_bundled_singbox() {
     return 0
 }
 
+wait_for_dpkg_lock() {
+    local waited=0 max=120
+    if ! command -v fuser > /dev/null 2>&1; then
+        return 0
+    fi
+    while [ "${waited}" -lt "${max}" ]; do
+        if ! fuser /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock /var/cache/apt/archives/lock > /dev/null 2>&1; then
+            return 0
+        fi
+        if [ "$((waited % 10))" -eq 0 ]; then
+            echo -e "${yellow}等待 apt/dpkg 锁释放（可能在自动更新）...${plain}"
+        fi
+        sleep 5
+        waited=$((waited + 1))
+    done
+    return 1
+}
+
+install_bundled_nginx() {
+    local arch="$1" tag="$2" tmp version
+    [ -n "${tag}" ] || return 1
+    tag="${tag#v}"
+    tmp=$(mktemp -d) || return 1
+    local url="https://github.com/yangxiaobai118/xs-ui/releases/download/v${tag}/nginx-linux-${arch}.tar.gz"
+    echo -e "正在下载随附的 nginx ${tag}（${arch}）..."
+    if ! curl -fL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 15 --speed-time 30 --speed-limit 1024 --max-time 1800 -o "${tmp}/nginx.tar.gz" "${url}"; then
+        rm -rf "${tmp}"
+        return 1
+    fi
+    if ! tar -xzf "${tmp}/nginx.tar.gz" -C "${tmp}" 2>/dev/null || [ ! -f "${tmp}/nginx" ]; then
+        rm -rf "${tmp}"
+        return 1
+    fi
+    mkdir -p "${xsui_folder}/bin"
+    cp "${tmp}/nginx" "${xsui_folder}/bin/nginx"
+    chmod 755 "${xsui_folder}/bin/nginx"
+    if [ -f "${tmp}/nginx.version" ]; then
+        cp "${tmp}/nginx.version" "${xsui_folder}/bin/nginx.version"
+    else
+        echo "${tag}" > "${xsui_folder}/bin/nginx.version"
+    fi
+
+    install -d /etc/nginx/conf.d /var/log/nginx /var/cache/nginx
+    if [ ! -f /etc/nginx/nginx.conf ] && [ -f "${tmp}/nginx.conf" ]; then
+        install -m 644 "${tmp}/nginx.conf" /etc/nginx/nginx.conf
+    fi
+    if [ ! -f /etc/nginx/mime.types ] && [ -f "${tmp}/mime.types" ]; then
+        install -m 644 "${tmp}/mime.types" /etc/nginx/mime.types
+    fi
+    if ! getent group www-data > /dev/null 2>&1; then
+        groupadd -r www-data > /dev/null 2>&1 || true
+    fi
+    if ! getent passwd www-data > /dev/null 2>&1; then
+        useradd -r -g www-data -s /sbin/nologin www-data > /dev/null 2>&1 || true
+    fi
+    install -d /var/cache/nginx/client_temp /var/cache/nginx/proxy_temp /var/cache/nginx/fastcgi_temp /var/cache/nginx/uwsgi_temp /var/cache/nginx/scgi_temp
+    chown -R www-data:www-data /var/cache/nginx /var/log/nginx > /dev/null 2>&1 || true
+
+    if command -v systemctl > /dev/null 2>&1 && ! systemctl cat nginx.service > /dev/null 2>&1; then
+        cat > /etc/systemd/system/nginx.service <<UNIT
+[Unit]
+Description=nginx web server
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=${xsui_folder}/bin/nginx -g 'daemon off;'
+ExecReload=/bin/kill -s HUP \$MAINPID
+PIDFile=/run/nginx.pid
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+        systemctl daemon-reload > /dev/null 2>&1 || true
+    fi
+    if command -v systemctl > /dev/null 2>&1 && [ -d /run/systemd/system ]; then
+        systemctl enable nginx > /dev/null 2>&1 || true
+        systemctl start nginx > /dev/null 2>&1 || true
+    else
+        "${xsui_folder}/bin/nginx" > /dev/null 2>&1 || true
+    fi
+
+    version=$(cat "${xsui_folder}/bin/nginx.version")
+    rm -rf "${tmp}"
+    echo -e "${green}nginx ${version} 已安装到 ${xsui_folder}/bin/nginx${plain}"
+    return 0
+}
+
 install_nginx() {
     if command -v nginx > /dev/null 2>&1; then
         echo -e "${green}nginx 已安装${plain}"
         return 0
     fi
     echo -e "${yellow}正在安装 nginx...${plain}"
+    local nginx_arch=""
+    case "$(uname -m)" in
+        x86_64) nginx_arch="amd64" ;;
+        aarch64|arm64) nginx_arch="arm64" ;;
+        armv7l) nginx_arch="armv7" ;;
+    esac
+    if [ -n "${nginx_arch}" ] && install_bundled_nginx "${nginx_arch}" "${tag_version:-}"; then
+        return 0
+    fi
+    echo -e "${yellow}未找到可用的随附 nginx，尝试系统包管理器安装...${plain}"
     if command -v apt-get > /dev/null 2>&1; then
-        apt-get update -qq > /dev/null 2>&1
-        DEBIAN_FRONTEND=noninteractive apt-get install -y nginx
+        wait_for_dpkg_lock || echo -e "${yellow}dpkg 锁长时间未释放，继续尝试安装...${plain}"
+        apt-get update -qq > /dev/null 2>&1 || true
+        if ! DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=600 install -y nginx libnginx-mod-stream; then
+            DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=600 install -y nginx
+        fi
     elif command -v dnf > /dev/null 2>&1; then
-        dnf install -y nginx
+        dnf install -y nginx nginx-mod-stream || dnf install -y nginx
     elif command -v yum > /dev/null 2>&1; then
-        yum install -y nginx
+        yum install -y nginx nginx-mod-stream || yum install -y nginx
     elif command -v apk > /dev/null 2>&1; then
         apk add --no-cache nginx
     else
@@ -2220,7 +2321,7 @@ install_nginx() {
         echo -e "${green}nginx 安装成功${plain}"
         systemctl enable nginx > /dev/null 2>&1 || true
     else
-        echo -e "${yellow}nginx 安装失败，请手动安装。${plain}"
+        echo -e "${red}nginx 安装失败，请手动安装。${plain}"
     fi
 }
 

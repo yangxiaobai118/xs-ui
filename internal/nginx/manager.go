@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/yangxiaobai118/xs-ui/v3/internal/config"
 )
 
 // Env is the nginx layout this host uses; Apply only writes inside it.
@@ -37,7 +39,7 @@ type Status struct {
 func Detect() (Env, error) {
 	binary, err := exec.LookPath("nginx")
 	if err != nil {
-		for _, candidate := range []string{"/usr/sbin/nginx", "/usr/local/sbin/nginx", "/usr/local/nginx/sbin/nginx"} {
+		for _, candidate := range []string{"/usr/sbin/nginx", "/usr/local/sbin/nginx", "/usr/local/nginx/sbin/nginx", filepath.Join(config.GetBinFolderPath(), "nginx"), "/usr/local/xs-ui/bin/nginx"} {
 			if _, statErr := os.Stat(candidate); statErr == nil {
 				binary = candidate
 				break
