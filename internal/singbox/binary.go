@@ -19,7 +19,7 @@ import (
 
 // BundledVersion is the sing-box build shipped with xs-ui releases; keep it in
 // sync with SINGBOX_VERSION in .github/workflows/release.yml.
-const BundledVersion = "1.14.6"
+const BundledVersion = "1.14.10"
 
 // bundledAssetName maps the runtime to the asset built by the xs-ui release.
 func bundledAssetName() (string, bool) {
