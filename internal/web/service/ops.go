@@ -22,6 +22,7 @@ import (
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/nginx"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/singbox"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
 )
 
 // OpsService aggregates the operational views (cores, ports, certificates,
@@ -148,26 +149,47 @@ func (s *OpsService) logAction(action, detail string) {
 }
 
 func (s *OpsService) Cores() []OpsCore {
+	xrayRunning := processRunning("xray")
+	sb := singbox.GetManager().Status()
+	nginxRunning := processRunning("nginx")
 	cores := []OpsCore{
 		{Name: "panel", State: "running", Version: config.GetPanelVersion(), Detail: "serving this request"},
-		{Name: "xray", State: "stopped", Detail: binaryDetail("xray", "xray")},
-		{Name: "sing-box", State: "stopped", Detail: binaryDetail("sing-box", "sing-box")},
-		{Name: "nginx", State: "stopped", Detail: binaryDetail("nginx", "nginx")},
+		{Name: "xray", State: "stopped", Version: xrayCoreVersion(), Detail: managedBinaryDetail(xray.GetBinaryPath(), xrayRunning)},
+		{Name: "sing-box", State: "stopped", Version: singbox.ReadVersionFile(), Detail: managedBinaryDetail(singbox.BinPath(), sb.Running)},
+		{Name: "nginx", State: "stopped", Version: nginxCoreVersion(), Detail: nginxBinaryDetail(nginxRunning)},
 	}
-	if processRunning("xray") {
+	if xrayRunning {
 		cores[1].State = "running"
 	}
-	cores[1].Version = xrayCoreVersion()
-	sb := singbox.GetManager().Status()
-	cores[2].Version = singbox.ReadVersionFile()
 	if sb.Running {
 		cores[2].State = "running"
 	}
-	if processRunning("nginx") {
+	if nginxRunning {
 		cores[3].State = "running"
 	}
-	cores[3].Version = nginxCoreVersion()
 	return cores
+}
+
+// managedBinaryDetail reports presence of a core at its managed install path;
+// PATH lookup lied for xray and sing-box, which live in the xs-ui bin folder.
+func managedBinaryDetail(path string, running bool) string {
+	if _, err := os.Stat(path); err != nil {
+		return "not installed"
+	}
+	if running {
+		return "running"
+	}
+	return "installed, stopped"
+}
+
+func nginxBinaryDetail(running bool) string {
+	if _, err := nginx.Detect(); err != nil {
+		return "not installed"
+	}
+	if running {
+		return "running"
+	}
+	return "installed, stopped"
 }
 
 // xrayCoreVersion reports the managed xray binary version.
@@ -1142,16 +1164,6 @@ func (s *OpsService) listen() string {
 		return "0.0.0.0"
 	}
 	return listen
-}
-
-func binaryDetail(binary, pattern string) string {
-	if _, err := exec.LookPath(binary); err != nil {
-		return "not installed"
-	}
-	if processRunning(pattern) {
-		return "running"
-	}
-	return "installed, stopped"
 }
 
 func coreCheck(name, pattern string, running bool) OpsCheck {
