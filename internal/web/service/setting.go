@@ -568,6 +568,9 @@ func (s *SettingService) GetListen() (string, error) {
 }
 
 func (s *SettingService) SetListen(ip string) error {
+	if err := checkListenAddressBindable("web listen", ip); err != nil {
+		return err
+	}
 	return s.setString("webListen", ip)
 }
 
@@ -1874,6 +1877,12 @@ func (s *SettingService) UpdateAllSetting(allSetting *entity.AllSetting, clears 
 	if err := validateNetworkTrafficSettings(allSetting); err != nil {
 		return err
 	}
+	if err := checkListenAddressBindable("web listen", allSetting.WebListen); err != nil {
+		return err
+	}
+	if err := checkListenAddressBindable("subscription listen", allSetting.SubListen); err != nil {
+		return err
+	}
 	switch allSetting.SubHostSortMode {
 	case "":
 		allSetting.SubHostSortMode = "inbound-first"
@@ -1964,6 +1973,28 @@ func (s *SettingService) UpdateAllSetting(allSetting *entity.AllSetting, clears 
 		}
 		return nil
 	})
+}
+
+// checkListenAddressBindable refuses an address the panel or sub server cannot
+// bind; a non-local IP in webListen would otherwise stop the panel on its next restart.
+func checkListenAddressBindable(name, address string) error {
+	address = strings.TrimSpace(address)
+	if address == "" {
+		return nil
+	}
+	ip := net.ParseIP(address)
+	if ip == nil {
+		return common.NewErrorf("%s address %q is not a valid IP", name, address)
+	}
+	if ip.IsUnspecified() {
+		return nil
+	}
+	probe, err := net.Listen("tcp", net.JoinHostPort(address, "0"))
+	if err != nil {
+		return common.NewErrorf("%s address %q is not assigned to this server: %v", name, address, err)
+	}
+	_ = probe.Close()
+	return nil
 }
 
 func validateSubUserAgentRegexes(allSetting *entity.AllSetting) error {

@@ -421,6 +421,10 @@ func (s *AllSetting) CheckValid() error {
 		s.SubClashPath += "/"
 	}
 
+	if err := s.checkSubscriptionPathsRoutable(); err != nil {
+		return err
+	}
+
 	for _, sched := range []struct{ name, spec string }{
 		{"tgRunTime", s.TgRunTime},
 		{"discordRunTime", s.DiscordRunTime},
@@ -540,4 +544,27 @@ type HostGroup struct {
 	MihomoX25519           bool     `json:"mihomoX25519"`
 	ShuffleHost            bool     `json:"shuffleHost"`
 	RandomCount            int      `json:"randomCount" validate:"omitempty,min=1,max=100"`
+}
+
+// checkSubscriptionPathsRoutable refuses a duplicate subscription path Gin would
+// register twice (and panic on) at startup.
+func (s *AllSetting) checkSubscriptionPathsRoutable() error {
+	if !s.SubEnable {
+		return nil
+	}
+	served := []struct{ name, path string }{{"subscription path", s.SubPath}}
+	if s.SubJsonEnable {
+		served = append(served, struct{ name, path string }{"subscription JSON path", s.SubJsonPath})
+	}
+	if s.SubClashEnable {
+		served = append(served, struct{ name, path string }{"subscription Clash path", s.SubClashPath})
+	}
+	for i, p := range served {
+		for _, other := range served[:i] {
+			if strings.Trim(p.path, "/") == strings.Trim(other.path, "/") {
+				return common.NewErrorf("%s and %s are both %s; each subscription format needs its own path", other.name, p.name, p.path)
+			}
+		}
+	}
+	return nil
 }

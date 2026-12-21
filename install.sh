@@ -2179,15 +2179,17 @@ install_bundled_singbox() {
         rm -rf "${tmp}"
         return 1
     fi
+    verify_release_checksum "${url}" "${tmp}/sing-box.tar.gz"
     if ! tar -xzf "${tmp}/sing-box.tar.gz" -C "${tmp}" 2>/dev/null || [ ! -f "${tmp}/sing-box" ]; then
         rm -rf "${tmp}"
         return 1
     fi
     mkdir -p "${xsui_folder}/bin"
-    cp "${tmp}/sing-box" "${xsui_folder}/bin/sing-box"
-    chmod 755 "${xsui_folder}/bin/sing-box"
+    install -m 755 "${tmp}/sing-box" "${xsui_folder}/bin/.sing-box.new.$$"
+    mv -f "${xsui_folder}/bin/.sing-box.new.$$" "${xsui_folder}/bin/sing-box"
     if [ -f "${tmp}/sing-box.version" ]; then
-        cp "${tmp}/sing-box.version" "${xsui_folder}/bin/sing-box.version"
+        install -m 644 "${tmp}/sing-box.version" "${xsui_folder}/bin/.sing-box.version.new.$$"
+        mv -f "${xsui_folder}/bin/.sing-box.version.new.$$" "${xsui_folder}/bin/sing-box.version"
     else
         echo "1.14.10" > "${xsui_folder}/bin/sing-box.version"
     fi
@@ -2226,15 +2228,17 @@ install_bundled_nginx() {
         rm -rf "${tmp}"
         return 1
     fi
+    verify_release_checksum "${url}" "${tmp}/nginx.tar.gz"
     if ! tar -xzf "${tmp}/nginx.tar.gz" -C "${tmp}" 2>/dev/null || [ ! -f "${tmp}/nginx" ]; then
         rm -rf "${tmp}"
         return 1
     fi
     mkdir -p "${xsui_folder}/bin"
-    cp "${tmp}/nginx" "${xsui_folder}/bin/nginx"
-    chmod 755 "${xsui_folder}/bin/nginx"
+    install -m 755 "${tmp}/nginx" "${xsui_folder}/bin/.nginx.new.$$"
+    mv -f "${xsui_folder}/bin/.nginx.new.$$" "${xsui_folder}/bin/nginx"
     if [ -f "${tmp}/nginx.version" ]; then
-        cp "${tmp}/nginx.version" "${xsui_folder}/bin/nginx.version"
+        install -m 644 "${tmp}/nginx.version" "${xsui_folder}/bin/.nginx.version.new.$$"
+        mv -f "${xsui_folder}/bin/.nginx.version.new.$$" "${xsui_folder}/bin/nginx.version"
     else
         echo "${tag}" > "${xsui_folder}/bin/nginx.version"
     fi

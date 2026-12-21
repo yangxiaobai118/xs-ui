@@ -6,6 +6,8 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -50,14 +52,21 @@ func Install(ctx context.Context, version string, force bool) (string, error) {
 		if name, ok := bundledAssetName(); ok {
 			url := "https://github.com/yangxiaobai118/xs-ui/releases/latest/download/" + name
 			if archive, err := download(ctx, url); err == nil {
+				sums, sumErr := download(ctx, url+".sha256")
+				if sumErr != nil {
+					return "", fmt.Errorf("download bundled sing-box checksum: %w", sumErr)
+				}
+				if err := verifyArchiveSHA256(archive, string(sums)); err != nil {
+					return "", err
+				}
 				if binary, err := extractBinary(archive, name, goos()); err == nil {
-					if err := os.MkdirAll(filepath.Dir(BinPath()), 0o755); err == nil {
-						if err := os.WriteFile(BinPath(), binary, 0o755); err == nil {
-							if err := WriteVersionFile(BundledVersion); err == nil {
-								return BundledVersion, nil
-							}
-						}
+					if err := writeBinaryAtomic(BinPath(), binary); err != nil {
+						return "", err
 					}
+					if err := WriteVersionFile(BundledVersion); err != nil {
+						return "", err
+					}
+					return BundledVersion, nil
 				}
 			}
 		}
@@ -70,18 +79,20 @@ func Install(ctx context.Context, version string, force bool) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	archive, err := download(ctx, asset)
+	archive, err := download(ctx, asset.URL)
 	if err != nil {
 		return "", err
 	}
-	binary, err := extractBinary(archive, asset, goos())
+	if digest := assetDigestSHA256(asset.Digest); digest != "" {
+		if err := verifyArchiveSHA256(archive, digest); err != nil {
+			return "", err
+		}
+	}
+	binary, err := extractBinary(archive, asset.Name, goos())
 	if err != nil {
 		return "", err
 	}
-	if err := os.MkdirAll(filepath.Dir(BinPath()), 0o755); err != nil {
-		return "", err
-	}
-	if err := os.WriteFile(BinPath(), binary, 0o755); err != nil {
+	if err := writeBinaryAtomic(BinPath(), binary); err != nil {
 		return "", err
 	}
 	if err := WriteVersionFile(release.Version); err != nil {
@@ -90,14 +101,74 @@ func Install(ctx context.Context, version string, force bool) (string, error) {
 	return release.Version, nil
 }
 
+func verifyArchiveSHA256(data []byte, sums string) error {
+	fields := strings.Fields(strings.TrimSpace(sums))
+	if len(fields) == 0 {
+		return fmt.Errorf("sing-box checksum file is empty")
+	}
+	expected := strings.ToLower(fields[0])
+	expected = strings.TrimPrefix(expected, "sha256:")
+	if len(expected) != 64 {
+		return fmt.Errorf("sing-box checksum is malformed")
+	}
+	sum := sha256.Sum256(data)
+	actual := hex.EncodeToString(sum[:])
+	if actual != expected {
+		return fmt.Errorf("sing-box archive SHA-256 mismatch: expected %s, got %s", expected, actual)
+	}
+	return nil
+}
+
+func assetDigestSHA256(digest string) string {
+	digest = strings.TrimSpace(strings.ToLower(digest))
+	if rest, ok := strings.CutPrefix(digest, "sha256:"); ok && len(rest) == 64 {
+		return rest
+	}
+	return ""
+}
+
+func writeBinaryAtomic(path string, data []byte) error {
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(dir, ".sing-box-*")
+	if err != nil {
+		return err
+	}
+	tmpPath := tmp.Name()
+	ok := false
+	defer func() {
+		_ = tmp.Close()
+		if !ok {
+			_ = os.Remove(tmpPath)
+		}
+	}()
+	if _, err := tmp.Write(data); err != nil {
+		return err
+	}
+	if err := tmp.Chmod(0o755); err != nil {
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	if err := os.Rename(tmpPath, path); err != nil {
+		return err
+	}
+	ok = true
+	return nil
+}
+
 type releaseInfo struct {
 	Version string
 	Assets  []releaseAsset
 }
 
 type releaseAsset struct {
-	Name string `json:"name"`
-	URL  string `json:"browser_download_url"`
+	Name   string `json:"name"`
+	URL    string `json:"browser_download_url"`
+	Digest string `json:"digest"`
 }
 
 func goos() string { return runtime.GOOS }
@@ -135,7 +206,7 @@ func resolveRelease(ctx context.Context, version string) (releaseInfo, error) {
 	return releaseInfo{Version: strings.TrimPrefix(payload.TagName, "v"), Assets: payload.Assets}, nil
 }
 
-func assetFor(release releaseInfo, goos, goarch string) (string, error) {
+func assetFor(release releaseInfo, goos, goarch string) (releaseAsset, error) {
 	ext := ".tar.gz"
 	if goos == "windows" {
 		ext = ".zip"
@@ -143,10 +214,10 @@ func assetFor(release releaseInfo, goos, goarch string) (string, error) {
 	suffix := fmt.Sprintf("%s-%s%s", goos, goarch, ext)
 	for _, asset := range release.Assets {
 		if strings.HasSuffix(asset.Name, suffix) {
-			return asset.URL, nil
+			return asset, nil
 		}
 	}
-	return "", fmt.Errorf("no sing-box asset for %s-%s in %s", goos, goarch, release.Version)
+	return releaseAsset{}, fmt.Errorf("no sing-box asset for %s-%s in %s", goos, goarch, release.Version)
 }
 
 func download(ctx context.Context, url string) ([]byte, error) {
