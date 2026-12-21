@@ -25,8 +25,8 @@ import (
 
 const (
 	subscriptionCacheTTL      = 5 * time.Minute
-	subscriptionMaxBytes      = 2 << 20 // 2 MiB
-	subscriptionMaxLinks      = 1000
+	subscriptionMaxBytes      = 512 << 10 // 512 KiB
+	subscriptionMaxLinks      = 2000
 	subscriptionCacheCapacity = 256
 )
 

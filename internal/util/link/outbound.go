@@ -24,6 +24,10 @@ import (
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/maskcompat"
 )
 
+// maxLinkJSONDepth bounds nesting inside share-link JSON payloads so a
+// crafted external subscription cannot make the parser recurse without limit.
+const maxLinkJSONDepth = 16
+
 // Outbound is the minimal shape we emit for each parsed link.
 // Extra fields (mux, etc.) are carried inside settings/streamSettings.
 type Outbound map[string]any
@@ -226,6 +230,9 @@ func parseVmess(link string) (*ParseResult, error) {
 	raw, err := base64DecodeFlexible(b64)
 	if err != nil {
 		return nil, fmt.Errorf("vmess decode: %w", err)
+	}
+	if err := checkJSONDepth([]byte(raw), maxLinkJSONDepth); err != nil {
+		return nil, fmt.Errorf("vmess json: %w", err)
 	}
 	var j map[string]any
 	if err := json.Unmarshal([]byte(raw), &j); err != nil {
@@ -1503,4 +1510,32 @@ func SuggestTag(prefix, remark string, idx int) string {
 		return p + "-" + base
 	}
 	return base
+}
+
+// checkJSONDepth walks JSON tokens without building a value tree, rejecting
+// payloads nested deeper than max. External subscription providers control
+// these bytes, so a tiny link must not be able to drive unbounded recursion.
+func checkJSONDepth(data []byte, max int) error {
+	dec := json.NewDecoder(bytes.NewReader(data))
+	depth := 0
+	for {
+		tok, err := dec.Token()
+		if err == io.EOF {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if delim, ok := tok.(json.Delim); ok {
+			switch delim {
+			case '{', '[':
+				depth++
+				if depth > max {
+					return fmt.Errorf("json nesting exceeds %d levels", max)
+				}
+			case '}', ']':
+				depth--
+			}
+		}
+	}
 }
