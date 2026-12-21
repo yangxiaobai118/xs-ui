@@ -969,6 +969,8 @@ const (
 )
 
 // Tests point these at a local server that stands in for GitHub.
+var importDBMu sync.Mutex
+
 var (
 	xrayReleasesURL = "https://api.github.com/repos/XTLS/Xray-core/releases"
 	xrayDownloadURL = "https://github.com/XTLS/Xray-core/releases/download"
@@ -1972,6 +1974,8 @@ func (s *ServerService) GetBackupBundle(requestHost string) ([]byte, string, err
 
 // ImportDB accepts a bundle (.tar.gz) or a plain database/dump upload.
 func (s *ServerService) ImportDB(file multipart.File, keepHostSettings bool) error {
+	importDBMu.Lock()
+	defer importDBMu.Unlock()
 	data, err := io.ReadAll(file)
 	if err != nil {
 		return common.NewErrorf("Error reading uploaded file: %v", err)
@@ -2151,19 +2155,31 @@ func (s *ServerService) importDBFile(file multipart.File, keepHostSettings bool)
 	}()
 
 	// Backup the current database for fallback
-	fallbackPath := fmt.Sprintf("%s.backup", config.GetDBPath())
+	fallbackPath := fmt.Sprintf("%s.backup.%d", config.GetDBPath(), time.Now().UnixNano())
 
-	// Remove the existing fallback file (if any)
-	if _, err := os.Stat(fallbackPath); err == nil {
-		if errRemove := os.Remove(fallbackPath); errRemove != nil {
-			return common.NewErrorf("Error removing existing fallback db file: %v", errRemove)
+	dbMoved := false
+	defer func() {
+		if r := recover(); r != nil {
+			if dbMoved {
+				_ = database.CloseDB()
+				if _, statErr := os.Stat(fallbackPath); statErr == nil {
+					_ = os.Rename(fallbackPath, config.GetDBPath())
+					if reopenErr := database.InitDB(config.GetDBPath()); reopenErr == nil {
+						dbReopened = true
+					} else {
+						logger.Warningf("Failed to reopen the previous database after import panic: %v", reopenErr)
+					}
+				}
+			}
+			panic(r)
 		}
-	}
+	}()
 
 	// Move the current database to the fallback location
 	if err = os.Rename(config.GetDBPath(), fallbackPath); err != nil {
 		return common.NewErrorf("Error backing up current db file: %v", err)
 	}
+	dbMoved = true
 
 	// Move temp to DB path
 	if err = os.Rename(tempPath, config.GetDBPath()); err != nil {
@@ -2194,7 +2210,21 @@ func (s *ServerService) importDBFile(file multipart.File, keepHostSettings bool)
 
 	xrayStopped = false
 	if err = s.RestartXrayService(); err != nil {
-		return common.NewErrorf("Imported DB but failed to start Xray: %v; the previous database was kept at %s", err, fallbackPath)
+		importErr := err
+		if closeErr := database.CloseDB(); closeErr != nil {
+			logger.Warningf("Failed to close imported database before restoring fallback: %v", closeErr)
+		}
+		if renameErr := os.Rename(fallbackPath, config.GetDBPath()); renameErr != nil {
+			return common.NewErrorf("Imported DB but failed to start Xray: %v; restoring the previous database failed: %v (previous database kept at %s)", importErr, renameErr, fallbackPath)
+		}
+		if reopenErr := database.InitDB(config.GetDBPath()); reopenErr != nil {
+			return common.NewErrorf("Imported DB but failed to start Xray: %v; restored previous database but reopening it failed: %v", importErr, reopenErr)
+		}
+		dbReopened = true
+		if restartErr := s.RestartXrayService(); restartErr != nil {
+			return common.NewErrorf("Imported DB failed to start Xray: %v; restored previous database but Xray restart failed: %v", importErr, restartErr)
+		}
+		return common.NewErrorf("Imported DB but failed to start Xray: %v; restored the previous database", importErr)
 	}
 
 	if _, err := os.Stat(fallbackPath); err == nil {
