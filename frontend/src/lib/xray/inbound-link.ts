@@ -298,6 +298,23 @@ function applyExternalProxyTLSObj(
     obj.cs = externalProxy.cipherSuites;
 }
 
+type InboundStreamSettings = NonNullable<Inbound['streamSettings']>;
+
+// xs-ui stores RAW as "tcp" (the UI labels that option RAW), but configs
+// imported from other panels may still say network="raw" with rawSettings.
+function normalizeRawStream(
+  stream: InboundStreamSettings | undefined,
+): InboundStreamSettings | undefined {
+  if (!stream) return stream;
+  const raw = stream as unknown as Record<string, unknown>;
+  if (typeof raw.network !== 'string' || raw.network.toLowerCase() !== 'raw') return stream;
+  return {
+    ...stream,
+    network: 'tcp',
+    tcpSettings: raw.tcpSettings ?? raw.rawSettings ?? {},
+  } as InboundStreamSettings;
+}
+
 export interface GenVmessLinkInput {
   inbound: Inbound;
   address: string;
@@ -326,7 +343,7 @@ export function genVmessLink(input: GenVmessLinkInput): string {
 
   if (inbound.protocol !== 'vmess') return '';
 
-  const stream = inbound.streamSettings;
+  const stream = normalizeRawStream(inbound.streamSettings);
   if (!stream) return '';
 
   const tls = forceTls === 'same' ? (stream.security ?? 'none') : forceTls;
@@ -507,7 +524,7 @@ export function genVlessLink(input: GenVlessLinkInput): string {
   } = input;
 
   if (inbound.protocol !== 'vless') return '';
-  const stream = inbound.streamSettings;
+  const stream = normalizeRawStream(inbound.streamSettings);
   if (!stream) return '';
 
   const security = forceTls === 'same' ? stream.security : forceTls;
@@ -735,7 +752,7 @@ export function genTrojanLink(input: GenTrojanLinkInput): string {
   } = input;
 
   if (inbound.protocol !== 'trojan') return '';
-  const stream = inbound.streamSettings;
+  const stream = normalizeRawStream(inbound.streamSettings);
   if (!stream) return '';
 
   const security = forceTls === 'same' ? stream.security : forceTls;
@@ -789,7 +806,7 @@ export function genShadowsocksLink(input: GenShadowsocksLinkInput): string {
   } = input;
 
   if (inbound.protocol !== 'shadowsocks') return '';
-  const stream = inbound.streamSettings;
+  const stream = normalizeRawStream(inbound.streamSettings);
   if (!stream) return '';
   const settings = inbound.settings;
 
@@ -908,7 +925,7 @@ export function genHysteriaLink(input: GenHysteriaLinkInput): string {
   } = input;
 
   if (inbound.protocol !== 'hysteria') return '';
-  const stream = inbound.streamSettings;
+  const stream = normalizeRawStream(inbound.streamSettings);
   if (!stream || stream.security !== 'tls') return '';
 
   const scheme = 'hysteria2';

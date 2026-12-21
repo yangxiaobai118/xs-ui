@@ -301,7 +301,7 @@ func legacyClashProxy(proxy map[string]any) map[string]any {
 	case "ss":
 		tls, _ := proxy["tls"].(bool)
 		cipher = legacyShadowsocksCipher(proxy["cipher"])
-		if (network != "" && network != "tcp") || tls || cipher == "" {
+		if (network != "" && network != "tcp" && network != "raw") || tls || cipher == "" {
 			return nil
 		}
 		// Legacy endpoints directly block obfs nodes.
@@ -327,7 +327,7 @@ func legacyClashProxy(proxy map[string]any) map[string]any {
 
 func legacyClashNetwork(network string) bool {
 	switch network {
-	case "", "tcp", "ws", "grpc":
+	case "", "tcp", "raw", "ws", "grpc":
 		return true
 	default:
 		return false
@@ -1187,9 +1187,12 @@ func xhttpClashRequestOpts(xhttp map[string]any) map[string]any {
 
 func (s *SubClashService) applyTransport(proxy map[string]any, network string, stream map[string]any) bool {
 	switch network {
-	case "", "tcp":
+	case "", "tcp", "raw":
 		proxy["network"] = "tcp"
 		tcp, _ := stream["tcpSettings"].(map[string]any)
+		if tcp == nil {
+			tcp, _ = stream["rawSettings"].(map[string]any)
+		}
 		if tcp != nil {
 			header, _ := tcp["header"].(map[string]any)
 			if header != nil {

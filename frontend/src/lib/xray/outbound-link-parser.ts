@@ -138,6 +138,7 @@ function applyXhttpStringFromJson(xhttp: Raw, json: Record<string, unknown>): vo
 }
 
 function buildStream(network: string, security: string): Raw {
+  if (network.toLowerCase() === 'raw') network = 'tcp';
   const stream: Raw = { network, security };
   switch (network) {
     case 'tcp':

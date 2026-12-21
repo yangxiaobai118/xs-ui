@@ -1288,3 +1288,17 @@ describe('parseOutboundLink — host-local keys', () => {
     expect(json).toContain('"serverName":"cdn.example.com"');
   });
 });
+
+describe('RAW transport links', () => {
+  it('normalizes vless type=raw to canonical tcp while keeping vision', () => {
+    const out = parseVlessLink(
+      'vless://11111111-2222-4333-8444-555555555555@1.2.3.4:443?type=raw&security=reality&sni=www.bing.com&pbk=Cna69m9QqXyd0kdZkMzl5UNZeR69nBmGiVoyEapi5Cw&sid=ede249c7&fp=chrome&flow=xtls-rprx-vision#raw',
+    );
+    expect(out).not.toBeNull();
+    const stream = out?.streamSettings as Record<string, unknown>;
+    expect(stream.network).toBe('tcp');
+    expect(stream.tcpSettings).toBeDefined();
+    const settings = out?.settings as { flow?: string };
+    expect(settings.flow).toBe('xtls-rprx-vision');
+  });
+});

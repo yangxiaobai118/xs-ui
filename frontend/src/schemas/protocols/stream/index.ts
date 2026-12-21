@@ -86,12 +86,25 @@ const TransportNetworkSettingsSchema = z.discriminatedUnion('network', [
 // transport.
 export const NetworkSettingsSchema = z.preprocess(
   (val) => {
-    if (val && typeof val === 'object' && 'method' in val) {
-      const { method, ...rest } = val as Record<string, unknown>;
-      if (typeof method === 'string' && method !== '') {
-        return { ...rest, network: method };
+    if (val && typeof val === 'object') {
+      let next = val as Record<string, unknown>;
+      if ('method' in next) {
+        const { method, ...rest } = next;
+        if (typeof method === 'string' && method !== '') {
+          next = { ...rest, network: method };
+        } else {
+          next = rest;
+        }
       }
-      return rest;
+      if (typeof next.network === 'string' && next.network.toLowerCase() === 'raw') {
+        const rawSettings = next.rawSettings;
+        return {
+          ...next,
+          network: 'tcp',
+          tcpSettings: next.tcpSettings ?? rawSettings ?? {},
+        };
+      }
+      return next;
     }
     return val;
   },

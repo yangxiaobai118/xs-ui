@@ -90,3 +90,15 @@ it('offers HEAD only for discrete packet uploads', () => {
     );
   }
 });
+
+describe('RAW transport alias', () => {
+  it('normalizes network=raw and rawSettings to canonical tcp', () => {
+    const parsed = NetworkSettingsSchema.parse({
+      network: 'raw',
+      rawSettings: { acceptProxyProtocol: true, header: { type: 'none' } },
+    }) as Record<string, unknown>;
+    expect(parsed.network).toBe('tcp');
+    expect(parsed.rawSettings).toBeUndefined();
+    expect((parsed.tcpSettings as Record<string, unknown>).acceptProxyProtocol).toBe(true);
+  });
+});

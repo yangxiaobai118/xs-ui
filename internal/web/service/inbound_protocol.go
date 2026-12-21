@@ -42,7 +42,7 @@ func inboundCanEnableTlsFlow(protocol, streamSettings, settings string) bool {
 	if stream.Network == "xdrive" {
 		return false
 	}
-	if stream.Network == "tcp" && (stream.Security == "tls" || stream.Security == "reality") {
+	if isTCPTransport(stream.Network) && (stream.Security == "tls" || stream.Security == "reality") {
 		return true
 	}
 	return vlessEncryptionEnabled(settings)
@@ -160,7 +160,7 @@ func streamSupportsFallbacks(streamSettings string) bool {
 	if err := json.Unmarshal([]byte(streamSettings), &stream); err != nil {
 		return false
 	}
-	if stream.Network != "tcp" {
+	if !isTCPTransport(stream.Network) {
 		return false
 	}
 	return stream.Security == "tls" || stream.Security == "reality"
@@ -182,4 +182,9 @@ func validateTunWfpBlockLeak(protocol, settings string) error {
 		return common.NewError("TUN autoSystemWfpBlockLeak: ", err)
 	}
 	return nil
+}
+
+// isTCPTransport matches xray-core's two names for raw TCP transport.
+func isTCPTransport(network string) bool {
+	return strings.EqualFold(network, "tcp") || strings.EqualFold(network, "raw")
 }

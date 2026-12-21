@@ -1432,7 +1432,7 @@ func vlessFlowAllowed(network, security string, settings map[string]any) bool {
 	if network == "xdrive" {
 		return false
 	}
-	if network == "tcp" && (security == "tls" || security == "reality") {
+	if isTCPTransport(network) && (security == "tls" || security == "reality") {
 		return true
 	}
 	return vlessEncryptionEnabled(settings)
@@ -1521,7 +1521,7 @@ func (s *SubService) genTrojanLink(inbound *model.Inbound, email string) string 
 		applyShareTLSParams(stream, params)
 	case "reality":
 		applyShareRealityParams(stream, params, subKey(client))
-		if streamNetwork == "tcp" && len(client.Flow) > 0 && !inbound.DisableFlow {
+		if isTCPTransport(streamNetwork) && len(client.Flow) > 0 && !inbound.DisableFlow {
 			params["flow"] = client.Flow
 		}
 	default:
@@ -1628,7 +1628,7 @@ func (s *SubService) genShadowsocksLink(inbound *model.Inbound, email string) st
 	// SIP002 clients (v2rayN) ignore the xray-native type/headerType/host/path
 	// params and only read `plugin`. Re-encode a TCP http header as obfs-local so
 	// they build a matching tcp/http outbound (v2rayN forces request path "/").
-	if streamNetwork == "tcp" && params["headerType"] == "http" {
+	if isTCPTransport(streamNetwork) && params["headerType"] == "http" {
 		host := params["host"]
 		delete(params, "type")
 		delete(params, "headerType")
@@ -1985,8 +1985,11 @@ func applyPathAndHostObj(settings map[string]any, obj map[string]any) {
 
 func applyShareNetworkParams(stream map[string]any, streamNetwork string, params map[string]string) {
 	switch streamNetwork {
-	case "tcp":
+	case "tcp", "raw":
 		tcp, _ := stream["tcpSettings"].(map[string]any)
+		if tcp == nil {
+			tcp, _ = stream["rawSettings"].(map[string]any)
+		}
 		header, _ := tcp["header"].(map[string]any)
 		typeStr, _ := header["type"].(string)
 		if typeStr == "http" {
@@ -2042,8 +2045,11 @@ func applyXhttpExtraObj(xhttp map[string]any, obj map[string]any) {
 func applyVmessNetworkParams(stream map[string]any, network string, obj map[string]any) {
 	obj["net"] = network
 	switch network {
-	case "tcp":
+	case "tcp", "raw":
 		tcp, _ := stream["tcpSettings"].(map[string]any)
+		if tcp == nil {
+			tcp, _ = stream["rawSettings"].(map[string]any)
+		}
 		header, _ := tcp["header"].(map[string]any)
 		typeStr, _ := header["type"].(string)
 		obj["type"] = typeStr
@@ -3711,4 +3717,9 @@ func (s *SubService) socketFront(key socketFrontKey) *model.Inbound {
 		}
 	}
 	return s.socketFronts[key]
+}
+
+// isTCPTransport matches xray-core's two names for the raw TCP transport.
+func isTCPTransport(network string) bool {
+	return strings.EqualFold(network, "raw") || strings.EqualFold(network, "tcp")
 }

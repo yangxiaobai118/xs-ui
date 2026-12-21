@@ -150,6 +150,13 @@ function healStreamNetworkKey(stream: Record<string, unknown>): void {
     stream.network = stream.method;
   }
   delete stream.method;
+  if (typeof stream.network === 'string' && stream.network.toLowerCase() === 'raw') {
+    stream.network = 'tcp';
+    if (stream.tcpSettings === undefined && stream.rawSettings !== undefined) {
+      stream.tcpSettings = stream.rawSettings;
+    }
+    delete stream.rawSettings;
+  }
   const network = typeof stream.network === 'string' ? stream.network : '';
   const key = NETWORK_SETTINGS_KEY[network];
   if (!key) return;

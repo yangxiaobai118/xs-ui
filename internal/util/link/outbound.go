@@ -234,7 +234,7 @@ func parseVmess(link string) (*ParseResult, error) {
 
 	identity := vmessIdentity(j)
 
-	network := getString(j, "net", "tcp")
+	network := normalizeLinkNetwork(getString(j, "net", "tcp"))
 	security := "none"
 	if tls, _ := j["tls"].(string); tls == "tls" {
 		security = "tls"
@@ -384,10 +384,7 @@ func parseVless(link string) (*ParseResult, error) {
 	host := u.Hostname()
 	port := defaultPort(u.Port(), 443)
 	params := u.Query()
-	network := params.Get("type")
-	if network == "" {
-		network = "tcp"
-	}
+	network := normalizeLinkNetwork(params.Get("type"))
 	security := params.Get("security")
 	if security == "" {
 		security = "none"
@@ -426,10 +423,7 @@ func parseTrojan(link string) (*ParseResult, error) {
 	host := u.Hostname()
 	port := defaultPort(u.Port(), 443)
 	params := u.Query()
-	network := params.Get("type")
-	if network == "" {
-		network = "tcp"
-	}
+	network := normalizeLinkNetwork(params.Get("type"))
 	security := params.Get("security")
 	if security == "" {
 		security = "tls"
@@ -514,10 +508,7 @@ func parseShadowsocks(link string) (*ParseResult, error) {
 	// The panel and v2rayN express shadowsocks tcp/http obfuscation only as the
 	// SIP002 plugin, so it has to become the header it stands for.
 	applyObfsLocalPlugin(params, rawQuery)
-	network := params.Get("type")
-	if network == "" {
-		network = "tcp"
-	}
+	network := normalizeLinkNetwork(params.Get("type"))
 	security := params.Get("security")
 	if security == "" {
 		security = "none"
@@ -893,7 +884,15 @@ func amneziaWGOutboundFromConf(conf, fallbackTag string) (*ParseResult, error) {
 
 // --- helpers ---
 
+func normalizeLinkNetwork(network string) string {
+	if network == "" || strings.EqualFold(network, "raw") {
+		return "tcp"
+	}
+	return network
+}
+
 func buildStream(network, security string) map[string]any {
+	network = normalizeLinkNetwork(network)
 	stream := map[string]any{"network": network, "security": security}
 	switch network {
 	case "tcp":

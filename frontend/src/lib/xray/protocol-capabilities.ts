@@ -6,9 +6,9 @@
 // fixture without the caller projecting a whole object.
 
 const TLS_ELIGIBLE_PROTOCOLS = ['vmess', 'vless', 'trojan', 'shadowsocks'];
-const TLS_NETWORKS = ['tcp', 'ws', 'http', 'grpc', 'httpupgrade', 'xhttp'];
+const TLS_NETWORKS = ['tcp', 'raw', 'ws', 'http', 'grpc', 'httpupgrade', 'xhttp'];
 const REALITY_ELIGIBLE_PROTOCOLS = ['vless', 'trojan'];
-const REALITY_NETWORKS = ['tcp', 'http', 'grpc', 'xhttp'];
+const REALITY_NETWORKS = ['tcp', 'raw', 'http', 'grpc', 'xhttp'];
 const STREAM_PROTOCOLS = [
   'vmess',
   'vless',
@@ -75,7 +75,13 @@ export function canEnableTlsFlow(values: CapabilityProtocolSlice): boolean {
   if (network === 'xdrive') return false;
 
   // Classic XTLS Vision: raw TCP carried over TLS or REALITY.
-  if (network === 'tcp' && (security === 'tls' || security === 'reality')) return true;
+  const normalizedNetwork = network?.toLowerCase();
+  if (
+    (normalizedNetwork === 'tcp' || normalizedNetwork === 'raw') &&
+    (security === 'tls' || security === 'reality')
+  ) {
+    return true;
+  }
 
   // xray-core runs Vision inside VLESS encryption (encryption.CommonConn) on any transport.
   return hasVlessEncryption(values.settings);
