@@ -38,6 +38,12 @@ import (
 func migrationModels() []any {
 	return []any{
 		&model.User{},
+		&model.AuditLog{},
+		&model.SingboxTLS{},
+		&model.SingboxInbound{},
+		&model.SingboxClient{},
+		&model.NginxFront{},
+		&model.NginxRoute{},
 		&model.Setting{},
 		&model.HistoryOfSeeders{},
 		&model.Node{},

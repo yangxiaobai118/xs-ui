@@ -48,6 +48,19 @@ func DumpSQLiteToBytes(srcPath string) ([]byte, error) {
 		return nil, fmt.Errorf("source sqlite failed integrity check: %w", err)
 	}
 
+	// Pin one connection with busy_timeout and a read-only transaction so all
+	// dump queries read from a single transaction snapshot.
+	ctx := context.Background()
+	sqlDB.SetMaxOpenConns(1)
+	if _, err := sqlDB.ExecContext(ctx, "PRAGMA busy_timeout = 5000"); err != nil {
+		return nil, fmt.Errorf("set sqlite busy_timeout: %w", err)
+	}
+	tx, err := sqlDB.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return nil, fmt.Errorf("begin sqlite dump snapshot: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
 	var b strings.Builder
 	b.WriteString("PRAGMA foreign_keys=OFF;\n")
 	b.WriteString("BEGIN TRANSACTION;\n")
@@ -55,7 +68,7 @@ func DumpSQLiteToBytes(srcPath string) ([]byte, error) {
 	// Tables in creation order, each followed by its data.
 	type object struct{ name, ddl string }
 	var tables []object
-	rows, err := sqlDB.QueryContext(context.Background(), `SELECT name, sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND sql IS NOT NULL ORDER BY rowid`)
+	rows, err := tx.QueryContext(ctx, `SELECT name, sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND sql IS NOT NULL ORDER BY rowid`)
 	if err != nil {
 		return nil, err
 	}
@@ -70,25 +83,30 @@ func DumpSQLiteToBytes(srcPath string) ([]byte, error) {
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
+	// Close the schema cursor before the next query. Tx owns a single pinned
+	// connection; leaving this cursor open would block the table dump on it.
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
 
 	for _, t := range tables {
 		b.WriteString(t.ddl)
 		b.WriteString(";\n")
-		if err := dumpTableData(sqlDB, t.name, &b); err != nil {
+		if err := dumpTableData(tx, t.name, &b); err != nil {
 			return nil, err
 		}
 	}
 
 	// AUTOINCREMENT bookkeeping, restored verbatim like the sqlite3 CLI does.
-	if sqliteTableExists(sqlDB, "sqlite_sequence") {
+	if sqliteTableExists(tx, "sqlite_sequence") {
 		b.WriteString("DELETE FROM sqlite_sequence;\n")
-		if err := dumpTableData(sqlDB, "sqlite_sequence", &b); err != nil {
+		if err := dumpTableData(tx, "sqlite_sequence", &b); err != nil {
 			return nil, err
 		}
 	}
 
 	// Indexes, triggers and views after the data is in place.
-	rows2, err := sqlDB.QueryContext(context.Background(), `SELECT sql FROM sqlite_master WHERE type IN ('index','trigger','view') AND sql IS NOT NULL ORDER BY rowid`)
+	rows2, err := tx.QueryContext(ctx, `SELECT sql FROM sqlite_master WHERE type IN ('index','trigger','view') AND sql IS NOT NULL ORDER BY rowid`)
 	if err != nil {
 		return nil, err
 	}
@@ -159,6 +177,9 @@ func checkSQLiteIntegrity(db *sql.DB) error {
 // replayDump runs the script on one connection that cannot open a second database
 // file: ATTACH and VACUUM INTO both attach, and a dump only rebuilds its own tables.
 func replayDump(sqlDB *sql.DB, script string) error {
+	if strings.IndexByte(script, 0) >= 0 {
+		return fmt.Errorf("sqlite dump contains a raw NUL byte")
+	}
 	ctx := context.Background()
 	conn, err := sqlDB.Conn(ctx)
 	if err != nil {
@@ -182,7 +203,7 @@ func replayDump(sqlDB *sql.DB, script string) error {
 }
 
 // dumpTableData appends one INSERT statement per row of table to b.
-func dumpTableData(db *sql.DB, table string, b *strings.Builder) error {
+func dumpTableData(db sqliteQueryer, table string, b *strings.Builder) error {
 	rows, err := db.QueryContext(context.Background(), `SELECT * FROM "`+table+`"`)
 	if err != nil {
 		return err
@@ -253,7 +274,12 @@ func quoteSQLiteText(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", "''") + "'"
 }
 
-func sqliteTableExists(db *sql.DB, name string) bool {
+type sqliteQueryer interface {
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}
+
+func sqliteTableExists(db sqliteQueryer, name string) bool {
 	var found string
 	err := db.QueryRowContext(context.Background(), `SELECT name FROM sqlite_master WHERE type='table' AND name=?`, name).Scan(&found)
 	return err == nil
