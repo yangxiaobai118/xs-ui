@@ -848,7 +848,8 @@
           "switched": "已切換到 {target}"
         }
       },
-      "flow": "流控"
+      "flow": "流控",
+      "resetSortOrder": "Reset sort order"
     },
     "clients": {
       "tabBasics": "基本",

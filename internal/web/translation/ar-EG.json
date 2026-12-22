@@ -848,7 +848,8 @@
           "switched": "تم التبديل إلى {target}"
         }
       },
-      "flow": "Flow"
+      "flow": "Flow",
+      "resetSortOrder": "Reset sort order"
     },
     "clients": {
       "tabBasics": "أساسي",

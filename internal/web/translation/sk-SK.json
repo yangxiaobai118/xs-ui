@@ -848,7 +848,8 @@
           "switched": "Prepnuté na {target}"
         }
       },
-      "flow": "Flow"
+      "flow": "Flow",
+      "resetSortOrder": "Reset sort order"
     },
     "clients": {
       "tabBasics": "Základné údaje",

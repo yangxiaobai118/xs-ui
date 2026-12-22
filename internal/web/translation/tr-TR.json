@@ -848,7 +848,8 @@
           "switched": "{target} hedefine geçildi"
         }
       },
-      "flow": "Flow"
+      "flow": "Flow",
+      "resetSortOrder": "Reset sort order"
     },
     "clients": {
       "tabBasics": "Temel",

@@ -848,7 +848,8 @@
           "switched": "Đã chuyển sang {target}"
         }
       },
-      "flow": "Flow"
+      "flow": "Flow",
+      "resetSortOrder": "Reset sort order"
     },
     "clients": {
       "tabBasics": "Cơ bản",

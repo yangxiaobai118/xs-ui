@@ -848,7 +848,8 @@
           "switched": "Переключено на {target}"
         }
       },
-      "flow": "Flow"
+      "flow": "Flow",
+      "resetSortOrder": "Reset sort order"
     },
     "clients": {
       "tabBasics": "Основные",

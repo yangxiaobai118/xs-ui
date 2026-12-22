@@ -848,7 +848,8 @@
           "switched": "Diganti ke {target}"
         }
       },
-      "flow": "Flow"
+      "flow": "Flow",
+      "resetSortOrder": "Reset sort order"
     },
     "clients": {
       "tabBasics": "Dasar",
