@@ -14,6 +14,11 @@
   gap: 8px;
 }
 
+.singbox-page .inbound-card.is-selected {
+  border-color: var(--ant-color-primary);
+  background: color-mix(in srgb, var(--ant-color-primary) 6%, transparent);
+}
+
 .singbox-page .inbound-card .card-head {
   gap: 8px;
   cursor: pointer;

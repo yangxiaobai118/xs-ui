@@ -2750,7 +2750,19 @@
       "generateEchDone": "已生成 ECH 密钥对。",
       "certMissing": "缺少证书和私钥：请先在「运维 → 证书」申请，或在下方手动填写路径/内容。",
       "noPanelCert": "面板当前没有证书：请先在「运维 → 证书」申请，或改用路径/文件内容。",
-      "noPanelCertHint": "未检测到面板证书。请先在「运维 → 证书」申请，或在下方手动填写证书路径/内容。"
+      "noPanelCertHint": "未检测到面板证书。请先在「运维 → 证书」申请，或在下方手动填写证书路径/内容。",
+      "protocolFilter": "Protocol",
+      "allProtocols": "All protocols",
+      "enableFilter": "Status",
+      "allStatuses": "All statuses",
+      "disabled": "Disabled",
+      "bulkEnable": "Enable",
+      "bulkDisable": "Disable",
+      "bulkDelete": "Delete",
+      "bulkEnableConfirmTitle": "Enable {count} sing-box inbounds?",
+      "bulkEnableConfirmContent": "Enables the selected sing-box inbounds and re-applies the core once.",
+      "bulkDisableConfirmTitle": "Disable {count} sing-box inbounds?",
+      "bulkDisableConfirmContent": "Disables the selected sing-box inbounds and re-applies the core once."
     },
     "nginx": {
       "domainName": "域名",

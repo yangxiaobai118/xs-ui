@@ -20353,6 +20353,66 @@
         }
       }
     },
+    "/panel/api/singbox/inbounds/bulk/enable": {
+      "post": {
+        "tags": [
+          "Sing-box"
+        ],
+        "summary": "Enable or disable several sing-box inbounds with one core re-apply.",
+        "operationId": "post_panel_api_singbox_inbounds_bulk_enable",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/singbox/inbounds/bulk/del": {
+      "post": {
+        "tags": [
+          "Sing-box"
+        ],
+        "summary": "Delete several sing-box inbounds and their clients with one core re-apply.",
+        "operationId": "post_panel_api_singbox_inbounds_bulk_del",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/api/singbox/inbounds/{id}/clients": {
       "get": {
         "tags": [

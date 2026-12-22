@@ -3390,6 +3390,18 @@ export const sections: readonly Section[] = [
         ],
       },
       {
+        method: 'POST',
+        path: '/panel/api/singbox/inbounds/bulk/enable',
+        summary:
+          'Enable or disable several sing-box inbounds with one core re-apply.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/singbox/inbounds/bulk/del',
+        summary:
+          'Delete several sing-box inbounds and their clients with one core re-apply.',
+      },
+      {
         method: 'GET',
         path: '/panel/api/singbox/inbounds/:id/clients',
         summary:

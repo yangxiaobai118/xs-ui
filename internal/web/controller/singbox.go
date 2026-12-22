@@ -41,6 +41,8 @@ func (a *SingboxController) initRouter(g *gin.RouterGroup) {
 	g.POST("/inbounds/update/:id", a.updateInbound)
 	g.POST("/inbounds/del/:id", a.delInbound)
 	g.POST("/inbounds/enable/:id", a.setInboundEnable)
+	g.POST("/inbounds/bulk/enable", a.bulkSetInboundEnable)
+	g.POST("/inbounds/bulk/del", a.bulkDeleteInbounds)
 
 	g.GET("/inbounds/:id/clients", a.listClients)
 	g.GET("/inbounds/:id/links", a.inboundLinks)
@@ -206,6 +208,29 @@ func (a *SingboxController) setInboundEnable(c *gin.Context) {
 		return
 	}
 	jsonMsg(c, "update sing-box inbound", a.svc.SetInboundEnable(id, body.Enable))
+}
+
+func (a *SingboxController) bulkSetInboundEnable(c *gin.Context) {
+	body := struct {
+		IDs    []int `json:"ids"`
+		Enable bool  `json:"enable"`
+	}{}
+	if err := c.ShouldBindJSON(&body); err != nil {
+		jsonMsg(c, "bulk update sing-box inbounds", err)
+		return
+	}
+	jsonMsg(c, "bulk update sing-box inbounds", a.svc.BulkSetInboundEnable(body.IDs, body.Enable))
+}
+
+func (a *SingboxController) bulkDeleteInbounds(c *gin.Context) {
+	body := struct {
+		IDs []int `json:"ids"`
+	}{}
+	if err := c.ShouldBindJSON(&body); err != nil {
+		jsonMsg(c, "bulk delete sing-box inbounds", err)
+		return
+	}
+	jsonMsg(c, "bulk delete sing-box inbounds", a.svc.BulkDeleteInbounds(body.IDs))
 }
 
 func (a *SingboxController) listClients(c *gin.Context) {

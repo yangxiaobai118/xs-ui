@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Alert,
   Button,
   Card,
+  Checkbox,
   Col,
   Collapse,
   ConfigProvider,
@@ -25,7 +26,7 @@ import {
   Typography,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { PlusOutlined, ReloadOutlined, SettingOutlined, SyncOutlined } from '@ant-design/icons';
+import { PlusOutlined, ReloadOutlined, SearchOutlined, SettingOutlined, SyncOutlined } from '@ant-design/icons';
 
 import AppSidebar from '@/layouts/AppSidebar';
 import { useTheme } from '@/hooks/useTheme';
@@ -33,6 +34,7 @@ import { HttpUtil } from '@/utils';
 import { coreVersion } from '@/lib/coreVersion';
 import { usePendingAction } from '@/hooks/usePendingAction';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { readSingboxInboundSort, writeSingboxInboundSort, type SingboxInboundSortState } from './inboundSortState';
 import './SingboxPage.css';
 
 interface ProtocolSpec {
@@ -1072,6 +1074,12 @@ export default function SingboxPage() {
   const [installVersion, setInstallVersion] = useState('');
   const [fetched, setFetched] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [search, setSearch] = useState('');
+  const [protocolFilter, setProtocolFilter] = useState('all');
+  const [enableFilter, setEnableFilter] = useState<'all' | 'enabled' | 'disabled'>('all');
+  const [selectedRowKeys, setSelectedRowKeys] = useState<number[]>([]);
+  const [sortState, setSortState] = useState<SingboxInboundSortState | null>(readSingboxInboundSort);
+  const [modal, modalContextHolder] = Modal.useModal();
   const { pending, busy, run, actionState } = usePendingAction();
   const pageClass = `singbox-page ${isDark ? 'is-dark' : ''} ${isUltra ? 'is-ultra' : ''}`.trim();
 
@@ -1365,10 +1373,17 @@ export default function SingboxPage() {
     });
   };
 
-  const removeInbound = async (row: SingboxInboundView) => {
-    await run(`inbound-del-${row.id}`, async () => {
-      const msg = await HttpUtil.post(`/panel/api/singbox/inbounds/del/${row.id}`);
-      if (msg.success) await loadInbounds();
+  const removeInbound = (row: SingboxInboundView) => {
+    modal.confirm({
+      title: t('pages.inbounds.deleteConfirmTitle', { remark: row.tag }),
+      content: t('pages.inbounds.deleteConfirmContent'),
+      okType: 'danger',
+      onOk: async () => {
+        await run(`inbound-del-${row.id}`, async () => {
+          const msg = await HttpUtil.post(`/panel/api/singbox/inbounds/del/${row.id}`);
+          if (msg.success) await loadInbounds();
+        });
+      },
     });
   };
 
@@ -1379,29 +1394,167 @@ export default function SingboxPage() {
     });
   };
 
+  const tlsNameFor = useCallback(
+    (row: SingboxInboundView) => templates.find((item) => item.id === row.tlsId)?.name ?? '',
+    [templates],
+  );
+
+  const compareText = useCallback(
+    (a: string | undefined | null, b: string | undefined | null) =>
+      (a || '').localeCompare(b || '', undefined, { numeric: true, sensitivity: 'base' }),
+    [],
+  );
+
+  const protocolFilterOptions = useMemo(() => {
+    const names = new Set(inbounds.map((item) => item.protocol));
+    protocols.forEach((item) => names.add(item.name));
+    return [...names].filter(Boolean).sort();
+  }, [inbounds, protocols]);
+
+  const visibleInbounds = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return inbounds.filter((row) => {
+      if (protocolFilter !== 'all' && row.protocol !== protocolFilter) return false;
+      if (enableFilter !== 'all' && row.enable !== (enableFilter === 'enabled')) return false;
+      if (!query) return true;
+      return [row.tag, row.protocol, row.listen, String(row.port), row.frontDomain, tlsNameFor(row)].some(
+        (value) => value.toLowerCase().includes(query),
+      );
+    });
+  }, [inbounds, search, protocolFilter, enableFilter, tlsNameFor]);
+
+  const sortedInbounds = useMemo(() => {
+    if (!sortState) return visibleInbounds;
+    const direction = sortState.order === 'ascend' ? 1 : -1;
+    const value = (row: SingboxInboundView) => {
+      switch (sortState.columnKey) {
+        case 'tag':
+          return row.tag;
+        case 'protocol':
+          return row.protocol;
+        case 'listen':
+          return row.port;
+        case 'frontDomain':
+          return row.frontDomain;
+        case 'tls':
+          return tlsNameFor(row);
+        case 'clientCount':
+          return row.clientCount;
+        default:
+          return '';
+      }
+    };
+    return [...visibleInbounds].sort((a, b) => {
+      const left = value(a);
+      const right = value(b);
+      const result =
+        typeof left === 'number' && typeof right === 'number'
+          ? left - right
+          : compareText(String(left), String(right));
+      return result * direction;
+    });
+  }, [visibleInbounds, sortState, tlsNameFor, compareText]);
+
+  const allSelected =
+    visibleInbounds.length > 0 && visibleInbounds.every((row) => selectedRowKeys.includes(row.id));
+  const someSelected =
+    !allSelected && visibleInbounds.some((row) => selectedRowKeys.includes(row.id));
+
+  const selectAll = (checked: boolean) => {
+    setSelectedRowKeys(checked ? visibleInbounds.map((row) => row.id) : []);
+  };
+
+  const resetSort = () => {
+    setSortState(null);
+    writeSingboxInboundSort(null);
+  };
+
+  const bulkSetEnable = (enable: boolean) => {
+    if (selectedRowKeys.length === 0) return;
+    modal.confirm({
+      title: t(enable ? 'pages.singbox.bulkEnableConfirmTitle' : 'pages.singbox.bulkDisableConfirmTitle', {
+        count: selectedRowKeys.length,
+      }),
+      content: t(enable ? 'pages.singbox.bulkEnableConfirmContent' : 'pages.singbox.bulkDisableConfirmContent'),
+      onOk: async () => {
+        await run('inbound-bulk-enable', async () => {
+          const msg = await HttpUtil.post('/panel/api/singbox/inbounds/bulk/enable', {
+            ids: selectedRowKeys,
+            enable,
+          });
+          if (msg.success) {
+            setSelectedRowKeys([]);
+            await loadInbounds();
+          } else {
+            message.error(msg.msg ?? t('pages.ops.actionFailed'));
+          }
+        });
+      },
+    });
+  };
+
+  const bulkDelete = () => {
+    if (selectedRowKeys.length === 0) return;
+    modal.confirm({
+      title: t('pages.inbounds.bulkDeleteConfirmTitle', { count: selectedRowKeys.length }),
+      content: t('pages.inbounds.bulkDeleteConfirmContent'),
+      okType: 'danger',
+      onOk: async () => {
+        await run('inbound-bulk-del', async () => {
+          const msg = await HttpUtil.post('/panel/api/singbox/inbounds/bulk/del', {
+            ids: selectedRowKeys,
+          });
+          if (msg.success) {
+            setSelectedRowKeys([]);
+            await loadInbounds();
+          } else {
+            message.error(msg.msg ?? t('pages.ops.actionFailed'));
+          }
+        });
+      },
+    });
+  };
+
   const columns: ColumnsType<SingboxInboundView> = [
     {
       title: t('pages.singbox.tag'),
       dataIndex: 'tag',
+      key: 'tag',
+      sorter: (a, b) => compareText(a.tag, b.tag),
       render: (value: string) => <Typography.Text code>{value}</Typography.Text>,
     },
-    { title: t('protocol'), dataIndex: 'protocol', render: (value: string) => <Tag>{value}</Tag> },
+    {
+      title: t('protocol'),
+      dataIndex: 'protocol',
+      key: 'protocol',
+      sorter: (a, b) => compareText(a.protocol, b.protocol),
+      render: (value: string) => <Tag>{value}</Tag>,
+    },
     {
       title: t('pages.singbox.listen'),
+      key: 'listen',
+      sorter: (a, b) => a.port - b.port,
       render: (_, row) => `${row.listen || '0.0.0.0'}:${row.port}`,
     },
     {
       title: t('pages.singbox.frontDomain'),
       dataIndex: 'frontDomain',
+      key: 'frontDomain',
+      sorter: (a, b) => compareText(a.frontDomain, b.frontDomain),
       render: (value: string) => value || '—',
     },
     {
       title: t('pages.singbox.tls'),
       key: 'tls',
-      render: (_: unknown, row: SingboxInboundView) =>
-        templates.find((item) => item.id === row.tlsId)?.name ?? '—',
+      sorter: (a, b) => compareText(tlsNameFor(a), tlsNameFor(b)),
+      render: (_: unknown, row: SingboxInboundView) => tlsNameFor(row) || '—',
     },
-    { title: t('clients'), dataIndex: 'clientCount' },
+    {
+      title: t('clients'),
+      dataIndex: 'clientCount',
+      key: 'clientCount',
+      sorter: (a, b) => a.clientCount - b.clientCount,
+    },
     {
       title: t('enable'),
       dataIndex: 'enable',
@@ -1436,6 +1589,15 @@ export default function SingboxPage() {
       ),
     },
   ];
+
+  const tableColumns = columns.map((column) =>
+    column.sorter
+      ? {
+          ...column,
+          sortOrder: sortState && sortState.columnKey === column.key ? sortState.order : null,
+        }
+      : column,
+  );
 
   const clientColumns: ColumnsType<SingboxClient> = [
     { title: t('pages.singbox.name'), dataIndex: 'name' },
@@ -1568,6 +1730,7 @@ export default function SingboxPage() {
 
   return (
     <ConfigProvider theme={antdThemeConfig}>
+      {modalContextHolder}
       <Layout className={pageClass}>
         <AppSidebar />
         <Layout className="content-shell">
@@ -1703,60 +1866,169 @@ export default function SingboxPage() {
                     <Button icon={<SettingOutlined />} onClick={() => setTlsListOpen(true)}>
                       {t('pages.singbox.tls')}
                     </Button>
+                    <Input
+                      allowClear
+                      prefix={<SearchOutlined aria-hidden />}
+                      placeholder={t('search')}
+                      value={search}
+                      onChange={(event) => setSearch(event.target.value)}
+                      style={{ maxWidth: isMobile ? 140 : 220 }}
+                      aria-label={t('search')}
+                    />
+                    <Select
+                      value={protocolFilter}
+                      onChange={setProtocolFilter}
+                      style={{ minWidth: isMobile ? 100 : 140 }}
+                      aria-label={t('pages.singbox.protocolFilter')}
+                      options={[
+                        { value: 'all', label: t('pages.singbox.allProtocols') },
+                        ...protocolFilterOptions.map((name) => ({ value: name, label: name })),
+                      ]}
+                    />
+                    <Select
+                      value={enableFilter}
+                      onChange={(value) => setEnableFilter(value)}
+                      style={{ minWidth: isMobile ? 100 : 130 }}
+                      aria-label={t('pages.singbox.enableFilter')}
+                      options={[
+                        { value: 'all', label: t('pages.singbox.allStatuses') },
+                        { value: 'enabled', label: t('enable') },
+                        { value: 'disabled', label: t('pages.singbox.disabled') },
+                      ]}
+                    />
+                    {sortState !== null && (
+                      <Button
+                        size="small"
+                        icon={<ReloadOutlined aria-hidden />}
+                        onClick={resetSort}
+                      >
+                        {t('pages.inbounds.resetSortOrder')}
+                      </Button>
+                    )}
+                    {selectedRowKeys.length > 0 && (
+                      <>
+                        <Tag color="blue" style={{ marginInlineEnd: 0 }}>
+                          {t('pages.inbounds.selectedCount', { count: selectedRowKeys.length })}
+                        </Tag>
+                        <Button
+                          size="small"
+                          {...actionState('inbound-bulk-enable')}
+                          onClick={() => bulkSetEnable(true)}
+                        >
+                          {t('pages.singbox.bulkEnable')}
+                        </Button>
+                        <Button
+                          size="small"
+                          {...actionState('inbound-bulk-enable')}
+                          onClick={() => bulkSetEnable(false)}
+                        >
+                          {t('pages.singbox.bulkDisable')}
+                        </Button>
+                        <Button
+                          size="small"
+                          danger
+                          {...actionState('inbound-bulk-del')}
+                          onClick={bulkDelete}
+                        >
+                          {t('pages.singbox.bulkDelete')}
+                        </Button>
+                      </>
+                    )}
                   </div>
                   {isMobile ? (
                     <div className="inbound-cards">
-                      {inbounds.length === 0 ? (
+                      {visibleInbounds.length === 0 ? (
                         <div className="card-empty">{t('noData')}</div>
                       ) : (
-                        inbounds.map((row) => (
-                          <div className="inbound-card" key={row.id}>
-                            <div className="card-head">
-                              <span className="card-id">#{row.id}</span>
-                              <span className="tag-name">
-                                <span className="inbound-remark">{row.tag}</span>
-                              </span>
-                              <div className="card-actions">
-                                <Switch
-                                  checked={row.enable}
-                                  loading={pending === `inbound-toggle-${row.id}`}
-                                  disabled={busy && pending !== `inbound-toggle-${row.id}`}
-                                  onChange={(checked) => void toggleInbound(row, checked)}
+                        <>
+                          <div className="card-bulk-bar">
+                            <Checkbox
+                              checked={allSelected}
+                              indeterminate={someSelected}
+                              onChange={(event) => selectAll(event.target.checked)}
+                            >
+                              {t('pages.inbounds.selectAll')}
+                            </Checkbox>
+                            {selectedRowKeys.length > 0 && (
+                              <span className="bulk-count">{selectedRowKeys.length}</span>
+                            )}
+                          </div>
+                          {sortedInbounds.map((row) => (
+                            <div
+                              className={`inbound-card${selectedRowKeys.includes(row.id) ? ' is-selected' : ''}`}
+                              key={row.id}
+                            >
+                              <div className="card-head">
+                                <Checkbox
+                                  checked={selectedRowKeys.includes(row.id)}
+                                  onChange={(event) =>
+                                    setSelectedRowKeys((current) =>
+                                      event.target.checked
+                                        ? [...current, row.id]
+                                        : current.filter((id) => id !== row.id),
+                                    )
+                                  }
                                 />
+                                <span className="card-id">#{row.id}</span>
+                                <span className="tag-name">
+                                  <span className="inbound-remark">{row.tag}</span>
+                                </span>
+                                <div className="card-actions">
+                                  <Switch
+                                    checked={row.enable}
+                                    loading={pending === `inbound-toggle-${row.id}`}
+                                    disabled={busy && pending !== `inbound-toggle-${row.id}`}
+                                    onChange={(checked) => void toggleInbound(row, checked)}
+                                  />
+                                </div>
+                              </div>
+                              <div className="singbox-inbound-meta">
+                                <Tag>{row.protocol}</Tag>
+                                <span>{`${row.listen || '0.0.0.0'}:${row.port}`}</span>
+                                <span>{tlsNameFor(row) || '—'}</span>
+                                <span>{t('clients')}: {row.clientCount}</span>
+                              </div>
+                              <div className="singbox-inbound-actions">
+                                <Button size="small" onClick={() => setClientInbound(row)}>
+                                  {t('clients')}
+                                </Button>
+                                <Button size="small" onClick={() => setDraft({ ...emptyDraft(), ...row })}>
+                                  {t('edit')}
+                                </Button>
+                                <Button
+                                  size="small"
+                                  danger
+                                  {...actionState(`inbound-del-${row.id}`)}
+                                  onClick={() => void removeInbound(row)}
+                                >
+                                  {t('delete')}
+                                </Button>
                               </div>
                             </div>
-                            <div className="singbox-inbound-meta">
-                              <Tag>{row.protocol}</Tag>
-                              <span>{`${row.listen || '0.0.0.0'}:${row.port}`}</span>
-                              <span>{templates.find((item) => item.id === row.tlsId)?.name ?? '—'}</span>
-                              <span>{t('clients')}: {row.clientCount}</span>
-                            </div>
-                            <div className="singbox-inbound-actions">
-                              <Button size="small" onClick={() => setClientInbound(row)}>
-                                {t('clients')}
-                              </Button>
-                              <Button size="small" onClick={() => setDraft({ ...emptyDraft(), ...row })}>
-                                {t('edit')}
-                              </Button>
-                              <Button
-                                size="small"
-                                danger
-                                {...actionState(`inbound-del-${row.id}`)}
-                                onClick={() => void removeInbound(row)}
-                              >
-                                {t('delete')}
-                              </Button>
-                            </div>
-                          </div>
-                        ))
+                          ))}
+                        </>
                       )}
                     </div>
                   ) : (
                     <Table
                       rowKey="id"
                       size="small"
-                      columns={columns}
-                      dataSource={inbounds}
+                      columns={tableColumns}
+                      dataSource={visibleInbounds}
+                      rowSelection={{
+                        selectedRowKeys,
+                        onChange: (keys) => setSelectedRowKeys(keys.map(Number)),
+                      }}
+                      onChange={(_pagination, _filters, sorter, extra) => {
+                        if (extra.action !== 'sort') return;
+                        const one = Array.isArray(sorter) ? sorter[0] : sorter;
+                        const next =
+                          one?.order && one.columnKey != null
+                            ? { columnKey: String(one.columnKey), order: one.order }
+                            : null;
+                        setSortState(next);
+                        writeSingboxInboundSort(next);
+                      }}
                       pagination={false}
                     />
                   )}

@@ -2750,7 +2750,19 @@
       "generateEchDone": "ECH keypair generated.",
       "certMissing": "A certificate and key are required. Apply one in Ops → Certificates, or paste/select a path.",
       "noPanelCert": "The panel has no certificate. Apply one in Ops → Certificates, or use a path/file.",
-      "noPanelCertHint": "No panel certificate detected. Apply one in Ops → Certificates, or choose a path/file below."
+      "noPanelCertHint": "No panel certificate detected. Apply one in Ops → Certificates, or choose a path/file below.",
+      "protocolFilter": "Protocol",
+      "allProtocols": "All protocols",
+      "enableFilter": "Status",
+      "allStatuses": "All statuses",
+      "disabled": "Disabled",
+      "bulkEnable": "Enable",
+      "bulkDisable": "Disable",
+      "bulkDelete": "Delete",
+      "bulkEnableConfirmTitle": "Enable {count} sing-box inbounds?",
+      "bulkEnableConfirmContent": "Enables the selected sing-box inbounds and re-applies the core once.",
+      "bulkDisableConfirmTitle": "Disable {count} sing-box inbounds?",
+      "bulkDisableConfirmContent": "Disables the selected sing-box inbounds and re-applies the core once."
     },
     "nginx": {
       "domainName": "Domain",

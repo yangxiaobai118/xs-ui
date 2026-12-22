@@ -169,6 +169,59 @@ func (s *SingboxService) SetInboundEnable(id int, enable bool) error {
 	return s.Apply()
 }
 
+const maxSingboxBulkInboundIDs = 1000
+
+func normalizeSingboxBulkIDs(ids []int) ([]int, error) {
+	if len(ids) == 0 {
+		return nil, common.NewError("inbound ids are required")
+	}
+	seen := make(map[int]struct{}, len(ids))
+	out := make([]int, 0, len(ids))
+	for _, id := range ids {
+		if id <= 0 {
+			return nil, common.NewErrorf("invalid sing-box inbound id %d", id)
+		}
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		seen[id] = struct{}{}
+		out = append(out, id)
+		if len(out) > maxSingboxBulkInboundIDs {
+			return nil, common.NewErrorf("too many sing-box inbounds: limit is %d", maxSingboxBulkInboundIDs)
+		}
+	}
+	return out, nil
+}
+
+// BulkSetInboundEnable toggles several inbounds and re-applies the core once.
+func (s *SingboxService) BulkSetInboundEnable(ids []int, enable bool) error {
+	normalized, err := normalizeSingboxBulkIDs(ids)
+	if err != nil {
+		return err
+	}
+	if err := database.GetDB().Model(&model.SingboxInbound{}).Where("id IN ?", normalized).Update("enable", enable).Error; err != nil {
+		return err
+	}
+	return s.Apply()
+}
+
+// BulkDeleteInbounds removes several inbounds and their clients, then re-applies once.
+func (s *SingboxService) BulkDeleteInbounds(ids []int) error {
+	normalized, err := normalizeSingboxBulkIDs(ids)
+	if err != nil {
+		return err
+	}
+	if err := database.GetDB().Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("inbound_id IN ?", normalized).Delete(&model.SingboxClient{}).Error; err != nil {
+			return err
+		}
+		return tx.Where("id IN ?", normalized).Delete(&model.SingboxInbound{}).Error
+	}); err != nil {
+		return err
+	}
+	return s.Apply()
+}
+
 // DeleteInbound removes an inbound and its clients, then re-applies the core.
 func (s *SingboxService) DeleteInbound(id int) error {
 	db := database.GetDB()
