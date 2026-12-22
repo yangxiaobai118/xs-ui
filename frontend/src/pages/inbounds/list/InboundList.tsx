@@ -8,7 +8,6 @@ import {
   Dropdown,
   Input,
   Select,
-  Space,
   Switch,
   Table,
   Tag,
@@ -219,9 +218,10 @@ export default function InboundList({
 
   return (
     <Card
+      size="small"
       hoverable
       title={
-        <Space>
+        <div className="card-toolbar">
           <Button
             type="primary"
             onClick={onAddInbound}
@@ -279,10 +279,9 @@ export default function InboundList({
               </Button>
             </>
           )}
-        </Space>
+        </div>
       }
     >
-      <Space orientation="vertical" style={{ width: '100%' }}>
         {isMobile ? (
           <div className="inbound-cards">
             {visibleInbounds.length === 0 ? (
@@ -389,7 +388,6 @@ export default function InboundList({
             }}
           />
         )}
-      </Space>
 
       <InboundStatsModal
         open={isMobile && !!statsRecord}
