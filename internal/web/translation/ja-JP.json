@@ -847,7 +847,8 @@
           "switchFailed": "切り替えできません：ターゲットが確認または実際の REALITY テストに失敗しました",
           "switched": "{target} に切り替えました"
         }
-      }
+      },
+      "flow": "Flow"
     },
     "clients": {
       "tabBasics": "基本",
@@ -2809,8 +2810,7 @@
         "preview": "Only renders a preview; writes nothing and does not reload.",
         "apply": "Render, validate, write and reload Nginx; a snapshot is created first.",
         "remove": "Remove the 443 front config and generated managed files.",
-        "udpPort": "Forward this UDP port to the target below (TUIC/Hysteria2). 0 disables it.",
-        "udpTarget": "Target host:port, e.g. 127.0.0.1:22153."
+        "udpPort": "Forward this UDP port to the target below (TUIC/Hysteria2). 0 disables it."
       },
       "removeConfirmTitle": "Remove the 443 front?",
       "removeConfirmContent": "This deletes the generated Nginx config files and reloads nginx. Panel data, inbounds and certificates are kept. To only turn it off, use the Enable switch instead.",
@@ -2830,7 +2830,6 @@
       "locationsJsonApplied": "Locations parsed into the rows below.",
       "locationsJsonInvalid": "Invalid JSON: expected an array of {path,target,...}.",
       "udpPort": "UDP forward port",
-      "udpTarget": "UDP forward target",
       "udpInvalid": "UDP forwards must be a JSON array with unique ports and host:port targets."
     },
     "ops": {
