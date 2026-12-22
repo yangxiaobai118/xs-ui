@@ -404,7 +404,6 @@ export default function InboundList({
             }}
             pagination={paginationFor(visibleInbounds)}
             scroll={{ x: tableScrollX }}
-            style={{ marginTop: 10 }}
             size="small"
             locale={{
               emptyText: (

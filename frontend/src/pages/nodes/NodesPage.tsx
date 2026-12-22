@@ -398,7 +398,7 @@ export default function NodesPage() {
                         <Col xs={12} sm={12} md={6}>
                           <Statistic
                             title={t('pages.nodes.avgLatency')}
-                            value={totals.avgLatency > 0 ? `${totals.avgLatency} ms` : '-'}
+                            value={totals.avgLatency > 0 ? `${totals.avgLatency} ms` : '—'}
                             prefix={<ThunderboltOutlined aria-hidden />}
                           />
                         </Col>
