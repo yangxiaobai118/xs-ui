@@ -2762,7 +2762,8 @@
       "bulkEnableConfirmTitle": "Enable {count} sing-box inbounds?",
       "bulkEnableConfirmContent": "Enables the selected sing-box inbounds and re-applies the core once.",
       "bulkDisableConfirmTitle": "Disable {count} sing-box inbounds?",
-      "bulkDisableConfirmContent": "Disables the selected sing-box inbounds and re-applies the core once."
+      "bulkDisableConfirmContent": "Disables the selected sing-box inbounds and re-applies the core once.",
+      "bulkMissing": "{count} selected sing-box inbounds no longer exist"
     },
     "nginx": {
       "domainName": "域名",

@@ -193,33 +193,89 @@ func normalizeSingboxBulkIDs(ids []int) ([]int, error) {
 	return out, nil
 }
 
+type SingboxBulkResult struct {
+	Affected int   `json:"affected"`
+	Missing  []int `json:"missing,omitempty"`
+}
+
+func splitExistingSingboxInboundIDs(ids, existing []int) (found, missing []int) {
+	have := make(map[int]struct{}, len(existing))
+	for _, id := range existing {
+		have[id] = struct{}{}
+	}
+	for _, id := range ids {
+		if _, ok := have[id]; ok {
+			found = append(found, id)
+		} else {
+			missing = append(missing, id)
+		}
+	}
+	return found, missing
+}
+
+func (s *SingboxService) existingInboundIDs(ids []int) ([]int, []int, error) {
+	var found []int
+	if err := database.GetDB().Model(&model.SingboxInbound{}).
+		Where("id IN ?", ids).
+		Order("id").
+		Pluck("id", &found).Error; err != nil {
+		return nil, nil, err
+	}
+	found, missing := splitExistingSingboxInboundIDs(ids, found)
+	return found, missing, nil
+}
+
 // BulkSetInboundEnable toggles several inbounds and re-applies the core once.
-func (s *SingboxService) BulkSetInboundEnable(ids []int, enable bool) error {
+func (s *SingboxService) BulkSetInboundEnable(ids []int, enable bool) (SingboxBulkResult, error) {
 	normalized, err := normalizeSingboxBulkIDs(ids)
 	if err != nil {
-		return err
+		return SingboxBulkResult{}, err
 	}
-	if err := database.GetDB().Model(&model.SingboxInbound{}).Where("id IN ?", normalized).Update("enable", enable).Error; err != nil {
-		return err
+	found, missing, err := s.existingInboundIDs(normalized)
+	if err != nil {
+		return SingboxBulkResult{}, err
 	}
-	return s.Apply()
+	result := SingboxBulkResult{Missing: missing}
+	if len(found) == 0 {
+		return result, nil
+	}
+	if err := database.GetDB().Model(&model.SingboxInbound{}).Where("id IN ?", found).Update("enable", enable).Error; err != nil {
+		return result, err
+	}
+	if err := s.Apply(); err != nil {
+		return result, err
+	}
+	result.Affected = len(found)
+	return result, nil
 }
 
 // BulkDeleteInbounds removes several inbounds and their clients, then re-applies once.
-func (s *SingboxService) BulkDeleteInbounds(ids []int) error {
+func (s *SingboxService) BulkDeleteInbounds(ids []int) (SingboxBulkResult, error) {
 	normalized, err := normalizeSingboxBulkIDs(ids)
 	if err != nil {
-		return err
+		return SingboxBulkResult{}, err
+	}
+	found, missing, err := s.existingInboundIDs(normalized)
+	if err != nil {
+		return SingboxBulkResult{}, err
+	}
+	result := SingboxBulkResult{Missing: missing}
+	if len(found) == 0 {
+		return result, nil
 	}
 	if err := database.GetDB().Transaction(func(tx *gorm.DB) error {
-		if err := tx.Where("inbound_id IN ?", normalized).Delete(&model.SingboxClient{}).Error; err != nil {
+		if err := tx.Where("inbound_id IN ?", found).Delete(&model.SingboxClient{}).Error; err != nil {
 			return err
 		}
-		return tx.Where("id IN ?", normalized).Delete(&model.SingboxInbound{}).Error
+		return tx.Where("id IN ?", found).Delete(&model.SingboxInbound{}).Error
 	}); err != nil {
-		return err
+		return result, err
 	}
-	return s.Apply()
+	if err := s.Apply(); err != nil {
+		return result, err
+	}
+	result.Affected = len(found)
+	return result, nil
 }
 
 // DeleteInbound removes an inbound and its clients, then re-applies the core.

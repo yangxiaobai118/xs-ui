@@ -219,7 +219,8 @@ func (a *SingboxController) bulkSetInboundEnable(c *gin.Context) {
 		jsonMsg(c, "bulk update sing-box inbounds", err)
 		return
 	}
-	jsonMsg(c, "bulk update sing-box inbounds", a.svc.BulkSetInboundEnable(body.IDs, body.Enable))
+	result, err := a.svc.BulkSetInboundEnable(body.IDs, body.Enable)
+	jsonMsgObj(c, "bulk update sing-box inbounds", result, err)
 }
 
 func (a *SingboxController) bulkDeleteInbounds(c *gin.Context) {
@@ -230,7 +231,8 @@ func (a *SingboxController) bulkDeleteInbounds(c *gin.Context) {
 		jsonMsg(c, "bulk delete sing-box inbounds", err)
 		return
 	}
-	jsonMsg(c, "bulk delete sing-box inbounds", a.svc.BulkDeleteInbounds(body.IDs))
+	result, err := a.svc.BulkDeleteInbounds(body.IDs)
+	jsonMsgObj(c, "bulk delete sing-box inbounds", result, err)
 }
 
 func (a *SingboxController) listClients(c *gin.Context) {

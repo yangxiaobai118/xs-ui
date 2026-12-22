@@ -17,3 +17,13 @@ func TestNormalizeSingboxBulkIDs(t *testing.T) {
 		t.Fatal("zero id accepted")
 	}
 }
+
+func TestSplitExistingSingboxInboundIDs(t *testing.T) {
+	found, missing := splitExistingSingboxInboundIDs([]int{5, 2, 9}, []int{2, 5})
+	if len(found) != 2 || found[0] != 5 || found[1] != 2 {
+		t.Fatalf("found = %v", found)
+	}
+	if len(missing) != 1 || missing[0] != 9 {
+		t.Fatalf("missing = %v", missing)
+	}
+}

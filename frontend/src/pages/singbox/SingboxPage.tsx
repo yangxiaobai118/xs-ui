@@ -30,7 +30,7 @@ import { PlusOutlined, ReloadOutlined, SearchOutlined, SettingOutlined, SyncOutl
 
 import AppSidebar from '@/layouts/AppSidebar';
 import { useTheme } from '@/hooks/useTheme';
-import { HttpUtil } from '@/utils';
+import { HttpUtil, SizeFormatter } from '@/utils';
 import { coreVersion } from '@/lib/coreVersion';
 import { usePendingAction } from '@/hooks/usePendingAction';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
@@ -97,6 +97,11 @@ interface SingboxInboundView {
   clientCount: number;
   up: number;
   down: number;
+}
+
+interface SingboxBulkResult {
+  affected: number;
+  missing?: number[];
 }
 
 interface SingboxStatus {
@@ -1394,6 +1399,10 @@ export default function SingboxPage() {
     });
   };
 
+  useEffect(() => {
+    setSelectedRowKeys([]);
+  }, [search, protocolFilter, enableFilter]);
+
   const tlsNameFor = useCallback(
     (row: SingboxInboundView) => templates.find((item) => item.id === row.tlsId)?.name ?? '',
     [templates],
@@ -1483,8 +1492,12 @@ export default function SingboxPage() {
             enable,
           });
           if (msg.success) {
+            const result = msg.obj as SingboxBulkResult | undefined;
             setSelectedRowKeys([]);
             await loadInbounds();
+            if (result?.missing?.length) {
+              message.warning(t('pages.singbox.bulkMissing', { count: result.missing.length }));
+            }
           } else {
             message.error(msg.msg ?? t('pages.ops.actionFailed'));
           }
@@ -1505,8 +1518,12 @@ export default function SingboxPage() {
             ids: selectedRowKeys,
           });
           if (msg.success) {
+            const result = msg.obj as SingboxBulkResult | undefined;
             setSelectedRowKeys([]);
             await loadInbounds();
+            if (result?.missing?.length) {
+              message.warning(t('pages.singbox.bulkMissing', { count: result.missing.length }));
+            }
           } else {
             message.error(msg.msg ?? t('pages.ops.actionFailed'));
           }
@@ -1985,7 +2002,9 @@ export default function SingboxPage() {
                               <div className="singbox-inbound-meta">
                                 <Tag>{row.protocol}</Tag>
                                 <span>{`${row.listen || '0.0.0.0'}:${row.port}`}</span>
+                                <span>{row.frontDomain || '—'}</span>
                                 <span>{tlsNameFor(row) || '—'}</span>
+                                <span>↑ {SizeFormatter.sizeFormat(row.up)} / ↓ {SizeFormatter.sizeFormat(row.down)}</span>
                                 <span>{t('clients')}: {row.clientCount}</span>
                               </div>
                               <div className="singbox-inbound-actions">
