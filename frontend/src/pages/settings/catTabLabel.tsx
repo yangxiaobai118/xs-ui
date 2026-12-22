@@ -14,10 +14,14 @@ export function catTabLabel(icon: ReactNode, text: ReactNode, iconsOnly: boolean
             'aria-hidden': undefined,
           })
         : icon;
-    return <Tooltip title={text}>{labelledIcon}</Tooltip>;
+    return (
+      <Tooltip title={text}>
+        <span className="cat-tab-icon">{labelledIcon}</span>
+      </Tooltip>
+    );
   }
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+    <span style={{ display: 'inline-flex', alignItems: 'center' }}>
       {icon}
       <span>{text}</span>
     </span>

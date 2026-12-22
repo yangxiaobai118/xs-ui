@@ -125,3 +125,7 @@
   white-space: nowrap;
   display: inline-block;
 }
+
+.nowrap {
+  white-space: nowrap;
+}
