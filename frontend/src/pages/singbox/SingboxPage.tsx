@@ -32,6 +32,8 @@ import { useTheme } from '@/hooks/useTheme';
 import { HttpUtil } from '@/utils';
 import { coreVersion } from '@/lib/coreVersion';
 import { usePendingAction } from '@/hooks/usePendingAction';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
+import './SingboxPage.css';
 
 interface ProtocolSpec {
   name: string;
@@ -1053,7 +1055,8 @@ function InboundForm({
 
 export default function SingboxPage() {
   const { t } = useTranslation();
-  const { antdThemeConfig } = useTheme();
+  const { isDark, isUltra, antdThemeConfig } = useTheme();
+  const { isMobile } = useMediaQuery();
   const [status, setStatus] = useState<SingboxStatus | null>(null);
   const [realityPublic, setRealityPublic] = useState('');
   const [templates, setTemplates] = useState<SingboxTLS[]>([]);
@@ -1070,6 +1073,7 @@ export default function SingboxPage() {
   const [fetched, setFetched] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const { pending, busy, run, actionState } = usePendingAction();
+  const pageClass = `singbox-page ${isDark ? 'is-dark' : ''} ${isUltra ? 'is-ultra' : ''}`.trim();
 
   const loadStatus = useCallback(async () => {
     const msg = await HttpUtil.get<SingboxStatus>('/panel/api/singbox/status', undefined, {
@@ -1564,10 +1568,11 @@ export default function SingboxPage() {
 
   return (
     <ConfigProvider theme={antdThemeConfig}>
-      <Layout style={{ minHeight: '100vh' }}>
+      <Layout className={pageClass}>
         <AppSidebar />
-        <Layout.Content style={{ padding: 16 }}>
-          <Space style={{ marginBottom: 12 }} wrap>
+        <Layout className="content-shell">
+          <Layout.Content className="content-area">
+          <div className="card-toolbar" style={{ marginBottom: 12 }}>
             <span
               style={{
                 display: 'inline-flex',
@@ -1605,8 +1610,9 @@ export default function SingboxPage() {
             >
               {t('pages.ops.stop')}
             </Button>
-          </Space>
+          </div>
           <Card
+            size="small"
             title={t('menu.singbox')}
             extra={
               <Space>
@@ -1686,7 +1692,7 @@ export default function SingboxPage() {
                       }
                     />
                   )}
-                  <Space style={{ marginBottom: 12 }}>
+                  <div className="card-toolbar" style={{ marginBottom: 12 }}>
                     <Button
                       type="primary"
                       icon={<PlusOutlined />}
@@ -1697,19 +1703,69 @@ export default function SingboxPage() {
                     <Button icon={<SettingOutlined />} onClick={() => setTlsListOpen(true)}>
                       {t('pages.singbox.tls')}
                     </Button>
-                  </Space>
-                  <Table
-                    rowKey="id"
-                    size="small"
-                    columns={columns}
-                    dataSource={inbounds}
-                    pagination={false}
-                  />
+                  </div>
+                  {isMobile ? (
+                    <div className="inbound-cards">
+                      {inbounds.length === 0 ? (
+                        <div className="card-empty">{t('noData')}</div>
+                      ) : (
+                        inbounds.map((row) => (
+                          <div className="inbound-card" key={row.id}>
+                            <div className="card-head">
+                              <span className="card-id">#{row.id}</span>
+                              <span className="tag-name">
+                                <span className="inbound-remark">{row.tag}</span>
+                              </span>
+                              <div className="card-actions">
+                                <Switch
+                                  checked={row.enable}
+                                  loading={pending === `inbound-toggle-${row.id}`}
+                                  disabled={busy && pending !== `inbound-toggle-${row.id}`}
+                                  onChange={(checked) => void toggleInbound(row, checked)}
+                                />
+                              </div>
+                            </div>
+                            <div className="singbox-inbound-meta">
+                              <Tag>{row.protocol}</Tag>
+                              <span>{`${row.listen || '0.0.0.0'}:${row.port}`}</span>
+                              <span>{templates.find((item) => item.id === row.tlsId)?.name ?? '—'}</span>
+                              <span>{t('clients')}: {row.clientCount}</span>
+                            </div>
+                            <div className="singbox-inbound-actions">
+                              <Button size="small" onClick={() => setClientInbound(row)}>
+                                {t('clients')}
+                              </Button>
+                              <Button size="small" onClick={() => setDraft({ ...emptyDraft(), ...row })}>
+                                {t('edit')}
+                              </Button>
+                              <Button
+                                size="small"
+                                danger
+                                {...actionState(`inbound-del-${row.id}`)}
+                                onClick={() => void removeInbound(row)}
+                              >
+                                {t('delete')}
+                              </Button>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  ) : (
+                    <Table
+                      rowKey="id"
+                      size="small"
+                      columns={columns}
+                      dataSource={inbounds}
+                      pagination={false}
+                    />
+                  )}
                 </>
               )}
             </Spin>
           </Card>
-        </Layout.Content>
+          </Layout.Content>
+        </Layout>
       </Layout>
 
       <Modal
