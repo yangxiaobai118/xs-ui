@@ -65,7 +65,7 @@
    lazily-loaded Clients/Inbounds/Nodes stylesheets, so a direct /hosts refresh
    would render it unstyled (faint + uncentered) until another page is visited.
    Re-declare it here so it's correct on first load. */
-.card-empty {
+.hosts-page .card-empty {
   text-align: center;
   color: var(--ant-color-text-secondary);
   padding: 24px 12px;

@@ -15,7 +15,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.row-action-trigger {
+.inbound-card .row-action-trigger {
   font-size: 20px;
   cursor: pointer;
 }
@@ -80,14 +80,14 @@
   background: color-mix(in srgb, var(--ant-color-primary) 6%, transparent);
 }
 
-.card-bulk-bar {
+.inbounds-page .card-bulk-bar {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 4px 4px 8px;
 }
 
-.bulk-count {
+.inbounds-page .bulk-count {
   font-size: 12px;
   background: color-mix(in srgb, var(--ant-color-primary) 12%, transparent);
   color: var(--ant-color-primary);
@@ -95,7 +95,7 @@
   border-radius: 10px;
 }
 
-.card-head {
+.inbound-card .card-head {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -108,7 +108,7 @@
   opacity: 0.6;
 }
 
-.tag-name {
+.inbound-card .tag-name {
   font-weight: 600;
   flex: 1;
   min-width: 0;
@@ -117,7 +117,7 @@
   white-space: nowrap;
 }
 
-.card-actions {
+.inbound-card .card-actions {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -150,7 +150,7 @@
   margin: 0;
 }
 
-.card-empty {
+.inbounds-page .card-empty {
   text-align: center;
   color: var(--ant-color-text-secondary);
   padding: 24px 12px;
@@ -208,6 +208,6 @@
   cursor: default;
 }
 
-.tag-name .inbound-host-remarks {
+.inbound-card .tag-name .inbound-host-remarks {
   font-weight: 400;
 }
