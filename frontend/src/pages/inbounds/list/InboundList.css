@@ -20,13 +20,13 @@
   cursor: pointer;
 }
 
-.client-email-list {
+.inbounds-page .client-email-list {
   max-height: 200px;
   overflow-y: auto;
   min-width: 150px;
 }
 
-.client-email-list > div {
+.inbounds-page .client-email-list > div {
   padding: 2px 0;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 12px;
@@ -122,32 +122,6 @@
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
-}
-
-.card-stats {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.stat-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.stat-label {
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  opacity: 0.6;
-  min-width: 96px;
-  flex-shrink: 0;
-}
-
-.card-stats .ant-tag {
-  margin: 0;
 }
 
 .inbounds-page .card-empty {

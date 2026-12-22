@@ -3,14 +3,14 @@
   min-width: 100px;
 }
 
-.client-email-list {
+.clients-page .client-email-list {
   max-height: 280px;
   min-width: 160px;
   overflow-y: auto;
   padding-right: 4px;
 }
 
-.client-email-list > div {
+.clients-page .client-email-list > div {
   padding: 2px 0;
   font-size: 12px;
   white-space: nowrap;

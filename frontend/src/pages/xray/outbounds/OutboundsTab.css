@@ -114,21 +114,21 @@
   fill: #f48120;
 }
 
-.ip-toggle-icon {
+.xray-page .ip-toggle-icon {
   cursor: pointer;
   opacity: 0.65;
 }
 
-.ip-toggle-icon:hover {
+.xray-page .ip-toggle-icon:hover {
   opacity: 1;
 }
 
-.address-hidden {
+.xray-page .address-hidden {
   filter: blur(5px);
   transition: filter 0.2s ease;
 }
 
-.address-visible {
+.xray-page .address-visible {
   filter: none;
 }
 
