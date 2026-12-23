@@ -1003,7 +1003,7 @@ export default function OpsPage() {
           style={{ width: 320 }}
           value={monitor}
           onChange={(event) => setMonitor(event.target.value)}
-          placeholder="https://managerxsui.yangxiaobaicdn.top/managerxsui/"
+          placeholder="https://manager.example.com/managerxsui/"
         />
       </OpsRow>
       <OpsRow title={t('pages.ops.testWebhook')}>
