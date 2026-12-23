@@ -324,7 +324,7 @@ uninstall() {
     if [[ -f /etc/nginx/nginx.conf ]]; then
         sed -i '\#include /etc/nginx/xs-ui-stream.conf;#d' /etc/nginx/nginx.conf 2>/dev/null || true
         sed -i '\#include /etc/nginx/xs-ui-udp.conf;#d' /etc/nginx/nginx.conf 2>/dev/null || true
-        if command -v nginx > /dev/null 2>&1 && nginx -t > /dev/null 2>&1; then
+        if nginx_installed && nginx_test > /dev/null 2>&1; then
             systemctl reload nginx > /dev/null 2>&1 || true
         fi
     fi
@@ -1167,8 +1167,34 @@ show_singbox_status() {
     esac
 }
 
+nginx_bin() {
+    if command -v nginx > /dev/null 2>&1; then
+        command -v nginx
+        return 0
+    fi
+    local candidate
+    for candidate in "${xsui_folder:-}/bin/nginx" "/usr/local/xs-ui/bin/nginx"; do
+        if [ -x "${candidate}" ]; then
+            printf '%s
+' "${candidate}"
+            return 0
+        fi
+    done
+    return 1
+}
+
+nginx_installed() {
+    nginx_bin > /dev/null 2>&1
+}
+
+nginx_test() {
+    local bin
+    bin="$(nginx_bin)" || return 1
+    "${bin}" -t "$@"
+}
+
 check_nginx_status() {
-    command -v nginx > /dev/null 2>&1 || return 2
+    nginx_installed || return 2
     if ps -ef 2> /dev/null | grep -F "nginx: master process" | grep -v grep > /dev/null 2>&1; then
         return 0
     fi
@@ -3784,14 +3810,14 @@ singbox_status_line() {
 }
 
 nginx_require() {
-    if ! command -v nginx > /dev/null 2>&1; then
+    if ! nginx_installed; then
         LOGE "未安装 nginx，请在本菜单选择 1 进行安装。"
         return 1
     fi
 }
 
 nginx_install_menu() {
-    if command -v nginx > /dev/null 2>&1; then
+    if nginx_installed; then
         LOGI "nginx 已安装。"
         return 0
     fi
@@ -3830,7 +3856,7 @@ nginx_menu() {
             3) nginx_require && systemctl stop nginx && LOGI "nginx 已停止" ;;
             4) nginx_require && systemctl restart nginx && LOGI "nginx 已重启" ;;
             5) nginx_require && systemctl status nginx -l --no-pager ;;
-            6) nginx_require && nginx -t ;;
+            6) nginx_require && nginx_test ;;
             7) command -v journalctl > /dev/null 2>&1 && journalctl -u nginx -n 100 --no-pager || LOGE "journalctl 不可用" ;;
             0) return 0 ;;
             *) LOGE "请输入正确的序号 [0-7]" ;;
@@ -3865,8 +3891,8 @@ singbox_menu() {
 
 doctor_menu() {
     echo -e "${yellow}正在执行检查...${plain}"
-    if command -v nginx > /dev/null 2>&1; then
-        if nginx -t > /dev/null 2>&1; then LOGI "nginx 配置：正常"; else LOGE "nginx 配置：失败"; nginx -t; fi
+    if nginx_installed; then
+        if nginx_test > /dev/null 2>&1; then LOGI "nginx 配置：正常"; else LOGE "nginx 配置：失败"; nginx_test; fi
     else
         LOGE "nginx：未安装"
     fi
