@@ -37,7 +37,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { usePendingAction } from '@/hooks/usePendingAction';
 import { HttpUtil } from '@/utils';
 import { coreVersion } from '@/lib/coreVersion';
-import { parseConfigSites } from './customSites';
+import { parseConfigSites, parseStreamSites } from './customSites';
 
 interface NginxStatus {
   installed: boolean;
@@ -182,6 +182,7 @@ export default function NginxPage() {
   const [fetched, setFetched] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [renderedHttp, setRenderedHttp] = useState('');
+  const [renderedStream, setRenderedStream] = useState('');
   const { pending, busy, run, actionState } = usePendingAction();
 
   // One snapshot for the whole page: the header, the form and the route list
@@ -197,6 +198,7 @@ export default function NginxPage() {
     if (frontMsg.success && frontMsg.obj) setFront(frontMsg.obj);
     if (routesMsg.success && routesMsg.obj) setRoutes(routesMsg.obj);
     setRenderedHttp(renderedMsg.success ? (renderedMsg.obj?.http ?? '') : '');
+    setRenderedStream(renderedMsg.success ? (renderedMsg.obj?.stream ?? '') : '');
     setLoadError(
       statusMsg.success && frontMsg.success && routesMsg.success
         ? ''
@@ -498,7 +500,7 @@ export default function NginxPage() {
   if (front.panelDomain) kindByDomain.set(front.panelDomain.toLowerCase(), 'panel');
   if (front.subDomain) kindByDomain.set(front.subDomain.toLowerCase(), 'subscription');
   for (const route of routes) kindByDomain.set(route.domain.toLowerCase(), route.kind);
-  const topologyRows: TopologyRow[] = parseConfigSites(renderedHttp).map((site, index) => ({
+  const httpTopologyRows: TopologyRow[] = parseConfigSites(renderedHttp).map((site, index) => ({
     key: `site-${index}`,
     domain: site.domain,
     listen: site.listen,
@@ -510,6 +512,21 @@ export default function NginxPage() {
       ...location,
     })),
   }));
+  const streamTopologyRows: TopologyRow[] = parseStreamSites(renderedStream).map((site, index) => ({
+    key: `stream-${index}`,
+    domain: site.domain,
+    listen: '443 SNI',
+    backend: site.backend,
+    kind:
+      site.domain === 'default'
+        ? 'default'
+        : (kindByDomain.get(site.domain.toLowerCase()) ??
+          (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(site.domain) || site.domain.includes(':')
+            ? 'inbound'
+            : 'custom')),
+    locations: [],
+  }));
+  const topologyRows: TopologyRow[] = [...httpTopologyRows, ...streamTopologyRows];
 
   return (
     <ConfigProvider theme={antdThemeConfig}>

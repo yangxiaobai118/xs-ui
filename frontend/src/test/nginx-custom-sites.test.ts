@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseConfigSites } from '@/pages/nginx/customSites';
+import { parseConfigSites, parseStreamSites } from '@/pages/nginx/customSites';
 
 // The fixture mirrors the rendered xs-ui front: a generated 80 catch-all, a
 // generated 443 catch-all, a panel vhost, then the custom server blocks. The
@@ -98,5 +98,27 @@ server { listen 127.0.0.1:8443 ssl; server_name internal.example.com; location /
     expect(parseConfigSites('# server { listen 443 ssl; server_name fake.example.com; }')).toEqual(
       [],
     );
+  });
+});
+
+describe('parseStreamSites', () => {
+  it('reads every SNI map entry including default and auto routes', () => {
+    const stream = `
+      map $ssl_preread_server_name $xs_ui_front_backend {
+        jpsub.example.com 127.0.0.1:8443;
+        jpanytls.example.com 127.0.0.1:8444;
+        default 127.0.0.1:8443;
+      }
+      server { listen 443; proxy_pass $xs_ui_front_backend; }
+    `;
+    expect(parseStreamSites(stream)).toEqual([
+      { domain: 'jpsub.example.com', backend: '127.0.0.1:8443' },
+      { domain: 'jpanytls.example.com', backend: '127.0.0.1:8444' },
+      { domain: 'default', backend: '127.0.0.1:8443' },
+    ]);
+  });
+
+  it('returns an empty list when the front is not in stream mode', () => {
+    expect(parseStreamSites('# http mode')).toEqual([]);
   });
 });

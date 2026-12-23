@@ -169,3 +169,27 @@ export function parseConfigSites(config: string): RenderedSite[] {
   }
   return sites;
 }
+
+export interface RenderedStreamSite {
+  domain: string;
+  backend: string;
+}
+
+// parseStreamSites reads the single SNI map the stream front renders. The
+// explicit route table cannot show the entries that come from front domains or
+// inbounds, so the topology reads the final map instead.
+export function parseStreamSites(config: string): RenderedStreamSite[] {
+  const map = /map\s+\$ssl_preread_server_name\s+\$xs_ui_front_backend\s*\{([\s\S]*?)\}/m.exec(
+    config ?? '',
+  );
+  if (!map) return [];
+  return map[1]
+    .split(';')
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith('#'))
+    .map((line) => {
+      const [domain, ...rest] = line.split(/\s+/);
+      return { domain: domain ?? '', backend: rest.join(' ') };
+    })
+    .filter((site) => site.domain && site.backend);
+}
