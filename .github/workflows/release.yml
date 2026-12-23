@@ -33,7 +33,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         run: |
-          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --prerelease --title "$TAG" --notes "Release $TAG"
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --prerelease=false --latest
+          else
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --latest --title "$TAG" --notes "Release $TAG"
+          fi
 
   build:
     permissions:
@@ -209,7 +213,7 @@ jobs:
           file: xs-ui-linux-${{ matrix.platform }}.tar.gz*
           file_glob: true
           overwrite: true
-          prerelease: true
+          prerelease: false
 
   # =================================
   #  Windows Build
@@ -350,7 +354,7 @@ jobs:
           file: xs-ui-windows-amd64.zip*
           file_glob: true
           overwrite: true
-          prerelease: true
+          prerelease: false
 
   # =================================
   #  Rolling dev channel (per-commit)
@@ -543,7 +547,11 @@ jobs:
             sleep 3
           done
           ls -l singbox-assets
-          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --prerelease --title "$TAG" --notes "Release $TAG"
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --prerelease=false --latest
+          else
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --latest --title "$TAG" --notes "Release $TAG"
+          fi
           gh release upload "$TAG" singbox-assets/* --clobber -R "$GITHUB_REPOSITORY"
 
   publish-nginx:
@@ -566,7 +574,11 @@ jobs:
             sleep 3
           done
           ls -l nginx-assets
-          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --prerelease --title "$TAG" --notes "Release $TAG"
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --prerelease=false --latest
+          else
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --latest --title "$TAG" --notes "Release $TAG"
+          fi
           gh release upload "$TAG" nginx-assets/* --clobber -R "$GITHUB_REPOSITORY"
 
   publish-dev:
