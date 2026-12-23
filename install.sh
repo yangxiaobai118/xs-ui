@@ -2217,6 +2217,13 @@ wait_for_dpkg_lock() {
     return 1
 }
 
+nginx_ready() {
+    command -v nginx > /dev/null 2>&1 && return 0
+    [ -n "${xsui_folder:-}" ] && [ -x "${xsui_folder}/bin/nginx" ] && return 0
+    [ -x /usr/local/xs-ui/bin/nginx ] && return 0
+    return 1
+}
+
 install_bundled_nginx() {
     local arch="$1" tag="$2" tmp version
     [ -n "${tag}" ] || return 1
@@ -2290,7 +2297,7 @@ UNIT
 }
 
 install_nginx() {
-    if command -v nginx > /dev/null 2>&1; then
+    if nginx_ready; then
         echo -e "${green}nginx 已安装${plain}"
         return 0
     fi
@@ -2321,7 +2328,7 @@ install_nginx() {
         echo -e "${yellow}未找到受支持的包管理器，请手动安装 nginx。${plain}"
         return 0
     fi
-    if command -v nginx > /dev/null 2>&1; then
+    if nginx_ready; then
         echo -e "${green}nginx 安装成功${plain}"
         systemctl enable nginx > /dev/null 2>&1 || true
     else
@@ -2342,7 +2349,7 @@ install_singbox() {
     esac
     echo -e "${yellow}正在安装 sing-box 内核...${plain}"
     if install_bundled_singbox "${sb_arch}" "${tag_version:-}"; then
-        if ! command -v nginx > /dev/null 2>&1; then
+        if ! nginx_ready; then
             echo -e "${yellow}nginx 未安装；如需使用 443 SNI 前置，请先安装（apt install nginx）。${plain}"
         fi
         return 0
@@ -2384,7 +2391,7 @@ install_singbox() {
         echo -e "${yellow}sing-box 压缩包结构已变化，请稍后从 Sing-box 页面安装。${plain}"
     fi
     rm -rf "${sb_tmp}"
-    if ! command -v nginx > /dev/null 2>&1; then
+    if ! nginx_ready; then
         echo -e "${yellow}nginx 未安装；如需使用 443 SNI 前置，请先安装（apt install nginx）。${plain}"
     fi
 }
