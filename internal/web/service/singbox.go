@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -15,6 +16,7 @@ import (
 	"github.com/yangxiaobai118/xs-ui/v3/internal/logger"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/singbox"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/common"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
 	"golang.org/x/crypto/curve25519"
 	"gorm.io/gorm"
 )
@@ -293,9 +295,14 @@ func (s *SingboxService) DeleteInbound(id int) error {
 	return s.Apply()
 }
 
-// CollectTraffic folds per-user byte deltas into the sing-box client rows.
+// CollectTraffic folds per-user byte deltas into the sing-box client rows and
+// the shared client_traffics counter. The shared row is the panel-wide quota
+// source, so sing-box usage participates in the normal client quota and
+// subscription traffic reporting instead of living only on the sidecar.
 func (s *SingboxService) CollectTraffic() {
 	deltas := singbox.CollectClashTraffic()
+	shared := make(map[string][2]int64)
+	db := database.GetDB()
 	for key, delta := range deltas {
 		if delta[0] == 0 && delta[1] == 0 {
 			continue
@@ -304,11 +311,11 @@ func (s *SingboxService) CollectTraffic() {
 			// Clash metadata has no user; attribute the inbound's bytes to its
 			// enabled clients, split evenly when more than one exists.
 			var inbound model.SingboxInbound
-			if err := database.GetDB().Where("tag = ?", strings.TrimPrefix(key, "inbound:")).First(&inbound).Error; err != nil {
+			if err := db.Where("tag = ?", strings.TrimPrefix(key, "inbound:")).First(&inbound).Error; err != nil {
 				continue
 			}
 			var clients []model.SingboxClient
-			database.GetDB().Where("inbound_id = ? AND enable = ?", inbound.Id, true).Find(&clients)
+			db.Where("inbound_id = ? AND enable = ?", inbound.Id, true).Find(&clients)
 			if len(clients) == 0 {
 				continue
 			}
@@ -320,20 +327,87 @@ func (s *SingboxService) CollectTraffic() {
 					up += delta[0] % n
 					down += delta[1] % n
 				}
-				database.GetDB().Model(&model.SingboxClient{}).Where("id = ?", clients[i].Id).
+				db.Model(&model.SingboxClient{}).Where("id = ?", clients[i].Id).
 					Updates(map[string]any{
 						"up":   gorm.Expr("up + ?", up),
 						"down": gorm.Expr("down + ?", down),
 					})
+				cur := shared[clients[i].Name]
+				cur[0] += up
+				cur[1] += down
+				shared[clients[i].Name] = cur
 			}
 			continue
 		}
-		database.GetDB().Model(&model.SingboxClient{}).Where("name = ?", key).
-			Updates(map[string]any{
-				"up":   gorm.Expr("up + ?", delta[0]),
-				"down": gorm.Expr("down + ?", delta[1]),
-			})
+		// A sing-box user name can be attached to several inbounds. Clash
+		// reports the user total once, so split it across those rows instead of
+		// adding the whole delta to every inbound row.
+		var clients []model.SingboxClient
+		db.Where("name = ?", key).Find(&clients)
+		if len(clients) == 0 {
+			continue
+		}
+		n := int64(len(clients))
+		upShare, downShare := delta[0]/n, delta[1]/n
+		for i := range clients {
+			up, down := upShare, downShare
+			if i == 0 {
+				up += delta[0] % n
+				down += delta[1] % n
+			}
+			db.Model(&model.SingboxClient{}).Where("id = ?", clients[i].Id).
+				Updates(map[string]any{
+					"up":   gorm.Expr("up + ?", up),
+					"down": gorm.Expr("down + ?", down),
+				})
+		}
+		cur := shared[key]
+		cur[0] += delta[0]
+		cur[1] += delta[1]
+		shared[key] = cur
 	}
+	for name, delta := range shared {
+		if err := s.addTrafficToSharedClient(name, delta[0], delta[1]); err != nil {
+			logger.Warningf("sync sing-box traffic for %s: %v", name, err)
+		}
+	}
+	s.reconcileClientQuotas()
+}
+
+// addTrafficToSharedClient adds a sing-box delta to the panel's shared
+// email-keyed counter. That row is what usedTraffic, subscriptions and the
+// existing quota loop read.
+func (s *SingboxService) addTrafficToSharedClient(name string, up, down int64) error {
+	name = strings.TrimSpace(name)
+	if name == "" || (up == 0 && down == 0) {
+		return nil
+	}
+	db := database.GetDB()
+	var rec model.ClientRecord
+	if err := db.Where("email = ?", name).First(&rec).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil
+		}
+		return err
+	}
+	now := time.Now().UnixMilli()
+	var ct xray.ClientTraffic
+	err := db.Where("email = ?", name).First(&ct).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return db.Create(&xray.ClientTraffic{
+			Email: name, Total: rec.TotalGB, ExpiryTime: rec.ExpiryTime,
+			Enable: rec.Enable, Up: up, Down: down, LastOnline: now,
+		}).Error
+	}
+	if err != nil {
+		return err
+	}
+	return db.Model(&xray.ClientTraffic{}).Where("id = ?", ct.Id).
+		Updates(map[string]any{
+			"up":          gorm.Expr(database.ClampedAddExpr("up"), up),
+			"down":        gorm.Expr(database.ClampedAddExpr("down"), down),
+			"last_online": now,
+		}).Error
 }
 
 // ListClients returns every client of one inbound in id order.
