@@ -102,6 +102,9 @@ func TestEffectiveRoutesMergesTCPSingboxFrontDomains(t *testing.T) {
 	if err := db.Create(&model.SingboxInbound{Tag: "quic", Protocol: "hysteria2", Port: 20444, FrontDomain: "hy.example.com", Enable: true}).Error; err != nil {
 		t.Fatalf("seed quic inbound: %v", err)
 	}
+	if err := db.Create(&model.SingboxInbound{Tag: "ip", Protocol: "anytls", Port: 20445, Listen: "127.0.0.1", FrontDomain: "203.0.113.9", Enable: true}).Error; err != nil {
+		t.Fatalf("seed ip inbound: %v", err)
+	}
 
 	routes, err := (&NginxService{}).EffectiveRoutes()
 	if err != nil {

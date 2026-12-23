@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net"
 	"os"
 	"os/exec"
 	"strings"
@@ -250,6 +251,12 @@ func (s *NginxService) EffectiveRoutes() ([]model.NginxRoute, error) {
 		}
 		domain := strings.ToLower(strings.TrimSpace(inbound.FrontDomain))
 		if domain == "" || seen[domain] {
+			continue
+		}
+		// front_domain doubles as the share-link host, so it is commonly the
+		// server's public IP. An IP is not an SNI route: adding it would send
+		// every direct IP:443 probe to this inbound instead of the fallback.
+		if net.ParseIP(strings.Trim(domain, "[]")) != nil {
 			continue
 		}
 		host := inbound.Listen
