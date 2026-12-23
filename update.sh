@@ -584,10 +584,13 @@ update_xs-ui() {
         for base in "${bases[@]}"; do
             echo -e "Source: ${base}"
             if ${curl_bin} -fL -C - --retry 3 --retry-delay 3 --retry-all-errors --connect-timeout 15 --speed-limit 51200 --speed-time 20 --max-time 1800 -o "${dest}" "${base}/${tag}/${asset}"; then
-                if [[ -s "${dest}" ]]; then
+                if [[ -s "${dest}" ]] && [[ "$(head -c 2 "${dest}" | od -An -tx1 | tr -d ' 
+')" == "1f8b" ]]; then
                     printf '%s' "${base}" > "${dest}.base"
                     return 0
                 fi
+                rm -f "${dest}"
+                echo -e "[33m${base} 返回的不是有效压缩包，切换到下一个源...[0m"
             fi
             echo -e "Source too slow, switching to the next one..."
         done
@@ -613,22 +616,52 @@ fi
     # predating the sidecar) is tolerated with a warning.
     archive="${xsui_folder}-linux-$(arch).tar.gz"
     rm -f "${archive}.sha256"
-    sidecar_code=$(${curl_bin} -sL --retry 3 --retry-delay 3 --connect-timeout 15 --max-time 60 -o "${archive}.sha256" -w '%{http_code}' "${release_base}/${tag_version}/xs-ui-linux-$(arch).tar.gz.sha256" 2> /dev/null)
-    if [[ "${sidecar_code}" == "200" ]]; then
-        expected_sha256=$(awk 'NR == 1 {print $1}' "${archive}.sha256")
+    archive_asset_url="${release_base}/${tag_version}/xs-ui-linux-$(arch).tar.gz"
+    canonical_archive_url="${archive_asset_url}"
+    if [[ "${canonical_archive_url}" == *"https://github.com/"* ]]; then
+        canonical_archive_url="https://github.com/${canonical_archive_url#*https://github.com/}"
+    fi
+    sidecar_sources=("${canonical_archive_url}")
+    [[ "${archive_asset_url}" != "${canonical_archive_url}" ]] && sidecar_sources+=("${archive_asset_url}")
+    expected_sha256=""
+    sidecar_missing=0
+    sidecar_invalid=0
+    sidecar_failed=0
+    for sidecar_source in "${sidecar_sources[@]}"; do
+        rm -f "${archive}.sha256"
+        sidecar_code=$(${curl_bin} -sL --retry 3 --retry-delay 3 --connect-timeout 15 --max-time 60 -o "${archive}.sha256" -w '%{http_code}' "${sidecar_source}.sha256" 2> /dev/null)
+        if [[ "${sidecar_code}" == "404" ]]; then
+            sidecar_missing=1
+            continue
+        fi
+        if [[ "${sidecar_code}" != "200" ]]; then
+            sidecar_failed=1
+            continue
+        fi
+        candidate_sha256=$(awk 'NR == 1 {print $1}' "${archive}.sha256" | tr -d '')
+        if [[ "${candidate_sha256}" =~ ^[0-9a-f]{64}$ ]]; then
+            expected_sha256="${candidate_sha256}"
+            break
+        fi
+        sidecar_invalid=1
+        echo -e "${yellow}校验和地址返回了非校验和内容，尝试其它来源...${plain}"
+    done
+    if [[ -z "${expected_sha256}" ]]; then
+        rm -f "${archive}.sha256"
+        if [[ "${sidecar_missing}" -eq 1 && "${sidecar_invalid}" -eq 0 && "${sidecar_failed}" -eq 0 ]]; then
+            echo -e "${yellow}此版本未发布校验和，跳过校验${plain}"
+        else
+            rm -f "${archive}"
+            _fail "错误：无法获取 xs-ui-linux-$(arch).tar.gz 的有效校验和（镜像返回了网页或校验和文件损坏）"
+        fi
+    else
         actual_sha256=$(sha256sum "${archive}" | awk '{print $1}')
         rm -f "${archive}.sha256"
-        if [[ ! "${expected_sha256}" =~ ^[0-9a-f]{64}$ || "${expected_sha256}" != "${actual_sha256}" ]]; then
+        if [[ "${expected_sha256}" != "${actual_sha256}" ]]; then
             rm -f "${archive}"
-            _fail "错误：$(basename "${archive}") 的校验和不匹配：期望 ${expected_sha256:-<none>}，实际 ${actual_sha256}"
+            _fail "错误：$(basename "${archive}") 的校验和不匹配：期望 ${expected_sha256}，实际 ${actual_sha256}"
         fi
         echo -e "${green}校验和已验证: ${actual_sha256}${plain}"
-    elif [[ "${sidecar_code}" == "404" ]]; then
-        rm -f "${archive}.sha256"
-        echo -e "${yellow}此版本未发布校验和，跳过校验${plain}"
-    else
-        rm -f "${archive}.sha256" "${archive}"
-        _fail "错误：无法下载 xs-ui-linux-$(arch).tar.gz 的校验和（HTTP ${sidecar_code}）"
     fi
 
     # Download everything before xs-ui stops, because its Xray and any panel egress bridge

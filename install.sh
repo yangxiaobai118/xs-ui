@@ -1766,10 +1766,13 @@ xsui_download_archive() {
     for base in "${bases[@]}"; do
         echo "Source: ${base}"
         if curl -fL -C - --retry 3 --retry-delay 3 --retry-all-errors --connect-timeout 15 --speed-limit 51200 --speed-time 20 --max-time 1800 -o "${dest}" "${base}/${tag}/${asset}"; then
-            if [[ -s "${dest}" ]]; then
+            if [[ -s "${dest}" ]] && [[ "$(head -c 2 "${dest}" | od -An -tx1 | tr -d ' 
+')" == "1f8b" ]]; then
                 printf '%s' "${base}" > "${dest}.base"
                 return 0
             fi
+            rm -f "${dest}"
+            echo -e "${yellow}${base} 返回的不是有效压缩包，切换到下一个源...${plain}"
         fi
         echo "Source too slow, switching to the next one..."
     done
@@ -1779,26 +1782,58 @@ xsui_download_archive() {
 # Releases publish <asset>.sha256 next to each archive. A mismatch or a failed
 # sidecar download aborts the install; only a 404 (releases predating the
 # sidecar) is tolerated with a warning.
-verify_release_checksum() {
-    local url="$1" file="$2" sums="$2.sha256" code expected actual
-    rm -f "${sums}"
-    code=$(curl -sL --retry 3 --retry-delay 3 --connect-timeout 15 --max-time 60 -o "${sums}" -w '%{http_code}' "${url}.sha256")
-    if [[ "${code}" == "404" ]]; then
-        rm -f "${sums}"
-        echo -e "${yellow}此版本未发布校验和，跳过校验${plain}"
-        return 0
+xsui_canonical_release_url() {
+    local url="$1"
+    if [[ "${url}" == *"https://github.com/"* ]]; then
+        printf 'https://github.com/%s
+' "${url#*https://github.com/}"
+    else
+        printf '%s
+' "${url}"
     fi
-    if [[ "${code}" != "200" ]]; then
-        rm -f "${sums}" "${file}"
-        echo -e "${red}无法下载 $(basename "${file}") 的校验和（HTTP ${code}）${plain}"
+}
+
+verify_release_checksum() {
+    local url="$1" file="$2" sums="$2.sha256" code expected="" candidate actual
+    local canonical source missing=0 invalid=0 failed=0
+    local -a sources=()
+    canonical=$(xsui_canonical_release_url "${url}")
+    sources+=("${canonical}")
+    [[ "${url}" != "${canonical}" ]] && sources+=("${url}")
+    for source in "${sources[@]}"; do
+        rm -f "${sums}"
+        code=$(curl -sL --retry 3 --retry-delay 3 --connect-timeout 15 --max-time 60 -o "${sums}" -w '%{http_code}' "${source}.sha256")
+        if [[ "${code}" == "404" ]]; then
+            missing=1
+            continue
+        fi
+        if [[ "${code}" != "200" ]]; then
+            failed=1
+            continue
+        fi
+        candidate=$(awk 'NR == 1 {print $1}' "${sums}" | tr -d '')
+        if [[ "${candidate}" =~ ^[0-9a-f]{64}$ ]]; then
+            expected="${candidate}"
+            break
+        fi
+        invalid=1
+        echo -e "${yellow}校验和地址返回了非校验和内容，尝试其它来源...${plain}"
+    done
+    if [[ -z "${expected}" ]]; then
+        rm -f "${sums}"
+        if [[ "${missing}" -eq 1 && "${invalid}" -eq 0 && "${failed}" -eq 0 ]]; then
+            echo -e "${yellow}此版本未发布校验和，跳过校验${plain}"
+            return 0
+        fi
+        rm -f "${file}"
+        echo -e "${red}无法获取 $(basename "${file}") 的有效校验和（镜像返回了网页或校验和文件损坏）${plain}"
         exit 1
     fi
-    expected=$(awk 'NR == 1 {print $1}' "${sums}")
     actual=$(sha256sum "${file}" | awk '{print $1}')
     rm -f "${sums}"
-    if [[ ! "${expected}" =~ ^[0-9a-f]{64}$ || "${expected}" != "${actual}" ]]; then
+    if [[ "${expected}" != "${actual}" ]]; then
         rm -f "${file}"
-        echo -e "${red}$(basename "${file}") 的校验和不匹配：期望 ${expected:-<none>}，实际 ${actual}${plain}"
+        echo -e "${red}$(basename "${file}") 的校验和不匹配：期望 ${expected}，实际 ${actual}${plain}"
         exit 1
     fi
     echo -e "${green}校验和已验证: ${actual}${plain}"
