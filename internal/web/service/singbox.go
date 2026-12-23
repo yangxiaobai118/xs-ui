@@ -55,6 +55,7 @@ type SingboxInboundView struct {
 // SingboxStatusView is what the page header renders.
 type SingboxStatusView struct {
 	Installed  bool   `json:"installed" example:"true"`
+	Configured bool   `json:"configured" example:"true"`
 	Running    bool   `json:"running" example:"true"`
 	Pid        int    `json:"pid" example:"1234"`
 	Version    string `json:"version" example:"1.13.0"`
@@ -580,6 +581,7 @@ func (s *SingboxService) Status() SingboxStatusView {
 	status := singbox.GetManager().Status()
 	view := SingboxStatusView{
 		Installed:  status.Installed,
+		Configured: status.Configured,
 		Running:    status.Running,
 		Pid:        status.Pid,
 		ConfigPath: status.ConfigPath,

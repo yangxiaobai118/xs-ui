@@ -18,6 +18,7 @@ import (
 // Status is the live view the panel shows for the sing-box sidecar.
 type Status struct {
 	Installed  bool   `json:"installed"`
+	Configured bool   `json:"configured"`
 	Running    bool   `json:"running"`
 	Pid        int    `json:"pid"`
 	Binary     string `json:"binary"`
@@ -230,7 +231,8 @@ func (m *Manager) Status() Status {
 	_, binErr := os.Stat(BinPath())
 	_, cfgErr := os.Stat(ConfigPath())
 	return Status{
-		Installed:  binErr == nil && cfgErr == nil,
+		Installed:  binErr == nil,
+		Configured: cfgErr == nil,
 		Running:    m.running,
 		Pid:        m.pid,
 		Binary:     BinPath(),

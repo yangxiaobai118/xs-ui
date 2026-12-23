@@ -860,8 +860,15 @@ fi
 └───────────────────────────────────────────────────────┘"
 }
 
+nginx_ready() {
+    command -v nginx > /dev/null 2>&1 && return 0
+    [ -n "${xsui_folder:-}" ] && [ -x "${xsui_folder}/bin/nginx" ] && return 0
+    [ -x /usr/local/xs-ui/bin/nginx ] && return 0
+    return 1
+}
+
 ensure_nginx() {
-    if command -v nginx > /dev/null 2>&1; then
+    if nginx_ready; then
         echo -e "${green}nginx 已安装，检查运行状态...${plain}"
     else
         echo -e "${yellow}未检测到 nginx，正在安装...${plain}"
@@ -887,7 +894,7 @@ ensure_nginx() {
     elif command -v rc-service > /dev/null 2>&1; then
         rc-service nginx start > /dev/null 2>&1 || rc-service nginx restart > /dev/null 2>&1 || true
     fi
-    if command -v nginx > /dev/null 2>&1; then
+    if nginx_ready; then
         echo -e "${green}nginx 已启动${plain}"
     fi
 }

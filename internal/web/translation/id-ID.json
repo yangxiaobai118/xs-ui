@@ -2763,7 +2763,8 @@
       "bulkEnableConfirmContent": "Enables the selected sing-box inbounds and re-applies the core once.",
       "bulkDisableConfirmTitle": "Disable {count} sing-box inbounds?",
       "bulkDisableConfirmContent": "Disables the selected sing-box inbounds and re-applies the core once.",
-      "bulkMissing": "{count} selected sing-box inbounds no longer exist"
+      "bulkMissing": "{count} selected sing-box inbounds no longer exist",
+      "configMissing": "Sing-box is installed, but its config has not been generated yet."
     },
     "nginx": {
       "domainName": "Domain",

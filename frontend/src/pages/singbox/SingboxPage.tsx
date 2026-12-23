@@ -106,6 +106,7 @@ interface SingboxBulkResult {
 
 interface SingboxStatus {
   installed: boolean;
+  configured?: boolean;
   running: boolean;
   pid: number;
   version: string;
@@ -1859,7 +1860,9 @@ export default function SingboxPage() {
                         status.running
                           ? `${t('pages.singbox.running')} · ${status.version || 'sing-box'} · pid ${status.pid}`
                           : status.installed
-                            ? t('pages.singbox.stopped')
+                            ? status.configured === false
+                              ? t('pages.singbox.configMissing')
+                              : t('pages.singbox.stopped')
                             : t('pages.singbox.notInstalled')
                       }
                       description={
