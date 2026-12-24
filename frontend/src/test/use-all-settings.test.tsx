@@ -41,6 +41,23 @@ describe('useAllSettings', () => {
     expect(second.result.current.allSetting.networkTrafficMode).toBe('manual');
     expect(second.result.current.allSetting.networkTrafficInterface).toBe('enP6129s1');
   });
+  it('sends partial settings updates as JSON', async () => {
+    const spy = vi.spyOn(HttpUtil, 'post').mockImplementation(async (url) => {
+      if (url === '/panel/api/setting/all') return new Msg(true, '', {});
+      return new Msg(true, '', {});
+    });
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={makeTestQueryClient()}>{children}</QueryClientProvider>
+    );
+    const { result } = renderHook(() => useAllSettings(), { wrapper });
+    await waitFor(() => expect(result.current.fetched).toBe(true));
+    act(() => result.current.updateSetting({ mcpEnable: true }));
+    await act(async () => {
+      await result.current.saveAll();
+    });
+    const call = spy.mock.calls.find(([url]) => url === '/panel/api/setting/update');
+    expect(call?.[2]).toMatchObject({ headers: { 'Content-Type': 'application/json' } });
+  });
   it('persists the subscription host ordering mode and reloads it in a fresh session', async () => {
     let storedMode = 'inbound-first';
     vi.spyOn(HttpUtil, 'post').mockImplementation(async (url, body) => {

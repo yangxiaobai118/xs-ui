@@ -70,6 +70,7 @@ export function useAllSettings() {
       const msg = await HttpUtil.post(
         '/panel/api/setting/update',
         body.success ? { ...next, ...body.data } : next,
+        { headers: { 'Content-Type': 'application/json' } },
       );
       return { msg, saved };
     },
