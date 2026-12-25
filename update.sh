@@ -513,9 +513,12 @@ update_xs-ui() {
         tag_version="${XSUI_UPDATE_TAG}"
         echo -e "${green}使用更新标签: ${tag_version}${plain}"
     else
-        tag_version=$(${curl_bin} -Ls "https://api.github.com/repos/yangxiaobai118/xs-ui/releases/latest" 2> /dev/null | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
+        tag_version=$(${curl_bin} -Ls "https://api.github.com/repos/yangxiaobai118/xs-ui/releases/latest" 2> /dev/null | sed -nE 's/.*"tag_name"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/p')
         if [[ ! -n "$tag_version" ]]; then
             _fail "错误：获取 xs-ui 版本失败，可能是 GitHub API 限制所致，请稍后重试"
+        fi
+        if [[ ! "$tag_version" =~ ^v?[0-9]{1,6}\.[0-9]{1,6}(\.[0-9]{1,6})?([.-][0-9A-Za-z.-]+)?$ ]]; then
+            _fail "错误：GitHub API 返回了异常的 xs-ui 版本号：${tag_version}"
         fi
     fi
     echo -e "已获取 xs-ui 最新版本: ${tag_version}，开始安装..."

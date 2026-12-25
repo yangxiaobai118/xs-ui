@@ -25,6 +25,7 @@ import type { Dayjs } from 'dayjs';
 import { FormProvider, useForm, useWatch, type FieldPath } from 'react-hook-form';
 
 import { HttpUtil, IntlUtil, RandomUtil, Wireguard } from '@/utils';
+import { delayedDaysFromExpiry, delayedExpiry } from '@/lib/clients/delayed-start';
 import { formatInboundLabel } from '@/lib/inbounds/label';
 import { generateMtprotoSecret } from '@/lib/xray/inbound-defaults';
 import { normalizeClientIps, type ClientIpInfo } from '@/lib/clients/ip-log';
@@ -387,7 +388,7 @@ export default function ClientFormModal({
       };
       if (et < 0) {
         seed.delayedStart = true;
-        seed.delayedDays = Math.round(et / -86400000);
+        seed.delayedDays = delayedDaysFromExpiry(et);
         seed.expiryDate = 0;
       } else {
         seed.delayedStart = false;
@@ -756,7 +757,7 @@ export default function ClientFormModal({
       return;
     }
     const expiryTime = values.delayedStart
-      ? -86400000 * (Number(values.delayedDays) || 0)
+      ? delayedExpiry(Number(values.delayedDays))
       : values.expiryDate || 0;
     const totalBytes = resolveTotalBytes(client ? (client.totalGB ?? 0) : null, values.totalGB);
     const clientPayload: Record<string, unknown> = {
@@ -1201,7 +1202,7 @@ export default function ClientFormModal({
                       <ClientRenewalFields
                         active={open}
                         delayedStart={delayedStart}
-                        expiryTime={delayedStart ? -86400000 * (delayedDays || 0) : expiryDate || 0}
+                        expiryTime={delayedStart ? delayedExpiry(delayedDays) : expiryDate || 0}
                         resetCount={client?.traffic?.resetCount || 0}
                         setExpiry={(expiry) => methods.setValue('expiryDate', expiry)}
                       />

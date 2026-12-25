@@ -27,6 +27,7 @@ func newSPAFallbackTestEngineWithBasePath(t *testing.T, basePath string) *gin.En
 	oldDistFS := distFS
 	SetDistFS(fstest.MapFS{
 		"dist/index.html": {Data: []byte(`<!doctype html><html><head></head><body>spa shell</body></html>`)},
+		"dist/login.html": {Data: []byte(`<!doctype html><html><head></head><body>login page</body></html>`)},
 	})
 	t.Cleanup(func() { SetDistFS(oldDistFS) })
 
@@ -99,18 +100,21 @@ func TestPanelSPAFallbackServesAuthenticatedClientRoutes(t *testing.T) {
 func TestPanelSPAFallbackPreservesAuthSemantics(t *testing.T) {
 	engine := newSPAFallbackTestEngine(t)
 
-	t.Run("browser redirects to login", func(t *testing.T) {
+	t.Run("browser gets the login page at the requested URL", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, "/admin-random/panel/hosts", nil)
 		req.Header.Set("Accept", "text/html")
 		w := httptest.NewRecorder()
 
 		engine.ServeHTTP(w, req)
 
-		if w.Code != http.StatusTemporaryRedirect {
-			t.Fatalf("status = %d, want 307", w.Code)
+		if w.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200", w.Code)
 		}
-		if loc := w.Header().Get("Location"); loc != "/admin-random/" {
-			t.Fatalf("Location = %q, want /admin-random/", loc)
+		if loc := w.Header().Get("Location"); loc != "" {
+			t.Fatalf("Location = %q, want empty", loc)
+		}
+		if body := w.Body.String(); !strings.Contains(body, "login page") {
+			t.Fatalf("body is not the login page: %s", body)
 		}
 	})
 

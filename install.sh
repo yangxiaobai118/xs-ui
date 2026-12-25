@@ -1704,7 +1704,7 @@ resolve_latest_tag() {
         echo "$tag"
         return 0
     fi
-    curl -Ls --retry 5 --retry-delay 3 --connect-timeout 15 --max-time 60 "https://api.github.com/repos/yangxiaobai118/xs-ui/releases/latest" | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/'
+    curl -Ls --retry 5 --retry-delay 3 --connect-timeout 15 --max-time 60 "https://api.github.com/repos/yangxiaobai118/xs-ui/releases/latest" | sed -nE 's/.*"tag_name"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/p'
 }
 
 # Prefer a working GitHub mirror: probe a small range and pick the fastest.
@@ -1811,7 +1811,8 @@ verify_release_checksum() {
             failed=1
             continue
         fi
-        candidate=$(awk 'NR == 1 {print $1}' "${sums}" | tr -d '')
+        candidate=$(awk 'NR == 1 {print $1}' "${sums}" | tr -d '
+')
         if [[ "${candidate}" =~ ^[0-9a-f]{64}$ ]]; then
             expected="${candidate}"
             break
@@ -1869,6 +1870,10 @@ install_xs-ui() {
         tag_version=$(resolve_latest_tag)
         if [[ ! -n "$tag_version" ]]; then
             echo -e "${red}获取 xs-ui 版本失败，可能是 GitHub API 限制所致，请稍后重试${plain}"
+            exit 1
+        fi
+        if [[ ! "$tag_version" =~ ^v?[0-9]{1,6}\.[0-9]{1,6}(\.[0-9]{1,6})?([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo -e "${red}GitHub API 返回了异常的 xs-ui 版本号：${tag_version}${plain}"
             exit 1
         fi
         echo -e "已获取 xs-ui 最新版本: ${tag_version}，开始安装..."
