@@ -313,35 +313,50 @@ func (s *InboundService) adjustTraffics(tx *gorm.DB, dbClientTraffics []*xray.Cl
 	if err != nil {
 		return nil, nil, err
 	}
-	for inbound_index := range inbounds {
+	loaded := inbounds
+	inbounds = inbounds[:0]
+	for _, source := range loaded {
+		ib := *source
 		settings := map[string]any{}
-		_ = json.Unmarshal([]byte(inbounds[inbound_index].Settings), &settings)
+		if err := json.Unmarshal([]byte(ib.Settings), &settings); err != nil {
+			// Leave damaged settings untouched so one broken inbound cannot
+			// poison traffic polling or erase its clients.
+			logger.Warningf("adjustTraffics: skipping malformed settings on inbound %d (%v)", ib.Id, err)
+			continue
+		}
 		clients, ok := settings["clients"].([]any)
-		if ok {
-			var newClients []any
-			for client_index := range clients {
-				c := clients[client_index].(map[string]any)
-				email, _ := c["email"].(string)
-				if newExpiry, ok := newExpiryByEmail[email]; ok {
-					c["expiryTime"] = newExpiry
-					c["updated_at"] = now
-				}
+		if !ok {
+			continue
+		}
+		changed := false
+		newClients := make([]any, 0, len(clients))
+		for client_index := range clients {
+			c, ok := clients[client_index].(map[string]any)
+			if !ok {
+				newClients = append(newClients, clients[client_index])
+				continue
+			}
+			email, _ := c["email"].(string)
+			if newExpiry, ok := newExpiryByEmail[email]; ok {
+				c["expiryTime"] = newExpiry
+				c["updated_at"] = now
 				if _, ok := c["created_at"]; !ok {
 					c["created_at"] = now
 				}
-				if _, ok := c["updated_at"]; !ok {
-					c["updated_at"] = now
-				}
-				newClients = append(newClients, any(c))
+				changed = true
 			}
-			settings["clients"] = newClients
-			modifiedSettings, err := json.MarshalIndent(settings, "", "  ")
-			if err != nil {
-				return nil, nil, err
-			}
-
-			inbounds[inbound_index].Settings = string(modifiedSettings)
+			newClients = append(newClients, any(c))
 		}
+		if !changed {
+			continue
+		}
+		settings["clients"] = newClients
+		modifiedSettings, err := json.MarshalIndent(settings, "", "  ")
+		if err != nil {
+			return nil, nil, err
+		}
+		ib.Settings = string(modifiedSettings)
+		inbounds = append(inbounds, &ib)
 	}
 
 	for traffic_index := range dbClientTraffics {
