@@ -118,12 +118,27 @@ type RemoteInboundOption struct {
 
 func NewRemote(n *model.Node, r NodeEgressResolver) *Remote {
 	return &Remote{
-		node:           n,
+		node:           cloneRemoteNode(withOpenToken(n)),
 		remoteIDByTag:  make(map[string]int),
 		adoptedAliases: make(map[string]string),
 		pushedFP:       make(map[string]string),
 		egressResolver: r,
 	}
+}
+
+// withOpenToken gives the stored and decrypted row of one node the same identity.
+// A token that cannot be opened stays as it is, for the request to report.
+func withOpenToken(n *model.Node) *model.Node {
+	if n == nil || n.ApiToken == "" {
+		return n
+	}
+	token, err := nodetoken.Decrypt(n.Id, n.ApiToken)
+	if err != nil || token == n.ApiToken {
+		return n
+	}
+	opened := cloneRemoteNode(n)
+	opened.ApiToken = token
+	return opened
 }
 
 func (r *Remote) Name() string { return "node:" + r.node.Name }

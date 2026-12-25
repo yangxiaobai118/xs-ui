@@ -114,6 +114,7 @@ func (m *Manager) RemoteFor(node *model.Node) (*Remote, error) {
 	if node == nil {
 		return nil, errors.New("node is nil")
 	}
+	node = withOpenToken(node)
 	m.mu.RLock()
 	if rt, ok := m.remotes[node.Id]; ok {
 		if sameRemoteIdentity(rt.node, node) {
