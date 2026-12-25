@@ -16,7 +16,7 @@ const websocketEvents = buildWebSocketEvents(EXAMPLES);
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const outPath = join(__dirname, '..', 'public', 'openapi.json');
 
-const PANEL_VERSION = process.env.XSUI_VERSION || '1.1.21';
+const PANEL_VERSION = process.env.XSUI_VERSION || '1.1.22';
 
 const SECURITY_SCHEMES = {
   bearerAuth: {
