@@ -94,6 +94,7 @@ type clientDraft struct {
 	tgID               string
 	subID              string
 	comment            string
+	flow               string
 	reset              int
 }
 

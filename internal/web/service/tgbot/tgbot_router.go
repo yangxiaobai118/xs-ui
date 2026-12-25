@@ -784,6 +784,18 @@ func (t *Tgbot) answerCallback(callbackQuery *telego.CallbackQuery, isAdmin bool
 				}
 				t.sendCallbackAnswerTgBot(callbackQuery.ID, t.I18nBot("tgbot.answers.errorOperation"))
 				t.searchClientScreen(chatId, email)
+			case "add_client_flow_c":
+				switch dataArray[1] {
+				case "vision":
+					draft.flow = "xtls-rprx-vision"
+				case "vision-udp443":
+					draft.flow = "xtls-rprx-vision-udp443"
+				default:
+					draft.flow = ""
+				}
+				messageId := callbackQuery.Message.GetMessageID()
+				t.addClient(callbackQuery.Message.GetChat().ID, draft, t.BuildClientDraftMessage(draft), messageId)
+				t.sendCallbackAnswerTgBot(callbackQuery.ID, t.I18nBot("tgbot.answers.successfulOperation"))
 			case "add_client_ip_limit_c":
 				if len(dataArray) == 2 {
 					count, _ := strconv.Atoi(dataArray[1])
@@ -1121,6 +1133,18 @@ func (t *Tgbot) answerCallback(callbackQuery *telego.CallbackQuery, isAdmin bool
 			tu.InlineKeyboardRow(
 				tu.InlineKeyboardButton("6 "+t.I18nBot("tgbot.months")).WithCallbackData(t.encodeQuery("add_client_reset_exp_c 180")),
 				tu.InlineKeyboardButton("12 "+t.I18nBot("tgbot.months")).WithCallbackData(t.encodeQuery("add_client_reset_exp_c 365")),
+			),
+		)
+		t.renderDraftPicker(chatId, draft, inlineKeyboard.InlineKeyboard)
+	case "add_client_ch_default_flow":
+		inlineKeyboard := tu.InlineKeyboard(
+			tu.InlineKeyboardRow(
+				tu.InlineKeyboardButton("None").WithCallbackData(t.encodeQuery("add_client_flow_c none")),
+				tu.InlineKeyboardButton("Vision").WithCallbackData(t.encodeQuery("add_client_flow_c vision")),
+			),
+			tu.InlineKeyboardRow(
+				tu.InlineKeyboardButton("Vision UDP443").WithCallbackData(t.encodeQuery("add_client_flow_c vision-udp443")),
+				tu.InlineKeyboardButton(t.I18nBot("tgbot.buttons.cancel")).WithCallbackData("add_client_cancel"),
 			),
 		)
 		t.renderDraftPicker(chatId, draft, inlineKeyboard.InlineKeyboard)

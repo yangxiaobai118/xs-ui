@@ -120,6 +120,7 @@ func (t *Tgbot) SubmitAddClient(draft *clientDraft) (bool, error) {
 		ExpiryTime: draft.expiryTime,
 		SubID:      draft.subID,
 		Comment:    draft.comment,
+		Flow:       draft.flow,
 		Reset:      draft.reset,
 		TgID:       tgIDInt,
 	}
@@ -437,6 +438,9 @@ func (t *Tgbot) getCommonClientButtons(draft *clientDraft) [][]telego.InlineKeyb
 		),
 		tu.InlineKeyboardRow(
 			tu.InlineKeyboardButton(attachLabel).WithCallbackData("add_client_attach_more"),
+		),
+		tu.InlineKeyboardRow(
+			tu.InlineKeyboardButton(t.I18nBot("tgbot.buttons.flow")).WithCallbackData("add_client_ch_default_flow"),
 		),
 		tu.InlineKeyboardRow(
 			tu.InlineKeyboardButton(t.I18nBot("tgbot.buttons.submitDisable")).WithCallbackData("add_client_submit_disable"),

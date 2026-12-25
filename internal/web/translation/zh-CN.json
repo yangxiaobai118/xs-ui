@@ -3113,7 +3113,8 @@
       "guideAndroid": "🤖 安卓",
       "guideWindows": "🪟 Windows",
       "guideMacos": "💻 macOS",
-      "guideLinux": "🐧 Linux"
+      "guideLinux": "🐧 Linux",
+      "flow": "Flow"
     },
     "answers": {
       "broadcastStarted": "🚀 群发已开始。",
