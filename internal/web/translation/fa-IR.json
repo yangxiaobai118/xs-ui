@@ -2033,7 +2033,9 @@
       "wechatReportTime": "زمان‌بندی گزارش",
       "wechatReportTimeDesc": "از عبارت cron یا پیش‌تنظیمی مانند @daily استفاده کنید.",
       "wechatEvents": "هشدارهای رویداد",
-      "wechatEventsDesc": "رویدادهای ارسال اعلان و آستانه هشدار را انتخاب کنید."
+      "wechatEventsDesc": "رویدادهای ارسال اعلان و آستانه هشدار را انتخاب کنید.",
+      "subPageEnable": "Enable subscription page",
+      "subPageEnableDesc": "When off, the HTML subscription page (and its ?format=info data) returns 404 while normal subscription responses (Base64, JSON, Clash) keep working. The built-in profile page link is no longer announced."
     },
     "xray": {
       "save": "ذخیره",

@@ -2154,7 +2154,9 @@
       "wechatReportTime": "Report schedule",
       "wechatReportTimeDesc": "Use a cron expression or a preset such as @daily.",
       "wechatEvents": "Event alerts",
-      "wechatEventsDesc": "Choose which panel events send WeChat notifications and set the alert thresholds."
+      "wechatEventsDesc": "Choose which panel events send WeChat notifications and set the alert thresholds.",
+      "subPageEnable": "Enable subscription page",
+      "subPageEnableDesc": "When off, the HTML subscription page (and its ?format=info data) returns 404 while normal subscription responses (Base64, JSON, Clash) keep working. The built-in profile page link is no longer announced."
     },
     "xray": {
       "save": "Save",

@@ -2033,7 +2033,9 @@
       "wechatReportTime": "报告时间",
       "wechatReportTimeDesc": "使用 Cron 表达式或 @daily 等预设。",
       "wechatEvents": "事件告警",
-      "wechatEventsDesc": "选择需要发送微信通知的面板事件，并设置告警阈值。"
+      "wechatEventsDesc": "选择需要发送微信通知的面板事件，并设置告警阈值。",
+      "subPageEnable": "Enable subscription page",
+      "subPageEnableDesc": "When off, the HTML subscription page (and its ?format=info data) returns 404 while normal subscription responses (Base64, JSON, Clash) keep working. The built-in profile page link is no longer announced."
     },
     "xray": {
       "importRules": "导入规则",

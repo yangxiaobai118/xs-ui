@@ -82,6 +82,7 @@ export const AllSettingFieldsSchema = z
     subPort: port.optional(),
     subPath: absolutePath.optional(),
     subJsonPath: absolutePath.optional(),
+    subPageEnable: z.boolean().optional(),
     subClashEnable: z.boolean().optional(),
     subClashPath: absolutePath.optional(),
     subDomain: z.string().optional(),

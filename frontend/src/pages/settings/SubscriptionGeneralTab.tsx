@@ -236,6 +236,17 @@ export default function SubscriptionGeneralTab({
 
               <SettingListItem
                 paddings="small"
+                title={t('pages.settings.subPageEnable')}
+                description={t('pages.settings.subPageEnableDesc')}
+              >
+                <Switch
+                  checked={allSetting.subPageEnable}
+                  onChange={(v) => updateSetting({ subPageEnable: v })}
+                />
+              </SettingListItem>
+
+              <SettingListItem
+                paddings="small"
                 title={t('pages.settings.subCalendarExpireInclusive')}
                 description={t('pages.settings.subCalendarExpireInclusiveDesc')}
               >

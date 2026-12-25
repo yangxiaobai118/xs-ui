@@ -88,6 +88,10 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 	if err != nil {
 		return nil, err
 	}
+	subPageEnable, err := s.settingService.GetSubPageEnable()
+	if err != nil {
+		subPageEnable = true
+	}
 
 	subClashAutoDetect, err := s.settingService.GetSubClashAutoDetect()
 	if err != nil {
@@ -374,6 +378,7 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 		WithSUBJsonAlwaysArray(subJsonAlwaysArray),
 		WithSUBJsonEnabled(subJsonEnable),
 		WithSUBClashEnabled(subClashEnable),
+		WithSUBPageEnabled(subPageEnable),
 		WithSUBEncryption(Encrypt),
 		WithSUBRemarkTemplate(RemarkTemplate),
 		WithSUBUpdateInterval(SubUpdates),

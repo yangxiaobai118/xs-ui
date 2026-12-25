@@ -2033,7 +2033,9 @@
       "wechatReportTime": "Расписание отчётов",
       "wechatReportTimeDesc": "Используйте выражение cron или шаблон, например @daily.",
       "wechatEvents": "Оповещения о событиях",
-      "wechatEventsDesc": "Выберите события для уведомлений и пороговые значения."
+      "wechatEventsDesc": "Выберите события для уведомлений и пороговые значения.",
+      "subPageEnable": "Enable subscription page",
+      "subPageEnableDesc": "When off, the HTML subscription page (and its ?format=info data) returns 404 while normal subscription responses (Base64, JSON, Clash) keep working. The built-in profile page link is no longer announced."
     },
     "xray": {
       "importRules": "Импорт правил",

@@ -2226,7 +2226,7 @@ install_bundled_singbox() {
         install -m 644 "${tmp}/sing-box.version" "${xsui_folder}/bin/.sing-box.version.new.$$"
         mv -f "${xsui_folder}/bin/.sing-box.version.new.$$" "${xsui_folder}/bin/sing-box.version"
     else
-        echo "1.14.10" > "${xsui_folder}/bin/sing-box.version"
+        echo "1.14.11" > "${xsui_folder}/bin/sing-box.version"
     fi
     version=$(cat "${xsui_folder}/bin/sing-box.version")
     rm -rf "${tmp}"

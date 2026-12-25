@@ -71,6 +71,7 @@ export class AllSetting {
   subPort = 2096;
   subPath = '/sub/';
   subJsonPath = '/json/';
+  subPageEnable = true;
   subClashEnable = false;
   subClashPath = '/clash/';
   subDomain = '';
