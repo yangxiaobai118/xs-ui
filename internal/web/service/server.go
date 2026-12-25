@@ -959,7 +959,10 @@ func (s *ServerService) sampleCPUUtilization() (float64, error) {
 
 const (
 	maxXrayArchiveBytes = 200 << 20
-	maxXrayBinaryBytes  = 200 << 20
+	// maxGeofileBytes caps an upstream geo database download so a rogue or
+	// misconfigured release cannot fill the panel's disk.
+	maxGeofileBytes    = 128 << 20
+	maxXrayBinaryBytes = 200 << 20
 	// maxXrayDigestBytes caps the .dgst checksum sidecar read; it is a few
 	// hundred bytes in practice.
 	maxXrayDigestBytes = 64 << 10
@@ -2839,14 +2842,23 @@ func (s *ServerService) stageGeofile(client *http.Client, entry geofileEntry, ta
 		return false, common.NewErrorf("Failed to download Geofile from %s: received status code %d", assetURL, resp.StatusCode)
 	}
 
+	if resp.ContentLength > maxGeofileBytes {
+		return false, common.NewErrorf("Geofile %s exceeds the %d-byte limit", assetURL, maxGeofileBytes)
+	}
 	file, err := os.Create(stagePath)
 	if err != nil {
 		return false, common.NewErrorf("Failed to create Geofile %s: %v", stagePath, err)
 	}
 	hasher := sha256.New()
-	if _, err := io.Copy(io.MultiWriter(file, hasher), resp.Body); err != nil {
+	n, err := io.Copy(io.MultiWriter(file, hasher), io.LimitReader(resp.Body, maxGeofileBytes+1))
+	if err != nil {
 		file.Close()
 		return false, common.NewErrorf("Failed to save Geofile %s: %v", stagePath, err)
+	}
+	if n > maxGeofileBytes {
+		file.Close()
+		_ = os.Remove(stagePath)
+		return false, common.NewErrorf("Geofile %s exceeds the %d-byte limit", assetURL, maxGeofileBytes)
 	}
 	if err := file.Close(); err != nil {
 		return false, common.NewErrorf("Failed to save Geofile %s: %v", stagePath, err)
