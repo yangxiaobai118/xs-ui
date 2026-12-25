@@ -6,21 +6,21 @@ import (
 )
 
 func TestSubscriptionHTTPClientsBoundResponseHeaders(t *testing.T) {
+	base, ok := subscriptionHTTPClient.Transport.(*ssrfAwareProxyTransport)
+	if !ok {
+		t.Fatalf("transport = %T, want *ssrfAwareProxyTransport", subscriptionHTTPClient.Transport)
+	}
 	clients := []struct {
 		name   string
-		client *http.Client
+		client *http.Transport
 	}{
-		{"direct", subscriptionHTTPClient},
-		{"proxied", proxiedSubscriptionHTTPClient},
+		{"direct", base.direct},
+		{"proxied", base.proxied},
 	}
 	for _, tc := range clients {
 		t.Run(tc.name, func(t *testing.T) {
-			tr, ok := tc.client.Transport.(*http.Transport)
-			if !ok {
-				t.Fatalf("transport = %T, want *http.Transport", tc.client.Transport)
-			}
-			if tr.MaxResponseHeaderBytes != 64<<10 {
-				t.Fatalf("MaxResponseHeaderBytes = %d, want %d", tr.MaxResponseHeaderBytes, 64<<10)
+			if tc.client.MaxResponseHeaderBytes != 64<<10 {
+				t.Fatalf("MaxResponseHeaderBytes = %d, want %d", tc.client.MaxResponseHeaderBytes, 64<<10)
 			}
 		})
 	}

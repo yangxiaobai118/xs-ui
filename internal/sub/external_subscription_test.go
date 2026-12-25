@@ -24,9 +24,16 @@ import (
 func allowLoopbackProvider(t *testing.T) {
 	t.Helper()
 	previous := subscriptionHTTPClient
-	transport := previous.Transport.(*http.Transport).Clone()
-	transport.DialContext = (&net.Dialer{}).DialContext
-	subscriptionHTTPClient = &http.Client{Timeout: previous.Timeout, Transport: transport}
+	base := previous.Transport.(*ssrfAwareProxyTransport)
+	direct := base.direct.Clone()
+	direct.DialContext = (&net.Dialer{}).DialContext
+	subscriptionHTTPClient = &http.Client{
+		Timeout: previous.Timeout,
+		Transport: &ssrfAwareProxyTransport{
+			direct:  direct,
+			proxied: base.proxied.Clone(),
+		},
+	}
 	t.Cleanup(func() { subscriptionHTTPClient = previous })
 }
 
@@ -462,5 +469,44 @@ func TestDoFetchSubscriptionLinksUsesTheHostProxy(t *testing.T) {
 	}
 	if proxied.Load() != 1 {
 		t.Fatalf("proxy saw %d requests, want 1", proxied.Load())
+	}
+}
+
+func TestDoFetchSubscriptionLinksGuardsUnproxiedRedirectFromProxiedHost(t *testing.T) {
+	var internalHits atomic.Int32
+	internalTarget := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		internalHits.Add(1)
+		_, _ = w.Write([]byte("vless://uuid@example.com:443#leaked"))
+	}))
+	defer internalTarget.Close()
+
+	var proxyHits atomic.Int32
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		proxyHits.Add(1)
+		http.Redirect(w, r, internalTarget.URL+"/secret", http.StatusFound)
+	}))
+	defer proxy.Close()
+	proxyURL, err := url.Parse(proxy.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	previous := subscriptionProxy
+	subscriptionProxy = func(r *http.Request) (*url.URL, error) {
+		if strings.EqualFold(r.URL.Hostname(), "provider.example") {
+			return proxyURL, nil
+		}
+		return nil, nil
+	}
+	t.Cleanup(func() { subscriptionProxy = previous })
+
+	links, err := doFetchSubscriptionLinks("http://provider.example/sub")
+	if err == nil {
+		t.Fatalf("doFetchSubscriptionLinks = %v, want private-address rejection", links)
+	}
+	if proxyHits.Load() != 1 {
+		t.Fatalf("proxy hits = %d, want 1", proxyHits.Load())
+	}
+	if internalHits.Load() != 0 {
+		t.Fatalf("internal target received %d request(s)", internalHits.Load())
 	}
 }
