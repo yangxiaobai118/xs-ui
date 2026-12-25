@@ -815,7 +815,9 @@
         "noKernelTun": "No-kernel TUN",
         "keepAlive": "Keep alive",
         "peerNumber": "Peer {n}",
-        "peerNumberConfig": "Peer {n} config"
+        "peerNumberConfig": "Peer {n} config",
+        "showCredentials": "Show credentials",
+        "hideCredentials": "Hide credentials"
       },
       "sniffingDestOverride": "Destination override",
       "realityWatch": {

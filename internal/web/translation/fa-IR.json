@@ -814,7 +814,9 @@
         "noKernelTun": "TUN غیرکرنل",
         "keepAlive": "Keep alive",
         "peerNumber": "Peer {n}",
-        "peerNumberConfig": "پیکربندی Peer {n}"
+        "peerNumberConfig": "پیکربندی Peer {n}",
+        "showCredentials": "Show credentials",
+        "hideCredentials": "Hide credentials"
       },
       "sniffingDestOverride": "بازنویسی مقصد",
       "advancedTitle": "تنظیمات پیشرفته",

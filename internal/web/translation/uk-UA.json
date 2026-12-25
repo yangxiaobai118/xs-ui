@@ -814,7 +814,9 @@
         "noKernelTun": "TUN без kernel",
         "keepAlive": "Keep alive",
         "peerNumber": "Peer {n}",
-        "peerNumberConfig": "Конфіг Peer {n}"
+        "peerNumberConfig": "Конфіг Peer {n}",
+        "showCredentials": "Show credentials",
+        "hideCredentials": "Hide credentials"
       },
       "sniffingDestOverride": "Перевизначення призначення",
       "advancedTitle": "Додаткові налаштування",

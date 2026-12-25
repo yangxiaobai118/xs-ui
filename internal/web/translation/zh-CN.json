@@ -814,7 +814,9 @@
         "noKernelTun": "非内核 TUN",
         "keepAlive": "Keep alive",
         "peerNumber": "Peer {n}",
-        "peerNumberConfig": "Peer {n} 配置"
+        "peerNumberConfig": "Peer {n} 配置",
+        "showCredentials": "Show credentials",
+        "hideCredentials": "Hide credentials"
       },
       "sniffingDestOverride": "目标覆盖",
       "advancedTitle": "高级设置",

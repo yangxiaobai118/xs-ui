@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Divider, Modal, Space, Tabs, Tag, Tooltip } from 'antd';
-import { CopyOutlined, SyncOutlined, DeleteOutlined, DownloadOutlined } from '@ant-design/icons';
+import { CopyOutlined, SyncOutlined, DeleteOutlined, DownloadOutlined, EyeInvisibleOutlined, EyeOutlined } from '@ant-design/icons';
 
 import { HttpUtil, IntlUtil, SizeFormatter, ColorUtils, Wireguard } from '@/utils';
 import { activateOnKey } from '@/utils/a11y';
@@ -65,6 +65,7 @@ export default function InboundInfoModal({
   const [clientIpsArray, setClientIpsArray] = useState<string[]>([]);
   const [clientIpsText, setClientIpsText] = useState('');
   const [activeTab, setActiveTab] = useState('client');
+  const [showMixedCredentials, setShowMixedCredentials] = useState(false);
 
   const loadClientIps = useCallback(async () => {
     if (!clientStats?.email) return;
@@ -987,10 +988,17 @@ export default function InboundInfoModal({
                     </dt>
                     <dd className="account-row">
                       <Tag color="green" className="value-tag">
-                        {account.user}
+                        {showMixedCredentials ? `${account.user}:${account.pass}` : '••••:••••'}
                       </Tag>
-                      <span className="account-sep">:</span>
-                      <Tag className="value-tag">{account.pass}</Tag>
+                      <Tooltip title={showMixedCredentials ? t('pages.inbounds.info.hideCredentials') : t('pages.inbounds.info.showCredentials')}>
+                        <Button
+                          size="small"
+                          type="text"
+                          icon={showMixedCredentials ? <EyeInvisibleOutlined aria-hidden /> : <EyeOutlined aria-hidden />}
+                          aria-label={showMixedCredentials ? t('pages.inbounds.info.hideCredentials') : t('pages.inbounds.info.showCredentials')}
+                          onClick={() => setShowMixedCredentials((visible) => !visible)}
+                        />
+                      </Tooltip>
                       <Tooltip title={t('copy')}>
                         <Button
                           size="small"

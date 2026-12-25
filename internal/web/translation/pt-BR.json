@@ -814,7 +814,9 @@
         "noKernelTun": "TUN sem kernel",
         "keepAlive": "Keep alive",
         "peerNumber": "Peer {n}",
-        "peerNumberConfig": "Config Peer {n}"
+        "peerNumberConfig": "Config Peer {n}",
+        "showCredentials": "Show credentials",
+        "hideCredentials": "Hide credentials"
       },
       "sniffingDestOverride": "Substituição de destino",
       "advancedTitle": "Configurações avançadas",

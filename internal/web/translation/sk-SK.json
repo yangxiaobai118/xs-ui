@@ -815,7 +815,9 @@
         "noKernelTun": "TUN v používateľskom priestore",
         "keepAlive": "Udržiavanie spojenia",
         "peerNumber": "Peer {n}",
-        "peerNumberConfig": "Konfigurácia peeru {n}"
+        "peerNumberConfig": "Konfigurácia peeru {n}",
+        "showCredentials": "Show credentials",
+        "hideCredentials": "Hide credentials"
       },
       "sniffingDestOverride": "Prepísať cieľ",
       "realityWatch": {

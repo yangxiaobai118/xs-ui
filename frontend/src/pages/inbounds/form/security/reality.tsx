@@ -400,6 +400,7 @@ export default function RealityForm({
         ]}
       />
       <RealityWatchSection
+        key={inboundId ?? 'draft'}
         inboundId={inboundId}
         onNode={onNode}
         scanRealityCandidates={scanRealityCandidates}

@@ -814,7 +814,9 @@
         "noKernelTun": "TUN không kernel",
         "keepAlive": "Keep alive",
         "peerNumber": "Peer {n}",
-        "peerNumberConfig": "Cấu hình Peer {n}"
+        "peerNumberConfig": "Cấu hình Peer {n}",
+        "showCredentials": "Show credentials",
+        "hideCredentials": "Hide credentials"
       },
       "sniffingDestOverride": "Ghi đè đích",
       "advancedTitle": "Cài đặt nâng cao",

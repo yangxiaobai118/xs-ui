@@ -814,7 +814,9 @@
         "noKernelTun": "TUN بدون نواة",
         "keepAlive": "Keep alive",
         "peerNumber": "Peer {n}",
-        "peerNumberConfig": "تكوين Peer {n}"
+        "peerNumberConfig": "تكوين Peer {n}",
+        "showCredentials": "Show credentials",
+        "hideCredentials": "Hide credentials"
       },
       "sniffingDestOverride": "تجاوز الوجهة",
       "advancedTitle": "الإعدادات المتقدمة",

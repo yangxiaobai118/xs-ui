@@ -814,7 +814,9 @@
         "noKernelTun": "TUN tanpa kernel",
         "keepAlive": "Keep alive",
         "peerNumber": "Peer {n}",
-        "peerNumberConfig": "Konfig Peer {n}"
+        "peerNumberConfig": "Konfig Peer {n}",
+        "showCredentials": "Show credentials",
+        "hideCredentials": "Hide credentials"
       },
       "sniffingDestOverride": "Penggantian tujuan",
       "advancedTitle": "Pengaturan Lanjutan",

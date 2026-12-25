@@ -1,4 +1,4 @@
-import type { Dispatch, SetStateAction } from 'react';
+import { useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { UseFormReturn } from 'react-hook-form';
 import type { MessageInstance } from 'antd/es/message/interface';
@@ -23,6 +23,8 @@ interface UseSecurityActionsArgs {
   nodeId: number | null;
   setScanResult: Dispatch<SetStateAction<RealityScanResult | null>>;
   setScanning: Dispatch<SetStateAction<boolean>>;
+  /** Changes whenever the dialog opens another inbound or a fresh add form. */
+  sessionKey?: number;
 }
 
 /*
@@ -39,8 +41,13 @@ export function useSecurityActions({
   nodeId,
   setScanResult,
   setScanning,
+  sessionKey,
 }: UseSecurityActionsArgs) {
   const { t } = useTranslation();
+  const sessionRef = useRef(sessionKey);
+  useEffect(() => {
+    sessionRef.current = sessionKey;
+  }, [sessionKey]);
   const setValue = methods.setValue as unknown as (name: string, value: unknown) => void;
   const getValues = methods.getValues as unknown as (name?: string) => unknown;
 
@@ -48,6 +55,7 @@ export function useSecurityActions({
     setSaving(true);
     try {
       const msg = await HttpUtil.get('/panel/api/server/getNewX25519Cert');
+      if (sessionRef.current !== sessionKey) return;
       if (msg?.success) {
         const obj = msg.obj as { privateKey: string; publicKey: string };
         setValue('streamSettings.realitySettings.privateKey', obj.privateKey);
@@ -67,6 +75,7 @@ export function useSecurityActions({
     setSaving(true);
     try {
       const msg = await HttpUtil.get('/panel/api/server/getNewmldsa65');
+      if (sessionRef.current !== sessionKey) return;
       if (msg?.success) {
         const obj = msg.obj as { seed: string; verify: string };
         setValue('streamSettings.realitySettings.mldsa65Seed', obj.seed);
@@ -125,6 +134,8 @@ export function useSecurityActions({
         { target, sni, xver, allowPrivate },
         { silent: true },
       );
+      // The dialog may have been closed and opened for another inbound during the scan.
+      if (sessionRef.current !== sessionKey) return;
       if (!msg?.success || !msg.obj) {
         setScanResult(null);
         messageApi.error(msg?.msg || t('pages.inbounds.toasts.scanRealityTargetError'));
@@ -156,7 +167,7 @@ export function useSecurityActions({
         messageApi.success(t('pages.inbounds.toasts.scanRealityTargetFeasible'));
       }
     } finally {
-      setScanning(false);
+      if (sessionRef.current === sessionKey) setScanning(false);
     }
   };
 
@@ -362,6 +373,7 @@ export function useSecurityActions({
       randomizeSpiderX();
       try {
         const msg = await HttpUtil.get('/panel/api/server/getNewX25519Cert');
+        if (sessionRef.current !== sessionKey) return;
         if (msg?.success) {
           const obj = msg.obj as { privateKey: string; publicKey: string };
           setValue('streamSettings.realitySettings.privateKey', obj.privateKey);

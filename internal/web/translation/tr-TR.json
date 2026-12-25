@@ -814,7 +814,9 @@
         "noKernelTun": "Çekirdeksiz TUN",
         "keepAlive": "Canlı tut",
         "peerNumber": "Eş {n}",
-        "peerNumberConfig": "Peer {n} Yapılandırması"
+        "peerNumberConfig": "Peer {n} Yapılandırması",
+        "showCredentials": "Show credentials",
+        "hideCredentials": "Hide credentials"
       },
       "sniffingDestOverride": "Hedef geçersiz kılma",
       "advancedTitle": "Gelişmiş Ayarlar",
