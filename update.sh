@@ -682,6 +682,16 @@ fi
         fi
     fi
 
+    # Unpack and validate the release before stopping or removing the live
+    # installation, so an archive that is unreadable cannot leave the panel down.
+    local update_stage="${xsui_folder}-update-stage.$$"
+    rm -rf "${update_stage}"
+    mkdir -p "${update_stage}" || _fail "错误：无法创建更新暂存目录"
+    if ! tar -xzf "${archive}" -C "${update_stage}" > /dev/null 2>&1 || [[ ! -s "${update_stage}/xs-ui/xs-ui" ]]; then
+        rm -rf "${update_stage}" "${archive}"
+        _fail "错误：解压 xs-ui 发布压缩包失败，当前安装未作修改"
+    fi
+
     if [[ -e ${xsui_folder}/ ]]; then
         echo -e "${green}正在停止 xs-ui...${plain}"
         if [[ $release == "alpine" ]]; then
@@ -735,15 +745,15 @@ fi
     fi
 
     echo -e "${green}正在安装新版本 xs-ui...${plain}"
-    tar zxvf xs-ui-linux-$(arch).tar.gz > /dev/null 2>&1
-    if [[ $? -ne 0 ]]; then
-        rm xs-ui-linux-$(arch).tar.gz -f > /dev/null 2>&1
-        _fail "错误：解压 xs-ui 发布压缩包失败 — 之前的安装已被移除，修复前面板将无法启动；请重新运行更新"
+    rm -f "${archive}" > /dev/null 2>&1
+    if [[ ! -s "${update_stage}/xs-ui/xs-ui" ]] || ! mv "${update_stage}/xs-ui" "${xsui_folder}"; then
+        rm -rf "${update_stage}"
+        _fail "错误：无法把已校验的新版本放入安装目录"
     fi
-    rm xs-ui-linux-$(arch).tar.gz -f > /dev/null 2>&1
+    rm -rf "${update_stage}"
     cd xs-ui > /dev/null 2>&1
     if [[ $? -ne 0 || ! -s xs-ui ]]; then
-        _fail "错误：解压出的 xs-ui 压缩包中缺少 xs-ui 二进制文件 — 之前的安装已被移除，修复前面板将无法启动；请重新运行更新"
+        _fail "错误：新版本中缺少 xs-ui 二进制文件"
     fi
     chmod +x xs-ui > /dev/null 2>&1
 
