@@ -66,6 +66,7 @@ export default function InboundInfoModal({
   const [clientIpsText, setClientIpsText] = useState('');
   const [activeTab, setActiveTab] = useState('client');
   const [showMixedCredentials, setShowMixedCredentials] = useState(false);
+  const mixedAddress = dbInbound?.shareAddr?.trim() || nodeAddress || dbInbound?.address || '';
 
   const loadClientIps = useCallback(async () => {
     if (!clientStats?.email) return;
@@ -1010,13 +1011,13 @@ export default function InboundInfoModal({
                       </Tooltip>
                       <Space size={4} wrap className="share-buttons">
                         <Tooltip
-                          title={`socks5://${account.user}:${account.pass}@${dbInbound.address}:${dbInbound.port}`}
+                          title={`socks5://${account.user}:${account.pass}@${mixedAddress}:${dbInbound.port}`}
                         >
                           <Button
                             size="small"
                             onClick={() =>
                               copyText(
-                                `socks5://${account.user}:${account.pass}@${dbInbound.address}:${dbInbound.port}`,
+                                `socks5://${account.user}:${account.pass}@${mixedAddress}:${dbInbound.port}`,
                                 t,
                               )
                             }
@@ -1025,13 +1026,13 @@ export default function InboundInfoModal({
                           </Button>
                         </Tooltip>
                         <Tooltip
-                          title={`http://${account.user}:${account.pass}@${dbInbound.address}:${dbInbound.port}`}
+                          title={`http://${account.user}:${account.pass}@${mixedAddress}:${dbInbound.port}`}
                         >
                           <Button
                             size="small"
                             onClick={() =>
                               copyText(
-                                `http://${account.user}:${account.pass}@${dbInbound.address}:${dbInbound.port}`,
+                                `http://${account.user}:${account.pass}@${mixedAddress}:${dbInbound.port}`,
                                 t,
                               )
                             }
@@ -1044,7 +1045,7 @@ export default function InboundInfoModal({
                             size="small"
                             onClick={() =>
                               copyText(
-                                `https://t.me/socks?server=${encodeURIComponent(dbInbound.address)}&port=${dbInbound.port}&user=${encodeURIComponent(account.user)}&pass=${encodeURIComponent(account.pass)}`,
+                                `https://t.me/socks?server=${encodeURIComponent(mixedAddress)}&port=${dbInbound.port}&user=${encodeURIComponent(account.user)}&pass=${encodeURIComponent(account.pass)}`,
                                 t,
                               )
                             }
@@ -1064,18 +1065,18 @@ export default function InboundInfoModal({
               <dt>{t('copy')}</dt>
               <dd>
                 <Space size={4} wrap className="share-buttons">
-                  <Tooltip title={`socks5://${dbInbound.address}:${dbInbound.port}`}>
+                  <Tooltip title={`socks5://${mixedAddress}:${dbInbound.port}`}>
                     <Button
                       size="small"
-                      onClick={() => copyText(`socks5://${dbInbound.address}:${dbInbound.port}`, t)}
+                      onClick={() => copyText(`socks5://${mixedAddress}:${dbInbound.port}`, t)}
                     >
                       SOCKS5
                     </Button>
                   </Tooltip>
-                  <Tooltip title={`http://${dbInbound.address}:${dbInbound.port}`}>
+                  <Tooltip title={`http://${mixedAddress}:${dbInbound.port}`}>
                     <Button
                       size="small"
-                      onClick={() => copyText(`http://${dbInbound.address}:${dbInbound.port}`, t)}
+                      onClick={() => copyText(`http://${mixedAddress}:${dbInbound.port}`, t)}
                     >
                       HTTP
                     </Button>
@@ -1085,7 +1086,7 @@ export default function InboundInfoModal({
                       size="small"
                       onClick={() =>
                         copyText(
-                          `https://t.me/socks?server=${encodeURIComponent(dbInbound.address)}&port=${dbInbound.port}`,
+                          `https://t.me/socks?server=${encodeURIComponent(mixedAddress)}&port=${dbInbound.port}`,
                           t,
                         )
                       }
