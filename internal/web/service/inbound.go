@@ -1548,6 +1548,33 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, boo
 				return common.NewError(conflict.String())
 			}
 		}
+		// A new inbound may attach an existing client by email. The inbound
+		// form carries defaults for quota/expiry/enable, so never let those
+		// defaults overwrite the client's shared lifecycle fields.
+		for i := range clients {
+			var existing model.ClientRecord
+			err := tx.Where("email = ?", clients[i].Email).First(&existing).Error
+			if err == nil {
+				clients[i].TotalGB = existing.TotalGB
+				clients[i].ExpiryTime = existing.ExpiryTime
+				clients[i].Enable = existing.Enable
+				clients[i].LimitIP = existing.LimitIP
+				clients[i].TgID = existing.TgID
+				clients[i].Group = existing.Group
+				clients[i].Comment = existing.Comment
+				clients[i].Reset = existing.Reset
+				clients[i].ResetDay = existing.ResetDay
+				clients[i].ResetWeekday = existing.ResetWeekday
+				clients[i].ResetMax = existing.ResetMax
+				clients[i].TrafficReset = existing.TrafficReset
+				clients[i].TrafficResetDay = existing.TrafficResetDay
+				if strings.TrimSpace(clients[i].SubID) == "" {
+					clients[i].SubID = existing.SubID
+				}
+			} else if !database.IsNotFound(err) {
+				return err
+			}
+		}
 		// Emails seeded here (import's ClientStats, e.g. the controller's forced
 		// Enable=true on every imported stat row) are authoritative for this call
 		// and must not be clobbered by the AddClientStat loop below, which derives
