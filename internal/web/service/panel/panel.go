@@ -3,6 +3,7 @@ package panel
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -38,7 +39,15 @@ type PanelUpdateInfo struct {
 	CurrentCommit   string `json:"currentCommit,omitempty"`
 	LatestCommit    string `json:"latestCommit,omitempty"`
 	UpdateAvailable bool   `json:"updateAvailable"`
+	DockerImage     bool   `json:"dockerImage"`
 }
+
+// isDockerImage reports whether the panel explicitly runs from the official Docker image.
+func isDockerImage() bool {
+	return os.Getenv("XSUI_IN_DOCKER") == "true"
+}
+
+var errDockerImageUpdate = errors.New("this panel runs from a Docker image and cannot update itself: update the image and recreate the container on the host, with 'docker compose pull && docker compose up -d', or 'git pull && docker compose up -d --build' if you build it from the repository")
 
 const (
 	panelUpdaterURL      = "https://raw.githubusercontent.com/yangxiaobai118/xs-ui/xs-ui/update.sh"
@@ -144,6 +153,7 @@ func (s *PanelService) GetUpdateInfo() (*PanelUpdateInfo, error) {
 		CurrentVersion:  current,
 		LatestVersion:   latest,
 		UpdateAvailable: isNewerVersion(latest, current),
+		DockerImage:     isDockerImage(),
 	}, nil
 }
 
@@ -176,6 +186,7 @@ func getDevUpdateInfo() (*PanelUpdateInfo, error) {
 		LatestCommit:    shortCommit(latestCommit),
 		LatestVersion:   "dev+" + shortCommit(latestCommit),
 		UpdateAvailable: !commitsEqual(currentCommit, latestCommit),
+		DockerImage:     isDockerImage(),
 	}, nil
 }
 
@@ -215,6 +226,9 @@ func (s *PanelService) GetUpdateStatus() *PanelUpdateStatus {
 }
 
 func (s *PanelService) startUpdate(useDev bool) (int64, error) {
+	if isDockerImage() {
+		return 0, errDockerImageUpdate
+	}
 	runID := time.Now().UnixNano()
 	if !acquireUpdateSlot(runID) {
 		return 0, fmt.Errorf("a panel update is already in progress")

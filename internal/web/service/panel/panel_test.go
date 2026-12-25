@@ -353,3 +353,10 @@ func TestGetUpdateStatus(t *testing.T) {
 		t.Fatalf("unrecognized state normalizes to pending: State = %q, want %q", got.State, updateStatePending)
 	}
 }
+
+func TestStartUpdateRefusesDockerImage(t *testing.T) {
+	t.Setenv("XSUI_IN_DOCKER", "true")
+	if _, err := (&PanelService{}).startUpdate(false); err == nil {
+		t.Fatal("startUpdate succeeded inside a Docker image")
+	}
+}

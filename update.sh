@@ -638,7 +638,8 @@ fi
             sidecar_failed=1
             continue
         fi
-        candidate_sha256=$(awk 'NR == 1 {print $1}' "${archive}.sha256" | tr -d '')
+        candidate_sha256=$(awk 'NR == 1 {print $1}' "${archive}.sha256" | tr -d '
+')
         if [[ "${candidate_sha256}" =~ ^[0-9a-f]{64}$ ]]; then
             expected_sha256="${candidate_sha256}"
             break
@@ -966,6 +967,9 @@ ensure_singbox() {
 }
 
 echo -e "${green}正在运行...${plain}"
+if [[ "${XSUI_IN_DOCKER:-}" == "true" ]]; then
+    _fail "ERROR: This panel runs from a container image and cannot be updated in place. Update the image and recreate the container on the host with 'docker compose pull && docker compose up -d', or 'git pull && docker compose up -d --build' if you build it from the repository."
+fi
 require_writable_update_paths
 install_base
 update_xs-ui $1

@@ -139,7 +139,23 @@ install() {
     fi
 }
 
+
+# The image owns the panel files, so update.sh and install.sh must not replace them.
+refuse_update_in_docker_image() {
+    [[ "${XSUI_IN_DOCKER:-}" == "true" ]] || return 1
+    LOGE "此面板运行在 Docker 镜像中，不能原地更新。"
+    LOGI "请在宿主机更新镜像并重建容器："
+    LOGI "  docker compose pull && docker compose up -d"
+    LOGI "或从仓库构建："
+    LOGI "  git pull && docker compose up -d --build"
+    if [[ $# == 0 ]]; then
+        before_show_menu
+    fi
+    return 0
+}
+
 update() {
+    refuse_update_in_docker_image "$@" && return 1
     confirm "此功能会把所有 xs-ui 组件更新到最新版本，数据不会丢失。是否继续 (Update all xs-ui components)？" "y"
     if [[ $? != 0 ]]; then
         LOGE "已取消"
@@ -156,6 +172,7 @@ update() {
 }
 
 update_dev() {
+    refuse_update_in_docker_image "$@" && return 1
     confirm "这将把 xs-ui 更新到最新的 DEV 提交（滚动构建 'dev-latest'，非稳定版），数据会保留。是否继续 (Update to dev-latest)？" "y"
     if [[ $? != 0 ]]; then
         LOGE "已取消"
@@ -222,6 +239,7 @@ installed_script_url() {
 }
 
 update_menu() {
+    refuse_update_in_docker_image "$@" && return 1
     echo -e "${yellow}正在更新菜单${plain}"
     confirm "此功能会将菜单更新到最新版本。是否继续 (Update the menu)？" "y"
     if [[ $? != 0 ]]; then
@@ -243,6 +261,7 @@ update_menu() {
 }
 
 legacy_version() {
+    refuse_update_in_docker_image "$@" && return 1
     echo -n "请输入面板版本（例如 2.4.0）:"
     read -r tag_version
 
