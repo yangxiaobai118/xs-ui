@@ -689,6 +689,12 @@ func (s *SubJsonService) buildBalancerConfig(balancer *model.SubBalancer, entrie
 		}
 		rules = append(rules, ruleMap)
 	}
+	if resolvesUnmatchedDomains(routing["domainStrategy"]) {
+		// IPIfNonMatch only applies to standalone documents; keep balancer
+		// output on AsIs with a terminal route so the balancer stays selected.
+		routing["domainStrategy"] = "AsIs"
+		rules = append(rules, map[string]any{"type": "field", "network": "tcp,udp", "balancerTag": subBalancerTag})
+	}
 	routing["rules"] = rules
 	isObservatory := balancer.Strategy == "leastPing" || balancer.Strategy == "leastLoad"
 	strategyEntry := map[string]any{"type": balancer.Strategy}
