@@ -12,7 +12,6 @@ import (
 	"math"
 	"os"
 	"os/exec"
-	"path"
 	"path/filepath"
 	"reflect"
 	"runtime"
@@ -3501,7 +3500,7 @@ func InitDB(dbPath string) error {
 			return err
 		}
 	default:
-		dir := path.Dir(dbPath)
+		dir := filepath.Dir(dbPath)
 		if err = os.MkdirAll(dir, 0o700); err != nil {
 			return err
 		}

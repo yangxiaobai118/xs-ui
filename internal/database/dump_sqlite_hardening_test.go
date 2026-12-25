@@ -18,3 +18,11 @@ func TestRestoreSQLiteRejectsNUL(t *testing.T) {
 		t.Fatalf("RestoreSQLite with NUL = %v, want NUL error", err)
 	}
 }
+
+func TestQuoteSQLiteTextEscapesNUL(t *testing.T) {
+	got := quoteSQLiteText("a\x00b'")
+	want := "CAST(X'61006227' AS TEXT)"
+	if got != want {
+		t.Fatalf("quoteSQLiteText = %q, want %q", got, want)
+	}
+}

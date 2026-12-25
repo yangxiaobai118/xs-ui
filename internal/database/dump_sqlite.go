@@ -3,11 +3,11 @@ package database
 import (
 	"context"
 	"database/sql"
+	"encoding/hex"
 	"fmt"
 	"os"
 	"strconv"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/mattn/go-sqlite3"
 	"gorm.io/driver/sqlite"
@@ -255,23 +255,19 @@ func sqliteLiteral(v any) string {
 	case string:
 		return quoteSQLiteText(x)
 	case []byte:
-		if utf8.Valid(x) {
-			return quoteSQLiteText(string(x))
-		}
-		var sb strings.Builder
-		sb.WriteString("X'")
-		for _, c := range x {
-			fmt.Fprintf(&sb, "%02x", c)
-		}
-		sb.WriteByte('\'')
-		return sb.String()
+		return "X'" + hex.EncodeToString(x) + "'"
 	default:
 		return quoteSQLiteText(fmt.Sprintf("%v", x))
 	}
 }
 
 func quoteSQLiteText(s string) string {
-	return "'" + strings.ReplaceAll(s, "'", "''") + "'"
+	// Raw NUL bytes truncate C strings passed to sqlite3_exec, dropping the
+	// rest of the dump on restore; emit them through a blob cast instead.
+	if strings.IndexByte(s, 0) < 0 {
+		return "'" + strings.ReplaceAll(s, "'", "''") + "'"
+	}
+	return "CAST(X'" + hex.EncodeToString([]byte(s)) + "' AS TEXT)"
 }
 
 type sqliteQueryer interface {
