@@ -797,7 +797,13 @@
         "autoSystemWfpBlockLeakTooltip": "Yalnızca Windows, Auto system routes ile: all, TUN dışındaki her şeyi engeller; allexceptlan aynısını yapar ama yerel ağı erişilebilir bırakır; dns, DNS'i (53 ve 853 portları ile DNS İstemcisi hizmeti) TUN içinde tutar; windnsclient yalnızca o hizmeti kapsar; tcp, udp ve icmp protokolün tamamını engeller; belirli portlar için tcp/PORT, udp/PORT, yalnızca PORT veya ALT-ÜST aralığı yazın; başa eklenen bir CIDR (1.1.1.0/24:53, [::/0]:all) değeri o adreslerle sınırlar; misconfigtun, hiçbir rotanın TUN'a göndermediği IP sürümünü engeller. 53 numaralı portu kapsayan her değer için DNS sunucuları gerekir.",
         "maxVersion": "Maksimum sürüm",
         "headerName": "Başlık adı",
-        "headerValue": "Başlık değeri"
+        "headerValue": "Başlık değeri",
+        "pathRegenerateHint": "Mevcut bir yolu yeniden üretmek, dağıtılmış istemci bağlantılarını ve ters proxy kurallarını bozar.",
+        "h2MaxFrameSize": "HTTP/2 Maks. Çerçeve Boyutu",
+        "h2MaxFrameSizeHelp": "Sunucunun kabul ettiği en büyük HTTP/2 çerçevesi, bayt cinsinden (16384–16777215). Birçok istemci buna göre her yükleme akışı için 512 KiB'a kadar arabellek ayırır; bu yüzden 16384, özellikle iOS'ta istemcilerin bellek kullanımını düşürür. Küçük çerçeveler yüklemelerde bir miktar ek yük getirir. Xray 26.10.31 veya üstü gerekir. HTTP/3 üzerinde veya bir ters proxy ya da CDN arkasında etkisi yoktur.",
+        "h2MaxFrameSizeInvalid": "16384 ile 16777215 arasında bir tam sayı girin veya alanı boş bırakın.",
+        "tunGuid": "Bağdaştırıcı GUID'si",
+        "tunGuidTooltip": "Yalnızca Windows: yeni bir Wintun bağdaştırıcısının oluşturulduğu GUID. Bu ada sahip mevcut bir bağdaştırıcı kendi GUID'siyle yeniden kullanılır. Boş bırakılırsa GUID addan türetilir."
       },
       "info": {
         "mode": "Mod",
@@ -851,7 +857,19 @@
         }
       },
       "flow": "Flow",
-      "resetSortOrder": "Reset sort order"
+      "resetSortOrder": "Reset sort order",
+      "changeIdLabel": "Gelen Kimliği (tag)",
+      "changeIdDesc": "Yalnızca bilgi amaçlıdır: yalnızca mevcut kimlik için yerel panel şablonu başvurularını kontrol eder (uzak düğüm etiketleri kontrol edilmez). Kaydetme işlemi normal düzenleyiciyi kullanır ve bu önizlemeye takılmaz.",
+      "changeIdRenameWarning": "Gelen kimliğini değiştirmek atomik değildir: aktif trafik kesilebilir, gelen trafik muhasebesi etkilenebilir, dolu bir kimlik kaydedilirken otomatik üretilen bir kimlikle değiştirilebilir ve yönlendirme/loopback başvuru güncellemeleri başarısız olabilir. Uzak düğüm etiketleri kontrol edilmez; aktif trafik sırasında yeniden adlandırmaktan kaçının.",
+      "changeIdValid": "Yeni kimlik bu panelde kullanılabilir görünüyor.",
+      "changeIdUnchanged": "Kimlik değişmedi.",
+      "changeIdAuto": "Kaydederken otomatik kimlik oluşturmak için boş bırakın.",
+      "changeIdInvalid": "Yeni kimlik kullanılamayabilir: {reason}.",
+      "changeIdRoutingRefs": "{count} yerel yönlendirme kuralı şu anda bu kimliğe başvuruyor.",
+      "changeIdLoopbackRefs": "{count} yerel loopback çıkışı şu anda bu kimliğe başvuruyor.",
+      "changeIdReasonTooLong": "{max} UTF-8 baytını aşıyor",
+      "changeIdReasonInUse": "başka bir gelen kuralı veya Xray şablonu tarafından zaten kullanılıyor",
+      "changeIdCheckFailed": "Yeni kimlik kontrol edilemedi: {reason}"
     },
     "clients": {
       "tabBasics": "Temel",
@@ -1168,7 +1186,9 @@
       "fieldLimitHwid": "HWID limiti",
       "fieldAdTag": "Reklam etiketi",
       "fieldGroup": "Grup",
-      "changes": "Değişiklikler"
+      "changes": "Değişiklikler",
+      "resetColumnWidths": "Sütun genişliklerini sıfırla",
+      "resizeColumn": "{column} sütununu yeniden boyutlandır"
     },
     "groups": {
       "name": "İsim",
@@ -1333,7 +1353,24 @@
       "pinnedCertPlaceholder": "base64 veya hex SHA-256",
       "fetchPin": "Getir",
       "pinFetched": "Düğümün geçerli sertifikası alındı",
-      "pinFetchFailed": "Sertifika alınamadı"
+      "pinFetchFailed": "Sertifika alınamadı",
+      "configSyncPending": "Yapılandırma eşitlemesi bekliyor",
+      "configSyncPaused": "Yapılandırma eşitlemesi duraklatıldı",
+      "configState": {
+        "title": "Yapılandırma",
+        "masterSyncClear": "Ana panel eşitleme kuyruğu boş",
+        "xrayReport": "Xray bildirimi",
+        "masterSyncClearTip": "Ana panel eşitlemesini bekleyen yapılandırma yok.",
+        "pendingTip": "Yapılandırma eşitleme bekliyor.",
+        "disabledTip": "Düğüm devre dışı.",
+        "offlineTip": "Düğüm çevrimdışı.",
+        "subNodeTip": "Salt okunur alt düğüm.",
+        "noStateTip": "Xray durumu bildirilmedi.",
+        "noSyncStateTip": "Eşitleme durumu bildirilmedi."
+      },
+      "fleet": {
+        "connectionDetails": "Bağlantı ayrıntıları"
+      }
     },
     "settings": {
       "defaultTag": "Varsayılan",
@@ -2037,7 +2074,27 @@
       "wechatEvents": "Olay uyarıları",
       "wechatEventsDesc": "Bildirim gönderecek olayları seçin ve uyarı eşiklerini ayarlayın.",
       "subPageEnable": "Enable subscription page",
-      "subPageEnableDesc": "When off, the HTML subscription page (and its ?format=info data) returns 404 while normal subscription responses (Base64, JSON, Clash) keep working. The built-in profile page link is no longer announced."
+      "subPageEnableDesc": "When off, the HTML subscription page (and its ?format=info data) returns 404 while normal subscription responses (Base64, JSON, Clash) keep working. The built-in profile page link is no longer announced.",
+      "subHwidManualImportOnPage": "HWID sınırında elle içe aktarılan yapılandırmaları göster",
+      "subHwidManualImportOnPageDesc": "HWID sınırı olan bir abonelikte abonelik sayfası, Telegram, AmneziaVPN ve yönlendiricilerin elle içe aktardığı MTProto, WireGuard ve AmneziaWG yapılandırmalarını göstermeye devam eder. Abonelik bağlantısını açan herkes bunları kopyalayabilir: bu yapılandırmalar bir cihaza bağlı değildir. Telegram botu da istemciye aynı yapılandırmaları gönderir.",
+      "eventGroupClient": "Kullanıcılar",
+      "subLeakAlertEnable": "Şüpheli abonelik paylaşımı",
+      "subLeakAlertEnableDesc": "Uyarıların teslimi garanti edilmez. Harici bildirim sağlayıcıları örnek istemci e-postaları ve IP adresleri veya IPv6 /64 önekleri alır. Birden fazla adres olağan olabilir.",
+      "subLeakAlertMaxIPs": "En fazla farklı adres",
+      "subLeakAlertMaxIPsDesc": "Kapasite dolduğunda sayılar alt sınır olabilir.",
+      "subLeakAlertWindowHours": "Algılama aralığı (saat)",
+      "subLeakAlertWindowHoursDesc": "Bellekteki geçmiş yeniden yükleme, yeniden başlatma veya kayıtların atılmasıyla silinir. IPv6, /64 önekine göre gruplanır.",
+      "eventSubLeakDetected": "Şüpheli abonelik paylaşımı",
+      "eventClientTrafficHigh": "Yüksek trafik",
+      "eventClientTrafficRule": "<minutes/> dakika içinde <mb/> MB'tan fazla",
+      "inboundListOrder": "Gelen bağlantı listesi sırası",
+      "inboundListOrderDesc": "Paneldeki gelen bağlantı listesinin varsayılan sırası. Yerel gelen bağlantılara ve tüm düğümlerden alınan gelen bağlantılara uygulanır.",
+      "inboundListOrderOptionId": "ID",
+      "inboundListOrderOptionRemark": "Açıklama",
+      "inboundListOrderOptionPort": "Port",
+      "inboundListOrderOptionProtocol": "Protokol",
+      "inboundListOrderOptionSubSortIndex": "Abonelik sırası",
+      "subHappPresetRussia": "Rusya'yı Atla"
     },
     "xray": {
       "save": "Kaydet",
@@ -2449,7 +2506,11 @@
           "routeThroughXray": "routeThroughXray'in çekirdek modunda bir uygulaması yok; tüneli çıkış yolu olmadan bırakır"
         },
         "kernelMode": "Çekirdek modu",
-        "kernelModeHint": "Bu inbound'u yerleşik kullanıcı alanı yığını yerine AmneziaWG çekirdek modülünde çalıştırır. Özellikle yüksek gecikmeli bağlantılarda genellikle daha hızlıdır, ancak Xray yönlendirmesi, sniffing, IPv6 ve port yönlendirme eşlerine uygulanmaz. Sunucuda AmneziaWG çekirdek modülü ve amneziawg-tools gerekir."
+        "kernelModeHint": "Bu inbound'u yerleşik kullanıcı alanı yığını yerine AmneziaWG çekirdek modülünde çalıştırır. Özellikle yüksek gecikmeli bağlantılarda genellikle daha hızlıdır, ancak Xray yönlendirmesi, sniffing, IPv6 ve port yönlendirme eşlerine uygulanmaz. Sunucuda AmneziaWG çekirdek modülü ve amneziawg-tools gerekir.",
+        "clientVersion": "İstemcilerin AmneziaWG sürümü",
+        "clientVersionHint": "Tüm istemcilerin desteklediği en yeni sürümü seçin. Sürüm seçildiğinde yeni parametreler oluşturulur.",
+        "regenerateConfirmTitle": "Yeni gizleme parametreleri oluşturulsun mu?",
+        "regenerateConfirmContent": "Kaydettikten sonra mevcut her istemcinin bağlanmak için yapılandırmasını yeniden içe aktarması gerekir."
       },
       "tuic": {
         "congestionControl": "Tıkanıklık Kontrolü",
@@ -2567,7 +2628,12 @@
         "poolSize": "Havuz Boyutu"
       },
       "defaultOutbound": "Varsayılan giden",
-      "defaultOutboundDesc": "Yönlendirme kuralıyla eşleşmeyen trafik bu gideni kullanır (listedeki ilk giden)."
+      "defaultOutboundDesc": "Yönlendirme kuralıyla eşleşmeyen trafik bu gideni kullanır (listedeki ilk giden).",
+      "importPreviewTitle": "İçe aktarma önizlemesi",
+      "importPreviewStats": "İçe aktarılan: {imported} · Yinelenen: {duplicates} · Yönetilen kural korundu: {managed} · Yönetilen kural atlandı: {skipped}",
+      "importModeMerge": "Ekle",
+      "importModeReplace": "Kullanıcı kurallarını değiştir",
+      "importModeHint": "Ekleme mevcut kuralları korur. Değiştirme yalnızca kullanıcı kurallarını değiştirir; panelin yönettiği API, DNS ve dengeleyici kuralları her zaman korunur."
     },
     "hosts": {
       "addHost": "Host Ekle",
@@ -2636,7 +2702,8 @@
         "allowInsecure": "TLS sertifika doğrulamasını atla (allowInsecure / skip-cert-verify).",
         "vlessRoute": "UUID'ye gömülen tek bir VLESS rota değeri (0-65535), örn. 443. Hiçbiri için boş bırakın.",
         "mihomoX25519": "Yalnızca Mihomo: ML-KEM olmadan düz X25519 ile REALITY el sıkışması kullanır (support-x25519mlkem768: false). ML-KEM gerektirmeyen, 26.9.8'den eski Xray-core sunucuları için.",
-        "remark": "Bu ana bilgisayar için düz bir etiket. Yapılandırma adlarına eklemek için Açıklama Şablonuna {{HOST}} ekleyin."
+        "remark": "Bu ana bilgisayar için düz bir etiket. Yapılandırma adlarına eklemek için Açıklama Şablonuna {{HOST}} ekleyin.",
+        "pinFetchUnavailable": "Otomatik alma tek ve belirsiz olmayan bir TCP/TLS hedefi gerektirir ve tüm istemci/CDN yollarında kimlik doğrulaması yapmadan sunulan yaprak sertifikayı gözlemler. Manuel giriş etkin kalır."
       },
       "remarkVars": {
         "title": "Şablon Değişkenleri",
@@ -3043,7 +3110,10 @@
       "guideAndroid": "🤖 <b>Android</b>\n1. Google Play'den <b>v2rayNG</b> veya <b>Hiddify</b> kurun.\n2. Bu botta Abonelik bağlantıları sayfasını açıp abonelik adresinizi kopyalayın.\n3. Uygulamada <b>+</b> → <b>Import from clipboard</b> dokunun.\n4. Aboneliği yenileyin, bir sunucu seçip bağlanın.",
       "guideWindows": "🪟 <b>Windows</b>\n1. <b>Hiddify</b> veya <b>v2rayN</b> kurun.\n2. Bu botta Abonelik bağlantıları sayfasını açıp abonelik adresinizi kopyalayın.\n3. Uygulamada bir abonelik ekleyip adresi yapıştırın.\n4. Aboneliği güncelleyin, bir sunucu seçip bağlanın.",
       "guideMacos": "💻 <b>macOS</b>\n1. <b>Hiddify</b> veya <b>V2Box</b> kurun.\n2. Bu botta Abonelik bağlantıları sayfasını açıp abonelik adresinizi kopyalayın.\n3. Uygulamada bir abonelik ekleyip adresi yapıştırın.\n4. Aboneliği güncelleyin, bir sunucu seçip bağlanın.",
-      "guideLinux": "🐧 <b>Linux</b>\n1. <b>Hiddify</b> (AppImage) veya <b>Nekoray</b> kurun.\n2. Bu botta Abonelik bağlantıları sayfasını açıp abonelik adresinizi kopyalayın.\n3. Uygulamada bir abonelik ekleyip adresi yapıştırın.\n4. Aboneliği güncelleyin, bir sunucu seçip bağlanın."
+      "guideLinux": "🐧 <b>Linux</b>\n1. <b>Hiddify</b> (AppImage) veya <b>Nekoray</b> kurun.\n2. Bu botta Abonelik bağlantıları sayfasını açıp abonelik adresinizi kopyalayın.\n3. Uygulamada bir abonelik ekleyip adresi yapıştırın.\n4. Aboneliği güncelleyin, bir sunucu seçip bağlanın.",
+      "subLeakDetected": "Şüpheli abonelik paylaşımı: {{ .Hours }} saatte {{ .Count }} farklı adres (sınır {{ .Limit }})",
+      "clientTrafficHigh": "Kullanıcı trafiği {{ .Minutes }} dakika içinde {{ .Limit }} MB sınırını aştı",
+      "clientTrafficMore": "…ve {{ .Count }} kullanıcı daha"
     },
     "buttons": {
       "closeKeyboard": "❌ Klavyeyi Kapat",
@@ -3289,5 +3359,10 @@
       "trafficRemaining": "xs-ui kalan trafik",
       "trafficQuotaUnset": "Kota yapılandırılmamış"
     }
+  },
+  "unsavedChanges": {
+    "title": "Kaydedilmemiş değişiklikler",
+    "discardMessage": "Kaydedilmemiş değişiklikleriniz var. Bu sayfadan ayrılıp değişiklikleri silmek istiyor musunuz?",
+    "leave": "Ayrıl"
   }
 }

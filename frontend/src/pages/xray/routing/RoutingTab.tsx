@@ -20,8 +20,10 @@ import RouteTester from './RouteTester';
 import RuleFormModal from './RuleFormModal';
 import type { RoutingRule } from './RuleFormModal';
 import RuleCardList from './RuleCardList';
+import RoutingImportModal from './RoutingImportModal';
+import type { RoutingImportMode } from './RoutingImportModal';
 import { useRoutingColumns } from './useRoutingColumns';
-import { arrJoin, originalRuleIndex } from './helpers';
+import { arrJoin, isManagedRule, originalRuleIndex } from './helpers';
 import type { RuleRow } from './types';
 import type { XraySettingsValue, SetTemplate } from '@/hooks/useXraySetting';
 import type { RuleObject } from '@/schemas/routing';
@@ -156,6 +158,10 @@ export default function RoutingTab({
   }, [templateSettings?.routing?.balancers]);
 
   const [importOpen, setImportOpen] = useState(false);
+  const [importPreview, setImportPreview] = useState<{
+    rules: RuleObject[];
+    skippedManaged: number;
+  } | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
   const [exportContent, setExportContent] = useState('');
 
@@ -180,16 +186,30 @@ export default function RoutingTab({
         : Array.isArray(obj?.routing?.rules)
           ? obj.routing!.rules
           : null;
-    if (!list) {
+    if (!list || list.some((rule) => !rule || typeof rule !== 'object' || Array.isArray(rule))) {
       messageApi.error(t('pages.xray.importInvalidJson'));
       return;
     }
+    const imported = (list as RuleObject[]).filter((rule) => !isManagedRule(rule));
+    setImportOpen(false);
+    setImportPreview({
+      rules: imported,
+      skippedManaged: list.length - imported.length,
+    });
+  }
+
+  function confirmImport(mode: RoutingImportMode) {
+    const imported = importPreview?.rules ?? [];
     mutate((tt) => {
       if (!tt.routing) tt.routing = { rules: [] };
       if (!Array.isArray(tt.routing.rules)) tt.routing.rules = [];
-      tt.routing.rules.push(...(list as RuleObject[]));
+      const current = tt.routing.rules as RuleObject[];
+      tt.routing.rules =
+        mode === 'replace'
+          ? [...current.filter((rule) => isManagedRule(rule)), ...imported]
+          : [...current, ...imported];
     });
-    setImportOpen(false);
+    setImportPreview(null);
   }
 
   function openAdd() {
@@ -425,6 +445,15 @@ export default function RoutingTab({
         type="textarea"
         json
         onConfirm={importRules}
+      />
+      <RoutingImportModal
+        key={importPreview ? 'open' : 'closed'}
+        open={importPreview !== null}
+        rules={importPreview?.rules ?? []}
+        existingRules={rules}
+        skippedManaged={importPreview?.skippedManaged ?? 0}
+        onClose={() => setImportPreview(null)}
+        onConfirm={confirmImport}
       />
       <TextModal
         open={exportOpen}

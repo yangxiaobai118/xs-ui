@@ -4,6 +4,7 @@ package service
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -12,6 +13,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
@@ -189,11 +191,41 @@ func normalizeInboundShareAddressColumns(tx *gorm.DB) error {
 	return nil
 }
 
+// listOrder returns the configured inbound list order, falling back to id
+// order when the setting is unreadable so listing can never fail on it.
+func (s *InboundService) listOrder() string {
+	mode, err := (&SettingService{}).GetInboundListOrder()
+	if err != nil {
+		return "id"
+	}
+	return mode
+}
+
+// inboundListOrderSQL maps an order mode to a whitelisted ORDER BY clause.
+func inboundListOrderSQL(mode, table string) string {
+	prefix := ""
+	if table != "" {
+		prefix = table + "."
+	}
+	switch mode {
+	case "remark":
+		return prefix + "remark ASC, " + prefix + "id ASC"
+	case "port":
+		return prefix + "port ASC, " + prefix + "id ASC"
+	case "protocol":
+		return prefix + "protocol ASC, " + prefix + "id ASC"
+	case "subSortIndex":
+		return "COALESCE(" + prefix + "sub_sort_index, 1) ASC, " + prefix + "id ASC"
+	default:
+		return prefix + "id ASC"
+	}
+}
+
 // GetInbounds retrieves all inbounds for a specific user with client stats.
 func (s *InboundService) GetInbounds(userId int) ([]*model.Inbound, error) {
 	db := database.GetDB()
 	var inbounds []*model.Inbound
-	err := db.Model(model.Inbound{}).Where("user_id = ?", userId).Order("id ASC").Find(&inbounds).Error
+	err := db.Model(model.Inbound{}).Where("user_id = ?", userId).Order(inboundListOrderSQL(s.listOrder(), "")).Find(&inbounds).Error
 	if err == nil {
 		err = attachClientStats(db, inbounds)
 	}
@@ -239,7 +271,7 @@ func (s *InboundService) annotateLocalOriginGuid(inbounds []*model.Inbound) {
 func (s *InboundService) GetInboundsSlim(userId int) ([]*model.Inbound, error) {
 	db := database.GetDB()
 	var inbounds []*model.Inbound
-	err := db.Model(model.Inbound{}).Where("user_id = ?", userId).Order("id ASC").Find(&inbounds).Error
+	err := db.Model(model.Inbound{}).Where("user_id = ?", userId).Order(inboundListOrderSQL(s.listOrder(), "")).Find(&inbounds).Error
 	if err == nil {
 		err = attachClientStats(db, inbounds)
 	}
@@ -393,7 +425,7 @@ func (s *InboundService) GetInboundOptions(userId int) ([]InboundOption, error) 
 		Select("inbounds.id, inbounds.remark, inbounds.tag, inbounds.protocol, inbounds.port, inbounds.enable, inbounds.stream_settings, inbounds.settings, inbounds.listen, inbounds.share_addr, inbounds.share_addr_strategy, inbounds.node_id, COALESCE(nodes.address, '') AS node_address, inbounds.disable_flow").
 		Joins("LEFT JOIN nodes ON nodes.id = inbounds.node_id").
 		Where("inbounds.user_id = ?", userId).
-		Order("inbounds.id ASC").
+		Order(inboundListOrderSQL(s.listOrder(), "inbounds")).
 		Scan(&rows).Error
 	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, err
@@ -1323,6 +1355,10 @@ func (s *InboundService) normalizeMtprotoXrayPort(inbound *model.Inbound, oldSet
 // then saves the inbound to the database and optionally adds it to the running Xray instance.
 // Returns the created inbound, whether Xray needs restart, and any error.
 func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, bool, error) {
+	return s.AddInboundContext(context.Background(), inbound)
+}
+
+func (s *InboundService) AddInboundContext(ctx context.Context, inbound *model.Inbound) (*model.Inbound, bool, error) {
 	defer InvalidateSubData()
 	inbound.Id = 0
 	if err := normalizeVlessFallbacks(inbound); err != nil {
@@ -1516,7 +1552,7 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, boo
 
 	needRestart := false
 	var postCommitApply func()
-	err = runSerializedTx(func(tx *gorm.DB) error {
+	err = runSerializedTxAdmitted(ctx, s.FromNodeSync, func(tx *gorm.DB) error {
 		conflict, cErr := checkPortConflictTx(tx, inbound, 0)
 		if cErr != nil {
 			return cErr
@@ -1677,7 +1713,7 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, boo
 			return (&NodeService{}).MarkNodeDirtyTx(tx, *inbound.NodeID)
 		}
 		return nil
-	})
+	}, nil)
 	if err != nil {
 		return inbound, false, err
 	}
@@ -1733,6 +1769,8 @@ func (s *InboundService) delInbound(id int) (bool, func(), error) {
 				rt, push, _, perr := s.nodePushPlan(&ib)
 				if perr != nil {
 					logger.Warning("DelInbound: runtime lookup failed, deleting central row anyway:", perr)
+					needRestart = true
+					noteLocalXrayRevocation(&ib)
 				} else if push {
 					postCommitApply = func() {
 						if err1 := rt.DelInbound(context.Background(), &ib); err1 == nil {
@@ -1740,10 +1778,12 @@ func (s *InboundService) delInbound(id int) (bool, func(), error) {
 						} else {
 							logger.Warning("DelInbound on", rt.Name(), "failed after commit:", err1)
 							needRestart = true
+							noteLocalXrayRevocation(&ib)
 						}
 					}
 				} else {
 					needRestart = true
+					noteLocalXrayRevocation(&ib)
 				}
 			}
 		} else {
@@ -1996,6 +2036,9 @@ func (s *InboundService) SetInboundEnable(id int, enable bool) (bool, error) {
 	needRestart := false
 	rt, push, _, perr := s.nodePushPlan(inbound)
 	if perr != nil {
+		if !enable {
+			noteLocalXrayRevocation(inbound)
+		}
 		return false, perr
 	}
 
@@ -2018,6 +2061,9 @@ func (s *InboundService) SetInboundEnable(id int, enable bool) (bool, error) {
 	}
 
 	if !push {
+		if !enable {
+			noteLocalXrayRevocation(inbound)
+		}
 		return true, nil
 	}
 
@@ -2027,6 +2073,9 @@ func (s *InboundService) SetInboundEnable(id int, enable bool) (bool, error) {
 		needRestart = true
 	}
 	if !enable {
+		if needRestart {
+			noteLocalXrayRevocation(inbound)
+		}
 		return needRestart, nil
 	}
 
@@ -2080,7 +2129,16 @@ func validateUpdatedInboundClients(protocol model.Protocol, clients, existing []
 }
 
 func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, bool, error) {
+	return s.UpdateInboundContext(context.Background(), inbound)
+}
+
+func (s *InboundService) UpdateInboundContext(ctx context.Context, inbound *model.Inbound) (*model.Inbound, bool, error) {
 	defer InvalidateSubData()
+	var pushSum [32]byte
+	if s.FromNodeSync {
+		raw, _ := json.Marshal(inbound)
+		pushSum = sha256.Sum256(raw)
+	}
 	legacyShareAddr := legacyMtprotoShareAddr(inbound)
 	inbound.TrafficResetDay = normalizeTrafficResetDay(inbound.TrafficResetDay)
 	// Normalize streamSettings based on protocol
@@ -2171,9 +2229,12 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 	oldTagWasAuto := isAutoGeneratedTag(tag, oldInbound.Port, oldInbound.NodeID, oldBits)
 
 	needRestart := false
+	applyFailed := false
+	var committedState [32]byte
 	var postCommitApply func()
+	var matchedReceipt, publishedReceipt *inboundPushReceipt
 
-	txErr := runSerializedTx(func(tx *gorm.DB) error {
+	txErr := runSerializedTxAdmitted(ctx, s.FromNodeSync, func(tx *gorm.DB) error {
 		// Re-read inside the writer: a traffic tick since the read above moved the
 		// counters and may have renewed or disabled clients.
 		stored := &model.Inbound{}
@@ -2182,6 +2243,15 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 		}
 		running := *stored
 		oldInbound = stored
+		if s.FromNodeSync {
+			if raw, ok := nodePushReceipt.Load(stored.Id); ok {
+				if rec, ok := raw.(*inboundPushReceipt); ok && rec.pushSum == pushSum &&
+					rec.committedState != ([32]byte{}) && rec.committedState == inboundPushStateSum(tx, stored.Id) {
+					matchedReceipt = rec
+					return nil
+				}
+			}
+		}
 		storedFields, storedOK := settingsObject(stored.Settings)
 		fields, fieldsOK := settingsObject(inbound.Settings)
 		// encoded: inbound.Settings is fields' own encoding, so the steps below
@@ -2337,6 +2407,7 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 							logger.Debug("Updated inbound applied on", rt.Name(), ":", oldInbound.Tag)
 						} else {
 							logger.Debug("Unable to update inbound on", rt.Name(), ":", err2)
+							applyFailed = true
 							if !newProtocolIsSidecar {
 								needRestart = true
 							}
@@ -2353,6 +2424,7 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 					if err2 != nil {
 						logger.Debug("Unable to prepare runtime inbound config:", err2)
 						needRestart = true
+						applyFailed = true
 					}
 				}
 				if runtimeInbound != nil && running.Enable {
@@ -2369,11 +2441,16 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 						if err2 := checker.CheckAddInbound(runtimeInbound); err2 != nil {
 							logger.Warning("Inbound", oldInbound.Tag, "cannot be replaced on", rt.Name(), "without a restart:", err2)
 							needRestart = true
+							applyFailed = true
 							return
 						}
 					}
 					if err2 := rt.DelInbound(context.Background(), &oldSnapshot); err2 == nil {
 						logger.Debug("Old inbound deleted on", rt.Name(), ":", tag)
+					} else if !xray.IsMissingHandlerErr(err2) {
+						logger.Debug("Unable to delete old inbound on", rt.Name(), ":", err2)
+						needRestart = true
+						applyFailed = true
 					}
 					if runtimeInbound == nil {
 						return
@@ -2383,6 +2460,7 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 					} else {
 						logger.Debug("Unable to update inbound on", rt.Name(), ":", err2)
 						needRestart = true
+						applyFailed = true
 					}
 				}
 			}
@@ -2421,10 +2499,53 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 		if mtprotoRoutesThroughXray(inbound) || oldRoutedMtproto {
 			needRestart = true
 		}
+		if s.FromNodeSync {
+			committedState = inboundPushStateSum(tx, oldInbound.Id)
+		}
 		return nil
+	}, func() {
+		if matchedReceipt != nil {
+			return
+		}
+		if committedState != ([32]byte{}) {
+			publishedReceipt = &inboundPushReceipt{
+				pushSum:        pushSum,
+				committedState: committedState,
+				done:           make(chan struct{}),
+			}
+			nodePushReceipt.Store(oldInbound.Id, publishedReceipt)
+		} else {
+			nodePushReceipt.Delete(oldInbound.Id)
+		}
 	})
 	if txErr != nil {
+		if publishedReceipt != nil {
+			publishedReceipt.failed.Store(true)
+			nodePushReceipt.CompareAndDelete(oldInbound.Id, publishedReceipt)
+			close(publishedReceipt.done)
+		}
 		return inbound, false, txErr
+	}
+	if matchedReceipt != nil {
+		select {
+		case <-matchedReceipt.done:
+		case <-ctx.Done():
+			return inbound, false, ctx.Err()
+		}
+		if matchedReceipt.failed.Load() {
+			return inbound, false, errInboundPushApplyFailed
+		}
+		return oldInbound, false, nil
+	}
+	receiptOK := false
+	if publishedReceipt != nil {
+		defer func() {
+			if !receiptOK {
+				publishedReceipt.failed.Store(true)
+				nodePushReceipt.CompareAndDelete(oldInbound.Id, publishedReceipt)
+			}
+			close(publishedReceipt.done)
+		}()
 	}
 	if postCommitApply != nil {
 		postCommitApply()
@@ -2440,7 +2561,63 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 			needRestart = true
 		}
 	}
+	receiptOK = !applyFailed
 	return inbound, needRestart, nil
+}
+
+type inboundPushReceipt struct {
+	pushSum        [32]byte
+	committedState [32]byte
+	done           chan struct{}
+	failed         atomic.Bool
+}
+
+var errInboundPushApplyFailed = errors.New("inbound push apply failed")
+
+// inboundPushStateSum hashes the committed inbound, its membership and client
+// limits so a replay is skipped only while none of them has changed.
+func inboundPushStateSum(tx *gorm.DB, id int) (sum [32]byte) {
+	var row struct {
+		Id                int
+		Tag               string
+		Port              int
+		Protocol          string
+		Enable            bool
+		ExpiryTime        int64
+		Total             int64
+		Settings          string
+		StreamSettings    string
+		Sniffing          string
+		Remark            string
+		SubSortIndex      int
+		ExcludeFromSub    bool
+		ShareAddrStrategy string
+		ShareAddr         string
+		DisableFlow       bool
+		NodeID            *int
+		OriginNodeGuid    string
+	}
+	if err := tx.Model(&model.Inbound{}).Select(
+		"id, tag, port, protocol, enable, expiry_time, total, settings, stream_settings, sniffing, remark, sub_sort_index, exclude_from_sub, share_addr_strategy, share_addr, disable_flow, node_id, origin_node_guid",
+	).Where("id = ?", id).Take(&row).Error; err != nil {
+		return sum
+	}
+	var clients []model.ClientRecord
+	if err := tx.Model(&model.ClientRecord{}).
+		Select("clients.id, clients.email, clients.sub_id, clients.uuid, clients.password, clients.auth, clients.flow, clients.security, clients.secret, clients.total_gb, clients.expiry_time, clients.enable, clients.limit_ip, clients.limit_hwid, clients.comment, clients.group_name, clients.reset, clients.reset_day, clients.reset_weekday, clients.reset_max, clients.updated_at").
+		Joins("JOIN client_inbounds ON client_inbounds.client_id = clients.id").
+		Where("client_inbounds.inbound_id = ?", id).
+		Order("clients.id").Find(&clients).Error; err != nil {
+		return sum
+	}
+	var traffic []xray.ClientTraffic
+	if err := tx.Model(&xray.ClientTraffic{}).
+		Select("id, inbound_id, email, enable, expiry_time, total, reset, reset_day, reset_weekday, reset_max").
+		Where("inbound_id = ?", id).Order("id").Find(&traffic).Error; err != nil {
+		return sum
+	}
+	raw, _ := json.Marshal([3]any{row, clients, traffic})
+	return sha256.Sum256(raw)
 }
 
 // servedOutsideXray: these protocols run under their own manager, whose update

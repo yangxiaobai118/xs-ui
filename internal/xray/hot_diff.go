@@ -562,6 +562,58 @@ func routingWithoutReloadable(raw []byte) ([]byte, bool) {
 	return out, true
 }
 
+// hasEquivalentHandler recognizes a renamed inbound: same listener and clients under another tag.
+func hasEquivalentHandler(old *InboundConfig, inbounds []InboundConfig) bool {
+	candidate := *old
+	candidate.Tag = ""
+	for i := range inbounds {
+		other := inbounds[i]
+		other.Tag = ""
+		if inboundEqualNormalized(&candidate, &other) {
+			return true
+		}
+	}
+	return false
+}
+
+func ClientEmails(cfg *Config) map[string]struct{} {
+	emails := make(map[string]struct{})
+	if cfg == nil {
+		return emails
+	}
+	for i := range cfg.InboundConfigs {
+		addInboundClientEmails(emails, &cfg.InboundConfigs[i])
+	}
+	return emails
+}
+
+// InboundClientEmails returns every configured client email in one inbound.
+func InboundClientEmails(inbound *InboundConfig) map[string]struct{} {
+	emails := make(map[string]struct{})
+	addInboundClientEmails(emails, inbound)
+	return emails
+}
+
+func addInboundClientEmails(dst map[string]struct{}, inbound *InboundConfig) {
+	// TUIC ends its own clients' sessions, so its relay must not count as serving them.
+	if inbound == nil || inbound.TuicRelay {
+		return
+	}
+	var settings struct {
+		Clients []struct {
+			Email string
+		}
+	}
+	if err := json.Unmarshal(inbound.Settings, &settings); err != nil {
+		return
+	}
+	for _, client := range settings.Clients {
+		if client.Email != "" {
+			dst[client.Email] = struct{}{}
+		}
+	}
+}
+
 // inboundEqualNormalized compares two inbounds ignoring JSON formatting in
 // their raw sections, so a reformatted template does not read as a changed
 // inbound.

@@ -797,7 +797,13 @@
         "autoSystemWfpBlockLeakTooltip": "仅限 Windows，需配合自动系统路由：all 阻止 TUN 之外的一切流量，allexceptlan 同样如此但保留本地网络可达；dns 让 DNS（端口 53、853 及 DNS Client 服务）只走 TUN；windnsclient 只针对该服务；tcp、udp、icmp 阻止整个协议；指定端口请输入 tcp/端口、udp/端口、单独的端口或 起-止 范围；在前面加 CIDR（1.1.1.0/24:53、[::/0]:all）可将该值限定于这些地址；misconfigtun 阻止没有任何路由指向 TUN 的 IP 版本。凡是涵盖端口 53 的值都需设置 DNS 服务器。",
         "maxVersion": "最高版本",
         "headerName": "标头名称",
-        "headerValue": "标头值"
+        "headerValue": "标头值",
+        "pathRegenerateHint": "重新生成现有路径会使已分发的客户端链接和反向代理规则失效。",
+        "h2MaxFrameSize": "HTTP/2 最大帧大小",
+        "h2MaxFrameSizeHelp": "服务器接受的最大 HTTP/2 帧，单位为字节（16384–16777215）。许多客户端会据此为每个上传流分配最多 512 KiB 的缓冲区，因此设为 16384 可降低客户端内存占用，在 iOS 上尤为明显。较小的帧会略微增加上传开销。需要 Xray 26.10.31 或更高版本。对 HTTP/3 或位于反向代理、CDN 之后的情况无效。",
+        "h2MaxFrameSizeInvalid": "请输入 16384 到 16777215 之间的整数，或留空。",
+        "tunGuid": "适配器 GUID",
+        "tunGuidTooltip": "仅限 Windows：新建 Wintun 适配器时使用的 GUID。已有同名适配器时会沿用其自身的 GUID。留空则根据名称生成。"
       },
       "info": {
         "mode": "模式",
@@ -851,7 +857,19 @@
         }
       },
       "flow": "流控",
-      "resetSortOrder": "Reset sort order"
+      "resetSortOrder": "Reset sort order",
+      "changeIdLabel": "入站 ID（tag）",
+      "changeIdDesc": "仅供参考：仅检查当前面板本地模板中对当前 ID 的引用（不会检查远程节点标签）。保存仍走常规入站编辑流程，不会被此预览阻塞。",
+      "changeIdRenameWarning": "修改入站 ID 不是原子操作：活跃流量可能中断、入站流量统计可能受影响、已占用的 ID 在保存时可能被替换为自动生成的 ID，且路由/loopback 引用重写可能失败。不会检查远程节点标签；请避免在有活跃流量时重命名。",
+      "changeIdValid": "新 ID 在当前面板上看起来可用。",
+      "changeIdUnchanged": "ID 未更改。",
+      "changeIdAuto": "留空将在保存时自动生成 ID。",
+      "changeIdInvalid": "新 ID 可能不可用：{reason}。",
+      "changeIdRoutingRefs": "当前有 {count} 条本地路由规则引用此 ID。",
+      "changeIdLoopbackRefs": "当前有 {count} 个本地 loopback 出站引用此 ID。",
+      "changeIdReasonTooLong": "超过 {max} 个 UTF-8 字节",
+      "changeIdReasonInUse": "已被其他入站或 Xray 模板占用",
+      "changeIdCheckFailed": "无法检查新 ID：{reason}"
     },
     "clients": {
       "tabBasics": "基本",
@@ -1168,7 +1186,9 @@
       "fieldLimitHwid": "HWID 上限",
       "fieldAdTag": "广告标签",
       "fieldGroup": "分组",
-      "changes": "变更"
+      "changes": "变更",
+      "resetColumnWidths": "重置列宽",
+      "resizeColumn": "调整 {column} 列宽"
     },
     "groups": {
       "name": "名称",
@@ -1333,7 +1353,24 @@
       "pinnedCertPlaceholder": "base64 或 hex 的 SHA-256",
       "fetchPin": "获取",
       "pinFetched": "已获取节点当前证书",
-      "pinFetchFailed": "无法获取证书"
+      "pinFetchFailed": "无法获取证书",
+      "configSyncPending": "配置等待同步",
+      "configSyncPaused": "配置同步已暂停",
+      "configState": {
+        "title": "配置",
+        "masterSyncClear": "主面板同步队列为空",
+        "xrayReport": "Xray 报告",
+        "masterSyncClearTip": "没有配置等待从主面板同步。",
+        "pendingTip": "配置等待同步。",
+        "disabledTip": "节点已停用。",
+        "offlineTip": "节点离线。",
+        "subNodeTip": "只读子节点。",
+        "noStateTip": "未报告 Xray 状态。",
+        "noSyncStateTip": "未报告同步状态。"
+      },
+      "fleet": {
+        "connectionDetails": "连接详情"
+      }
     },
     "settings": {
       "defaultTag": "默认",
@@ -2037,7 +2074,27 @@
       "wechatEvents": "事件告警",
       "wechatEventsDesc": "选择需要发送微信通知的面板事件，并设置告警阈值。",
       "subPageEnable": "Enable subscription page",
-      "subPageEnableDesc": "When off, the HTML subscription page (and its ?format=info data) returns 404 while normal subscription responses (Base64, JSON, Clash) keep working. The built-in profile page link is no longer announced."
+      "subPageEnableDesc": "When off, the HTML subscription page (and its ?format=info data) returns 404 while normal subscription responses (Base64, JSON, Clash) keep working. The built-in profile page link is no longer announced.",
+      "subHwidManualImportOnPage": "HWID 限制下仍显示需手动导入的配置",
+      "subHwidManualImportOnPageDesc": "对于设置了 HWID 限制的订阅，订阅页面仍会显示 Telegram、AmneziaVPN 和路由器需要手动导入的 MTProto、WireGuard 和 AmneziaWG 配置。任何打开订阅链接的人都可以复制这些配置：它们不绑定设备。Telegram 机器人也会向客户端发送这些配置。",
+      "eventGroupClient": "客户端",
+      "subLeakAlertEnable": "疑似共享订阅",
+      "subLeakAlertEnableDesc": "提醒不保证送达。外部通知服务会收到客户端邮箱及 IP 地址或 IPv6 /64 前缀的样本。使用多个地址可能是正常行为。",
+      "subLeakAlertMaxIPs": "不同地址数上限",
+      "subLeakAlertMaxIPsDesc": "达到容量上限时，计数可能仅为下限。",
+      "subLeakAlertWindowHours": "检测窗口（小时）",
+      "subLeakAlertWindowHoursDesc": "历史记录仅存于内存，重新加载、重启或淘汰条目时会丢失。IPv6 按 /64 分组。",
+      "eventSubLeakDetected": "疑似共享订阅",
+      "eventClientTrafficHigh": "流量过高",
+      "eventClientTrafficRule": "<minutes/> 分钟内超过 <mb/> MB",
+      "inboundListOrder": "入站列表排序",
+      "inboundListOrderDesc": "设置面板中入站列表的默认排序方式，适用于本地入站以及从各节点纳管的入站。",
+      "inboundListOrderOptionId": "ID",
+      "inboundListOrderOptionRemark": "备注",
+      "inboundListOrderOptionPort": "端口",
+      "inboundListOrderOptionProtocol": "协议",
+      "inboundListOrderOptionSubSortIndex": "订阅排序",
+      "subHappPresetRussia": "俄罗斯直连规则 (Russia Bypass)"
     },
     "xray": {
       "importRules": "导入规则",
@@ -2449,7 +2506,11 @@
           "routeThroughXray": "routeThroughXray 没有内核模式实现，会使隧道没有出站路径"
         },
         "kernelMode": "内核模式",
-        "kernelModeHint": "使用 AmneziaWG 内核模块而非内置用户态协议栈运行此入站。通常更快，尤其在高延迟链路上，但 Xray 路由、嗅探、IPv6 和端口转发不适用于其对等端。需要主机上安装 AmneziaWG 内核模块和 amneziawg-tools。"
+        "kernelModeHint": "使用 AmneziaWG 内核模块而非内置用户态协议栈运行此入站。通常更快，尤其在高延迟链路上，但 Xray 路由、嗅探、IPv6 和端口转发不适用于其对等端。需要主机上安装 AmneziaWG 内核模块和 amneziawg-tools。",
+        "clientVersion": "客户端的 AmneziaWG 版本",
+        "clientVersionHint": "选择所有客户端都支持的最新版本。选择版本会生成新的参数。",
+        "regenerateConfirmTitle": "生成新的混淆参数？",
+        "regenerateConfirmContent": "保存后，每个现有客户端都必须重新导入配置才能连接。"
       },
       "tuic": {
         "congestionControl": "拥塞控制算法",
@@ -2567,7 +2628,12 @@
         "poolSize": "池大小"
       },
       "defaultOutbound": "默认出站",
-      "defaultOutboundDesc": "未匹配任何路由规则的流量走此出站（列表中的第一个出站）。"
+      "defaultOutboundDesc": "未匹配任何路由规则的流量走此出站（列表中的第一个出站）。",
+      "importPreviewTitle": "导入预览",
+      "importPreviewStats": "导入：{imported} · 重复：{duplicates} · 保留托管规则：{managed} · 跳过文件中的托管规则：{skipped}",
+      "importModeMerge": "追加",
+      "importModeReplace": "替换用户规则",
+      "importModeHint": "追加会保留现有规则。替换只替换用户规则；面板管理的 API、DNS 放行和均衡器规则始终保留。"
     },
     "hosts": {
       "addHost": "添加主机",
@@ -2636,7 +2702,8 @@
         "allowInsecure": "跳过 TLS 证书验证（allowInsecure / skip-cert-verify）。",
         "vlessRoute": "嵌入 UUID 的单个 VLESS 路由值（0-65535），例如 443。留空表示不路由。",
         "mihomoX25519": "仅 Mihomo：REALITY 握手只使用普通 X25519，不带 ML-KEM（support-x25519mlkem768: false）。适用于运行 Xray-core 26.9.8 以下、不要求 ML-KEM 的服务器。",
-        "remark": "此主机的纯文本标签。在备注模板中使用 {{HOST}} 可将其包含在配置名称中。"
+        "remark": "此主机的纯文本标签。在备注模板中使用 {{HOST}} 可将其包含在配置名称中。",
+        "pinFetchUnavailable": "自动获取需要单一明确的 TCP/TLS 目标，仅读取呈现的叶证书，不验证所有客户端/CDN 路径上的身份。仍可手动输入。"
       },
       "remarkVars": {
         "title": "模板变量",
@@ -3043,7 +3110,10 @@
       "guideAndroid": "🤖 <b>安卓</b>\n1. 从 Google Play 安装 <b>v2rayNG</b> 或 <b>Hiddify</b>。\n2. 在本机器人中打开订阅链接页面，复制您的订阅地址。\n3. 在应用中点击 <b>+</b> → <b>Import from clipboard</b>。\n4. 更新订阅，选择服务器并连接。",
       "guideWindows": "🪟 <b>Windows</b>\n1. 安装 <b>Hiddify</b> 或 <b>v2rayN</b>。\n2. 在本机器人中打开订阅链接页面，复制您的订阅地址。\n3. 在应用中添加订阅并粘贴地址。\n4. 更新订阅，选择服务器并连接。",
       "guideMacos": "💻 <b>macOS</b>\n1. 安装 <b>Hiddify</b> 或 <b>V2Box</b>。\n2. 在本机器人中打开订阅链接页面，复制您的订阅地址。\n3. 在应用中添加订阅并粘贴地址。\n4. 更新订阅，选择服务器并连接。",
-      "guideLinux": "🐧 <b>Linux</b>\n1. 安装 <b>Hiddify</b>（AppImage）或 <b>Nekoray</b>。\n2. 在本机器人中打开订阅链接页面，复制您的订阅地址。\n3. 在应用中添加订阅并粘贴地址。\n4. 更新订阅，选择服务器并连接。"
+      "guideLinux": "🐧 <b>Linux</b>\n1. 安装 <b>Hiddify</b>（AppImage）或 <b>Nekoray</b>。\n2. 在本机器人中打开订阅链接页面，复制您的订阅地址。\n3. 在应用中添加订阅并粘贴地址。\n4. 更新订阅，选择服务器并连接。",
+      "subLeakDetected": "疑似共享订阅：{{ .Hours }} 小时内有 {{ .Count }} 个不同地址（上限 {{ .Limit }}）",
+      "clientTrafficHigh": "客户端流量在 {{ .Minutes }} 分钟内超过 {{ .Limit }} MB",
+      "clientTrafficMore": "…以及另外 {{ .Count }} 个"
     },
     "buttons": {
       "closeKeyboard": "❌ 关闭键盘",
@@ -3289,5 +3359,10 @@
       "trafficRemaining": "xs-ui 剩余流量",
       "trafficQuotaUnset": "未配置额度"
     }
+  },
+  "unsavedChanges": {
+    "title": "未保存的更改",
+    "discardMessage": "您有尚未保存的更改。确定要离开此页面并丢弃吗？",
+    "leave": "离开"
   }
 }

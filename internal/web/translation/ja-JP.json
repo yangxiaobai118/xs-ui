@@ -797,7 +797,13 @@
         "autoSystemWfpBlockLeakTooltip": "Windows のみ（自動システムルートと併用）：all は TUN の外をすべて遮断し、allexceptlan は同様ですがローカルネットワークには到達できます。dns は DNS（ポート 53・853 と DNS Client サービス）を TUN 内に留めます。windnsclient はそのサービスのみを対象にします。tcp・udp・icmp はプロトコル全体を遮断します。特定のポートは tcp/ポート、udp/ポート、ポート番号のみ、または 下限-上限 の範囲で入力します。先頭に CIDR（1.1.1.0/24:53、[::/0]:all）を付けると、そのアドレスだけに限定されます。misconfigtun は TUN へのルートがない IP バージョンを遮断します。ポート 53 を含む値には DNS サーバーが必要です。",
         "maxVersion": "最大バージョン",
         "headerName": "ヘッダー名",
-        "headerValue": "ヘッダー値"
+        "headerValue": "ヘッダー値",
+        "pathRegenerateHint": "既存のパスを再生成すると、配布済みのクライアントリンクとリバースプロキシのルールが使えなくなります。",
+        "h2MaxFrameSize": "HTTP/2 最大フレームサイズ",
+        "h2MaxFrameSizeHelp": "サーバーが受け入れる HTTP/2 フレームの最大サイズ（バイト、16384～16777215）。多くのクライアントはこの値に合わせてアップロードストリームごとに最大 512 KiB のバッファを確保するため、16384 にするとクライアントのメモリ使用量が減ります（特に iOS）。フレームを小さくすると、アップロード時のオーバーヘッドが少し増えます。Xray 26.10.31 以降が必要です。HTTP/3 の場合や、リバースプロキシまたは CDN の背後では効果がありません。",
+        "h2MaxFrameSizeInvalid": "16384～16777215 の整数を入力するか、空欄にしてください。",
+        "tunGuid": "アダプターの GUID",
+        "tunGuidTooltip": "Windows のみ：新しく作成する Wintun アダプターの GUID。同じ名前のアダプターが既にある場合は、その GUID のまま再利用されます。空欄の場合は名前から生成されます。"
       },
       "info": {
         "mode": "モード",
@@ -851,7 +857,19 @@
         }
       },
       "flow": "Flow",
-      "resetSortOrder": "Reset sort order"
+      "resetSortOrder": "Reset sort order",
+      "changeIdLabel": "インバウンドID（tag）",
+      "changeIdDesc": "参考情報のみ：このパネルのローカルテンプレート内で現在のIDを参照している箇所のみを確認します（リモートノードのタグは確認しません）。保存は通常のエディターで行われ、このプレビューでブロックされません。",
+      "changeIdRenameWarning": "インバウンドIDの変更はアトミックではありません。アクティブな通信が切断されたり、インバウンドのトラフィック計測に影響が出たり、使用中のIDは保存時に自動生成IDへ置き換わったり、ルーティング／loopback参照の書き換えに失敗する可能性があります。リモートノードのタグは確認されません。通信中の変更は避けてください。",
+      "changeIdValid": "新しいIDはこのパネルで利用可能に見えます。",
+      "changeIdUnchanged": "IDは変更されていません。",
+      "changeIdAuto": "空のままにすると保存時にIDが自動生成されます。",
+      "changeIdInvalid": "新しいIDは使用できない可能性があります：{reason}。",
+      "changeIdRoutingRefs": "{count} 件のローカルルーティングルールが現在このIDを参照しています。",
+      "changeIdLoopbackRefs": "{count} 件のローカルloopbackアウトバウンドが現在このIDを参照しています。",
+      "changeIdReasonTooLong": "{max} UTF-8バイトを超えています",
+      "changeIdReasonInUse": "別のインバウンドまたはXrayテンプレートで既に使用されています",
+      "changeIdCheckFailed": "新しいIDを確認できませんでした：{reason}"
     },
     "clients": {
       "tabBasics": "基本",
@@ -1168,7 +1186,9 @@
       "fieldLimitHwid": "HWID 上限",
       "fieldAdTag": "広告タグ",
       "fieldGroup": "グループ",
-      "changes": "変更"
+      "changes": "変更",
+      "resetColumnWidths": "列幅をリセット",
+      "resizeColumn": "{column} 列の幅を変更"
     },
     "groups": {
       "name": "名前",
@@ -1333,7 +1353,24 @@
       "pinnedCertPlaceholder": "base64 または hex の SHA-256",
       "fetchPin": "取得",
       "pinFetched": "ノードの現在の証明書を取得しました",
-      "pinFetchFailed": "証明書を取得できませんでした"
+      "pinFetchFailed": "証明書を取得できませんでした",
+      "configSyncPending": "設定の同期を保留中",
+      "configSyncPaused": "設定の同期を一時停止中",
+      "configState": {
+        "title": "設定",
+        "masterSyncClear": "マスター同期の待機なし",
+        "xrayReport": "Xray の報告",
+        "masterSyncClearTip": "マスター同期を待つ設定はありません。",
+        "pendingTip": "設定の同期待ちです。",
+        "disabledTip": "ノードは無効です。",
+        "offlineTip": "ノードはオフラインです。",
+        "subNodeTip": "読み取り専用サブノード。",
+        "noStateTip": "Xray の状態は未報告です。",
+        "noSyncStateTip": "同期状態は報告されていません。"
+      },
+      "fleet": {
+        "connectionDetails": "接続の詳細"
+      }
     },
     "settings": {
       "defaultTag": "デフォルト",
@@ -2037,7 +2074,27 @@
       "wechatEvents": "イベントアラート",
       "wechatEventsDesc": "WeChat 通知を送信するイベントとアラートのしきい値を選択します。",
       "subPageEnable": "Enable subscription page",
-      "subPageEnableDesc": "When off, the HTML subscription page (and its ?format=info data) returns 404 while normal subscription responses (Base64, JSON, Clash) keep working. The built-in profile page link is no longer announced."
+      "subPageEnableDesc": "When off, the HTML subscription page (and its ?format=info data) returns 404 while normal subscription responses (Base64, JSON, Clash) keep working. The built-in profile page link is no longer announced.",
+      "subHwidManualImportOnPage": "HWID 制限時も手動インポート用の設定を表示",
+      "subHwidManualImportOnPageDesc": "HWID 制限のあるサブスクリプションでも、Telegram、AmneziaVPN、ルーターが手動でインポートする MTProto、WireGuard、AmneziaWG の設定をサブスクリプションページに表示します。サブスクリプションのリンクを開いた人は誰でもコピーできます。これらの設定は端末に紐付けられません。Telegram ボットもクライアントに同じ設定を送信します。",
+      "eventGroupClient": "クライアント",
+      "subLeakAlertEnable": "サブスクリプション共有の疑い",
+      "subLeakAlertEnableDesc": "通知の配信は保証されません。外部通知サービスには、クライアントのメールアドレスと IP アドレスまたは IPv6 /64 プレフィックスのサンプルが送信されます。複数のアドレスは正当な利用でも発生します。",
+      "subLeakAlertMaxIPs": "異なるアドレスの上限",
+      "subLeakAlertMaxIPsDesc": "容量に達した場合、件数は下限値になることがあります。",
+      "subLeakAlertWindowHours": "検知期間（時間）",
+      "subLeakAlertWindowHoursDesc": "履歴はメモリ内にあり、再読み込み、再起動、または追い出し時に失われます。IPv6 は /64 単位で集計します。",
+      "eventSubLeakDetected": "サブスクリプション共有の疑い",
+      "eventClientTrafficHigh": "高トラフィック",
+      "eventClientTrafficRule": "<minutes/> 分以内に <mb/> MB 超",
+      "inboundListOrder": "インバウンド一覧の並び順",
+      "inboundListOrderDesc": "パネルのインバウンド一覧の既定の並び順です。ローカルのインバウンドと、すべてのノードから取り込んだインバウンドに適用されます。",
+      "inboundListOrderOptionId": "ID",
+      "inboundListOrderOptionRemark": "備考",
+      "inboundListOrderOptionPort": "ポート",
+      "inboundListOrderOptionProtocol": "プロトコル",
+      "inboundListOrderOptionSubSortIndex": "サブスクリプション順",
+      "subHappPresetRussia": "ロシア向けバイパス"
     },
     "xray": {
       "importRules": "ルールをインポート",
@@ -2449,7 +2506,11 @@
           "routeThroughXray": "routeThroughXray にはカーネルモードの実装がなく、トンネルの出口がなくなります"
         },
         "kernelMode": "カーネルモード",
-        "kernelModeHint": "このインバウンドを内蔵のユーザースペーススタックではなく AmneziaWG カーネルモジュールで実行します。特に遅延の大きい回線では通常高速ですが、Xray のルーティング、スニッフィング、IPv6、ポート転送はそのピアに適用されません。ホストに AmneziaWG カーネルモジュールと amneziawg-tools が必要です。"
+        "kernelModeHint": "このインバウンドを内蔵のユーザースペーススタックではなく AmneziaWG カーネルモジュールで実行します。特に遅延の大きい回線では通常高速ですが、Xray のルーティング、スニッフィング、IPv6、ポート転送はそのピアに適用されません。ホストに AmneziaWG カーネルモジュールと amneziawg-tools が必要です。",
+        "clientVersion": "クライアントのAmneziaWGバージョン",
+        "clientVersionHint": "すべてのクライアントが対応する最新のバージョンを選択してください。バージョンを選ぶとパラメーターが新しく生成されます。",
+        "regenerateConfirmTitle": "新しい難読化パラメータを生成しますか？",
+        "regenerateConfirmContent": "保存後、既存のすべてのクライアントは接続するために設定をインポートし直す必要があります。"
       },
       "tuic": {
         "congestionControl": "輻輳制御",
@@ -2567,7 +2628,12 @@
         "poolSize": "プールサイズ"
       },
       "defaultOutbound": "デフォルトアウトバウンド",
-      "defaultOutboundDesc": "ルーティング規則に一致しないトラフィックはこのアウトバウンドを使います（一覧の先頭）。"
+      "defaultOutboundDesc": "ルーティング規則に一致しないトラフィックはこのアウトバウンドを使います（一覧の先頭）。",
+      "importPreviewTitle": "インポートプレビュー",
+      "importPreviewStats": "インポート: {imported} · 重複: {duplicates} · 管理ルール保持: {managed} · ファイル内の管理ルールをスキップ: {skipped}",
+      "importModeMerge": "追加",
+      "importModeReplace": "ユーザールールを置換",
+      "importModeHint": "追加は既存ルールを保持します。置換はユーザールールのみを置き換え、パネル管理の API・DNS 許可・バランサールールは常に保持します。"
     },
     "hosts": {
       "addHost": "ホストを追加",
@@ -2636,7 +2702,8 @@
         "allowInsecure": "TLS 証明書の検証をスキップします（allowInsecure / skip-cert-verify）。",
         "vlessRoute": "UUID に埋め込まれる単一の VLESS ルート値（0〜65535）。例: 443。なしの場合は空欄にします。",
         "mihomoX25519": "Mihomo のみ: ML-KEM を使わず通常の X25519 で REALITY ハンドシェイクを行います (support-x25519mlkem768: false)。ML-KEM を必要としない Xray-core 26.9.8 未満のサーバー向けです。",
-        "remark": "このホストのプレーンなラベル。設定名に含めるには、備考テンプレートに {{HOST}} を挿入します。"
+        "remark": "このホストのプレーンなラベル。設定名に含めるには、備考テンプレートに {{HOST}} を挿入します。",
+        "pinFetchUnavailable": "自動取得には単一の明確なTCP/TLSターゲットが必要であり、すべてのクライアント/CDN経路での身元検証を行わずに提示されたリーフ証明書を参照します。手動入力は引き続き利用できます。"
       },
       "remarkVars": {
         "title": "テンプレート変数",
@@ -3043,7 +3110,10 @@
       "guideAndroid": "🤖 <b>Android</b>\n1. Google Play から <b>v2rayNG</b> または <b>Hiddify</b> をインストールします。\n2. このボットの購読リンクのページを開き、購読 URL をコピーします。\n3. アプリで <b>+</b> → <b>Import from clipboard</b> をタップします。\n4. 購読を更新し、サーバーを選んで接続します。",
       "guideWindows": "🪟 <b>Windows</b>\n1. <b>Hiddify</b> または <b>v2rayN</b> をインストールします。\n2. このボットの購読リンクのページを開き、購読 URL をコピーします。\n3. アプリで購読を追加し、URL を貼り付けます。\n4. 購読を更新し、サーバーを選んで接続します。",
       "guideMacos": "💻 <b>macOS</b>\n1. <b>Hiddify</b> または <b>V2Box</b> をインストールします。\n2. このボットの購読リンクのページを開き、購読 URL をコピーします。\n3. アプリで購読を追加し、URL を貼り付けます。\n4. 購読を更新し、サーバーを選んで接続します。",
-      "guideLinux": "🐧 <b>Linux</b>\n1. <b>Hiddify</b> (AppImage) または <b>Nekoray</b> をインストールします。\n2. このボットの購読リンクのページを開き、購読 URL をコピーします。\n3. アプリで購読を追加し、URL を貼り付けます。\n4. 購読を更新し、サーバーを選んで接続します。"
+      "guideLinux": "🐧 <b>Linux</b>\n1. <b>Hiddify</b> (AppImage) または <b>Nekoray</b> をインストールします。\n2. このボットの購読リンクのページを開き、購読 URL をコピーします。\n3. アプリで購読を追加し、URL を貼り付けます。\n4. 購読を更新し、サーバーを選んで接続します。",
+      "subLeakDetected": "サブスクリプション共有の疑い：{{ .Hours }} 時間以内に {{ .Count }} 個の異なるアドレス（上限 {{ .Limit }}）",
+      "clientTrafficHigh": "クライアントのトラフィックが {{ .Minutes }} 分以内に {{ .Limit }} MB を超えました",
+      "clientTrafficMore": "…ほか {{ .Count }} 件"
     },
     "buttons": {
       "closeKeyboard": "❌ キーボードを閉じる",
@@ -3289,5 +3359,10 @@
       "trafficRemaining": "xs-ui 残りの通信量",
       "trafficQuotaUnset": "上限未設定"
     }
+  },
+  "unsavedChanges": {
+    "title": "未保存の変更",
+    "discardMessage": "保存されていない変更があります。このページを離れて破棄しますか？",
+    "leave": "離れる"
   }
 }

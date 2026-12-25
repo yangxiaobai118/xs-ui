@@ -68,6 +68,43 @@ func hasRoutingMatcherValue(raw any) bool {
 	}
 }
 
+// inboundTagRefCounts counts local routing rules and loopback outbounds referencing tag.
+func inboundTagRefCounts(raw string, tag string) (routingRefs int, loopbackRefs int, err error) {
+	if tag == "" {
+		return 0, 0, nil
+	}
+	var cfg map[string]any
+	if err := json.Unmarshal([]byte(UnwrapXrayTemplateConfig(raw)), &cfg); err != nil {
+		return 0, 0, err
+	}
+	for _, rule := range routingRulesFromCfg(cfg) {
+		for _, candidate := range readInboundTags(rule["inboundTag"]) {
+			if candidate == tag {
+				routingRefs++
+				break
+			}
+		}
+	}
+	for _, outIface := range outboundsFromCfg(cfg) {
+		out, ok := outIface.(map[string]any)
+		if !ok {
+			continue
+		}
+		proto, _ := out["protocol"].(string)
+		if !strings.EqualFold(proto, "loopback") {
+			continue
+		}
+		settings, ok := out["settings"].(map[string]any)
+		if !ok {
+			continue
+		}
+		if candidate, _ := settings["inboundTag"].(string); candidate == tag {
+			loopbackRefs++
+		}
+	}
+	return routingRefs, loopbackRefs, nil
+}
+
 func replaceInboundTagInRules(rules []map[string]any, oldTag, newTag string) bool {
 	changed := false
 	for _, rule := range rules {

@@ -302,21 +302,22 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 // node/xray state is unchanged, and export per-job duration/skipped/error
 // counters.
 const (
-	cadenceXrayRunning   = "@every 1s"
-	cadenceRealityWatch  = "@every 10m"
-	cadenceXrayRestart   = "@every 30s"
-	cadenceXrayTraffic   = "@every 5s"
-	cadenceMtproto       = "@every 10s"
-	cadenceAmneziaWG     = "@every 10s"
-	cadenceTuic          = "@every 10s"
-	cadenceClientIPScan  = "@every 10s"
-	cadenceNodeHeartbeat = "@every 5s"
-	cadenceNodeTraffic   = "@every 5s"
-	cadenceOutboundSub   = "@every 5m"
-	cadenceReapOrphans   = "@every 5m"
-	cadenceRemoteRouting = "@every 5m"
-	cadenceXrayLogPrune  = "@every 10m"
-	cadenceCheckHash     = "@every 2m"
+	cadenceXrayRunning    = "@every 1s"
+	cadenceRealityWatch   = "@every 10m"
+	cadenceXrayRestart    = "@every 30s"
+	cadenceXrayTraffic    = "@every 5s"
+	cadenceMtproto        = "@every 10s"
+	cadenceAmneziaWG      = "@every 10s"
+	cadenceTuic           = "@every 10s"
+	cadenceSingboxTraffic = "@every 10s"
+	cadenceClientIPScan   = "@every 10s"
+	cadenceNodeHeartbeat  = "@every 5s"
+	cadenceNodeTraffic    = "@every 5s"
+	cadenceOutboundSub    = "@every 5m"
+	cadenceReapOrphans    = "@every 5m"
+	cadenceRemoteRouting  = "@every 5m"
+	cadenceXrayLogPrune   = "@every 10m"
+	cadenceCheckHash      = "@every 2m"
 	// cpu.Percent samples over a full minute (blocking), so a finer cadence just
 	// stacks overlapping samplers; subscribers rate-limit alerts to 1/min anyway.
 	cadenceCPUAlarm    = "@every 1m"
@@ -360,7 +361,7 @@ func (s *Server) startTask(restartXray bool, loc *time.Location) {
 		defer cancel()
 		(&service.OpsService{}).CheckMonitor(ctx)
 	})
-	_, _ = s.cron.AddFunc("@every 1m", func() {
+	_, _ = s.cron.AddFunc(cadenceSingboxTraffic, func() {
 		(&service.SingboxService{}).CollectTraffic()
 	})
 	_, _ = s.cron.AddFunc("@every 6h", func() {
@@ -403,6 +404,8 @@ func (s *Server) startTask(restartXray bool, loc *time.Location) {
 	_, _ = s.cron.AddFunc("@every 30s", func() {
 		_ = (&service.SingboxService{}).EnsureRunning()
 	})
+	_, _ = s.cron.AddJob("@every "+job.SubLeakAlertPeriod.String(), job.NewSubLeakAlertJob())
+	_, _ = s.cron.AddJob("@every "+job.ClientTrafficAlertPeriod.String(), job.NewClientTrafficAlertJob())
 
 	// check client ips from log file every 10 sec
 	_, _ = s.cron.AddJob(cadenceClientIPScan, job.NewCheckClientIpJob())

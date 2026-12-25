@@ -1,5 +1,5 @@
 import { lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { HTMLAttributes, ReactNode } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
@@ -31,6 +31,7 @@ import type { ColumnsType, TableProps } from 'antd/es/table';
 import {
   CheckCircleOutlined,
   ClockCircleOutlined,
+  CopyOutlined,
   DeleteOutlined,
   DisconnectOutlined,
   DownloadOutlined,
@@ -77,7 +78,6 @@ import { IntlUtil, SizeFormatter } from '@/utils';
 import { setMessageInstance } from '@/utils/messageBus';
 import { LazyMount } from '@/components/utility';
 import {
-  SPEED_COLUMN_WIDTH,
   SPEED_TAG_CLASS_NAME,
   SPEED_TAG_STYLE,
 } from '@/components/utility/speedTagStyle';
@@ -96,6 +96,9 @@ const PromptModal = lazy(() => import('@/components/feedback/PromptModal'));
 import { ClientInboundChips, ClientRowActions } from './RowCells';
 import ClientColumnPicker from './ClientColumnPicker';
 import { clientColumnOptions, hideClientColumns, useHiddenClientColumns } from './columnVisibility';
+import ResizableHeaderCell from './ResizableHeaderCell';
+import { CLIENT_COLUMN_SIZING, useClientColumnWidths } from './useColumnWidths';
+import type { ClientColumnKey } from './useColumnWidths';
 import { emptyFilters, activeFilterCount } from './filters';
 import type { ClientFilters } from './filters';
 import './ClientsPage.css';
@@ -402,6 +405,7 @@ export default function ClientsPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [formMode, setFormMode] = useState<'add' | 'edit'>('add');
   const [editingClient, setEditingClient] = useState<ClientRecord | null>(null);
+  const [cloneOf, setCloneOf] = useState<ClientRecord | null>(null);
   const [editingAttachedIds, setEditingAttachedIds] = useState<number[]>([]);
   const [editingExternalLinks, setEditingExternalLinks] = useState<ExternalLink[]>([]);
   const [editingTunnelAllowedIPs, setEditingTunnelAllowedIPs] = useState<Record<number, string>>(
@@ -686,6 +690,7 @@ export default function ClientsPage() {
   function onAdd() {
     setFormMode('add');
     setEditingClient(null);
+    setCloneOf(null);
     setEditingAttachedIds([]);
     setEditingExternalLinks([]);
     setEditingTunnelAllowedIPs({});
@@ -697,6 +702,7 @@ export default function ClientsPage() {
       const row = rowsByEmail.current.get(email);
       if (!row) return;
       setFormMode('edit');
+      setCloneOf(null);
       // Paged list omits per-client secrets to keep the row payload tiny;
       // edit needs them, so fetch the full record first.
       const full = await hydrate(row.email);
@@ -705,6 +711,24 @@ export default function ClientsPage() {
       const ids = full?.inboundIds ?? (Array.isArray(row.inboundIds) ? row.inboundIds : []);
       setEditingAttachedIds([...ids]);
       setEditingExternalLinks(Array.isArray(full?.externalLinks) ? [...full.externalLinks] : []);
+      setEditingTunnelAllowedIPs(full?.tunnelAllowedIPs ?? {});
+      setFormOpen(true);
+    },
+    [hydrate],
+  );
+
+  const onClone = useCallback(
+    async (email: string) => {
+      const row = rowsByEmail.current.get(email);
+      if (!row) return;
+      const full = await hydrate(row.email);
+      const merged: ClientRecord = full ? { ...row, ...full.client } : { ...row };
+      setFormMode('add');
+      setEditingClient(null);
+      setCloneOf(merged);
+      const ids = full?.inboundIds ?? (Array.isArray(row.inboundIds) ? row.inboundIds : []);
+      setEditingAttachedIds([...ids]);
+      setEditingExternalLinks([]);
       setEditingTunnelAllowedIPs(full?.tunnelAllowedIPs ?? {});
       setFormOpen(true);
     },
@@ -1055,12 +1079,37 @@ export default function ClientsPage() {
     if (pag?.pageSize) setPageSizeChoice(pag.pageSize);
   };
 
+  const {
+    hasCustomWidths,
+    widthFor,
+    previewColumnWidth,
+    commitColumnWidth,
+    discardColumnPreview,
+    resetColumnWidth,
+    resetAllWidths,
+  } = useClientColumnWidths();
+  const headerCellFor = useCallback(
+    (key: ClientColumnKey, label: string) => () =>
+      ({
+        columnKey: key,
+        resizeLabel: t('pages.clients.resizeColumn', { column: label }),
+        minWidth: CLIENT_COLUMN_SIZING[key].minWidth,
+        onResize: (width: number) => previewColumnWidth(key, width),
+        onResizeEnd: (width: number) => commitColumnWidth(key, width),
+        onResizeCancel: discardColumnPreview,
+        onResetWidth: () => resetColumnWidth(key),
+      }) as HTMLAttributes<HTMLElement>,
+    [t, previewColumnWidth, commitColumnWidth, discardColumnPreview, resetColumnWidth],
+  );
+  const tableComponents = useMemo(() => ({ header: { cell: ResizableHeaderCell } }), []);
+
   const baseColumns = useMemo<ColumnsType<ClientRecord>>(
     () => [
       {
         title: t('pages.clients.actions'),
         key: 'actions',
-        width: 200,
+        width: widthFor('actions'),
+        onHeaderCell: headerCellFor('actions', t('pages.clients.actions')),
         render: (_v, record) => (
           <ClientRowActions
             email={record.email}
@@ -1068,6 +1117,7 @@ export default function ClientsPage() {
             onShowInfo={onShowInfo}
             onResetTraffic={onResetTraffic}
             onEdit={onEdit}
+            onClone={onClone}
             onDelete={onDelete}
           />
         ),
@@ -1075,7 +1125,8 @@ export default function ClientsPage() {
       {
         title: t('pages.clients.enabled'),
         key: 'enable',
-        width: 80,
+        width: widthFor('enable'),
+        onHeaderCell: headerCellFor('enable', t('pages.clients.enabled')),
         render: (_v, record) => (
           <Switch
             checked={!!record.enable}
@@ -1089,7 +1140,8 @@ export default function ClientsPage() {
       {
         title: t('pages.clients.online'),
         key: 'online',
-        width: 90,
+        width: widthFor('online'),
+        onHeaderCell: headerCellFor('online', t('pages.clients.online')),
         render: (_v, record) => {
           const bucket = clientBucket(record);
           const lastOnline = record.traffic?.lastOnline ?? 0;
@@ -1120,7 +1172,8 @@ export default function ClientsPage() {
       {
         title: t('pages.clients.client'),
         key: 'email',
-        width: 220,
+        width: widthFor('email'),
+        onHeaderCell: headerCellFor('email', t('pages.clients.client')),
         render: (_v, record) => (
           <div className="email-cell">
             <span className="email">{record.email}</span>
@@ -1136,7 +1189,8 @@ export default function ClientsPage() {
       {
         title: t('pages.clients.group'),
         key: 'group',
-        width: 130,
+        width: widthFor('group'),
+        onHeaderCell: headerCellFor('group', t('pages.clients.group')),
         hidden: allGroups.length === 0,
         render: (_v, record) => {
           if (!record.group) return <Typography.Text type="secondary">—</Typography.Text>;
@@ -1164,7 +1218,8 @@ export default function ClientsPage() {
       {
         title: t('pages.clients.attachedInbounds'),
         key: 'inboundIds',
-        width: 170,
+        width: widthFor('inboundIds'),
+        onHeaderCell: headerCellFor('inboundIds', t('pages.clients.attachedInbounds')),
         render: (_v, record) => {
           return (
             <ClientInboundChips
@@ -1180,7 +1235,8 @@ export default function ClientsPage() {
       {
         title: t('pages.clients.traffic'),
         key: 'traffic',
-        width: 300,
+        width: widthFor('traffic'),
+        onHeaderCell: headerCellFor('traffic', t('pages.clients.traffic')),
         render: (_v, record) => (
           <ClientTrafficCell
             up={record.traffic?.up}
@@ -1194,7 +1250,8 @@ export default function ClientsPage() {
       {
         title: t('pages.clients.speed'),
         key: 'speed',
-        width: SPEED_COLUMN_WIDTH,
+        width: widthFor('speed'),
+        onHeaderCell: headerCellFor('speed', t('pages.clients.speed')),
         align: 'center',
         render: (_v, record) => {
           const speed = clientSpeed[record.email];
@@ -1211,13 +1268,15 @@ export default function ClientsPage() {
       {
         title: t('pages.clients.remaining'),
         key: 'remaining',
-        width: 130,
+        width: widthFor('remaining'),
+        onHeaderCell: headerCellFor('remaining', t('pages.clients.remaining')),
         render: (_v, record) => <Tag color={remainingColor(record)}>{remainingLabel(record)}</Tag>,
       },
       {
         title: t('pages.clients.duration'),
         key: 'expiryTime',
-        width: 130,
+        width: widthFor('expiryTime'),
+        onHeaderCell: headerCellFor('expiryTime', t('pages.clients.duration')),
         render: (_v, record) => (
           <Tooltip title={expiryLabel(record)}>
             <Tag color={expiryColor(record)}>
@@ -1239,6 +1298,8 @@ export default function ClientsPage() {
       datepicker,
       trafficDiff,
       clientSpeed,
+      widthFor,
+      headerCellFor,
     ],
   );
 
@@ -1249,6 +1310,20 @@ export default function ClientsPage() {
     () => hideClientColumns(baseColumns, hiddenColumns),
     [baseColumns, hiddenColumns],
   );
+  // Explicit numeric scroll.x prevents AntD from emitting width:auto (which
+  // disables CSS table-layout:fixed and inflates every column proportionally).
+  const tableScrollX = useMemo(() => {
+    let totalWidth = 32;
+    for (const col of columns) {
+      if (col.hidden) continue;
+      if (typeof col.width === 'number') {
+        totalWidth += col.width;
+      } else if (col.key === 'email') {
+        totalWidth += CLIENT_COLUMN_SIZING.email.minWidth;
+      }
+    }
+    return totalWidth;
+  }, [columns]);
 
   const rowClassName = useCallback(
     (record: ClientRecord) => {
@@ -1272,6 +1347,7 @@ export default function ClientsPage() {
 
   const rowSelection = {
     selectedRowKeys,
+    preserveSelectedRowKeys: true,
     onChange: (keys: React.Key[]) => setSelectedRowKeys(keys as string[]),
   };
 
@@ -1582,6 +1658,8 @@ export default function ClientsPage() {
                             options={columnOptions}
                             hidden={hiddenColumns}
                             onChange={setHiddenColumns}
+                            hasCustomWidths={hasCustomWidths}
+                            onResetWidths={resetAllWidths}
                           />
                         )}
                         <Select
@@ -1730,6 +1808,7 @@ export default function ClientsPage() {
                       {!isMobile ? (
                         <Table<ClientRecord>
                           columns={columns}
+                          components={tableComponents}
                           dataSource={sortedClients}
                           loading={transitioning}
                           rowKey="email"
@@ -1737,7 +1816,8 @@ export default function ClientsPage() {
                           rowClassName={rowClassName}
                           pagination={tablePagination}
                           size="small"
-                          scroll={{ x: 'max-content' }}
+                          tableLayout="fixed"
+                          scroll={{ x: tableScrollX }}
                           onChange={onTableChange}
                           locale={{
                             emptyText: (
@@ -1856,6 +1936,16 @@ export default function ClientsPage() {
                                               onClick: () => onShowQr(row.email),
                                             },
                                             {
+                                              key: 'clone',
+                                              label: (
+                                                <>
+                                                  <CopyOutlined aria-hidden />{' '}
+                                                  {t('pages.inbounds.clone')}
+                                                </>
+                                              ),
+                                              onClick: () => onClone(row.email),
+                                            },
+                                            {
                                               key: 'reset',
                                               label: (
                                                 <>
@@ -1934,6 +2024,7 @@ export default function ClientsPage() {
             open={formOpen}
             mode={formMode}
             client={editingClient}
+            cloneOf={cloneOf}
             attachedIds={editingAttachedIds}
             attachedExternalLinks={editingExternalLinks}
             tunnelAllowedIPs={editingTunnelAllowedIPs}

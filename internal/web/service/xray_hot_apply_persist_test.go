@@ -3,6 +3,7 @@ package service
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/json_util"
@@ -21,6 +22,22 @@ func TestTryHotApplyWritesConfigFile(t *testing.T) {
 	}
 	if data, err := os.ReadFile(path); err != nil || len(data) == 0 {
 		t.Fatalf("config.json not written after hot apply (err %v)", err)
+	}
+}
+
+func TestTryHotApplyRejectsUnbuildableRoutingBeforeAnyCoreWrite(t *testing.T) {
+	previous := &xray.Config{RouterConfig: json_util.RawMessage(`{"rules":[]}`)}
+	next := &xray.Config{
+		RouterConfig: json_util.RawMessage(`{"balancers":[{"tag":"b","selector":["direct"],"strategy":{"type":"no-such"}}]}`),
+	}
+	process := xray.NewTestProcess(previous, filepath.Join(t.TempDir(), "config.json"))
+
+	applied, err := (&XrayService{}).tryHotApply(process, next)
+	if applied || err == nil || !strings.Contains(err.Error(), "unknown balancing strategy") {
+		t.Fatalf("tryHotApply = applied %v, err %v; want routing build failure", applied, err)
+	}
+	if !process.GetConfig().Equals(previous) {
+		t.Fatal("rejected routing prebuild advanced the running config snapshot")
 	}
 }
 

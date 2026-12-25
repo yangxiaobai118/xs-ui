@@ -281,7 +281,7 @@ export function useSecurityActions({
     try {
       const msg = await HttpUtil.post(
         '/panel/api/server/getRemoteCertHash',
-        { server: target, allowPrivate },
+        { server: target, sni: server, allowPrivate },
         { silent: true },
       );
       // The SSRF guard refuses a LAN/loopback endpoint until the operator confirms it.

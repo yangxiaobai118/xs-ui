@@ -797,7 +797,13 @@
         "autoSystemWfpBlockLeakTooltip": "على ويندوز بس، مع Auto system routes: ‏all بيمنع كل حاجة برّه الـTUN، و‏allexceptlan زيّه بس بيسيب الشبكة المحلية شغّالة؛ ‏dns بيخلّي DNS (البورتات 53 و853 وخدمة DNS Client) جوّه الـTUN؛ ‏windnsclient بيغطي الخدمة دي بس؛ ‏tcp و‏udp و‏icmp بيمنعوا بروتوكول كامل؛ اكتب tcp/PORT أو udp/PORT أو PORT لوحده أو نطاق LOW-HIGH لبورتات معيّنة؛ وCIDR في الأول (1.1.1.0/24:53 أو [::/0]:all) بيقصر القيمة على العناوين دي؛ وmisconfigtun بيمنع نسخة IP مفيش مسار بيوديها للـTUN. أي قيمة بتغطي بورت 53 محتاجة سيرفرات DNS.",
         "maxVersion": "الحد الأقصى للإصدار",
         "headerName": "اسم الترويسة",
-        "headerValue": "قيمة الترويسة"
+        "headerValue": "قيمة الترويسة",
+        "pathRegenerateHint": "إعادة توليد مسار موجود ستُعطّل روابط العملاء الموزعة وقواعد الوكيل العكسي.",
+        "h2MaxFrameSize": "الحد الأقصى لحجم إطار HTTP/2",
+        "h2MaxFrameSizeHelp": "أكبر إطار HTTP/2 يقبله الخادم، بالبايت (16384 إلى 16777215). يحجز العديد من العملاء وفقًا له ذاكرة مؤقتة تصل إلى 512 KiB لكل تدفق رفع، لذا فإن 16384 يقلل استهلاك الذاكرة لدى العملاء، خصوصًا على iOS. الإطارات الأصغر تضيف بعض الحمل الإضافي عند الرفع. يتطلب Xray 26.10.31 أو أحدث. لا تأثير له مع HTTP/3 أو خلف وكيل عكسي أو CDN.",
+        "h2MaxFrameSizeInvalid": "أدخل عددًا صحيحًا من 16384 إلى 16777215، أو اترك الحقل فارغًا.",
+        "tunGuid": "GUID المحوّل",
+        "tunGuidTooltip": "على ويندوز بس: الـGUID اللي بيتعمل بيه محوّل Wintun جديد. لو فيه محوّل بنفس الاسم بيتستخدم زي ما هو بالـGUID بتاعه. لو فاضي الـGUID بيتحسب من الاسم."
       },
       "info": {
         "mode": "الوضع",
@@ -851,7 +857,19 @@
         }
       },
       "flow": "Flow",
-      "resetSortOrder": "Reset sort order"
+      "resetSortOrder": "Reset sort order",
+      "changeIdLabel": "معرّف الإدخال (tag)",
+      "changeIdDesc": "استشاري فقط: يفحص مراجع قالب اللوحة المحلي للمعرّف الحالي فقط (لا يتم فحص وسوم العقد البعيدة). يستخدم الحفظ محرر الإدخال العادي ولا يتوقف على هذه المعاينة.",
+      "changeIdRenameWarning": "تغيير معرّف الإدخال ليس ذريًا: قد ينقطع الاتصال النشط، وقد يتأثر احتساب حركة الإدخال، وقد يُستبدل المعرّف المستخدم بمعرّف مُولَّد تلقائيًا عند الحفظ، وقد يفشل تحديث مراجع التوجيه/loopback. لا يتم فحص وسوم العقد البعيدة؛ تجنب إعادة التسمية أثناء وجود حركة نشطة.",
+      "changeIdValid": "يبدو أن المعرّف الجديد متاح على هذه اللوحة.",
+      "changeIdUnchanged": "لم يتغير المعرّف.",
+      "changeIdAuto": "اتركه فارغًا لتوليد معرّف تلقائيًا عند الحفظ.",
+      "changeIdInvalid": "قد لا يكون المعرّف الجديد صالحًا للاستخدام: {reason}.",
+      "changeIdRoutingRefs": "يشير {count} من قواعد التوجيه المحلية حاليًا إلى هذا المعرّف.",
+      "changeIdLoopbackRefs": "يشير {count} من مخارج loopback المحلية حاليًا إلى هذا المعرّف.",
+      "changeIdReasonTooLong": "يتجاوز {max} بايت UTF-8",
+      "changeIdReasonInUse": "مستخدم بالفعل من قِبل إدخال آخر أو قالب Xray",
+      "changeIdCheckFailed": "تعذّر فحص المعرّف الجديد: {reason}"
     },
     "clients": {
       "tabBasics": "أساسي",
@@ -1168,7 +1186,9 @@
       "fieldLimitHwid": "حد HWID",
       "fieldAdTag": "وسم الإعلان",
       "fieldGroup": "المجموعة",
-      "changes": "التغييرات"
+      "changes": "التغييرات",
+      "resetColumnWidths": "إعادة تعيين عرض الأعمدة",
+      "resizeColumn": "تغيير عرض عمود {column}"
     },
     "groups": {
       "name": "الاسم",
@@ -1333,7 +1353,24 @@
       "pinnedCertPlaceholder": "SHA-256 بصيغة base64 أو hex",
       "fetchPin": "جلب",
       "pinFetched": "تم جلب شهادة العقدة الحالية",
-      "pinFetchFailed": "تعذّر جلب الشهادة"
+      "pinFetchFailed": "تعذّر جلب الشهادة",
+      "configSyncPending": "مزامنة الإعدادات معلّقة",
+      "configSyncPaused": "مزامنة الإعدادات متوقفة مؤقتًا",
+      "configState": {
+        "title": "الإعدادات",
+        "masterSyncClear": "لا توجد مزامنة معلقة مع اللوحة الرئيسية",
+        "xrayReport": "تقرير Xray",
+        "masterSyncClearTip": "لا توجد إعدادات تنتظر المزامنة مع اللوحة الرئيسية.",
+        "pendingTip": "الإعدادات بانتظار المزامنة.",
+        "disabledTip": "العقدة معطّلة.",
+        "offlineTip": "العقدة غير متصلة.",
+        "subNodeTip": "عقدة فرعية للقراءة فقط.",
+        "noStateTip": "لم تُبلَّغ حالة Xray.",
+        "noSyncStateTip": "لم يتم الإبلاغ عن حالة المزامنة."
+      },
+      "fleet": {
+        "connectionDetails": "تفاصيل الاتصال"
+      }
     },
     "settings": {
       "defaultTag": "افتراضي",
@@ -2037,7 +2074,27 @@
       "wechatEvents": "تنبيهات الأحداث",
       "wechatEventsDesc": "اختر الأحداث التي ترسل إشعارات واضبط حدود التنبيه.",
       "subPageEnable": "Enable subscription page",
-      "subPageEnableDesc": "When off, the HTML subscription page (and its ?format=info data) returns 404 while normal subscription responses (Base64, JSON, Clash) keep working. The built-in profile page link is no longer announced."
+      "subPageEnableDesc": "When off, the HTML subscription page (and its ?format=info data) returns 404 while normal subscription responses (Base64, JSON, Clash) keep working. The built-in profile page link is no longer announced.",
+      "subHwidManualImportOnPage": "عرض الإعدادات المستوردة يدويًا مع حد HWID",
+      "subHwidManualImportOnPageDesc": "للاشتراك الذي له حد HWID، تظل صفحة الاشتراك تعرض إعدادات MTProto وWireGuard وAmneziaWG التي يستوردها Telegram وAmneziaVPN وأجهزة التوجيه يدويًا. يمكن لأي شخص يفتح رابط الاشتراك نسخها: هذه الإعدادات غير مرتبطة بجهاز. ويرسل بوت Telegram الإعدادات نفسها إلى العميل.",
+      "eventGroupClient": "عملاء",
+      "subLeakAlertEnable": "اشتباه في مشاركة الاشتراك",
+      "subLeakAlertEnableDesc": "التنبيهات غير مضمونة. تتلقى خدمات الإشعار الخارجية عينة من عناوين البريد وعناوين IP أو بادئات IPv6 ‎/64. قد يكون تعدد العناوين مشروعًا.",
+      "subLeakAlertMaxIPs": "الحد الأقصى للعناوين المختلفة",
+      "subLeakAlertMaxIPsDesc": "قد تكون الأعداد حدودًا دنيا عند بلوغ سعة الكاشف.",
+      "subLeakAlertWindowHours": "نافذة الكشف (بالساعات)",
+      "subLeakAlertWindowHoursDesc": "يُحفظ السجل في الذاكرة ويُفقد عند إعادة التحميل أو التشغيل أو الإخلاء. يُجمّع IPv6 حسب ‎/64.",
+      "eventSubLeakDetected": "اشتباه في مشاركة الاشتراك",
+      "eventClientTrafficHigh": "استهلاك مرتفع",
+      "eventClientTrafficRule": "أكثر من <mb/> ميجابايت خلال <minutes/> دقيقة",
+      "inboundListOrder": "ترتيب قائمة الواردات",
+      "inboundListOrderDesc": "الترتيب الافتراضي لقائمة الواردات في اللوحة. يسري على الواردات المحلية وعلى الواردات المأخوذة من جميع النودز.",
+      "inboundListOrderOptionId": "ID",
+      "inboundListOrderOptionRemark": "ملاحظة",
+      "inboundListOrderOptionPort": "المنفذ",
+      "inboundListOrderOptionProtocol": "بروتوكول",
+      "inboundListOrderOptionSubSortIndex": "ترتيب الاشتراك",
+      "subHappPresetRussia": "تجاوز روسيا"
     },
     "xray": {
       "save": "احفظ",
@@ -2449,7 +2506,11 @@
           "routeThroughXray": "لا يوجد تنفيذ لـ routeThroughXray في وضع النواة؛ سيترك النفق بلا مسار خروج"
         },
         "kernelMode": "وضع النواة",
-        "kernelModeHint": "تشغيل هذا الـ inbound على وحدة نواة AmneziaWG بدلاً من مكدس مساحة المستخدم المدمج. عادةً أسرع، خاصة على الروابط ذات التأخير العالي، لكن توجيه Xray والـ sniffing و IPv6 وإعادة توجيه المنافذ لا تنطبق على نظرائه. يتطلب وحدة نواة AmneziaWG و amneziawg-tools على الخادم."
+        "kernelModeHint": "تشغيل هذا الـ inbound على وحدة نواة AmneziaWG بدلاً من مكدس مساحة المستخدم المدمج. عادةً أسرع، خاصة على الروابط ذات التأخير العالي، لكن توجيه Xray والـ sniffing و IPv6 وإعادة توجيه المنافذ لا تنطبق على نظرائه. يتطلب وحدة نواة AmneziaWG و amneziawg-tools على الخادم.",
+        "clientVersion": "إصدار AmneziaWG لدى العملاء",
+        "clientVersionHint": "اختر أحدث إصدار يدعمه جميع العملاء. يؤدي اختيار إصدار إلى توليد معاملات جديدة.",
+        "regenerateConfirmTitle": "توليد معاملات تمويه جديدة؟",
+        "regenerateConfirmContent": "بعد الحفظ، يجب على كل عميل حالي استيراد إعداداته من جديد ليتصل."
       },
       "tuic": {
         "congestionControl": "التحكم في الازدحام",
@@ -2567,7 +2628,12 @@
         "poolSize": "حجم المجموعة"
       },
       "defaultOutbound": "الصادر الافتراضي",
-      "defaultOutboundDesc": "الحركة التي لا تطابق أي قاعدة توجيه تستخدم هذا الصادر (الأول في القائمة)."
+      "defaultOutboundDesc": "الحركة التي لا تطابق أي قاعدة توجيه تستخدم هذا الصادر (الأول في القائمة).",
+      "importPreviewTitle": "معاينة الاستيراد",
+      "importPreviewStats": "المستورد: {imported} · المكرر: {duplicates} · قواعد مُدارة محفوظة: {managed} · قواعد مُدارة متخطاة: {skipped}",
+      "importModeMerge": "إضافة",
+      "importModeReplace": "استبدال قواعد المستخدم",
+      "importModeHint": "الإضافة تحتفظ بالقواعد الحالية. الاستبدال يغيّر قواعد المستخدم فقط؛ قواعد API وDNS والمُوازِن المُدارة من اللوحة تبقى دائمًا."
     },
     "hosts": {
       "addHost": "إضافة مضيف",
@@ -2636,7 +2702,8 @@
         "allowInsecure": "تخطّي التحقق من شهادة TLS (allowInsecure / skip-cert-verify).",
         "vlessRoute": "قيمة مسار VLESS واحدة (0-65535) تُدمَج في UUID، مثل 443. اتركه فارغاً لعدم وجود أي منها.",
         "mihomoX25519": "Mihomo فقط: مصافحة REALITY باستخدام X25519 العادي بدون ML-KEM (support-x25519mlkem768: false). للخوادم التي تعمل بإصدار Xray-core أقدم من 26.9.8 ولا تتطلب ML-KEM.",
-        "remark": "تسمية بسيطة لهذا المضيف. أدخل {{HOST}} في قالب الملاحظة لتضمينها في أسماء التكوينات."
+        "remark": "تسمية بسيطة لهذا المضيف. أدخل {{HOST}} في قالب الملاحظة لتضمينها في أسماء التكوينات.",
+        "pinFetchUnavailable": "يتطلب الجلب التلقائي هدف TCP/TLS واحداً غير غامض ويعرض شهادة الورقة المقدمة دون التحقق من الهوية عبر جميع مسارات العميل/CDN. يظل الإدخال اليدوي مفعّلاً."
       },
       "remarkVars": {
         "title": "متغيرات القالب",
@@ -3043,7 +3110,10 @@
       "guideAndroid": "🤖 <b>أندرويد</b>\n1. ثبّت <b>v2rayNG</b> أو <b>Hiddify</b> من Google Play.\n2. افتح صفحة روابط الاشتراك في هذا البوت وانسخ رابط اشتراكك.\n3. في التطبيق اضغط <b>+</b> ثم <b>Import from clipboard</b>.\n4. حدّث الاشتراك واختر خادمًا ثم اتصل.",
       "guideWindows": "🪟 <b>ويندوز</b>\n1. ثبّت <b>Hiddify</b> أو <b>v2rayN</b>.\n2. افتح صفحة روابط الاشتراك في هذا البوت وانسخ رابط اشتراكك.\n3. في التطبيق أضف اشتراكًا والصق الرابط.\n4. حدّث الاشتراك واختر خادمًا ثم اتصل.",
       "guideMacos": "💻 <b>ماك</b>\n1. ثبّت <b>Hiddify</b> أو <b>V2Box</b>.\n2. افتح صفحة روابط الاشتراك في هذا البوت وانسخ رابط اشتراكك.\n3. في التطبيق أضف اشتراكًا والصق الرابط.\n4. حدّث الاشتراك واختر خادمًا ثم اتصل.",
-      "guideLinux": "🐧 <b>لينكس</b>\n1. ثبّت <b>Hiddify</b> (AppImage) أو <b>Nekoray</b>.\n2. افتح صفحة روابط الاشتراك في هذا البوت وانسخ رابط اشتراكك.\n3. في التطبيق أضف اشتراكًا والصق الرابط.\n4. حدّث الاشتراك واختر خادمًا ثم اتصل."
+      "guideLinux": "🐧 <b>لينكس</b>\n1. ثبّت <b>Hiddify</b> (AppImage) أو <b>Nekoray</b>.\n2. افتح صفحة روابط الاشتراك في هذا البوت وانسخ رابط اشتراكك.\n3. في التطبيق أضف اشتراكًا والصق الرابط.\n4. حدّث الاشتراك واختر خادمًا ثم اتصل.",
+      "subLeakDetected": "اشتباه في مشاركة الاشتراك: {{ .Count }} عنوانًا مختلفًا (الحد {{ .Limit }}) خلال {{ .Hours }} ساعة",
+      "clientTrafficHigh": "استهلاك العميل تجاوز {{ .Limit }} ميجابايت خلال {{ .Minutes }} دقيقة",
+      "clientTrafficMore": "…و{{ .Count }} آخرين"
     },
     "buttons": {
       "closeKeyboard": "❌ اقفل الكيبورد",
@@ -3289,5 +3359,10 @@
       "trafficRemaining": "حركة البيانات المتبقية في xs-ui",
       "trafficQuotaUnset": "لم يتم إعداد الحصة"
     }
+  },
+  "unsavedChanges": {
+    "title": "تغييرات غير محفوظة",
+    "discardMessage": "لديك تغييرات غير محفوظة. هل تريد مغادرة هذه الصفحة وتجاهلها؟",
+    "leave": "مغادرة"
   }
 }

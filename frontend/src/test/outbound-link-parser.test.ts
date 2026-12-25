@@ -1302,3 +1302,144 @@ describe('RAW transport links', () => {
     expect(settings.flow).toBe('xtls-rprx-vision');
   });
 });
+
+describe('parseOutboundLink — SOCKS5/HTTP proxy URLs', () => {
+  it('imports socks5 credentials, IPv6 host, tag and ForceIP strategy', async () => {
+    const parsed = await parseOutboundLink(
+      'socks5://a%40b:p%3A%23%2F%2520+%E2%9C%93@[2001:db8::1]:8080#My%20proxy',
+      { includeProxy: true },
+    );
+    expect(parsed).toEqual({
+      protocol: 'socks',
+      tag: 'My proxy',
+      targetStrategy: 'ForceIP',
+      settings: {
+        servers: [
+          {
+            address: '2001:db8::1',
+            port: 8080,
+            users: [{ user: 'a@b', pass: 'p:#/%20+✓' }],
+          },
+        ],
+      },
+    });
+  });
+
+  it('gives socks5h proxy DNS strategy and default ports', async () => {
+    expect(await parseOutboundLink('socks5h://proxy.example.com', { includeProxy: true })).toEqual({
+      protocol: 'socks',
+      tag: '',
+      targetStrategy: 'AsIs',
+      settings: { servers: [{ address: 'proxy.example.com', port: 1080, users: [] }] },
+    });
+    expect(await parseOutboundLink('http://proxy.example.com', { includeProxy: true })).toEqual({
+      protocol: 'http',
+      tag: '',
+      settings: { servers: [{ address: 'proxy.example.com', port: 80, users: [] }] },
+    });
+  });
+
+  it.each([
+    'socks5://',
+    'socks5://host/path',
+    'socks5://host:0',
+    'socks5://host:65536',
+    'socks5://user@host',
+    'socks5://under_score.example.com',
+    'http://user@host',
+    'http://host?key=value',
+  ])('refuses malformed proxy URL %s', async (link) => {
+    expect(await parseOutboundLink(link, { includeProxy: true })).toBeNull();
+  });
+});
+
+describe('parseOutboundLink — MASQUE', () => {
+  it('imports v2rayNG WARP links with plus signs preserved in query values', async () => {
+    const link =
+      'masque://abc%2Bdef@162.159.198.2:443?publickey=xyz+123' +
+      '&address=172.16.0.2%2F32%2C2606%3A4700%3A110%3A8a36%3A%3A2%2F128' +
+      '&dns=1.1.1.1%2C2606%3A4700%3A4700%3A%3A1111' +
+      '&sni=consumer-masque.cloudflareclient.com#warp%20masque';
+    expect(await parseOutboundLink(link)).toEqual({
+      protocol: 'masque',
+      tag: 'warp masque',
+      settings: {
+        address: '162.159.198.2',
+        port: 443,
+        remoteDNS: ['1.1.1.1', '2606:4700:4700::1111'],
+      },
+      streamSettings: {
+        network: 'masque',
+        security: 'tls',
+        masqueSettings: {
+          warp: {
+            privateKey: 'abc+def',
+            publicKey: 'xyz+123',
+            address: ['172.16.0.2/32', '2606:4700:110:8a36::2/128'],
+          },
+        },
+        tlsSettings: {
+          serverName: 'consumer-masque.cloudflareclient.com',
+          alpn: ['h3'],
+          fingerprint: '',
+          echConfigList: '',
+          verifyPeerCertByName: '',
+          pinnedPeerCertSha256: '',
+        },
+      },
+    });
+  });
+
+  it('imports panel links with headers, path, ALPN and SNI', async () => {
+    const link =
+      'masque://203.0.113.9:8443?alpn=h2&fp=chrome' +
+      '&headers=%7B%22Authorization%22%3A%22Basic%20aXZ5%40ZXhhbXBsZS50ZXN0OnA%2FdQ%3D%3D%22%7D' +
+      '&path=%2F.well-known%2Fmasque%2Fip%2F%2A%2F%2A%2F&security=tls&sni=masque.example.test' +
+      '#masque-ivy%40example.test';
+    const parsed = await parseOutboundLink(link);
+    expect(parsed).toMatchObject({
+      protocol: 'masque',
+      tag: 'masque-ivy@example.test',
+      settings: { address: '203.0.113.9', port: 8443 },
+      streamSettings: {
+        network: 'masque',
+        security: 'tls',
+        masqueSettings: {
+          path: '/.well-known/masque/ip/*/*/',
+          headers: { Authorization: 'Basic aXZ5@ZXhhbXBsZS50ZXN0OnA/dQ==' },
+        },
+        tlsSettings: {
+          serverName: 'masque.example.test',
+          alpn: ['h2'],
+          fingerprint: 'chrome',
+          echConfigList: '',
+          verifyPeerCertByName: '',
+          pinnedPeerCertSha256: '',
+        },
+      },
+    });
+  });
+
+  it('defaults WARP addresses and ALPN when omitted', async () => {
+    const parsed = await parseOutboundLink('masque://key@host:443?address=&dns=&publickey=pub');
+    expect(parsed).toMatchObject({
+      streamSettings: {
+        masqueSettings: {
+          warp: { privateKey: 'key', publicKey: 'pub', address: ['172.16.0.2/32'] },
+        },
+        tlsSettings: { alpn: ['h3'] },
+      },
+    });
+    expect(parsed && (parsed.settings as Record<string, unknown>)).not.toHaveProperty('remoteDNS');
+  });
+
+  it.each([
+    'masque://host:443?headers=not-json',
+    'masque://host:443?headers=null',
+    'masque://host:443?headers=%7B%22X-A%22%3A1%7D',
+    'masque://host:443?headers=%5B%22X-A%22%5D',
+    'masque://:443',
+  ])('refuses malformed MASQUE link %s', async (link) => {
+    expect(await parseOutboundLink(link)).toBeNull();
+  });
+});

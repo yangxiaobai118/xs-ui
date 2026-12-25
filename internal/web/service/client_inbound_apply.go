@@ -1159,7 +1159,7 @@ func (s *ClientService) UpdateInboundClient(inboundSvc *InboundService, data *mo
 				if e := tx.Model(&model.ClientRecord{}).Where("email = ?", oldEmail).Update("email", clients[0].Email).Error; e != nil {
 					return e
 				}
-				if e := renameClientHistoryTx(tx, oldEmail, clients[0].Email, clientChangeSourcePanel); e != nil {
+				if e := renameClientHistoryTx(tx, oldEmail, clients[0].Email, clientChangeSourcePanel, false); e != nil {
 					return e
 				}
 			}

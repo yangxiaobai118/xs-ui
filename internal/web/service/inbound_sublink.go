@@ -9,6 +9,7 @@ import (
 
 type SubLinkProvider interface {
 	SubLinksForSubId(host, subId string) ([]string, error)
+	HandImportSubLinksForSubId(host, subId string) ([]string, error)
 	LinksForClient(host string, inbound *model.Inbound, email string) []string
 	LinksForInbounds(host string, inbounds []*model.Inbound) []string
 }
@@ -37,6 +38,15 @@ func (s *InboundService) GetSubLinks(host, subId string) ([]string, error) {
 		return nil, common.NewError("sub link provider not registered")
 	}
 	return provider.SubLinksForSubId(host, subId)
+}
+
+// GetHandImportSubLinks returns only the manually imported protocols for a limited subscription.
+func (s *InboundService) GetHandImportSubLinks(host, subId string) ([]string, error) {
+	provider := subLinkProvider()
+	if provider == nil {
+		return nil, common.NewError("sub link provider not registered")
+	}
+	return provider.HandImportSubLinksForSubId(host, subId)
 }
 
 func (s *InboundService) GetAllInboundLinks(host string, userId int) ([]string, error) {

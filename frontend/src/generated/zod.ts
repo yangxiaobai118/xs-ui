@@ -6,9 +6,6 @@ export type BlockerCode = z.infer<typeof BlockerCodeSchema>;
 export const GeoKindSchema = z.string();
 export type GeoKind = z.infer<typeof GeoKindSchema>;
 
-export const OnlineAPISupportSchema = z.number().int();
-export type OnlineAPISupport = z.infer<typeof OnlineAPISupportSchema>;
-
 export const ProcessStateSchema = z.string();
 export type ProcessState = z.infer<typeof ProcessStateSchema>;
 
@@ -16,6 +13,8 @@ export const ProtocolSchema = z.string();
 export type Protocol = z.infer<typeof ProtocolSchema>;
 
 export const AllSettingSchema = z.object({
+  clientTrafficAlertMB: z.number().int().min(0).max(104857600),
+  clientTrafficAlertMinutes: z.number().int().min(0).max(1440),
   datepicker: z.string(),
   discordAdminIds: z.string(),
   discordBotBackup: z.boolean(),
@@ -32,6 +31,7 @@ export const AllSettingSchema = z.object({
   externalTrafficInformEnable: z.boolean(),
   externalTrafficInformURI: z.string(),
   happLinkEnable: z.boolean(),
+  inboundListOrder: z.string(),
   ipLimitAllowlist: z.string(),
   ldapAutoCreate: z.boolean(),
   ldapAutoDelete: z.boolean(),
@@ -123,6 +123,7 @@ export const AllSettingSchema = z.object({
   subHappTunType: z.string(),
   subHideSettings: z.boolean(),
   subHostSortMode: z.string(),
+  subHwidManualImportOnPage: z.boolean(),
   subHwidRejectWithConfig: z.boolean(),
   subIncyAnnounceUrl: z.string(),
   subIncyAppAutoDetect: z.boolean(),
@@ -168,7 +169,11 @@ export const AllSettingSchema = z.object({
   subJsonURI: z.string(),
   subJsonUserAgentRegex: z.string(),
   subKeyFile: z.string(),
+  subLeakAlertEnable: z.boolean(),
+  subLeakAlertMaxIPs: z.number().int().min(2).max(100),
+  subLeakAlertWindowHours: z.number().int().min(1).max(168),
   subListen: z.string(),
+  subPageEnable: z.boolean(),
   subPath: z.string(),
   subPort: z.number().int().min(1).max(65535),
   subProfileMode: z.string(),
@@ -220,6 +225,8 @@ export const AllSettingSchema = z.object({
 export type AllSetting = z.infer<typeof AllSettingSchema>;
 
 export const AllSettingViewSchema = z.object({
+  clientTrafficAlertMB: z.number().int().min(0).max(104857600),
+  clientTrafficAlertMinutes: z.number().int().min(0).max(1440),
   datepicker: z.string(),
   discordAdminIds: z.string(),
   discordBotBackup: z.boolean(),
@@ -246,6 +253,7 @@ export const AllSettingViewSchema = z.object({
   hasWarpSecret: z.boolean(),
   hasWechatToken: z.boolean(),
   hasWechatWebhookURL: z.boolean(),
+  inboundListOrder: z.string(),
   ipLimitAllowlist: z.string(),
   ldapAutoCreate: z.boolean(),
   ldapAutoDelete: z.boolean(),
@@ -337,6 +345,7 @@ export const AllSettingViewSchema = z.object({
   subHappTunType: z.string(),
   subHideSettings: z.boolean(),
   subHostSortMode: z.string(),
+  subHwidManualImportOnPage: z.boolean(),
   subHwidRejectWithConfig: z.boolean(),
   subIncyAnnounceUrl: z.string(),
   subIncyAppAutoDetect: z.boolean(),
@@ -382,7 +391,11 @@ export const AllSettingViewSchema = z.object({
   subJsonURI: z.string(),
   subJsonUserAgentRegex: z.string(),
   subKeyFile: z.string(),
+  subLeakAlertEnable: z.boolean(),
+  subLeakAlertMaxIPs: z.number().int().min(2).max(100),
+  subLeakAlertWindowHours: z.number().int().min(1).max(168),
   subListen: z.string(),
+  subPageEnable: z.boolean(),
   subPath: z.string(),
   subPort: z.number().int().min(1).max(65535),
   subProfileMode: z.string(),
@@ -984,6 +997,15 @@ export const InboundOptionSchema = z.object({
   wgPublicKey: z.string().optional(),
 });
 export type InboundOption = z.infer<typeof InboundOptionSchema>;
+
+export const InboundTagChangeCheckSchema = z.object({
+  loopbackRefs: z.number().int(),
+  reason: z.string(),
+  routingRefs: z.number().int(),
+  unchanged: z.boolean(),
+  valid: z.boolean(),
+});
+export type InboundTagChangeCheck = z.infer<typeof InboundTagChangeCheckSchema>;
 
 export const InboundTrafficSummarySchema = z.object({
   down: z.number().int(),

@@ -523,6 +523,9 @@ describe('InboundFormModal', () => {
     await renderCloneLikeEdit(tun);
 
     fireEvent.change(document.getElementById('tun-desc')!, { target: { value: 'MyTun' } });
+    fireEvent.change(document.getElementById('tun-guid')!, {
+      target: { value: '11111111-2222-4333-8444-555555555555' },
+    });
     fireEvent.click(document.getElementById('tun-auto-dns-gateway')!);
     chooseSelectOption('tun-wfp-block-leak', 'dns');
     fireEvent.click(primaryButton());
@@ -532,6 +535,7 @@ describe('InboundFormModal', () => {
     const payload = post.mock.calls.find(isUpdate)![1] as { settings: string };
     expect(JSON.parse(payload.settings)).toMatchObject({
       desc: 'MyTun',
+      guid: '11111111-2222-4333-8444-555555555555',
       autoSystemDnsToGateway: true,
       autoSystemWfpBlockLeak: ['dns'],
     });

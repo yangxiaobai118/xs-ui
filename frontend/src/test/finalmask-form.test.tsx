@@ -140,3 +140,28 @@ describe('FinalMaskForm TCP mask presets', () => {
     expect(screen.queryByRole('combobox', { name: 'Presets' })).toBeNull();
   });
 });
+
+describe('FinalMaskForm turn and proxy-protocol masks', () => {
+  it('offers proxy-protocol on TCP and turn only on the client UDP side', () => {
+    const clientValue = {
+      tcp: [{ type: 'fragment' as const, settings: {} }],
+      udp: [{ type: 'mkcp-legacy' as const, settings: {} }],
+    };
+    const client = renderWithProviders(
+      <FinalMaskField network="xhttp" protocol="vless" side="client" value={clientValue} />,
+    );
+    expect(listSelectOptions('finalmask_tcp_0_type')).toContain('PROXY Protocol');
+    expect(listSelectOptions('finalmask_udp_0_type')).toContain('TURN relay');
+    client.unmount();
+
+    renderWithProviders(
+      <FinalMaskField
+        network="kcp"
+        protocol="vless"
+        side="server"
+        value={{ tcp: [], udp: [{ type: 'mkcp-legacy', settings: {} }] }}
+      />,
+    );
+    expect(listSelectOptions('finalmask_udp_0_type')).not.toContain('TURN relay');
+  });
+});

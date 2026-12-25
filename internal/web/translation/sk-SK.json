@@ -798,7 +798,13 @@
         "autoSystemWfpBlockLeakTooltip": "Iba pre Windows s automatickými systémovými trasami: all zablokuje všetko mimo TUN, allexceptlan tiež, ale ponechá dostupnú lokálnu sieť; dns ponechá DNS (porty 53 a 853 a službu DNS Client) v TUN; windnsclient pokrýva iba túto službu; tcp, udp a icmp blokujú celý protokol; pre konkrétne porty zadajte tcp/PORT, udp/PORT, samotný PORT alebo rozsah OD-DO; CIDR na začiatku (1.1.1.0/24:53, [::/0]:all) obmedzí hodnotu na tieto adresy; misconfigtun zablokuje verziu IP, pre ktorú nevedie žiadna trasa do TUN. Každá hodnota pokrývajúca port 53 vyžaduje DNS servery.",
         "maxVersion": "Maximálna verzia",
         "headerName": "Názov hlavičky",
-        "headerValue": "Hodnota hlavičky"
+        "headerValue": "Hodnota hlavičky",
+        "pathRegenerateHint": "Nová cesta namiesto existujúcej znefunkční už rozdané odkazy klientov a pravidlá reverzného proxy.",
+        "h2MaxFrameSize": "Max. veľkosť rámca HTTP/2",
+        "h2MaxFrameSizeHelp": "Najväčší rámec HTTP/2, ktorý server prijme, v bajtoch (16384–16777215). Mnohí klienti si podľa neho vyhradia až 512 KiB na každý odosielací prúd, takže 16384 znižuje ich spotrebu pamäte, najmä na iOS. Menšie rámce mierne zvyšujú réžiu pri odosielaní. Vyžaduje Xray 26.10.31 alebo novší. Nemá účinok pri HTTP/3 ani za reverzným proxy alebo CDN.",
+        "h2MaxFrameSizeInvalid": "Zadajte celé číslo od 16384 do 16777215 alebo nechajte pole prázdne.",
+        "tunGuid": "GUID adaptéra",
+        "tunGuidTooltip": "Iba pre Windows: GUID, s ktorým sa vytvorí nový adaptér Wintun. Existujúci adaptér s týmto názvom sa použije znova so svojím GUID. Prázdne pole znamená GUID odvodený z názvu."
       },
       "info": {
         "mode": "Režim",
@@ -851,7 +857,19 @@
         }
       },
       "flow": "Flow",
-      "resetSortOrder": "Reset sort order"
+      "resetSortOrder": "Reset sort order",
+      "changeIdLabel": "ID inboundu (tag)",
+      "changeIdDesc": "Len informatívne: kontroluje iba lokálne odkazy šablóny panela na aktuálne ID (tagy vzdialených uzlov sa nekontrolujú). Uloženie používa bežný editor a tento náhľad ho neblokuje.",
+      "changeIdRenameWarning": "Zmena ID inboundu nie je atomická: aktívna prevádzka sa môže prerušiť, účtovanie prenosu inboundu môže byť ovplyvnené, obsadené ID môže byť pri uložení nahradené automaticky vygenerovaným ID a prepis odkazov smerovania/loopback môže zlyhať. Tagy vzdialených uzlov sa nekontrolujú; nepremenúvajte počas aktívnej prevádzky.",
+      "changeIdValid": "Nové ID sa na tomto paneli zdá byť voľné.",
+      "changeIdUnchanged": "ID sa nezmenilo.",
+      "changeIdAuto": "Ponechajte prázdne pre automatické vygenerovanie ID pri uložení.",
+      "changeIdInvalid": "Nové ID nemusí byť použiteľné: {reason}.",
+      "changeIdRoutingRefs": "{count} lokálnych pravidiel smerovania momentálne odkazuje na toto ID.",
+      "changeIdLoopbackRefs": "{count} lokálnych loopback outboundov momentálne odkazuje na toto ID.",
+      "changeIdReasonTooLong": "prekračuje {max} bajtov UTF-8",
+      "changeIdReasonInUse": "už je použité iným inboundom alebo šablónou Xray",
+      "changeIdCheckFailed": "Nepodarilo sa skontrolovať nové ID: {reason}"
     },
     "clients": {
       "tabBasics": "Základné údaje",
@@ -1168,7 +1186,9 @@
       "fieldLimitHwid": "Limit HWID",
       "fieldAdTag": "Reklamný štítok",
       "fieldGroup": "Skupina",
-      "changes": "Zmeny"
+      "changes": "Zmeny",
+      "resetColumnWidths": "Obnoviť šírku stĺpcov",
+      "resizeColumn": "Zmeniť šírku stĺpca {column}"
     },
     "groups": {
       "name": "Názov",
@@ -1282,7 +1302,8 @@
         "allowInsecure": "Vynechať overenie certifikátu TLS (allowInsecure / skip-cert-verify).",
         "vlessRoute": "Jedna hodnota trasy VLESS (0-65535) vložená do UUID, napr. 443. Prázdne pole znamená žiadnu trasu.",
         "mihomoX25519": "Len pre Mihomo: použiť obyčajný REALITY hello s X25519 bez ML-KEM (support-x25519mlkem768: false). Pre servery s Xray-core starším ako 26.9.8, ktoré ML-KEM nevyžadujú.",
-        "remark": "Bežný názov tejto adresy servera. Vložte {{HOST}} do šablóny poznámky, aby sa zahrnul do názvov konfigurácií."
+        "remark": "Bežný názov tejto adresy servera. Vložte {{HOST}} do šablóny poznámky, aby sa zahrnul do názvov konfigurácií.",
+        "pinFetchUnavailable": "Automatické načítanie vyžaduje jeden jednoznačný cieľ TCP/TLS a číta predložený listový certifikát bez overenia identity vo všetkých cestách klienta/CDN. Manuálne zadanie zostáva povolené."
       },
       "remarkVars": {
         "title": "Premenné šablóny",
@@ -1454,7 +1475,24 @@
       "pinnedCertPlaceholder": "SHA-256 vo formáte base64 alebo hex",
       "fetchPin": "Získať",
       "pinFetched": "Aktuálny certifikát servera bol načítaný",
-      "pinFetchFailed": "Nepodarilo sa získať certifikát"
+      "pinFetchFailed": "Nepodarilo sa získať certifikát",
+      "configSyncPending": "Čaká sa na synchronizáciu konfigurácie",
+      "configSyncPaused": "Synchronizácia konfigurácie je pozastavená",
+      "configState": {
+        "title": "Konfigurácia",
+        "masterSyncClear": "Synchronizácia z hlavného panelu je čistá",
+        "xrayReport": "Hlásenie Xray",
+        "masterSyncClearTip": "Žiadna konfigurácia nečaká na synchronizáciu z hlavného panelu.",
+        "pendingTip": "Konfigurácia čaká na synchronizáciu.",
+        "disabledTip": "Uzol je vypnutý.",
+        "offlineTip": "Uzol je offline.",
+        "subNodeTip": "Poduzol iba na čítanie.",
+        "noStateTip": "Stav Xray nebol nahlásený.",
+        "noSyncStateTip": "Stav synchronizácie nebol nahlásený."
+      },
+      "fleet": {
+        "connectionDetails": "Podrobnosti pripojenia"
+      }
     },
     "settings": {
       "defaultTag": "Predvolené",
@@ -2158,7 +2196,27 @@
       "wechatEvents": "Upozornenia na udalosti",
       "wechatEventsDesc": "Vyberte udalosti pre oznámenia a nastavte prahy upozornení.",
       "subPageEnable": "Enable subscription page",
-      "subPageEnableDesc": "When off, the HTML subscription page (and its ?format=info data) returns 404 while normal subscription responses (Base64, JSON, Clash) keep working. The built-in profile page link is no longer announced."
+      "subPageEnableDesc": "When off, the HTML subscription page (and its ?format=info data) returns 404 while normal subscription responses (Base64, JSON, Clash) keep working. The built-in profile page link is no longer announced.",
+      "subHwidManualImportOnPage": "Zobraziť konfigurácie na ručný import pri limite HWID",
+      "subHwidManualImportOnPageDesc": "Pri predplatnom s limitom HWID stránka predplatného naďalej zobrazuje konfigurácie MTProto, WireGuard a AmneziaWG, ktoré Telegram, AmneziaVPN a routery importujú ručne. Ktokoľvek, kto otvorí odkaz na predplatné, ich môže skopírovať: tieto konfigurácie nie sú viazané na zariadenie. Telegram bot posiela klientovi tie isté konfigurácie.",
+      "eventGroupClient": "Klienti",
+      "subLeakAlertEnable": "Podozrenie na zdieľanie odberu",
+      "subLeakAlertEnableDesc": "Doručenie upozornení nie je zaručené. Externí poskytovatelia dostanú vzorky e-mailov a IP adries klientov alebo prefixov IPv6 /64. Viacero adries môže byť bežné.",
+      "subLeakAlertMaxIPs": "Maximum rôznych adries",
+      "subLeakAlertMaxIPsDesc": "Po dosiahnutí kapacity môže počet predstavovať dolnú hranicu.",
+      "subLeakAlertWindowHours": "Okno zisťovania (hodiny)",
+      "subLeakAlertWindowHoursDesc": "História v pamäti sa stráca pri opätovnom načítaní, reštarte alebo vyradení záznamov. IPv6 sa zoskupuje podľa /64.",
+      "eventSubLeakDetected": "Podozrenie na zdieľanie odberu",
+      "eventClientTrafficHigh": "Vysoká prevádzka",
+      "eventClientTrafficRule": "viac ako <mb/> MB za <minutes/> min.",
+      "inboundListOrder": "Poradie zoznamu vstupov",
+      "inboundListOrderDesc": "Predvolené poradie zoznamu vstupov v paneli. Platí pre lokálne vstupy aj pre vstupy prevzaté zo všetkých serverov.",
+      "inboundListOrderOptionId": "ID",
+      "inboundListOrderOptionRemark": "Názov",
+      "inboundListOrderOptionPort": "Port",
+      "inboundListOrderOptionProtocol": "Protokol",
+      "inboundListOrderOptionSubSortIndex": "Poradie v predplatnom",
+      "subHappPresetRussia": "Obísť proxy pre Rusko"
     },
     "xray": {
       "save": "Uložiť",
@@ -2570,7 +2628,11 @@
           "routeThroughXray": "routeThroughXray nemá implementáciu v režime jadra; tunel by zostal bez výstupnej cesty"
         },
         "kernelMode": "Režim jadra",
-        "kernelModeHint": "Spustí tento inbound na module jadra AmneziaWG namiesto vstavaného zásobníka v používateľskom priestore. Zvyčajne je rýchlejší, najmä na linkách s vysokou latenciou, ale smerovanie Xray, sniffing, IPv6 a presmerovanie portov sa na jeho peery neuplatňujú. Vyžaduje modul jadra AmneziaWG a amneziawg-tools na serveri."
+        "kernelModeHint": "Spustí tento inbound na module jadra AmneziaWG namiesto vstavaného zásobníka v používateľskom priestore. Zvyčajne je rýchlejší, najmä na linkách s vysokou latenciou, ale smerovanie Xray, sniffing, IPv6 a presmerovanie portov sa na jeho peery neuplatňujú. Vyžaduje modul jadra AmneziaWG a amneziawg-tools na serveri.",
+        "clientVersion": "Verzia AmneziaWG u klientov",
+        "clientVersionHint": "Vyberte najnovšiu verziu, ktorú podporujú všetci klienti. Výberom verzie sa vygenerujú nové parametre.",
+        "regenerateConfirmTitle": "Vygenerovať nové parametre maskovania?",
+        "regenerateConfirmContent": "Po uložení musí každý existujúci klient znova importovať svoju konfiguráciu, aby sa pripojil."
       },
       "tuic": {
         "congestionControl": "Riadenie zahltenia",
@@ -2688,7 +2750,12 @@
         "poolSize": "Veľkosť fondu"
       },
       "defaultOutbound": "Predvolený výstup",
-      "defaultOutboundDesc": "Prevádzka bez zhody s pravidlom smerovania použije tento výstup. Xray používa prvý výstup v zozname."
+      "defaultOutboundDesc": "Prevádzka bez zhody s pravidlom smerovania použije tento výstup. Xray používa prvý výstup v zozname.",
+      "importPreviewTitle": "Náhľad importu",
+      "importPreviewStats": "Importované: {imported} · Duplicitné: {duplicates} · Spravované pravidlá zachované: {managed} · Spravované pravidlá preskočené: {skipped}",
+      "importModeMerge": "Pridať",
+      "importModeReplace": "Nahradiť používateľské pravidlá",
+      "importModeHint": "Pridanie zachová existujúce pravidlá. Nahradenie mení iba používateľské pravidlá; spravované pravidlá API, DNS a balancérov sa vždy zachovajú."
     },
     "singbox": {
       "tag": "Tag",
@@ -3043,7 +3110,10 @@
       "guideAndroid": "🤖 <b>Android</b>\n1. Z Google Play si nainštalujte <b>v2rayNG</b> alebo <b>Hiddify</b>.\n2. Otvorte v tomto bote stránku s odkazmi na predplatné a skopírujte URL svojho predplatného.\n3. V aplikácii ťuknite na <b>+</b> → <b>Import from clipboard</b>.\n4. Aktualizujte predplatné, vyberte server a pripojte sa.",
       "guideWindows": "🪟 <b>Windows</b>\n1. Nainštalujte si <b>Hiddify</b> alebo <b>v2rayN</b>.\n2. Otvorte v tomto bote stránku s odkazmi na predplatné a skopírujte URL svojho predplatného.\n3. V aplikácii pridajte predplatné a vložte URL.\n4. Aktualizujte predplatné, vyberte server a pripojte sa.",
       "guideMacos": "💻 <b>macOS</b>\n1. Nainštalujte si <b>Hiddify</b> alebo <b>V2Box</b>.\n2. Otvorte v tomto bote stránku s odkazmi na predplatné a skopírujte URL svojho predplatného.\n3. V aplikácii pridajte predplatné a vložte URL.\n4. Aktualizujte predplatné, vyberte server a pripojte sa.",
-      "guideLinux": "🐧 <b>Linux</b>\n1. Nainštalujte si <b>Hiddify</b> (AppImage) alebo <b>Nekoray</b>.\n2. Otvorte v tomto bote stránku s odkazmi na predplatné a skopírujte URL svojho predplatného.\n3. V aplikácii pridajte predplatné a vložte URL.\n4. Aktualizujte predplatné, vyberte server a pripojte sa."
+      "guideLinux": "🐧 <b>Linux</b>\n1. Nainštalujte si <b>Hiddify</b> (AppImage) alebo <b>Nekoray</b>.\n2. Otvorte v tomto bote stránku s odkazmi na predplatné a skopírujte URL svojho predplatného.\n3. V aplikácii pridajte predplatné a vložte URL.\n4. Aktualizujte predplatné, vyberte server a pripojte sa.",
+      "subLeakDetected": "Podozrenie na zdieľanie odberu: {{ .Count }} rôznych adries (limit {{ .Limit }}) za {{ .Hours }} hod.",
+      "clientTrafficHigh": "Prevádzka klienta prekročila {{ .Limit }} MB za {{ .Minutes }} min.",
+      "clientTrafficMore": "…a ďalších {{ .Count }}"
     },
     "buttons": {
       "closeKeyboard": "❌ Zavrieť klávesnicu",
@@ -3289,5 +3359,10 @@
       "trafficRemaining": "Zostávajúci prenos xs-ui",
       "trafficQuotaUnset": "Limit nie je nastavený"
     }
+  },
+  "unsavedChanges": {
+    "title": "Neuložené zmeny",
+    "discardMessage": "Máte neuložené zmeny. Opustiť túto stránku a zahodiť ich?",
+    "leave": "Opustiť"
   }
 }

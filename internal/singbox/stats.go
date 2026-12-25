@@ -36,11 +36,9 @@ func ClashTraffic(ctx context.Context, addr string) ([]Traffic, error) {
 	}
 	var payload struct {
 		Connections []struct {
-			Metadata struct {
-				Inbound string `json:"inbound"`
-			} `json:"metadata"`
-			Upload   int64 `json:"upload"`
-			Download int64 `json:"download"`
+			Metadata clashMetadata `json:"metadata"`
+			Upload   int64         `json:"upload"`
+			Download int64         `json:"download"`
 		} `json:"connections"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
@@ -48,7 +46,7 @@ func ClashTraffic(ctx context.Context, addr string) ([]Traffic, error) {
 	}
 	byName := map[string]*Traffic{}
 	for _, conn := range payload.Connections {
-		tag := strings.TrimSpace(conn.Metadata.Inbound)
+		tag := conn.Metadata.inboundTag()
 		if tag == "" {
 			tag = "unknown"
 		}

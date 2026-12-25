@@ -117,6 +117,41 @@ func subIDHasEnabledClient(tx *gorm.DB, subID string) (bool, error) {
 	return enabled > 0, err
 }
 
+// HwidLimitActiveForSubID reports whether the subscription requires a registered device.
+func (s *ClientService) HwidLimitActiveForSubID(subID string) (bool, error) {
+	limit, err := effectiveHwidLimitForSubID(database.GetDB(), strings.TrimSpace(subID))
+	return limit > 0, err
+}
+
+// SubConfigAccess is which configs a reader without a registered device may receive.
+type SubConfigAccess int
+
+const (
+	SubConfigsNone SubConfigAccess = iota
+	SubConfigsHandImport
+	SubConfigsAll
+)
+
+// ConfigAccessWithoutDevice gates the subscription page and Telegram bot: a limited
+// subscription gives nothing, or the hand-imported protocols when explicitly enabled.
+func (s *ClientService) ConfigAccessWithoutDevice(subID string) (SubConfigAccess, error) {
+	limited, err := s.HwidLimitActiveForSubID(subID)
+	if err != nil {
+		return SubConfigsNone, err
+	}
+	if !limited {
+		return SubConfigsAll, nil
+	}
+	manualImport, err := (&SettingService{}).GetSubHwidManualImportOnPage()
+	if err != nil {
+		return SubConfigsNone, err
+	}
+	if manualImport {
+		return SubConfigsHandImport, nil
+	}
+	return SubConfigsNone, nil
+}
+
 func (s *ClientService) EnforceHwidForSubID(subID string, req HwidRequest) (HwidGateResult, error) {
 	var res HwidGateResult
 	subID = strings.TrimSpace(subID)

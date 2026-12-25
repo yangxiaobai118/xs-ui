@@ -104,3 +104,24 @@ func TestUpgradeLegacyUDPHopEdgeCases(t *testing.T) {
 		t.Fatal("UpgradeLegacyUDPHop rewrote a finalmask without the legacy key")
 	}
 }
+
+func TestNormalizeUDPHopPrefersTurnAsTheSocketMask(t *testing.T) {
+	fm := decodeFinalmask(t, `{"udp":[
+		{"type":"turn","settings":{"timeout":1,"servers":[{"server":"127.0.0.1:1","username":"u","password":"p"}]}},
+		{"type":"udphop","settings":{"mode":"intervalRemote","remotePorts":"443"}},
+		{"type":"salamander","settings":{"password":"s3cr3t"}}
+	]}`)
+	if !NormalizeUDPHop(fm) {
+		t.Fatal("NormalizeUDPHop reported no change for turn listed before other masks")
+	}
+	masks, _ := fm["udp"].([]any)
+	got := make([]string, 0, len(masks))
+	for _, entry := range masks {
+		mask, _ := entry.(map[string]any)
+		maskType, _ := mask["type"].(string)
+		got = append(got, maskType)
+	}
+	if len(got) != 2 || got[0] != "salamander" || got[1] != "turn" {
+		t.Fatalf("udp masks after normalization = %v, want [salamander turn]", got)
+	}
+}

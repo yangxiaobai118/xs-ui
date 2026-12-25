@@ -1,0 +1,157 @@
+---
+title: Operations
+description: Operational views for cores, ports, certificates, logs, snapshots
+  and the SNI topology.
+full: true
+_openapi:
+  preload:
+    - ./public/openapi.json
+  toc:
+    - depth: 2
+      title: Report the panel, xray, sing-box and nginx core states.
+      url: '#report-the-panel-xray-sing-box-and-nginx-core-states'
+    - depth: 2
+      title: 'Stop one core: xray, sing-box or nginx.'
+      url: '#stop-one-core-xray-sing-box-or-nginx'
+    - depth: 2
+      title: 'Restart one core: xray, sing-box or nginx.'
+      url: '#restart-one-core-xray-sing-box-or-nginx'
+    - depth: 2
+      title: List every listening port grouped by owner and flag conflicts.
+      url: '#list-every-listening-port-grouped-by-owner-and-flag-conflicts'
+    - depth: 2
+      title: Parse the certificates in use and report expiry.
+      url: '#parse-the-certificates-in-use-and-report-expiry'
+    - depth: 2
+      title: Issue a certificate with acme.sh and install it into the panel paths.
+      url: '#issue-a-certificate-with-acmesh-and-install-it-into-the-panel-paths'
+    - depth: 2
+      title: Read the saved certificate request fields.
+      url: '#read-the-saved-certificate-request-fields'
+    - depth: 2
+      title: Save the certificate request fields without issuing.
+      url: '#save-the-certificate-request-fields-without-issuing'
+    - depth: 2
+      title: Read the daily certificate renewal schedule.
+      url: '#read-the-daily-certificate-renewal-schedule'
+    - depth: 2
+      title: Set the daily certificate renewal schedule.
+      url: '#set-the-daily-certificate-renewal-schedule'
+    - depth: 2
+      title: Report the background certificate issuance state.
+      url: '#report-the-background-certificate-issuance-state'
+    - depth: 2
+      title: Detect the nginx webroot used for ACME HTTP-01 challenges.
+      url: '#detect-the-nginx-webroot-used-for-acme-http-01-challenges'
+    - depth: 2
+      title: Tail the panel, xray, sing-box or nginx log.
+      url: '#tail-the-panel-xray-sing-box-or-nginx-log'
+    - depth: 2
+      title: 'Run the operational checks: cores, nginx config, certs, ports and
+        database.'
+      url: '#run-the-operational-checks-cores-nginx-config-certs-ports-and-database'
+    - depth: 2
+      title: Read the audit and snapshot retention policy.
+      url: '#read-the-audit-and-snapshot-retention-policy'
+    - depth: 2
+      title: Save the audit and snapshot retention policy.
+      url: '#save-the-audit-and-snapshot-retention-policy'
+    - depth: 2
+      title: List the configuration snapshots.
+      url: '#list-the-configuration-snapshots'
+    - depth: 2
+      title: Capture xray, sing-box and nginx configuration into a snapshot.
+      url: '#capture-xray-sing-box-and-nginx-configuration-into-a-snapshot'
+    - depth: 2
+      title: Restore one snapshot.
+      url: '#restore-one-snapshot'
+    - depth: 2
+      title: Delete one snapshot.
+      url: '#delete-one-snapshot'
+    - depth: 2
+      title: Download one snapshot JSON.
+      url: '#download-one-snapshot-json'
+    - depth: 2
+      title: List recent operator actions recorded by the ops page.
+      url: '#list-recent-operator-actions-recorded-by-the-ops-page'
+    - depth: 2
+      title: Read the alert webhook configuration.
+      url: '#read-the-alert-webhook-configuration'
+    - depth: 2
+      title: Save the alert webhook URL.
+      url: '#save-the-alert-webhook-url'
+    - depth: 2
+      title: Send a test payload to the configured webhook.
+      url: '#send-a-test-payload-to-the-configured-webhook'
+    - depth: 2
+      title: List the SNI routes that feed the 443 front.
+      url: '#list-the-sni-routes-that-feed-the-443-front'
+  structuredData:
+    headings:
+      - content: Report the panel, xray, sing-box and nginx core states.
+        id: report-the-panel-xray-sing-box-and-nginx-core-states
+      - content: 'Stop one core: xray, sing-box or nginx.'
+        id: stop-one-core-xray-sing-box-or-nginx
+      - content: 'Restart one core: xray, sing-box or nginx.'
+        id: restart-one-core-xray-sing-box-or-nginx
+      - content: List every listening port grouped by owner and flag conflicts.
+        id: list-every-listening-port-grouped-by-owner-and-flag-conflicts
+      - content: Parse the certificates in use and report expiry.
+        id: parse-the-certificates-in-use-and-report-expiry
+      - content: Issue a certificate with acme.sh and install it into the panel paths.
+        id: issue-a-certificate-with-acmesh-and-install-it-into-the-panel-paths
+      - content: Read the saved certificate request fields.
+        id: read-the-saved-certificate-request-fields
+      - content: Save the certificate request fields without issuing.
+        id: save-the-certificate-request-fields-without-issuing
+      - content: Read the daily certificate renewal schedule.
+        id: read-the-daily-certificate-renewal-schedule
+      - content: Set the daily certificate renewal schedule.
+        id: set-the-daily-certificate-renewal-schedule
+      - content: Report the background certificate issuance state.
+        id: report-the-background-certificate-issuance-state
+      - content: Detect the nginx webroot used for ACME HTTP-01 challenges.
+        id: detect-the-nginx-webroot-used-for-acme-http-01-challenges
+      - content: Tail the panel, xray, sing-box or nginx log.
+        id: tail-the-panel-xray-sing-box-or-nginx-log
+      - content: 'Run the operational checks: cores, nginx config, certs, ports and
+          database.'
+        id: run-the-operational-checks-cores-nginx-config-certs-ports-and-database
+      - content: Read the audit and snapshot retention policy.
+        id: read-the-audit-and-snapshot-retention-policy
+      - content: Save the audit and snapshot retention policy.
+        id: save-the-audit-and-snapshot-retention-policy
+      - content: List the configuration snapshots.
+        id: list-the-configuration-snapshots
+      - content: Capture xray, sing-box and nginx configuration into a snapshot.
+        id: capture-xray-sing-box-and-nginx-configuration-into-a-snapshot
+      - content: Restore one snapshot.
+        id: restore-one-snapshot
+      - content: Delete one snapshot.
+        id: delete-one-snapshot
+      - content: Download one snapshot JSON.
+        id: download-one-snapshot-json
+      - content: List recent operator actions recorded by the ops page.
+        id: list-recent-operator-actions-recorded-by-the-ops-page
+      - content: Read the alert webhook configuration.
+        id: read-the-alert-webhook-configuration
+      - content: Save the alert webhook URL.
+        id: save-the-alert-webhook-url
+      - content: Send a test payload to the configured webhook.
+        id: send-a-test-payload-to-the-configured-webhook
+      - content: List the SNI routes that feed the 443 front.
+        id: list-the-sni-routes-that-feed-the-443-front
+    contents: []
+---
+
+{/* This file was generated by Fumadocs. Do not edit this file directly. Any changes should be made by running the generation command again. */}
+
+export default function Layout(props) {
+  const { OpenAPIPage } = props.components ?? {};
+  return (
+    <>
+      {props.children}
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/ops/cores","method":"get"},{"path":"/panel/api/ops/cores/{name}/stop","method":"post"},{"path":"/panel/api/ops/cores/{name}/restart","method":"post"},{"path":"/panel/api/ops/ports","method":"get"},{"path":"/panel/api/ops/certs","method":"get"},{"path":"/panel/api/ops/cert/issue","method":"post"},{"path":"/panel/api/ops/cert/config","method":"get"},{"path":"/panel/api/ops/cert/config","method":"post"},{"path":"/panel/api/ops/cert/schedule","method":"get"},{"path":"/panel/api/ops/cert/schedule","method":"post"},{"path":"/panel/api/ops/cert/status","method":"get"},{"path":"/panel/api/ops/cert/webroot","method":"get"},{"path":"/panel/api/ops/logs","method":"get"},{"path":"/panel/api/ops/doctor","method":"get"},{"path":"/panel/api/ops/retention","method":"get"},{"path":"/panel/api/ops/retention","method":"post"},{"path":"/panel/api/ops/snapshots","method":"get"},{"path":"/panel/api/ops/snapshots","method":"post"},{"path":"/panel/api/ops/snapshots/restore/{name}","method":"post"},{"path":"/panel/api/ops/snapshots/{name}","method":"delete"},{"path":"/panel/api/ops/snapshots/{name}/download","method":"get"},{"path":"/panel/api/ops/audit","method":"get"},{"path":"/panel/api/ops/alerts","method":"get"},{"path":"/panel/api/ops/alerts","method":"post"},{"path":"/panel/api/ops/alerts/test","method":"post"},{"path":"/panel/api/ops/topology","method":"get"}]} showTitle />
+    </>
+  );
+}

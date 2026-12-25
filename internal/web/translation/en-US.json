@@ -798,7 +798,13 @@
         "autoSystemWfpBlockLeakTooltip": "Windows only, with Auto system routes: all blocks everything outside the TUN, allexceptlan does the same but keeps the local network reachable; dns keeps DNS (ports 53 and 853 and the DNS Client service) inside the TUN; windnsclient covers only that service; tcp, udp and icmp block a whole protocol; type tcp/PORT, udp/PORT, a bare PORT or a LOW-HIGH range for specific ports; a CIDR in front (1.1.1.0/24:53, [::/0]:all) limits a value to those addresses; misconfigtun blocks an IP version that no route sends into the TUN. Any value that covers port 53 needs DNS servers.",
         "maxVersion": "Max version",
         "headerName": "Header name",
-        "headerValue": "Header value"
+        "headerValue": "Header value",
+        "pathRegenerateHint": "Regenerating an existing path will break deployed client links and reverse proxy rules.",
+        "h2MaxFrameSize": "HTTP/2 Max Frame Size",
+        "h2MaxFrameSizeHelp": "Largest HTTP/2 frame the server accepts, in bytes (16384–16777215). Many clients buffer up to 512 KiB per upload stream to match it, so 16384 lowers their memory use, notably on iOS. Smaller frames add some overhead on uploads. Requires Xray 26.10.31 or newer. No effect over HTTP/3 or behind a reverse proxy or CDN.",
+        "h2MaxFrameSizeInvalid": "Enter a whole number from 16384 to 16777215, or leave the field empty.",
+        "tunGuid": "Adapter GUID",
+        "tunGuidTooltip": "Windows only: the GUID a new Wintun adapter is created with. An adapter that already has this name is reused with its own GUID. Empty derives the GUID from the name."
       },
       "info": {
         "mode": "Mode",
@@ -851,7 +857,19 @@
         }
       },
       "flow": "Flow",
-      "resetSortOrder": "Reset sort order"
+      "resetSortOrder": "Reset sort order",
+      "changeIdLabel": "Inbound ID (tag)",
+      "changeIdDesc": "Advisory only: checks local panel template references for the current ID only (remote node tags are not checked). Saving uses the normal inbound editor and does not block on this preview.",
+      "changeIdRenameWarning": "Changing an inbound ID is not atomic: active traffic may be interrupted, inbound traffic accounting may be affected, an occupied ID may be replaced with an auto-generated ID on save, and routing/loopback reference rewrites may fail. Remote node tags are not checked; avoid renaming during active traffic.",
+      "changeIdValid": "The new ID looks available on this panel.",
+      "changeIdUnchanged": "The ID is unchanged.",
+      "changeIdAuto": "Leave empty to generate an ID automatically when saved.",
+      "changeIdInvalid": "The new ID may not be usable: {reason}.",
+      "changeIdRoutingRefs": "{count} local routing rule(s) currently reference this ID.",
+      "changeIdLoopbackRefs": "{count} local loopback outbound(s) currently reference this ID.",
+      "changeIdReasonTooLong": "it exceeds {max} UTF-8 bytes",
+      "changeIdReasonInUse": "it is already used by another inbound or the Xray template",
+      "changeIdCheckFailed": "Could not check the new ID: {reason}"
     },
     "clients": {
       "tabBasics": "Basics",
@@ -1168,7 +1186,9 @@
       "fieldLimitHwid": "HWID limit",
       "fieldAdTag": "Ad tag",
       "fieldGroup": "Group",
-      "changes": "Changes"
+      "changes": "Changes",
+      "resetColumnWidths": "Reset column widths",
+      "resizeColumn": "Resize {column} column"
     },
     "groups": {
       "name": "Name",
@@ -1282,7 +1302,8 @@
         "allowInsecure": "Skip TLS certificate verification (allowInsecure / skip-cert-verify).",
         "vlessRoute": "Single VLESS route value (0-65535) baked into the UUID, e.g. 443. Leave blank for none.",
         "mihomoX25519": "Mihomo only: use a plain X25519 REALITY hello without ML-KEM (support-x25519mlkem768: false). For servers on Xray-core older than 26.9.8, which do not require ML-KEM.",
-        "remark": "A plain label for this host. Insert {{HOST}} in the Remark Template to include it in configuration names."
+        "remark": "A plain label for this host. Insert {{HOST}} in the Remark Template to include it in configuration names.",
+        "pinFetchUnavailable": "Automatic fetch requires a single unambiguous TCP/TLS target and observes the presented leaf certificate without verifying identity across all client/CDN paths. Manual entry remains enabled."
       },
       "remarkVars": {
         "title": "Template Variables",
@@ -1454,7 +1475,24 @@
       "pinnedCertPlaceholder": "base64 or hex SHA-256",
       "fetchPin": "Fetch",
       "pinFetched": "Fetched the node's current certificate",
-      "pinFetchFailed": "Could not fetch the certificate"
+      "pinFetchFailed": "Could not fetch the certificate",
+      "configSyncPending": "Config sync pending",
+      "configSyncPaused": "Config sync paused",
+      "configState": {
+        "title": "Configuration",
+        "masterSyncClear": "Master sync clear",
+        "xrayReport": "Xray report",
+        "masterSyncClearTip": "No configuration is waiting for master sync.",
+        "pendingTip": "Configuration is waiting to sync.",
+        "disabledTip": "Node disabled.",
+        "offlineTip": "Node offline.",
+        "subNodeTip": "Read-only sub-node.",
+        "noStateTip": "No Xray state reported.",
+        "noSyncStateTip": "No sync state reported."
+      },
+      "fleet": {
+        "connectionDetails": "Connection details"
+      }
     },
     "settings": {
       "defaultTag": "Default",
@@ -2158,7 +2196,27 @@
       "wechatEvents": "Event alerts",
       "wechatEventsDesc": "Choose which panel events send WeChat notifications and set the alert thresholds.",
       "subPageEnable": "Enable subscription page",
-      "subPageEnableDesc": "When off, the HTML subscription page (and its ?format=info data) returns 404 while normal subscription responses (Base64, JSON, Clash) keep working. The built-in profile page link is no longer announced."
+      "subPageEnableDesc": "When off, the HTML subscription page (and its ?format=info data) returns 404 while normal subscription responses (Base64, JSON, Clash) keep working. The built-in profile page link is no longer announced.",
+      "subHwidManualImportOnPage": "Show hand-imported configs under an HWID limit",
+      "subHwidManualImportOnPageDesc": "For a subscription with an HWID limit, the subscription page still lists the MTProto, WireGuard and AmneziaWG configs that Telegram, AmneziaVPN and routers import by hand. Anyone who opens the subscription link can then copy them: these configs are not bound to a device. The Telegram bot sends the client the same configs.",
+      "eventGroupClient": "Clients",
+      "subLeakAlertEnable": "Suspected subscription sharing",
+      "subLeakAlertEnableDesc": "Alerts are best effort. External notification providers receive sampled client emails and IP addresses or IPv6 /64 prefixes. Distinct addresses can be legitimate.",
+      "subLeakAlertMaxIPs": "Max distinct addresses",
+      "subLeakAlertMaxIPsDesc": "Counts may be lower bounds when the detector reaches capacity.",
+      "subLeakAlertWindowHours": "Detection window (hours)",
+      "subLeakAlertWindowHoursDesc": "History is in memory and is lost on reload, restart or eviction. IPv6 is grouped by /64.",
+      "eventSubLeakDetected": "Suspected subscription sharing",
+      "eventClientTrafficHigh": "High traffic",
+      "eventClientTrafficRule": "more than <mb/> MB within <minutes/> minutes",
+      "inboundListOrder": "Inbound list order",
+      "inboundListOrderDesc": "Default order of the inbound list in the panel. Applies to local inbounds and to inbounds adopted from all nodes.",
+      "inboundListOrderOptionId": "ID",
+      "inboundListOrderOptionRemark": "Remark",
+      "inboundListOrderOptionPort": "Port",
+      "inboundListOrderOptionProtocol": "Protocol",
+      "inboundListOrderOptionSubSortIndex": "Subscription order",
+      "subHappPresetRussia": "Russia Bypass"
     },
     "xray": {
       "save": "Save",
@@ -2570,7 +2628,11 @@
           "routeThroughXray": "routeThroughXray has no kernel-mode implementation; it would leave the tunnel with no egress path"
         },
         "kernelMode": "Kernel mode",
-        "kernelModeHint": "Run this inbound on the AmneziaWG kernel module instead of the built-in userspace stack. Usually faster, especially over high-latency links, but Xray routing, sniffing, IPv6 and port forwarding do not apply to its peers. Requires the AmneziaWG kernel module and amneziawg-tools on the host."
+        "kernelModeHint": "Run this inbound on the AmneziaWG kernel module instead of the built-in userspace stack. Usually faster, especially over high-latency links, but Xray routing, sniffing, IPv6 and port forwarding do not apply to its peers. Requires the AmneziaWG kernel module and amneziawg-tools on the host.",
+        "clientVersion": "AmneziaWG version of the clients",
+        "clientVersionHint": "Choose the newest version every client supports. Choosing a version generates new parameters.",
+        "regenerateConfirmTitle": "Generate new obfuscation parameters?",
+        "regenerateConfirmContent": "After you save, every existing client has to import its configuration again to connect."
       },
       "tuic": {
         "congestionControl": "Congestion Control",
@@ -2688,7 +2750,12 @@
         "poolSize": "Pool Size"
       },
       "defaultOutbound": "Default Outbound",
-      "defaultOutboundDesc": "Traffic that does not match any routing rule uses this outbound (Xray uses the first outbound in the list)."
+      "defaultOutboundDesc": "Traffic that does not match any routing rule uses this outbound (Xray uses the first outbound in the list).",
+      "importPreviewTitle": "Import Preview",
+      "importPreviewStats": "Imported: {imported} · Duplicates: {duplicates} · Managed rules kept: {managed} · Managed rules skipped from file: {skipped}",
+      "importModeMerge": "Append",
+      "importModeReplace": "Replace user rules",
+      "importModeHint": "Append keeps existing rules. Replace swaps only user rules; panel-managed API, DNS allow and balancer rules are always kept."
     },
     "singbox": {
       "tag": "Tag",
@@ -3043,7 +3110,10 @@
       "guideAndroid": "🤖 <b>Android</b>\n1. Install <b>v2rayNG</b> or <b>Hiddify</b> from Google Play.\n2. Open the Subscription links page in this bot and copy your subscription URL.\n3. In the app, tap <b>+</b> → <b>Import from clipboard</b>.\n4. Refresh the subscription, pick a server and connect.",
       "guideWindows": "🪟 <b>Windows</b>\n1. Install <b>Hiddify</b> or <b>v2rayN</b>.\n2. Open the Subscription links page in this bot and copy your subscription URL.\n3. In the app, add a subscription and paste the URL.\n4. Update the subscription, pick a server and connect.",
       "guideMacos": "💻 <b>macOS</b>\n1. Install <b>Hiddify</b> or <b>V2Box</b>.\n2. Open the Subscription links page in this bot and copy your subscription URL.\n3. In the app, add a subscription and paste the URL.\n4. Update the subscription, pick a server and connect.",
-      "guideLinux": "🐧 <b>Linux</b>\n1. Install <b>Hiddify</b> (AppImage) or <b>Nekoray</b>.\n2. Open the Subscription links page in this bot and copy your subscription URL.\n3. In the app, add a subscription and paste the URL.\n4. Update the subscription, pick a server and connect."
+      "guideLinux": "🐧 <b>Linux</b>\n1. Install <b>Hiddify</b> (AppImage) or <b>Nekoray</b>.\n2. Open the Subscription links page in this bot and copy your subscription URL.\n3. In the app, add a subscription and paste the URL.\n4. Update the subscription, pick a server and connect.",
+      "subLeakDetected": "Suspected subscription sharing: {{ .Count }} distinct addresses (limit {{ .Limit }}) within {{ .Hours }} hours",
+      "clientTrafficHigh": "Client traffic over {{ .Limit }} MB within {{ .Minutes }} minutes",
+      "clientTrafficMore": "…and {{ .Count }} more"
     },
     "buttons": {
       "closeKeyboard": "❌ Close Keyboard",
@@ -3289,5 +3359,10 @@
       "trafficRemaining": "xs-ui remaining traffic",
       "trafficQuotaUnset": "Quota not configured"
     }
+  },
+  "unsavedChanges": {
+    "title": "Unsaved changes",
+    "discardMessage": "You have unsaved changes. Leave this page and discard them?",
+    "leave": "Leave"
   }
 }

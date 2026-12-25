@@ -187,6 +187,7 @@ describe('Happ routing preset controls', () => {
     expect(openPresets().map((option) => option.textContent)).toEqual([
       'Iran Bypass',
       'China Direct (Bypass-CN)',
+      'Russia Bypass',
       'Full Proxy',
       'Global Bypass Local Network',
       'Disable Routing (happ://routing/off)',

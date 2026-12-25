@@ -28,6 +28,16 @@
     "schemas": {
       "AllSetting": {
         "properties": {
+          "clientTrafficAlertMB": {
+            "maximum": 104857600,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "clientTrafficAlertMinutes": {
+            "maximum": 1440,
+            "minimum": 0,
+            "type": "integer"
+          },
           "datepicker": {
             "type": "string"
           },
@@ -80,6 +90,10 @@
           },
           "happLinkEnable": {
             "type": "boolean"
+          },
+          "inboundListOrder": {
+            "example": "id",
+            "type": "string"
           },
           "ipLimitAllowlist": {
             "type": "string"
@@ -385,6 +399,9 @@
             "example": "inbound-first",
             "type": "string"
           },
+          "subHwidManualImportOnPage": {
+            "type": "boolean"
+          },
           "subHwidRejectWithConfig": {
             "type": "boolean"
           },
@@ -521,8 +538,24 @@
           "subKeyFile": {
             "type": "string"
           },
+          "subLeakAlertEnable": {
+            "type": "boolean"
+          },
+          "subLeakAlertMaxIPs": {
+            "maximum": 100,
+            "minimum": 2,
+            "type": "integer"
+          },
+          "subLeakAlertWindowHours": {
+            "maximum": 168,
+            "minimum": 1,
+            "type": "integer"
+          },
           "subListen": {
             "type": "string"
+          },
+          "subPageEnable": {
+            "type": "boolean"
           },
           "subPath": {
             "type": "string"
@@ -686,6 +719,8 @@
           }
         },
         "required": [
+          "clientTrafficAlertMB",
+          "clientTrafficAlertMinutes",
           "datepicker",
           "discordAdminIds",
           "discordBotBackup",
@@ -702,6 +737,7 @@
           "externalTrafficInformEnable",
           "externalTrafficInformURI",
           "happLinkEnable",
+          "inboundListOrder",
           "ipLimitAllowlist",
           "ldapAutoCreate",
           "ldapAutoDelete",
@@ -793,6 +829,7 @@
           "subHappTunType",
           "subHideSettings",
           "subHostSortMode",
+          "subHwidManualImportOnPage",
           "subHwidRejectWithConfig",
           "subIncyAnnounceUrl",
           "subIncyAppAutoDetect",
@@ -838,7 +875,11 @@
           "subJsonURI",
           "subJsonUserAgentRegex",
           "subKeyFile",
+          "subLeakAlertEnable",
+          "subLeakAlertMaxIPs",
+          "subLeakAlertWindowHours",
           "subListen",
+          "subPageEnable",
           "subPath",
           "subPort",
           "subProfileMode",
@@ -891,6 +932,16 @@
       },
       "AllSettingView": {
         "properties": {
+          "clientTrafficAlertMB": {
+            "maximum": 104857600,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "clientTrafficAlertMinutes": {
+            "maximum": 1440,
+            "minimum": 0,
+            "type": "integer"
+          },
           "datepicker": {
             "type": "string"
           },
@@ -974,6 +1025,10 @@
           "hasWechatWebhookURL": {
             "type": "boolean"
           },
+          "inboundListOrder": {
+            "example": "id",
+            "type": "string"
+          },
           "ipLimitAllowlist": {
             "type": "string"
           },
@@ -1278,6 +1333,9 @@
             "example": "inbound-first",
             "type": "string"
           },
+          "subHwidManualImportOnPage": {
+            "type": "boolean"
+          },
           "subHwidRejectWithConfig": {
             "type": "boolean"
           },
@@ -1414,8 +1472,24 @@
           "subKeyFile": {
             "type": "string"
           },
+          "subLeakAlertEnable": {
+            "type": "boolean"
+          },
+          "subLeakAlertMaxIPs": {
+            "maximum": 100,
+            "minimum": 2,
+            "type": "integer"
+          },
+          "subLeakAlertWindowHours": {
+            "maximum": 168,
+            "minimum": 1,
+            "type": "integer"
+          },
           "subListen": {
             "type": "string"
+          },
+          "subPageEnable": {
+            "type": "boolean"
           },
           "subPath": {
             "type": "string"
@@ -1579,6 +1653,8 @@
           }
         },
         "required": [
+          "clientTrafficAlertMB",
+          "clientTrafficAlertMinutes",
           "datepicker",
           "discordAdminIds",
           "discordBotBackup",
@@ -1605,6 +1681,7 @@
           "hasWarpSecret",
           "hasWechatToken",
           "hasWechatWebhookURL",
+          "inboundListOrder",
           "ipLimitAllowlist",
           "ldapAutoCreate",
           "ldapAutoDelete",
@@ -1696,6 +1773,7 @@
           "subHappTunType",
           "subHideSettings",
           "subHostSortMode",
+          "subHwidManualImportOnPage",
           "subHwidRejectWithConfig",
           "subIncyAnnounceUrl",
           "subIncyAppAutoDetect",
@@ -1741,7 +1819,11 @@
           "subJsonURI",
           "subJsonUserAgentRegex",
           "subKeyFile",
+          "subLeakAlertEnable",
+          "subLeakAlertMaxIPs",
+          "subLeakAlertWindowHours",
           "subListen",
+          "subPageEnable",
           "subPath",
           "subPort",
           "subProfileMode",
@@ -4128,6 +4210,40 @@
           "ssMethod",
           "tag",
           "tlsFlowCapable"
+        ],
+        "type": "object"
+      },
+      "InboundTagChangeCheck": {
+        "description": "InboundTagChangeCheck reports advisory availability for a proposed tag and\ncounts of local template references to the inbound's current tag (not a guaranteed rewrite).",
+        "properties": {
+          "loopbackRefs": {
+            "description": "LoopbackRefs counts local loopback outbounds currently referencing the inbound's current tag.",
+            "example": 1,
+            "type": "integer"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "routingRefs": {
+            "description": "RoutingRefs counts local routing rules currently referencing the inbound's current tag.",
+            "example": 2,
+            "type": "integer"
+          },
+          "unchanged": {
+            "example": false,
+            "type": "boolean"
+          },
+          "valid": {
+            "example": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "loopbackRefs",
+          "reason",
+          "routingRefs",
+          "unchanged",
+          "valid"
         ],
         "type": "object"
       },
@@ -6947,6 +7063,60 @@
         }
       }
     },
+    "/panel/api/inbounds/checkTag": {
+      "post": {
+        "tags": [
+          "Inbounds"
+        ],
+        "summary": "Advisory preview for the inbound editor: checks whether the proposed ID (tag) looks usable on this panel (up to 128 UTF-8 bytes) and counts local routing rules and loopback outbounds currently referencing the current inbound ID (does not check remote node tags or guarantee rewrites). Writes nothing and does not replace normal save validation.",
+        "operationId": "post_panel_api_inbounds_checkTag",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "inboundId": 1,
+                "newTag": "in-8443-tcp"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "unchanged": false,
+                    "valid": true,
+                    "reason": "",
+                    "routingRefs": 2,
+                    "loopbackRefs": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/api/inbounds/setEnable/{id}": {
       "post": {
         "tags": [
@@ -9150,6 +9320,10 @@
                   "server": {
                     "type": "string",
                     "description": "Remote server as domain or domain:port (default port 443), e.g. cloudflare-dns.com."
+                  },
+                  "sni": {
+                    "type": "string",
+                    "description": "TLS ServerName to present while pinging. Defaults to the server host when omitted."
                   },
                   "allowPrivate": {
                     "type": "boolean",

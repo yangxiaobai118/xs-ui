@@ -1,7 +1,8 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { Form } from 'antd';
 import type { ReactNode } from 'react';
-import { FormProvider, useForm } from 'react-hook-form';
+import { FormProvider, useForm, useFormContext } from 'react-hook-form';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 
 import {
   GrpcForm,
@@ -113,5 +114,51 @@ describe('inbound security forms', () => {
       />,
     );
     expect(fieldLabels()).toMatchSnapshot();
+  });
+});
+
+function SaveProbe({ onSave }: { onSave: (values: InboundFormValues) => void }) {
+  const { handleSubmit } = useFormContext<InboundFormValues>();
+  return (
+    <button type="button" onClick={handleSubmit(onSave)}>
+      Save
+    </button>
+  );
+}
+
+function renderXhttpFrameSize(MaxReadFrameSize: unknown) {
+  const onSave = vi.fn();
+  renderInForm(
+    <>
+      <XhttpForm />
+      <SaveProbe onSave={onSave} />
+    </>,
+    { streamSettings: { xhttpSettings: { h2Params: { MaxReadFrameSize } } } },
+  );
+  return { onSave, input: screen.getByLabelText('HTTP/2 Max Frame Size') };
+}
+
+describe('XHTTP H2 frame size', () => {
+  it.each(['16384', 16384.5, 16383, 16777216])(
+    'refuses a stored frame size of %j until it is cleared',
+    async (stored) => {
+      const { onSave, input } = renderXhttpFrameSize(stored);
+      fireEvent.click(screen.getByText('Save'));
+      await waitFor(() => expect(input.getAttribute('aria-invalid')).toBe('true'));
+      expect(onSave).not.toHaveBeenCalled();
+
+      fireEvent.change(input, { target: { value: '' } });
+      fireEvent.click(screen.getByText('Save'));
+      await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+      expect(onSave.mock.calls[0][0].streamSettings.xhttpSettings.h2Params).toEqual({
+        MaxReadFrameSize: null,
+      });
+    },
+  );
+
+  it.each([16384, 16777215, null, undefined])('accepts a stored frame size of %j', async (stored) => {
+    const { onSave } = renderXhttpFrameSize(stored);
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
   });
 });

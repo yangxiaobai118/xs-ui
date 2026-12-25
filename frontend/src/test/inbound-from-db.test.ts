@@ -67,6 +67,7 @@ describe('inboundFromDb', () => {
       settings: {
         name: 'xray0',
         desc: 'MyTun',
+        guid: '11111111-2222-4333-8444-555555555555',
         gateway: ['10.0.0.1/16'],
         autoSystemDnsToGateway: true,
         autoSystemWfpBlockLeak: ['dns', 'misconfigtun'],
@@ -75,6 +76,7 @@ describe('inboundFromDb', () => {
     });
     expect(inbound.settings).toMatchObject({
       desc: 'MyTun',
+      guid: '11111111-2222-4333-8444-555555555555',
       autoSystemDnsToGateway: true,
       autoSystemWfpBlockLeak: ['dns', 'misconfigtun'],
     });

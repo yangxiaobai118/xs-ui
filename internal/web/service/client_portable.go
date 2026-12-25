@@ -298,9 +298,6 @@ func (s *ClientService) DeleteOrphans() (int, error) {
 		if e := adjustGroupBaselinesForRemovedTraffic(tx, emails); e != nil {
 			return e
 		}
-		if e := clearClientHwidsBySubIDTx(tx, subIDs...); e != nil {
-			return e
-		}
 		for _, batch := range chunkInts(ids, sqlInChunk) {
 			if e := tx.Where("client_id IN ?", batch).Delete(&model.ClientInbound{}).Error; e != nil {
 				return e
@@ -309,23 +306,16 @@ func (s *ClientService) DeleteOrphans() (int, error) {
 				return e
 			}
 		}
-		if len(emails) > 0 {
-			for _, batch := range chunkStrings(emails, sqlInChunk) {
-				if e := tx.Where("email IN ?", batch).Delete(&xray.ClientTraffic{}).Error; e != nil {
-					return e
-				}
-				if e := tx.Where("client_email IN ?", batch).Delete(&model.InboundClientIps{}).Error; e != nil {
-					return e
-				}
-			}
-			if e := clearGlobalTraffic(tx, emails...); e != nil {
-				return e
-			}
-		}
 		for _, batch := range chunkInts(ids, sqlInChunk) {
 			if e := tx.Where("id IN ?", batch).Delete(&model.ClientRecord{}).Error; e != nil {
 				return e
 			}
+		}
+		if e := deleteUnownedOrphanHWIDs(tx, subIDs); e != nil {
+			return e
+		}
+		if len(emails) > 0 {
+			return deleteFinalOrphanTraffic(tx, emails)
 		}
 		return nil
 	}); err != nil {

@@ -27,7 +27,7 @@ import {
   withoutClients,
 } from '@/lib/xray/inbound-form-adapter';
 import { createDefaultInboundSettings } from '@/lib/xray/inbound-defaults';
-import { generateAwgObfuscation } from '@/lib/xray/amneziawg-obfuscation';
+import { generateAwgObfuscation, type AwgClientVersion } from '@/lib/xray/amneziawg-obfuscation';
 import { composeInboundTag, isAutoInboundTag, type InboundTagInput } from '@/lib/xray/inbound-tag';
 import {
   canEnableReality,
@@ -64,6 +64,7 @@ import { XDriveStreamSettingsSchema } from '@/schemas/protocols/stream/xdrive';
 import { DateTimePicker } from '@/components/form';
 import { FinalMaskField } from '@/lib/xray/forms/fields';
 import XDriveForm from '@/lib/xray/forms/transport/XDriveForm';
+import InboundTagPreview from './InboundTagPreview';
 import './InboundFormModal.css';
 
 import { AdvancedAllEditor, AdvancedSliceEditor } from './advanced-editors';
@@ -420,8 +421,8 @@ export default function InboundFormModal({
 
   // Randomizes the AmneziaWG 3.1 obfuscation set client-side; the shared
   // generator mirrors the Go backend's amneziawg.GenerateObfuscation31.
-  const regenInboundAwgObfuscation = () => {
-    const obf = generateAwgObfuscation();
+  const regenInboundAwgObfuscation = (version: AwgClientVersion = '3.1') => {
+    const obf = generateAwgObfuscation(version);
     for (const [field, value] of Object.entries(obf)) {
       setV(`settings.server.${field}`, value);
     }
@@ -736,6 +737,15 @@ export default function InboundFormModal({
         <NativeSelect id="protocol" disabled={mode === 'edit'} options={PROTOCOL_OPTIONS} />
       </FormField>
 
+      {open && mode === 'edit' && dbInbound && (
+        <>
+          <FormField name="tag" label={t('pages.inbounds.changeIdLabel')}>
+            <Input />
+          </FormField>
+          <InboundTagPreview inboundId={dbInbound.id} originalTag={dbInbound.tag} tag={wTag} />
+        </>
+      )}
+
       <FormField
         name="listen"
         label={t('pages.inbounds.address')}
@@ -911,6 +921,7 @@ export default function InboundFormModal({
           awgPubKey={awgPubKey}
           regenInboundAwg={regenInboundAwg}
           regenInboundAwgObfuscation={regenInboundAwgObfuscation}
+          editing={mode === 'edit'}
         />
       )}
 

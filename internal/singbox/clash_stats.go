@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 )
@@ -25,13 +26,10 @@ func newClashTracker() *clashTracker {
 }
 
 type clashConnection struct {
-	ID       string `json:"id"`
-	Upload   int64  `json:"upload"`
-	Download int64  `json:"download"`
-	Metadata struct {
-		User    string `json:"user"`
-		Inbound string `json:"inbound"`
-	} `json:"metadata"`
+	ID       string        `json:"id"`
+	Upload   int64         `json:"upload"`
+	Download int64         `json:"download"`
+	Metadata clashMetadata `json:"metadata"`
 }
 
 type clashConnections struct {
@@ -65,12 +63,14 @@ func (t *clashTracker) Sample(ctx context.Context, addr string) (map[string][2]i
 	for _, conn := range payload.Connections {
 		seen[conn.ID] = true
 		prev, ok := t.conns[conn.ID]
-		user := conn.Metadata.User
+		user := strings.TrimSpace(conn.Metadata.User)
 		if user == "" {
 			user = prev.user
 		}
 		if user == "" {
-			user = "inbound:" + conn.Metadata.Inbound
+			if tag := conn.Metadata.inboundTag(); tag != "" {
+				user = "inbound:" + tag
+			}
 		}
 		if !ok {
 			// First sighting counts bytes already transferred.

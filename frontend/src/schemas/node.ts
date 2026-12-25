@@ -33,6 +33,8 @@ export const NodeRecordSchema = z
     // (status=online) but the Xray core on that node has failed.
     xrayState: z.string().optional(),
     xrayError: z.string().optional(),
+    configDirty: z.boolean().optional(),
+    configDirtyAt: z.number().optional(),
     allowPrivateAddress: z.boolean().optional(),
     tlsVerifyMode: z.enum(['verify', 'skip', 'pin', 'mtls', '']).optional(),
     pinnedCertSha256: z.string().optional(),

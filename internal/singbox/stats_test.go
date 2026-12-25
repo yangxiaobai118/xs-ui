@@ -51,3 +51,20 @@ func TestClashTrafficRejectsNon200(t *testing.T) {
 		t.Fatal("a non-200 clash api must be reported")
 	}
 }
+
+func TestClashTrafficReadsSingboxInboundType(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"connections":[
+			{"metadata":{"type":"anytls/anytls-443"},"upload":10,"download":20}
+		]}`))
+	}))
+	defer server.Close()
+
+	rows, err := ClashTraffic(context.Background(), strings.TrimPrefix(server.URL, "http://"))
+	if err != nil {
+		t.Fatalf("ClashTraffic: %v", err)
+	}
+	if len(rows) != 1 || rows[0].Name != "anytls-443" || rows[0].Up != 10 || rows[0].Down != 20 {
+		t.Fatalf("rows = %+v, want anytls-443 10/20", rows)
+	}
+}

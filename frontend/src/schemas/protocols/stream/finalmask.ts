@@ -12,7 +12,14 @@ import { z } from 'zod';
 
 // 'filter' (xray-core 26.10.21) screens a listener's source IPs, so only the server-side
 // editors offer it and the share-link generators drop it.
-export const TcpMaskTypeSchema = z.enum(['fragment', 'sudoku', 'header-custom', 'xmc', 'filter']);
+export const TcpMaskTypeSchema = z.enum([
+  'fragment',
+  'sudoku',
+  'header-custom',
+  'xmc',
+  'filter',
+  'proxy-protocol',
+]);
 export type TcpMaskType = z.infer<typeof TcpMaskTypeSchema>;
 
 export const TcpMaskSchema = z.object({
@@ -34,6 +41,7 @@ export const UdpMaskTypeSchema = z.enum([
   'realm',
   'udphop',
   'filter',
+  'turn',
 ]);
 export type UdpMaskType = z.infer<typeof UdpMaskTypeSchema>;
 

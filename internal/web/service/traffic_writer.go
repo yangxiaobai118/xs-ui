@@ -26,13 +26,14 @@ type trafficWriteRequest struct {
 type serializedTxContextKey struct{}
 
 var (
-	twMu         sync.Mutex
-	twAdminQueue chan *trafficWriteRequest
-	twBgQueue    chan *trafficWriteRequest
-	twCtx        context.Context
-	twCancel     context.CancelFunc
-	twDone       chan struct{}
-	twApplyMu    sync.Mutex
+	twMu            sync.Mutex
+	twAdminQueue    chan *trafficWriteRequest
+	twBgQueue       chan *trafficWriteRequest
+	twCtx           context.Context
+	twCancel        context.CancelFunc
+	twDone          chan struct{}
+	twApplyMu       sync.Mutex
+	nodePushReceipt sync.Map
 )
 
 // StartTrafficWriter spins up the serial writer goroutine. Safe to call again
@@ -167,15 +168,28 @@ func drainTrafficWriter(adminQueue, bgQueue chan *trafficWriteRequest) {
 // remote node call would stall all traffic accounting for up to the remote
 // timeout. Apply runtime changes after this returns.
 func runSerializedTx(fn func(tx *gorm.DB) error) error {
-	return submitTrafficWrite(func() error {
+	return runSerializedTxAdmitted(context.Background(), false, fn, nil)
+}
+
+func runSerializedTxAdmitted(ctx context.Context, detachOnAdmit bool, fn func(tx *gorm.DB) error, afterCommit func()) error {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	return submitTrafficWriteContext(ctx, func() error {
+		if detachOnAdmit {
+			ctx = context.WithoutCancel(ctx)
+		}
 		state := &serializedTx{}
-		err := database.GetDB().Transaction(func(tx *gorm.DB) error {
+		err := database.GetDB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 			ctx := context.WithValue(tx.Statement.Context, serializedTxContextKey{}, state)
 			return fn(tx.WithContext(ctx))
 		})
 		if err == nil {
 			// Still on the writer, so no node merge runs between the commit and the lift.
 			withdrawClientTombstones(state.createdClientEmails...)
+			if afterCommit != nil {
+				afterCommit()
+			}
 		}
 		return err
 	})
@@ -225,22 +239,33 @@ func submitTrafficWriteBackground(fn func() error) error {
 }
 
 func submitTrafficWriteLane(fn func() error, background bool) error {
+	return submitTrafficWriteLaneContext(context.Background(), fn, background)
+}
+
+func submitTrafficWriteContext(ctx context.Context, fn func() error) error {
+	return submitTrafficWriteLaneContext(ctx, fn, false)
+}
+
+func submitTrafficWriteLaneContext(ctx context.Context, fn func() error, background bool) error {
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	req := &trafficWriteRequest{apply: fn, done: make(chan error, 1)}
 
 	twMu.Lock()
 	queue := twAdminQueue
-	ctx := twCtx
+	writerCtx := twCtx
 	done := twDone
 	if background {
 		queue = twBgQueue
 	}
-	if queue == nil || ctx == nil || done == nil {
+	if queue == nil || writerCtx == nil || done == nil {
 		twMu.Unlock()
 		return safeApply(fn)
 	}
 
 	select {
-	case <-ctx.Done():
+	case <-writerCtx.Done():
 		twMu.Unlock()
 		return safeApply(fn)
 	default:
@@ -251,6 +276,9 @@ func submitTrafficWriteLane(fn func() error, background bool) error {
 	select {
 	case queue <- req:
 		twMu.Unlock()
+	case <-ctx.Done():
+		twMu.Unlock()
+		return ctx.Err()
 	case <-timer.C:
 		twMu.Unlock()
 		return errors.New("traffic writer queue full")

@@ -99,6 +99,7 @@ type SUBController struct {
 	releaseSettingsCache func()
 
 	rateLimiter       *subRateLimiter
+	leakObserve       SubLeakObserver
 	trustedProxyCIDRs string
 }
 
@@ -145,6 +146,7 @@ type subControllerConfig struct {
 	subIncyRoutingRules  string
 
 	rateLimiter       *subRateLimiter
+	leakObserve       SubLeakObserver
 	trustedProxyCIDRs string
 }
 
@@ -368,6 +370,7 @@ func NewSUBController(g *gin.RouterGroup, options ...SUBControllerOption) *SUBCo
 		releaseSettingsCache: releaseSettingsCache,
 
 		rateLimiter:       config.rateLimiter,
+		leakObserve:       config.leakObserve,
 		trustedProxyCIDRs: config.trustedProxyCIDRs,
 	}
 	a.initRouter(g)
@@ -445,12 +448,15 @@ func (a *SUBController) maybeServeSubPage(c *gin.Context, format string) bool {
 		c.String(http.StatusNotFound, "Not Found")
 		return true
 	}
-	page, ok := a.buildSubPageData(c)
+	page, ok := a.buildSubPageData(c, true)
 	if !ok {
 		return true
 	}
 	page.Format = format
 	a.serveSubPage(c, page.BasePath, page)
+	if a.leakObserve != nil && len(page.Result) > 0 {
+		a.observeSubscriptionLeak(c)
+	}
 	return true
 }
 
@@ -462,7 +468,7 @@ func (a *SUBController) maybeServeSubInfo(c *gin.Context) bool {
 		c.String(http.StatusNotFound, "Not Found")
 		return true
 	}
-	page, ok := a.buildSubPageData(c)
+	page, ok := a.buildSubPageData(c, false)
 	if !ok {
 		return true
 	}
@@ -475,13 +481,32 @@ func (a *SUBController) maybeServeSubInfo(c *gin.Context) bool {
 	return true
 }
 
-func (a *SUBController) buildSubPageData(c *gin.Context) (PageData, bool) {
+func (a *SUBController) buildSubPageData(c *gin.Context, includeLinks bool) (PageData, bool) {
 	subId := c.Param("subid")
 	_, host, _, hostHeader := a.subService.ResolveRequest(c)
 	subReq := a.subService.ForRequest(host)
 	subReq.wireguardDevice = c.Query("wgDevice")
 	subReq.subscriptionBody = false
 	subReq.linkRemarks = map[string]string{}
+	builtForDeviceLimit := false
+	if includeLinks {
+		manualImport, err := a.settingService.GetSubHwidManualImportOnPage()
+		if err != nil {
+			writeSubError(c, err)
+			return PageData{}, false
+		}
+		if manualImport {
+			deviceLimited, err := a.clientService.HwidLimitActiveForSubID(subId)
+			if err != nil {
+				writeSubError(c, err)
+				return PageData{}, false
+			}
+			if deviceLimited {
+				subReq.linkFilter = handImportLinkFilter()
+				builtForDeviceLimit = true
+			}
+		}
+	}
 	subs, emails, lastOnline, traffic, err := subReq.getSubs(subId)
 	if err != nil || subs == nil {
 		writeSubError(c, err)
@@ -502,6 +527,18 @@ func (a *SUBController) buildSubPageData(c *gin.Context) (PageData, bool) {
 	metadata := a.metadataForSubRequest(func() *SubService { return subReq }, subId, "")
 	page := subReq.BuildPageData(subId, hostHeader, traffic, lastOnline, subs, emails, subURL, subJsonURL, subClashURL, basePathStr, metadata.Title, metadata.SupportURL)
 	page.SubAnnounce = metadata.Announce
+	if includeLinks {
+		deviceLimited, err := a.clientService.HwidLimitActiveForSubID(subId)
+		if err != nil {
+			writeSubError(c, err)
+			return PageData{}, false
+		}
+		// A browser carries no device identity; a limited page lists no config unless
+		// the operator opted into the hand-import filter.
+		if deviceLimited && !builtForDeviceLimit {
+			page.Result, page.LinkRemarks = []string{}, []string{}
+		}
+	}
 	return page, true
 }
 
@@ -602,6 +639,7 @@ func (a *SUBController) recordSubscriptionFetch(c *gin.Context) {
 	if err := a.subService.RecordSubscriptionFetch(c.Param("subid")); err != nil {
 		logger.Warning("Failed to record subscription fetch:", err)
 	}
+	a.observeSubscriptionLeak(c)
 }
 
 func shouldAutoServeClash(autoDetect, clashEnabled, wantsHTML bool, userAgent string, userAgentRegex *regexp.Regexp) bool {

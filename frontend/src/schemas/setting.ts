@@ -13,6 +13,9 @@ export type SubProfileMode = z.infer<typeof SubProfileModeSchema>;
 export const SubHostSortModeSchema = z.enum(['inbound-first', 'hosts-first']);
 export type SubHostSortMode = z.infer<typeof SubHostSortModeSchema>;
 
+export const InboundListOrderSchema = z.enum(['id', 'remark', 'port', 'protocol', 'subSortIndex']);
+export type InboundListOrder = z.infer<typeof InboundListOrderSchema>;
+
 export const WechatModeSchema = z.enum(['wecom', 'webhook']);
 export type WechatMode = z.infer<typeof WechatModeSchema>;
 
@@ -38,11 +41,18 @@ export const AllSettingFieldsSchema = z
     pageSize: z.number().int().min(0).max(1000).optional(),
     expireDiff: nonNegativeInt.optional(),
     trafficDiff: nonNegativeInt.max(100).optional(),
+    clientTrafficAlertMB: z.number().int().min(0).max(104857600).optional(),
+    clientTrafficAlertMinutes: z.number().int().min(0).max(1440).optional(),
     remarkTemplate: z.string().optional(),
     subShowIdentityOnAllLinks: z.boolean().optional(),
     subInfoNodeEnable: z.boolean().optional(),
     subHwidRejectWithConfig: z.boolean().optional(),
+    subHwidManualImportOnPage: z.boolean().optional(),
+    subLeakAlertEnable: z.boolean().optional(),
+    subLeakAlertMaxIPs: z.number().int().min(2).max(100).optional(),
+    subLeakAlertWindowHours: z.number().int().min(1).max(168).optional(),
     subHostSortMode: SubHostSortModeSchema.optional(),
+    inboundListOrder: InboundListOrderSchema.optional(),
     subCalendarExpireInclusive: z.boolean().optional(),
     subExpiredTemplate: z.string().optional(),
     subTrafficDepletedTemplate: z.string().optional(),

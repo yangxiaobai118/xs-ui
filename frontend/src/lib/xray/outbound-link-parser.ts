@@ -1018,9 +1018,187 @@ export async function parseAmneziaVPNLink(link: string): Promise<Raw | null> {
   }
 }
 
+
+
+const MASQUE_WARP_DEVICE_ADDRESS = '172.16.0.2/32';
+
+function parseMasqueLink(link: string): Raw | null {
+  const trimmed = link.trim();
+  if (!/^masque:\/\//i.test(trimmed)) return null;
+  let url: URL;
+  try {
+    url = new URL(trimmed);
+  } catch {
+    return null;
+  }
+  if (url.protocol.replace(/:$/, '').toLowerCase() !== 'masque') return null;
+  const params = new URLSearchParams(url.search.replace(/\+/g, '%2B'));
+  let host = url.hostname;
+  if (host.startsWith('[') && host.endsWith(']')) host = host.slice(1, -1);
+  if (!host) return null;
+  const port = Number(url.port) || 443;
+
+  const transport: Raw = {};
+  const requestHost = params.get('host');
+  if (requestHost) transport.host = requestHost;
+  const path = params.get('path');
+  if (path) transport.path = path;
+
+  const rawHeaders = params.get('headers');
+  if (rawHeaders) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(rawHeaders);
+    } catch {
+      return null;
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    const headers: Record<string, string> = {};
+    for (const [name, value] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof value !== 'string') return null;
+      headers[name] = value;
+    }
+    transport.headers = headers;
+  }
+
+  const privateKey = decodeUserinfo(url);
+  const publicKey = params.get('publickey') ?? '';
+  if (privateKey || publicKey) {
+    const address = (params.get('address') ?? '')
+      .split(',')
+      .map((value) => value.trim())
+      .filter(Boolean);
+    transport.warp = {
+      privateKey,
+      publicKey,
+      address: address.length > 0 ? address : [MASQUE_WARP_DEVICE_ADDRESS],
+    };
+  }
+
+  const stream: Raw = {
+    network: 'masque',
+    security: 'tls',
+    masqueSettings: transport,
+    tlsSettings: {
+      serverName: '',
+      alpn: ['h3'],
+      fingerprint: '',
+      echConfigList: '',
+      verifyPeerCertByName: '',
+      pinnedPeerCertSha256: '',
+    },
+  };
+  applySecurityParams(stream, params);
+  applyFinalMaskParam(stream, params);
+
+  const settings: Raw = { address: host, port };
+  const remoteDNS = (params.get('dns') ?? '')
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean);
+  if (remoteDNS.length > 0) settings.remoteDNS = remoteDNS;
+
+  return {
+    protocol: 'masque',
+    tag: decodeRemark(url),
+    settings,
+    streamSettings: stream,
+  };
+}
+
+const PROXY_URL_PATTERN = /^(socks5h?|http):\/\/([^\s/?#\\]+)\/?(?:#(.*))?$/i;
+const PROXY_HOST_PATTERN =
+  /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*\.?$/;
+
+interface ProxyScheme {
+  protocol: 'socks' | 'http';
+  defaultPort: number;
+  targetStrategy?: 'ForceIP' | 'AsIs';
+}
+
+const PROXY_SCHEMES: Record<string, ProxyScheme> = {
+  socks5: { protocol: 'socks', defaultPort: 1080, targetStrategy: 'ForceIP' },
+  socks5h: { protocol: 'socks', defaultPort: 1080, targetStrategy: 'AsIs' },
+  http: { protocol: 'http', defaultPort: 80 },
+};
+
+function decodeProxyTag(raw: string): string {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
+function validProxyHost(host: string): boolean {
+  if (!host) return false;
+  if (host.includes(':')) return !host.includes('%');
+  return host.length <= 253 && PROXY_HOST_PATTERN.test(host);
+}
+
+function parseProxyLink(link: string): Raw | null {
+  const match = PROXY_URL_PATTERN.exec(link.trim());
+  if (!match) return null;
+  const scheme = match[1].toLowerCase();
+  const spec = PROXY_SCHEMES[scheme];
+  if (!spec) return null;
+  let authority = match[2];
+  if (authority.endsWith(':')) return null;
+  const at = authority.lastIndexOf('@');
+  const hasCredentials = at >= 0;
+  const rawCredentials = hasCredentials ? authority.slice(0, at) : '';
+  const hostPort = hasCredentials ? authority.slice(at + 1) : authority;
+  if (!hostPort) return null;
+
+  let url: URL;
+  try {
+    url = new URL(`http://${hostPort}`);
+  } catch {
+    return null;
+  }
+  let host = url.hostname;
+  if (host.startsWith('[') && host.endsWith(']')) host = host.slice(1, -1);
+  if (!validProxyHost(host)) return null;
+
+  let port = spec.defaultPort;
+  if (url.port) {
+    const parsed = Number(url.port);
+    if (!Number.isInteger(parsed) || parsed < 1 || parsed > 65535) return null;
+    port = parsed;
+  }
+
+  let users: Array<{ user: string; pass: string }> = [];
+  if (hasCredentials) {
+    const separator = rawCredentials.indexOf(':');
+    const rawUser = separator >= 0 ? rawCredentials.slice(0, separator) : rawCredentials;
+    const rawPass = separator >= 0 ? rawCredentials.slice(separator + 1) : '';
+    let user: string;
+    let pass: string;
+    try {
+      user = decodeURIComponent(rawUser);
+      pass = decodeURIComponent(rawPass);
+    } catch {
+      return null;
+    }
+    if (!user || !pass) return null;
+    users = [{ user, pass }];
+  }
+
+  const outbound: Raw = {
+    protocol: spec.protocol,
+    tag: decodeProxyTag(match[3] ?? ''),
+    settings: { servers: [{ address: host, port, users }] },
+  };
+  if (spec.targetStrategy) outbound.targetStrategy = spec.targetStrategy;
+  return outbound;
+}
+
 // Dispatcher — first non-null parser wins. Returns null when no parser
 // recognizes the link's protocol scheme. Async because AmneziaVPN keys are zlib-compressed.
-export async function parseOutboundLink(link: string): Promise<Raw | null> {
+export async function parseOutboundLink(
+  link: string,
+  options: { includeProxy?: boolean } = {},
+): Promise<Raw | null> {
   const trimmed = link.trim();
   if (!trimmed) return null;
   const outbound =
@@ -1030,7 +1208,9 @@ export async function parseOutboundLink(link: string): Promise<Raw | null> {
     parseShadowsocksLink(trimmed) ??
     parseHysteria2Link(trimmed) ??
     parseWireguardLink(trimmed) ??
-    (await parseAmneziaVPNLink(trimmed));
+    (await parseAmneziaVPNLink(trimmed)) ??
+    parseMasqueLink(trimmed) ??
+    (options.includeProxy ? parseProxyLink(trimmed) : null);
   if (outbound) dropHostLocalKeys(outbound);
   return outbound;
 }

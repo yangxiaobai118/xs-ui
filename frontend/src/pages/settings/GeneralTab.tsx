@@ -12,6 +12,7 @@ import {
 import { selectTagRender } from '@/components/form';
 import type { AllSetting } from '@/models/setting';
 import { isOutboundProtocol } from '@/schemas/primitives';
+import type { InboundListOrder } from '@/schemas/setting';
 import { HttpUtil, LanguageManager } from '@/utils';
 import { onNumber } from '@/utils/onNumber';
 import { DefaultSettingTag, SettingListItem } from '@/components/ui';
@@ -389,6 +390,39 @@ export default function GeneralTab({ allSetting, updateSetting }: GeneralTabProp
                   step={5}
                   style={{ width: '100%' }}
                   onChange={onNumber((v) => updateSetting({ pageSize: v }))}
+                />
+              </SettingListItem>
+
+              <SettingListItem
+                paddings="small"
+                title={t('pages.settings.inboundListOrder')}
+                badge={
+                  <DefaultSettingTag
+                    settingKey="inboundListOrder"
+                    value={allSetting.inboundListOrder}
+                  />
+                }
+                description={t('pages.settings.inboundListOrderDesc')}
+              >
+                <Select
+                  style={{ width: '100%' }}
+                  value={allSetting.inboundListOrder || 'id'}
+                  onChange={(value) =>
+                    updateSetting({ inboundListOrder: (value as InboundListOrder) || 'id' })
+                  }
+                  options={[
+                    { value: 'id', label: t('pages.settings.inboundListOrderOptionId') },
+                    { value: 'remark', label: t('pages.settings.inboundListOrderOptionRemark') },
+                    { value: 'port', label: t('pages.settings.inboundListOrderOptionPort') },
+                    {
+                      value: 'protocol',
+                      label: t('pages.settings.inboundListOrderOptionProtocol'),
+                    },
+                    {
+                      value: 'subSortIndex',
+                      label: t('pages.settings.inboundListOrderOptionSubSortIndex'),
+                    },
+                  ]}
                 />
               </SettingListItem>
 

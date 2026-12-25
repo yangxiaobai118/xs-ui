@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Alert,
+  Button,
   Form,
   Input,
   InputNumber,
@@ -32,6 +33,7 @@ import { CipherSuitesSelect, selectTagRender } from '@/components/form';
 import DynamicEchHelper from '@/components/form/DynamicEchHelper';
 import { FormField, rhfZodValidate } from '@/components/form/rhf';
 import { useNodesQuery } from '@/api/queries/useNodesQuery';
+import { HttpUtil } from '@/utils';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { catTabLabel } from '@/pages/settings/catTabLabel';
 import { withHostPort } from '@/lib/hosts/host-port';
@@ -100,6 +102,35 @@ function defaultsFor(host: HostRecord | null): FormShape {
   };
 }
 
+type HostCertPinTarget = { server: string; sni: string };
+
+function resolveHostCertPinTarget(
+  values: Partial<FormShape>,
+  inboundOptions: InboundOption[],
+): HostCertPinTarget | null {
+  const inboundIds = (values.inboundIds ?? []).filter((id): id is number => typeof id === 'number');
+  if (inboundIds.length !== 1) return null;
+  const inbound = inboundOptions.find((ib) => ib.id === inboundIds[0]);
+  if (!inbound) return null;
+  const effectiveSecurity = values.security === 'same' ? (inbound.security ?? '') : values.security;
+  if (effectiveSecurity !== 'tls') return null;
+  const entries = (values.hosts ?? []).map((h) => h.trim()).filter(Boolean);
+  if (entries.length !== 1 || entries[0].includes('/')) return null;
+  const cleanedSnis = (values.snis ?? []).map((s) => s.trim()).filter(Boolean);
+  if (cleanedSnis.length > 1) return null;
+  const address = withHostPort([entries[0]], 0)[0];
+  const port = Number(values.port) || Number(inbound.port) || 443;
+  if (!Number.isInteger(port) || port < 1 || port > 65535) return null;
+  const server = withHostPort([entries[0]], port)[0];
+  const hostSni = cleanedSnis[0] ?? '';
+  const sni = values.overrideSniFromAddress
+    ? address
+    : values.keepSniBlank
+      ? ''
+      : hostSni || address;
+  return { server, sni };
+}
+
 export default function HostFormModal({
   open,
   mode,
@@ -114,6 +145,7 @@ export default function HostFormModal({
   const methods = useForm<FormShape>({ defaultValues: defaultsFor(host) });
   const [messageApi, messageContextHolder] = message.useMessage();
   const [loading, setLoading] = useState(false);
+  const [fetchingPin, setFetchingPin] = useState(false);
 
   const security = (useWatch({ control: methods.control, name: 'security' }) ?? 'same') as string;
   const fingerprint = (useWatch({ control: methods.control, name: 'fingerprint' }) ?? '') as string;
@@ -202,6 +234,50 @@ export default function HostFormModal({
     }
     return Array.from(snis).map((s) => ({ value: s, label: s }));
   }, [existingHosts]);
+
+  async function pinFromRemote() {
+    const target = resolveHostCertPinTarget(methods.getValues(), inboundOptions);
+    if (!target) {
+      messageApi.warning(t('pages.hosts.hints.pinFetchUnavailable'));
+      return;
+    }
+    const fetchTarget = async (allowPrivate: boolean) => {
+      setFetchingPin(true);
+      try {
+        const msg = await HttpUtil.post<{ privateTarget?: boolean }>(
+          '/panel/api/server/getRemoteCertHash',
+          { server: target.server, sni: target.sni, allowPrivate },
+          { silent: true },
+        );
+        const blocked = (msg?.obj as { privateTarget?: boolean } | null | undefined)?.privateTarget;
+        if (!msg?.success && blocked && !allowPrivate) {
+          Modal.confirm({
+            title: t('pages.inbounds.form.scanPrivateConfirmTitle'),
+            content: t('pages.inbounds.form.scanPrivateConfirmContent', { target: target.server }),
+            okText: t('confirm'),
+            cancelText: t('cancel'),
+            onOk: () => fetchTarget(true),
+          });
+          return;
+        }
+        if (!msg?.success) {
+          messageApi.warning(msg?.msg || t('pages.inbounds.form.pinFromRemoteFailed'));
+          return;
+        }
+        const hashes = (msg.obj as string[] | undefined) ?? [];
+        if (hashes.length === 0) return;
+        const current = methods.getValues('pinnedPeerCertSha256') ?? [];
+        methods.setValue(
+          'pinnedPeerCertSha256',
+          Array.from(new Set([...current, ...hashes])),
+          { shouldDirty: true },
+        );
+      } finally {
+        setFetchingPin(false);
+      }
+    };
+    await fetchTarget(false);
+  }
 
   const onFinish = async (values: FormShape) => {
     if (loading) return;
@@ -451,6 +527,14 @@ export default function HostFormModal({
                             tokenSeparators={[',']}
                           />
                         </FormField>
+                        <Button
+                          onClick={() => void pinFromRemote()}
+                          loading={fetchingPin}
+                          icon={<SafetyCertificateOutlined aria-hidden />}
+                          style={{ marginBottom: 16 }}
+                        >
+                          {t('pages.inbounds.form.pinFromRemote')}
+                        </Button>
                         <FormField
                           name="verifyPeerCertByName"
                           label={t('pages.hosts.fields.verifyPeerCertByName')}

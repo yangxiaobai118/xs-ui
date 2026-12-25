@@ -499,24 +499,37 @@ func (x *XrayAPI) DelOutbound(tag string) error {
 // "routing" key) via the RoutingService gRPC API. Note that this cannot change
 // routing.domainStrategy/domainMatcher — those are fixed at process start.
 func (x *XrayAPI) ApplyRoutingConfig(routing []byte) error {
-	if x.RoutingServiceClient == nil {
-		return common.NewError("xray RoutingServiceClient is not initialized")
-	}
-
 	config, err := buildReloadableRouting(routing)
 	if err != nil {
 		logger.Debug("Failed to build routing config:", err)
 		return err
 	}
+	return x.ApplyPreparedRoutingConfig(config)
+}
+
+// ApplyPreparedRoutingConfig submits a routing config built before any other
+// hot-apply write, so a build failure cannot leave a half-updated core.
+func (x *XrayAPI) ApplyPreparedRoutingConfig(config *router.Config) error {
+	if x.RoutingServiceClient == nil {
+		return common.NewError("xray RoutingServiceClient is not initialized")
+	}
+	if config == nil {
+		return common.NewError("xray routing config is nil")
+	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	_, err = (*x.RoutingServiceClient).AddRule(ctx, &routerService.AddRuleRequest{
+	_, err := (*x.RoutingServiceClient).AddRule(ctx, &routerService.AddRuleRequest{
 		ShouldAppend: false,
 		Config:       serial.ToTypedMessage(config),
 	})
 	return err
+}
+
+// BuildReloadableRouting exposes the prebuild used by ApplyRoutingConfig.
+func BuildReloadableRouting(routing []byte) (*router.Config, error) {
+	return buildReloadableRouting(routing)
 }
 
 // buildReloadableRouting builds the rules and balancers RoutingService.AddRule swaps in.
@@ -690,6 +703,26 @@ func IsMissingUserErr(err error) bool {
 	}
 	msg := strings.ToLower(err.Error())
 	return strings.Contains(msg, "not found") && !strings.Contains(msg, "failed to get handler")
+}
+
+// UserRemovalConfirmed recognizes explicit user/handler absence. Transport
+// failures do not prove an absence even if their diagnostic says "not found".
+func UserRemovalConfirmed(err error) bool {
+	if err == nil {
+		return true
+	}
+	reply, ok := status.FromError(err)
+	if !ok {
+		return false
+	}
+	switch reply.Code() {
+	case codes.Unknown, codes.NotFound:
+		message := strings.ToLower(reply.Message())
+		return strings.Contains(message, "not found") &&
+			(strings.Contains(message, "user") || strings.Contains(message, "failed to get handler"))
+	default:
+		return false
+	}
 }
 
 // IsExistingTagErr reports whether err is xray's response to adding a handler

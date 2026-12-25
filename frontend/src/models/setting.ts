@@ -2,6 +2,7 @@ import { ObjectUtil } from '@/utils';
 import type {
   SubProfileMode,
   SubHostSortMode,
+  InboundListOrder,
   NetworkTrafficMode,
   WechatMode,
 } from '@/schemas/setting';
@@ -28,11 +29,18 @@ export class AllSetting {
   pageSize = 25;
   expireDiff = 0;
   trafficDiff = 0;
+  clientTrafficAlertMB = 5000;
+  clientTrafficAlertMinutes = 30;
   remarkTemplate = '{{INBOUND}}-{{EMAIL}}|📊{{TRAFFIC_LEFT}}|⏳{{DAYS_LEFT}}D';
   subShowIdentityOnAllLinks = false;
   subInfoNodeEnable = false;
   subHwidRejectWithConfig = false;
+  subHwidManualImportOnPage = false;
+  subLeakAlertEnable = false;
+  subLeakAlertMaxIPs = 5;
+  subLeakAlertWindowHours = 24;
   subHostSortMode: SubHostSortMode = 'inbound-first';
+  inboundListOrder: InboundListOrder = 'id';
   subCalendarExpireInclusive = false;
   subExpiredTemplate = '⛔ {{EMAIL}} | Expired: {{EXPIRE_DATE}}';
   subTrafficDepletedTemplate =

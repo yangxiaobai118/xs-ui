@@ -133,7 +133,7 @@ export default function OutboundFormModal({
   async function importLink() {
     const link = linkInput.trim();
     if (!link) return;
-    const parsed = await parseOutboundLink(link);
+    const parsed = await parseOutboundLink(link, { includeProxy: true });
     if (!parsed) {
       messageApi.error('Wrong Link!');
       return;
@@ -635,7 +635,7 @@ export default function OutboundFormModal({
                       <Input.Search
                         aria-label={t('pages.clients.link')}
                         value={linkInput}
-                        placeholder="vmess:// vless:// trojan:// ss:// hysteria2:// wireguard://"
+                        placeholder="vmess:// vless:// trojan:// ss:// socks5:// socks5h:// http:// hysteria2:// wireguard:// masque://"
                         enterButton="Import"
                         onChange={(e) => setLinkInput(e.target.value)}
                         onSearch={importLink}

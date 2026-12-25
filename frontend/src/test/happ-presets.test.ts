@@ -67,7 +67,22 @@ describe('Happ presets and helpers', () => {
     });
   });
 
-  it.each(['iran-bypass', 'china-direct', 'global', 'lan-bypass'])(
+  it('generates the Russia Bypass profile with Russian direct rules', () => {
+    const link = buildHappPresetDeeplink('russia-bypass');
+    const prefix = 'happ://routing/onadd/';
+    expect(link.startsWith(prefix)).toBe(true);
+    const parsed = JSON.parse(atob(link.slice(prefix.length)));
+
+    expect(parsed.Name).toBe('Russia Bypass');
+    expect(parsed.GlobalProxy).toBe('true');
+    expect(parsed.DirectSites).toContain('geosite:category-ru');
+    expect(parsed.DirectSites).toContain('domain:xn--p1ai');
+    expect(parsed.DirectIp).toContain('geoip:ru');
+    expect(parsed.DomesticDNSDomain).toBe('https://common.dot.dns.yandex.net/dns-query');
+    expect(parsed.BlockSites).toEqual([]);
+  });
+
+  it.each(['iran-bypass', 'china-direct', 'russia-bypass', 'global', 'lan-bypass'])(
     'adds ad blocking only when opted in for %s without changing its routing',
     (preset) => {
       const decode = (link: string) => JSON.parse(atob(link.replace('happ://routing/onadd/', '')));

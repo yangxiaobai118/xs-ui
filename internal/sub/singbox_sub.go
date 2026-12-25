@@ -47,6 +47,13 @@ func (s *SubService) singboxSubLinks(subId, host string) ([]string, []string, in
 		if inbound == nil || !inbound.Enable {
 			continue
 		}
+		if !s.linkFilter.allowsSingbox() {
+			if client.Enable {
+				hasEnabled = true
+			}
+			s.omitOwner(client.Name)
+			continue
+		}
 		var tlsClient map[string]any
 		if inbound.TlsId != nil {
 			var row model.SingboxTLS

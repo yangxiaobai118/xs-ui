@@ -105,6 +105,7 @@ interface ClientFormModalProps {
   open: boolean;
   mode: Mode;
   client: ClientRecord | null;
+  cloneOf?: ClientRecord | null;
   inbounds: InboundOption[];
   attachedExternalLinks?: ExternalLink[];
   attachedIds?: number[];
@@ -194,6 +195,39 @@ function bytesToGB(bytes: number): number {
   return Math.round((bytes / (1024 * 1024 * 1024)) * 100) / 100;
 }
 
+function clientPolicySeed(source: ClientRecord, attachedIds: number[]): Partial<Values> {
+  const et = Number(source.expiryTime) || 0;
+  return {
+    flow: source.flow || '',
+    security:
+      !source.security || source.security === 'none' || source.security === 'zero'
+        ? 'auto'
+        : source.security,
+    totalGB: bytesToGB(source.totalGB || 0),
+    reset: Number(source.reset) || 0,
+    resetDay: Number(source.resetDay) || 0,
+    resetWeekday: Number(source.resetWeekday) || 0,
+    resetMax: Number(source.resetMax) || 0,
+    trafficReset: (source.trafficReset as ClientFormValues['trafficReset']) || 'never',
+    trafficResetDay: Number(source.trafficResetDay) || 1,
+    limitIp: source.limitIp || 0,
+    limitHwid: source.limitHwid || 0,
+    wgDeviceLimit: source.wgDeviceLimit || 5,
+    group: source.group || '',
+    comment: source.comment || '',
+    enable: !!source.enable,
+    delayedStart: et < 0,
+    delayedDays: et < 0 ? Math.round(et / -86400000) : 0,
+    expiryDate: et > 0 ? et : 0,
+    inboundIds: Array.isArray(attachedIds) ? [...attachedIds] : [],
+    clientHostRuleIds: [
+      ...new Set((source.clientHostRuleIds || []).filter((id) => Number.isInteger(id) && id > 0)),
+    ],
+    wgKeepAlive: source.keepAlive,
+    adTag: source.adTag || '',
+  };
+}
+
 export function gbToBytes(gb: number): number {
   if (!gb || gb <= 0) return 0;
   return Math.round(gb * 1024 * 1024 * 1024);
@@ -241,6 +275,7 @@ export default function ClientFormModal({
   open,
   mode,
   client,
+  cloneOf = null,
   inbounds,
   attachedExternalLinks = [],
   attachedIds = [],
@@ -400,7 +435,7 @@ export default function ClientFormModal({
       void loadHwids();
     } else {
       const wgKeypair = Wireguard.generateKeypair();
-      methods.reset({
+      const fresh: Values = {
         ...EMPTY,
         email: RandomUtil.randomLowerAndNum(10),
         uuid: RandomUtil.randomUUID(),
@@ -409,7 +444,8 @@ export default function ClientFormModal({
         auth: RandomUtil.randomLowerAndNum(16),
         wgPrivateKey: wgKeypair.privateKey,
         wgPublicKey: wgKeypair.publicKey,
-      });
+      };
+      methods.reset(cloneOf ? { ...fresh, ...clientPolicySeed(cloneOf, attachedIds) } : fresh);
     }
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -759,7 +795,10 @@ export default function ClientFormModal({
     const expiryTime = values.delayedStart
       ? delayedExpiry(Number(values.delayedDays))
       : values.expiryDate || 0;
-    const totalBytes = resolveTotalBytes(client ? (client.totalGB ?? 0) : null, values.totalGB);
+    const totalBytes = resolveTotalBytes(
+      (client ?? cloneOf)?.totalGB ?? null,
+      values.totalGB,
+    );
     const clientPayload: Record<string, unknown> = {
       email: values.email.trim(),
       subId: values.subId,
@@ -910,7 +949,8 @@ export default function ClientFormModal({
       { silent: true },
     ).then((msg) => {
       if (msg.success) {
-        setSingboxInbounds((msg.obj ?? []).filter((row) => row.enable));
+        const rows = Array.isArray(msg.obj) ? msg.obj : [];
+        setSingboxInbounds(rows.filter((row) => row.enable));
         setSingboxReady(true);
       }
     });
@@ -919,13 +959,13 @@ export default function ClientFormModal({
         silent: true,
       }).then((msg) => {
         if (!msg.success) return;
-        const current = methods.getValues('inboundIds') ?? [];
-        const positives = current.filter((id) => id > 0);
-        const negatives = (msg.obj ?? []).map((id) => -id);
-        methods.setValue('inboundIds', [...positives, ...negatives]);
+        const current = methods.getValues('inboundIds');
+        const positives = Array.isArray(current) ? current.filter((id) => id > 0) : [];
+        const ids = Array.isArray(msg.obj) ? msg.obj : [];
+        methods.setValue('inboundIds', [...positives, ...ids.map((id) => -id)]);
       });
     }
-  }, [open, isEdit, client?.email]);
+  }, [open, isEdit, client?.email, methods]);
 
   return (
     <>

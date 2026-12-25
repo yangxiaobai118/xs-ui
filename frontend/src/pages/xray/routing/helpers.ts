@@ -1,3 +1,4 @@
+import { isBalancerLoopbackTag } from '../balancers/balancer-loopback';
 import type { RuleRow } from './types';
 
 export function arrJoin(v: unknown): string | undefined {
@@ -86,6 +87,19 @@ export function isApiRule(rule: { outboundTag?: string; inboundTag?: string | st
   if (rule.outboundTag !== 'api') return false;
   const tags = Array.isArray(rule.inboundTag) ? rule.inboundTag : csv(rule.inboundTag);
   return tags.includes('api');
+}
+
+/** Rules the panel injects or rewrites; a replace import must keep them. */
+export function isManagedRule(rule: {
+  ruleTag?: string;
+  outboundTag?: string;
+  inboundTag?: string[];
+}): boolean {
+  return (
+    isApiRule(rule) ||
+    rule.ruleTag === 'xsui-dns-allow' ||
+    (rule.inboundTag || []).some(isBalancerLoopbackTag)
+  );
 }
 
 export function ruleCriteriaChips(rule: RuleRow) {

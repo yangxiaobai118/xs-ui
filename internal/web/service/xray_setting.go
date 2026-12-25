@@ -1,11 +1,13 @@
 package service
 
 import (
+	"bytes"
 	_ "embed"
 	"encoding/base64"
 	"encoding/json"
 	"net/netip"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -63,11 +65,15 @@ func (s *XraySettingService) SaveXraySetting(newXraySettings string) error {
 	// garbage the next read can't recover from without this same call.
 	newXraySettings = UnwrapXrayTemplateConfig(newXraySettings)
 	newXraySettings, _ = outboundcompat.UpgradeTemplate(newXraySettings, outboundcompat.Upgrade)
-	if err := s.CheckXrayConfig(newXraySettings); err != nil {
+	previousValue := ""
+	if previous, err := s.getSetting("xrayTemplateConfig"); err == nil && previous != nil {
+		previousValue = UnwrapXrayTemplateConfig(previous.Value)
+	}
+	if err := s.checkXrayConfig(newXraySettings, previousValue); err != nil {
 		return err
 	}
-	if previous, err := s.getSetting("xrayTemplateConfig"); err == nil && previous != nil && previous.Value != "" {
-		if err := checkRemovedTemplateReferences(previous.Value, newXraySettings); err != nil {
+	if previousValue != "" {
+		if err := checkRemovedTemplateReferences(previousValue, newXraySettings); err != nil {
 			return err
 		}
 	}
@@ -138,6 +144,10 @@ func checkRemovedTemplateReferences(previous, next string) error {
 }
 
 func (s *XraySettingService) CheckXrayConfig(XrayTemplateConfig string) error {
+	return s.checkXrayConfig(XrayTemplateConfig, "")
+}
+
+func (s *XraySettingService) checkXrayConfig(XrayTemplateConfig, previous string) error {
 	xrayConfig := &xray.Config{}
 	err := json.Unmarshal([]byte(XrayTemplateConfig), xrayConfig)
 	if err != nil {
@@ -210,7 +220,46 @@ func (s *XraySettingService) CheckXrayConfig(XrayTemplateConfig string) error {
 			}
 		}
 	}
+	return validateTemplateRoutingDNS(xrayConfig, previous)
+}
+
+// validateTemplateRoutingDNS only validates a section that this save actually
+// changes, so an older unbuildable section cannot block unrelated edits.
+func validateTemplateRoutingDNS(cfg *xray.Config, previous string) error {
+	routingChanged, dnsChanged := true, true
+	if strings.TrimSpace(previous) != "" {
+		var prev xray.Config
+		if json.Unmarshal([]byte(previous), &prev) == nil {
+			routingChanged = !jsonValuesEqual(prev.RouterConfig, cfg.RouterConfig)
+			dnsChanged = !jsonValuesEqual(prev.DNSConfig, cfg.DNSConfig)
+		}
+	}
+	if routingChanged {
+		if err := xray.ValidateRoutingConfig(cfg.RouterConfig); err != nil {
+			return common.NewError("xray template config invalid:", err)
+		}
+	}
+	if dnsChanged {
+		if err := xray.ValidateDNSConfig(cfg.DNSConfig); err != nil {
+			return common.NewError("xray template config invalid:", err)
+		}
+	}
 	return nil
+}
+
+func jsonValuesEqual(a, b []byte) bool {
+	trimmedA, trimmedB := bytes.TrimSpace(a), bytes.TrimSpace(b)
+	if len(trimmedA) == 0 || string(trimmedA) == "null" {
+		return len(trimmedB) == 0 || string(trimmedB) == "null"
+	}
+	if len(trimmedB) == 0 || string(trimmedB) == "null" {
+		return false
+	}
+	var va, vb any
+	if json.Unmarshal(trimmedA, &va) != nil || json.Unmarshal(trimmedB, &vb) != nil {
+		return false
+	}
+	return reflect.DeepEqual(va, vb)
 }
 
 // checkTemplateLuaScripts refuses the Lua scripts xray-core 26.10.17 refuses (#7136): any routing

@@ -1574,6 +1574,13 @@ export default function SingboxPage() {
       sorter: (a, b) => a.clientCount - b.clientCount,
     },
     {
+      title: t('pages.inbounds.traffic'),
+      key: 'traffic',
+      sorter: (a, b) => a.up + a.down - (b.up + b.down),
+      render: (_, row) =>
+        `↑ ${SizeFormatter.sizeFormat(row.up)} / ↓ ${SizeFormatter.sizeFormat(row.down)}`,
+    },
+    {
       title: t('enable'),
       dataIndex: 'enable',
       render: (value: boolean, row) => (

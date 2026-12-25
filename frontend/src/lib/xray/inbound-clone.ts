@@ -1,6 +1,102 @@
-import { RandomUtil } from '@/utils';
+import { RandomUtil, Wireguard } from '@/utils';
+import {
+  awgClientVersion,
+  generateAwgObfuscation,
+  handshakesOffTransportGrid,
+  type AwgObfuscation,
+} from '@/lib/xray/amneziawg-obfuscation';
 import { createDefaultInboundSettings } from '@/lib/xray/inbound-defaults';
 import { coerceInboundJsonField, type DBInbound } from '@/models/dbinbound';
+
+
+type JsonRecord = Record<string, unknown>;
+
+function isRecord(value: unknown): value is JsonRecord {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+const isOn = (value: unknown) => Number(value) > 0;
+
+function isCustomHeader(value: unknown, n: number): boolean {
+  const header = String(value ?? '').replace(/\s/g, '');
+  if (header === '') return false;
+  const bounds = header.split('-');
+  return bounds.length > 2 || !bounds.every((b) => /^\d+$/.test(b) && Number(b) === n);
+}
+
+const AWG_HEADERS = ['h1', 'h2', 'h3', 'h4'] as const;
+
+function renewAmneziawgObfuscation(server: JsonRecord, generated: AwgObfuscation): JsonRecord {
+  const fresh: JsonRecord = { ...server, ...Wireguard.generateKeypair() };
+  const renew = (...fields: (keyof AwgObfuscation)[]) => {
+    for (const field of fields) fresh[field] = generated[field];
+  };
+  if (isOn(server.jc)) renew('jc', 'jmin', 'jmax');
+  if (isOn(server.s1)) renew('s1');
+  if (isOn(server.s2)) renew('s2');
+  if ((Number(fresh.s1) || 0) + 56 === Number(fresh.s2)) {
+    fresh.s1 = server.s1;
+    fresh.s2 = server.s2;
+  }
+  if (isOn(server.s3)) renew('s3');
+  if (isOn(server.s4)) renew('s4');
+  if (server.headerProtectionKey) renew('headerProtectionKey');
+  AWG_HEADERS.forEach((h, i) => {
+    if (isCustomHeader(server[h], i + 1)) renew(h);
+  });
+  return fresh;
+}
+
+function freshAmneziawgServer(server: JsonRecord): JsonRecord {
+  const version = awgClientVersion(server);
+  let fresh = renewAmneziawgObfuscation(server, generateAwgObfuscation(version));
+  const renewed = (['s1', 's2', 's3'] as const).filter((s) => isOn(server[s]));
+  for (let draws = 1; version === '2.0' && draws < 64; draws++) {
+    if (handshakesOffTransportGrid(fresh, renewed)) break;
+    fresh = renewAmneziawgObfuscation(server, generateAwgObfuscation(version));
+  }
+  return fresh;
+}
+
+function freshProxyAccount() {
+  return { user: RandomUtil.randomLowerAndNum(8), pass: RandomUtil.randomLowerAndNum(12) };
+}
+
+// The clone has no clients yet, so no one can depend on these inbound-level secrets.
+function withFreshCredentials(protocol: string, settings: JsonRecord): JsonRecord {
+  switch (protocol) {
+    case 'wireguard': {
+      const { publicKey: _publicKey, pubKey: _pubKey, ...rest } = settings;
+      return { ...rest, secretKey: Wireguard.generateKeypair().privateKey };
+    }
+    case 'amneziawg':
+      if (!isRecord(settings.server)) return settings;
+      return { ...settings, server: freshAmneziawgServer(settings.server) };
+    case 'shadowsocks': {
+      const method = typeof settings.method === 'string' ? settings.method : undefined;
+      return { ...settings, password: RandomUtil.randomShadowsocksPassword(method) };
+    }
+    case 'http':
+    case 'mixed':
+      if (!Array.isArray(settings.accounts)) return settings;
+      return { ...settings, accounts: settings.accounts.map(() => freshProxyAccount()) };
+    default:
+      return settings;
+  }
+}
+
+function cloneStreamSettings(value: unknown): string {
+  const stream = coerceInboundJsonField(value);
+  const reality = stream.realitySettings;
+  if (isRecord(reality) && Array.isArray(reality.shortIds)) {
+    const shortIds = RandomUtil.randomShortIds()
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    return JSON.stringify({ ...stream, realitySettings: { ...reality, shortIds } });
+  }
+  return typeof value === 'string' ? value : JSON.stringify(value ?? {});
+}
 
 /*
  * Payload for POST /panel/api/inbounds/add reproducing `dbInbound` as a
@@ -11,19 +107,16 @@ import { coerceInboundJsonField, type DBInbound } from '@/models/dbinbound';
  * field is omitted from the wire payload then, matching the add-form adapter.
  */
 export function buildClonePayload(dbInbound: DBInbound, port: number, nodeId: number | null) {
-  let clonedSettings: string;
+  let raw: JsonRecord = {};
   try {
-    const raw = { ...coerceInboundJsonField(dbInbound.settings) };
-    raw.clients = [];
-    clonedSettings = JSON.stringify(raw);
+    raw = { ...coerceInboundJsonField(dbInbound.settings) };
   } catch {
     const fallback = createDefaultInboundSettings(dbInbound.protocol);
-    clonedSettings = fallback ? JSON.stringify(fallback, null, 2) : '{}';
+    raw = fallback ? { ...(fallback as JsonRecord) } : {};
   }
-  const streamSettingsString =
-    typeof dbInbound.streamSettings === 'string'
-      ? dbInbound.streamSettings
-      : JSON.stringify(dbInbound.streamSettings ?? {});
+  raw.clients = [];
+  const clonedSettings = JSON.stringify(withFreshCredentials(dbInbound.protocol, raw));
+  const streamSettingsString = cloneStreamSettings(dbInbound.streamSettings);
   const sniffingString =
     typeof dbInbound.sniffing === 'string'
       ? dbInbound.sniffing

@@ -1,0 +1,172 @@
+---
+title: Sing-box
+description: 'Manage the sing-box sidecar core: inbounds, client credentials,
+  config generation and traffic.'
+full: true
+_openapi:
+  preload:
+    - ./public/openapi.json
+  toc:
+    - depth: 2
+      title: Report the sing-box sidecar binary, process, version and config paths.
+      url: '#report-the-sing-box-sidecar-binary-process-version-and-config-paths'
+    - depth: 2
+      title: Generate an X25519 keypair for a REALITY inbound.
+      url: '#generate-an-x25519-keypair-for-a-reality-inbound'
+    - depth: 2
+      title: Generate a self-signed certificate and key for a domain.
+      url: '#generate-a-self-signed-certificate-and-key-for-a-domain'
+    - depth: 2
+      title: Generate an ECH key and config pair with the sing-box binary.
+      url: '#generate-an-ech-key-and-config-pair-with-the-sing-box-binary'
+    - depth: 2
+      title: List the reusable sing-box TLS templates.
+      url: '#list-the-reusable-sing-box-tls-templates'
+    - depth: 2
+      title: Create or update a sing-box TLS template (server and client options).
+      url: '#create-or-update-a-sing-box-tls-template-server-and-client-options'
+    - depth: 2
+      title: Delete a TLS template that no inbound references.
+      url: '#delete-a-tls-template-that-no-inbound-references'
+    - depth: 2
+      title: List the sing-box protocol matrix with allowed transports and securities.
+      url: '#list-the-sing-box-protocol-matrix-with-allowed-transports-and-securities'
+    - depth: 2
+      title: Render the sing-box config.json without touching the running core.
+      url: '#render-the-sing-box-configjson-without-touching-the-running-core'
+    - depth: 2
+      title: Render the config and restart the sidecar when its content changed.
+      url: '#render-the-config-and-restart-the-sidecar-when-its-content-changed'
+    - depth: 2
+      title: Return the tail of the sing-box log.
+      url: '#return-the-tail-of-the-sing-box-log'
+    - depth: 2
+      title: Download and install a sing-box release, then re-apply the config.
+      url: '#download-and-install-a-sing-box-release-then-re-apply-the-config'
+    - depth: 2
+      title: Read the live per-inbound and per-user counters from the v2ray stats API.
+      url: '#read-the-live-per-inbound-and-per-user-counters-from-the-v2ray-stats-api'
+    - depth: 2
+      title: List every sing-box inbound with its client count and traffic.
+      url: '#list-every-sing-box-inbound-with-its-client-count-and-traffic'
+    - depth: 2
+      title: Validate, save and apply a new sing-box inbound.
+      url: '#validate-save-and-apply-a-new-sing-box-inbound'
+    - depth: 2
+      title: Replace the editable fields of a sing-box inbound and re-apply the core.
+      url: '#replace-the-editable-fields-of-a-sing-box-inbound-and-re-apply-the-core'
+    - depth: 2
+      title: Delete a sing-box inbound and its clients, then re-apply the core.
+      url: '#delete-a-sing-box-inbound-and-its-clients-then-re-apply-the-core'
+    - depth: 2
+      title: Enable or disable one sing-box inbound.
+      url: '#enable-or-disable-one-sing-box-inbound'
+    - depth: 2
+      title: Enable or disable several sing-box inbounds with one core re-apply.
+      url: '#enable-or-disable-several-sing-box-inbounds-with-one-core-re-apply'
+    - depth: 2
+      title: Delete several sing-box inbounds and their clients with one core
+        re-apply.
+      url: '#delete-several-sing-box-inbounds-and-their-clients-with-one-core-re-apply'
+    - depth: 2
+      title: List the client credentials of one sing-box inbound.
+      url: '#list-the-client-credentials-of-one-sing-box-inbound'
+    - depth: 2
+      title: Render the share URI (or sing-box outbound JSON) for every enabled client
+        of an inbound.
+      url: '#render-the-share-uri-or-sing-box-outbound-json-for-every-enabled-client-of-an-inbound'
+    - depth: 2
+      title: Add one client credential row and re-apply the core.
+      url: '#add-one-client-credential-row-and-re-apply-the-core'
+    - depth: 2
+      title: List the sing-box inbound IDs a client name is attached to.
+      url: '#list-the-sing-box-inbound-ids-a-client-name-is-attached-to'
+    - depth: 2
+      title: Make a client name exist in exactly the given sing-box inbounds.
+      url: '#make-a-client-name-exist-in-exactly-the-given-sing-box-inbounds'
+    - depth: 2
+      title: Replace one client credential row and re-apply the core.
+      url: '#replace-one-client-credential-row-and-re-apply-the-core'
+    - depth: 2
+      title: Delete one client credential row and re-apply the core.
+      url: '#delete-one-client-credential-row-and-re-apply-the-core'
+    - depth: 2
+      title: Enable or disable one client credential row.
+      url: '#enable-or-disable-one-client-credential-row'
+  structuredData:
+    headings:
+      - content: Report the sing-box sidecar binary, process, version and config paths.
+        id: report-the-sing-box-sidecar-binary-process-version-and-config-paths
+      - content: Generate an X25519 keypair for a REALITY inbound.
+        id: generate-an-x25519-keypair-for-a-reality-inbound
+      - content: Generate a self-signed certificate and key for a domain.
+        id: generate-a-self-signed-certificate-and-key-for-a-domain
+      - content: Generate an ECH key and config pair with the sing-box binary.
+        id: generate-an-ech-key-and-config-pair-with-the-sing-box-binary
+      - content: List the reusable sing-box TLS templates.
+        id: list-the-reusable-sing-box-tls-templates
+      - content: Create or update a sing-box TLS template (server and client options).
+        id: create-or-update-a-sing-box-tls-template-server-and-client-options
+      - content: Delete a TLS template that no inbound references.
+        id: delete-a-tls-template-that-no-inbound-references
+      - content: List the sing-box protocol matrix with allowed transports and
+          securities.
+        id: list-the-sing-box-protocol-matrix-with-allowed-transports-and-securities
+      - content: Render the sing-box config.json without touching the running core.
+        id: render-the-sing-box-configjson-without-touching-the-running-core
+      - content: Render the config and restart the sidecar when its content changed.
+        id: render-the-config-and-restart-the-sidecar-when-its-content-changed
+      - content: Return the tail of the sing-box log.
+        id: return-the-tail-of-the-sing-box-log
+      - content: Download and install a sing-box release, then re-apply the config.
+        id: download-and-install-a-sing-box-release-then-re-apply-the-config
+      - content: Read the live per-inbound and per-user counters from the v2ray stats
+          API.
+        id: read-the-live-per-inbound-and-per-user-counters-from-the-v2ray-stats-api
+      - content: List every sing-box inbound with its client count and traffic.
+        id: list-every-sing-box-inbound-with-its-client-count-and-traffic
+      - content: Validate, save and apply a new sing-box inbound.
+        id: validate-save-and-apply-a-new-sing-box-inbound
+      - content: Replace the editable fields of a sing-box inbound and re-apply the
+          core.
+        id: replace-the-editable-fields-of-a-sing-box-inbound-and-re-apply-the-core
+      - content: Delete a sing-box inbound and its clients, then re-apply the core.
+        id: delete-a-sing-box-inbound-and-its-clients-then-re-apply-the-core
+      - content: Enable or disable one sing-box inbound.
+        id: enable-or-disable-one-sing-box-inbound
+      - content: Enable or disable several sing-box inbounds with one core re-apply.
+        id: enable-or-disable-several-sing-box-inbounds-with-one-core-re-apply
+      - content: Delete several sing-box inbounds and their clients with one core
+          re-apply.
+        id: delete-several-sing-box-inbounds-and-their-clients-with-one-core-re-apply
+      - content: List the client credentials of one sing-box inbound.
+        id: list-the-client-credentials-of-one-sing-box-inbound
+      - content: Render the share URI (or sing-box outbound JSON) for every enabled
+          client of an inbound.
+        id: render-the-share-uri-or-sing-box-outbound-json-for-every-enabled-client-of-an-inbound
+      - content: Add one client credential row and re-apply the core.
+        id: add-one-client-credential-row-and-re-apply-the-core
+      - content: List the sing-box inbound IDs a client name is attached to.
+        id: list-the-sing-box-inbound-ids-a-client-name-is-attached-to
+      - content: Make a client name exist in exactly the given sing-box inbounds.
+        id: make-a-client-name-exist-in-exactly-the-given-sing-box-inbounds
+      - content: Replace one client credential row and re-apply the core.
+        id: replace-one-client-credential-row-and-re-apply-the-core
+      - content: Delete one client credential row and re-apply the core.
+        id: delete-one-client-credential-row-and-re-apply-the-core
+      - content: Enable or disable one client credential row.
+        id: enable-or-disable-one-client-credential-row
+    contents: []
+---
+
+{/* This file was generated by Fumadocs. Do not edit this file directly. Any changes should be made by running the generation command again. */}
+
+export default function Layout(props) {
+  const { OpenAPIPage } = props.components ?? {};
+  return (
+    <>
+      {props.children}
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/singbox/status","method":"get"},{"path":"/panel/api/singbox/reality-keypair","method":"get"},{"path":"/panel/api/singbox/self-signed-cert","method":"post"},{"path":"/panel/api/singbox/ech-keypair","method":"post"},{"path":"/panel/api/singbox/tls","method":"get"},{"path":"/panel/api/singbox/tls","method":"post"},{"path":"/panel/api/singbox/tls/del/{id}","method":"post"},{"path":"/panel/api/singbox/protocols","method":"get"},{"path":"/panel/api/singbox/config","method":"get"},{"path":"/panel/api/singbox/apply","method":"post"},{"path":"/panel/api/singbox/logs","method":"get"},{"path":"/panel/api/singbox/install","method":"post"},{"path":"/panel/api/singbox/traffic","method":"get"},{"path":"/panel/api/singbox/inbounds","method":"get"},{"path":"/panel/api/singbox/inbounds/add","method":"post"},{"path":"/panel/api/singbox/inbounds/update/{id}","method":"post"},{"path":"/panel/api/singbox/inbounds/del/{id}","method":"post"},{"path":"/panel/api/singbox/inbounds/enable/{id}","method":"post"},{"path":"/panel/api/singbox/inbounds/bulk/enable","method":"post"},{"path":"/panel/api/singbox/inbounds/bulk/del","method":"post"},{"path":"/panel/api/singbox/inbounds/{id}/clients","method":"get"},{"path":"/panel/api/singbox/inbounds/{id}/links","method":"get"},{"path":"/panel/api/singbox/clients/add","method":"post"},{"path":"/panel/api/singbox/clients/inbounds","method":"get"},{"path":"/panel/api/singbox/clients/sync","method":"post"},{"path":"/panel/api/singbox/clients/update/{id}","method":"post"},{"path":"/panel/api/singbox/clients/del/{id}","method":"post"},{"path":"/panel/api/singbox/clients/enable/{id}","method":"post"}]} showTitle />
+    </>
+  );
+}

@@ -192,9 +192,20 @@ type process struct {
 
 	config     *Config
 	configPath string // if set, use this path instead of GetConfigPath() and remove on Stop
-	logWriter  *LogWriter
-	exitErr    error
-	startTime  time.Time
+
+	servedEmails           map[string]struct{}
+	servedEmailLimit       int
+	servedEmailsIncomplete bool
+	// liveAuthorization follows runtime credential edits independently of the config snapshot.
+	liveAuthorization     runtimeAuthorization
+	authorizationRevision uint64
+	authorizationGrants   int
+	authorizationLimit    int
+	authorizationUnknown  bool
+
+	logWriter *LogWriter
+	exitErr   error
+	startTime time.Time
 
 	intentionalStop atomic.Bool
 }
@@ -232,13 +243,18 @@ var (
 	ErrXrayNotRunning = errors.New("xray is not running")
 )
 
+const maxAdditionalServedEmails = 65_536
+
 // newProcess creates a new internal process struct for Xray.
 func newProcess(config *Config) *process {
+	emails := ClientEmails(config)
 	return &process{
-		version:   "Unknown",
-		config:    config,
-		logWriter: NewLogWriter(),
-		startTime: time.Now(),
+		version:          "Unknown",
+		config:           config,
+		servedEmails:     emails,
+		servedEmailLimit: len(emails) + maxAdditionalServedEmails,
+		logWriter:        NewLogWriter(),
+		startTime:        time.Now(),
 	}
 }
 
@@ -319,13 +335,106 @@ func (p *Process) GetConfig() *Config {
 func (p *Process) SetConfig(config *Config) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	// A hot diff can leave users added outside its snapshot untouched.
 	p.config = config
+	if !p.servedEmailsIncomplete {
+		p.mergeServedEmailsLocked(ClientEmails(config))
+	}
+}
+
+// RecordServedEmail records a client dynamically added to this running core.
+func (p *Process) RecordServedEmail(email string) {
+	if p == nil || email == "" {
+		return
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.recordServedEmailLocked(email)
+}
+
+// RecordServedInbound tracks an add independently of the running config snapshot.
+func (p *Process) RecordServedInbound(inbound *InboundConfig) {
+	if p == nil || inbound == nil {
+		return
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if !p.servedEmailsIncomplete {
+		p.mergeServedEmailsLocked(InboundClientEmails(inbound))
+	}
+	for email, user := range handlerAuthorization(inbound) {
+		for _, key := range user.keys {
+			p.noteAuthorizationGrantLocked(inbound.Tag, email, key)
+		}
+	}
+}
+
+// HasServedInactiveEmail reports whether an excluded email might still have a live session.
+func (p *Process) HasServedInactiveEmail(active map[string]struct{}, candidates []string) bool {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
+	if len(candidates) == 0 {
+		if p.servedEmailsIncomplete {
+			return true
+		}
+		for email := range p.servedEmails {
+			if _, stillActive := active[email]; !stillActive {
+				return true
+			}
+		}
+		return false
+	}
+	for _, email := range candidates {
+		_, stillActive := active[email]
+		_, served := p.servedEmails[email]
+		if email != "" && !stillActive && (served || p.servedEmailsIncomplete) {
+			return true
+		}
+	}
+	return false
+}
+
+func (p *process) mergeServedEmailsLocked(emails map[string]struct{}) {
+	for email := range emails {
+		p.recordServedEmailLocked(email)
+		if p.servedEmailsIncomplete {
+			return
+		}
+	}
+}
+
+func (p *process) recordServedEmailLocked(email string) {
+	if p.servedEmailsIncomplete {
+		return
+	}
+	if len(p.servedEmails) >= p.servedEmailLimit {
+		if _, alreadyServed := p.servedEmails[email]; alreadyServed {
+			return
+		}
+		// Removed credentials can leave draining sessions; on overflow the roster is unknown.
+		p.servedEmails = nil
+		p.servedEmailsIncomplete = true
+		return
+	}
+	p.servedEmails[email] = struct{}{}
 }
 
 // PutInbound records an inbound a runtime op placed in the running core, so the next
 // reconcile compares against it instead of adding the tag a second time.
 func (p *Process) PutInbound(inbound *InboundConfig) {
 	p.editInbounds(func(inbounds []InboundConfig) []InboundConfig {
+		if p.liveAuthorization != nil {
+			users := handlerAuthorization(inbound)
+			for email := range users {
+				p.bumpAuthorizationRevision(users, email)
+			}
+			prior := grantCount(p.liveAuthorization[inbound.Tag])
+			p.liveAuthorization[inbound.Tag] = users
+			p.adjustAuthorizationGrantsLocked(grantCount(users) - prior)
+		}
+		if !p.servedEmailsIncomplete {
+			p.mergeServedEmailsLocked(InboundClientEmails(inbound))
+		}
 		for i := range inbounds {
 			if inbounds[i].Tag == inbound.Tag {
 				inbounds[i] = *inbound
@@ -339,6 +448,7 @@ func (p *Process) PutInbound(inbound *InboundConfig) {
 // DropInbound records that a runtime op removed the tag's inbound from the running core.
 func (p *Process) DropInbound(tag string) {
 	p.editInbounds(func(inbounds []InboundConfig) []InboundConfig {
+		p.forgetInboundAuthorizationLocked(tag)
 		return slices.DeleteFunc(inbounds, func(inbound InboundConfig) bool { return inbound.Tag == tag })
 	})
 }
@@ -687,6 +797,12 @@ func (p *process) Start() (err error) {
 	if p.IsRunning() {
 		return errors.New("xray is already running")
 	}
+	p.mu.Lock()
+	p.liveAuthorization = nil
+	p.authorizationGrants = 0
+	p.authorizationLimit = 0
+	p.authorizationUnknown = false
+	p.mu.Unlock()
 
 	defer func() {
 		if err != nil {

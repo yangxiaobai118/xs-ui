@@ -116,3 +116,65 @@
   align-items: center;
   gap: 8px;
 }
+
+.node-status-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.node-status-button .online-dot,
+.node-status-button .xray-error-dot {
+  margin-inline-end: 0;
+}
+
+.node-status-healthy {
+  color: var(--ant-color-success-text);
+}
+
+.node-status-info {
+  color: var(--ant-color-text-tertiary);
+}
+
+.node-status-sync {
+  color: var(--ant-color-warning-text);
+}
+
+.node-status-tooltip {
+  overflow-wrap: anywhere;
+}
+
+.node-status-configuration {
+  margin-block-start: 8px;
+}
+
+.node-status-tooltip h3,
+.node-status-tooltip h4 {
+  margin: 0;
+  margin-block-end: 4px;
+  color: inherit;
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.node-status-tooltip dl {
+  margin: 0;
+}
+
+.node-status-tooltip dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.node-status-tooltip dd {
+  margin: 0;
+  font-weight: 600;
+}

@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -997,9 +998,6 @@ func (s *ClientService) BulkDelete(inboundSvc *InboundService, emails []string, 
 			if e := adjustGroupBaselinesForRemovedTraffic(tx, successEmails); e != nil {
 				return e
 			}
-			if e := clearClientHwidsBySubIDTx(tx, successSubIDs...); e != nil {
-				return e
-			}
 			for _, batch := range chunkInts(successIds, sqlInChunk) {
 				if e := tx.Where("client_id IN ?", batch).Delete(&model.ClientInbound{}).Error; e != nil {
 					return e
@@ -1008,20 +1006,16 @@ func (s *ClientService) BulkDelete(inboundSvc *InboundService, emails []string, 
 					return e
 				}
 			}
-			if !keepTraffic && len(successEmails) > 0 {
-				for _, batch := range chunkStrings(successEmails, sqlInChunk) {
-					if e := tx.Where("email IN ?", batch).Delete(&xray.ClientTraffic{}).Error; e != nil {
-						return e
-					}
-					if e := tx.Where("client_email IN ?", batch).Delete(&model.InboundClientIps{}).Error; e != nil {
-						return e
-					}
-				}
-			}
 			for _, batch := range chunkInts(successIds, sqlInChunk) {
 				if e := tx.Where("id IN ?", batch).Delete(&model.ClientRecord{}).Error; e != nil {
 					return e
 				}
+			}
+			if e := deleteUnownedOrphanHWIDs(tx, successSubIDs); e != nil {
+				return e
+			}
+			if !keepTraffic && len(successEmails) > 0 {
+				return deleteFinalOrphanTraffic(tx, successEmails)
 			}
 			return nil
 		}); err != nil {
@@ -1234,6 +1228,9 @@ func (s *ClientService) bulkDelInboundClients(
 				}
 			}
 		}
+		if res.needRestart {
+			noteLocalXrayRevocation(oldInbound)
+		}
 	} else {
 		dispatchEmails := make([]string, 0, len(wantedEmails))
 		for email := range wantedEmails {
@@ -1277,8 +1274,50 @@ type BulkCreateReport struct {
 }
 
 func (s *ClientService) BulkCreate(inboundSvc *InboundService, payloads []ClientCreatePayload) (BulkCreateResult, bool, error) {
+	for _, payload := range payloads {
+		if payload.SubIDPrefix != "" {
+			var err error
+			payloads, err = allocateBulkSubIDs(payloads)
+			if err != nil {
+				return BulkCreateResult{}, false, err
+			}
+			break
+		}
+	}
 	result, _, needRestart, err := s.bulkCreate(inboundSvc, payloads)
 	return result, needRestart, err
+}
+
+func allocateBulkSubIDs(payloads []ClientCreatePayload) ([]ClientCreatePayload, error) {
+	payloads = append([]ClientCreatePayload(nil), payloads...)
+	taken := make(map[string]bool, len(payloads))
+	for _, item := range payloads {
+		if item.Client.SubID != "" {
+			if item.SubIDPrefix != "" {
+				return nil, common.NewError("subId and subIdPrefix cannot both be set")
+			}
+			taken[item.Client.SubID] = true
+		}
+	}
+	for i := range payloads {
+		prefix := payloads[i].SubIDPrefix
+		if prefix == "" {
+			continue
+		}
+		if err := validateClientSubID(prefix); err != nil {
+			return nil, err
+		}
+		for {
+			// The prefix is public; each subscription gets independent secret entropy.
+			subID := prefix + "-" + rand.Text()
+			if !taken[subID] {
+				payloads[i].Client.SubID = subID
+				taken[subID] = true
+				break
+			}
+		}
+	}
+	return payloads, nil
 }
 
 // bulkCreate also returns the payload indexes that inserted a new client record;
@@ -1834,6 +1873,15 @@ func (s *ClientService) bulkSetEnableInboundClients(inboundSvc *InboundService, 
 	}
 
 	if oldInbound.NodeID == nil {
+		revoking := false
+		if !enable {
+			for _, ch := range changed {
+				if ch.wasEnable {
+					revoking = true
+					break
+				}
+			}
+		}
 		if !push {
 			res.needRestart = true
 		} else if servedOutsideXray(oldInbound.Protocol) {
@@ -1857,6 +1905,9 @@ func (s *ClientService) bulkSetEnableInboundClients(inboundSvc *InboundService, 
 					}
 				}
 			}
+		}
+		if revoking && res.needRestart {
+			noteLocalXrayRevocation(oldInbound)
 		}
 	} else if push {
 		pushFailed := false

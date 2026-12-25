@@ -797,7 +797,13 @@
         "autoSystemWfpBlockLeakTooltip": "Somente Windows, com Auto system routes: all bloqueia tudo fora do TUN e allexceptlan faz o mesmo, mas mantém a rede local acessível; dns mantém o DNS (portas 53 e 853 e o serviço Cliente DNS) dentro do TUN; windnsclient cobre só esse serviço; tcp, udp e icmp bloqueiam um protocolo inteiro; digite tcp/PORTA, udp/PORTA, só a PORTA ou um intervalo MIN-MAX para portas específicas; um CIDR na frente (1.1.1.0/24:53, [::/0]:all) limita o valor a esses endereços; misconfigtun bloqueia uma versão de IP que nenhuma rota envia ao TUN. Qualquer valor que cubra a porta 53 precisa de servidores DNS.",
         "maxVersion": "Versão máxima",
         "headerName": "Nome do cabeçalho",
-        "headerValue": "Valor do cabeçalho"
+        "headerValue": "Valor do cabeçalho",
+        "pathRegenerateHint": "Gerar novamente um caminho existente quebrará os links de clientes já distribuídos e as regras do proxy reverso.",
+        "h2MaxFrameSize": "Tamanho máx. do quadro HTTP/2",
+        "h2MaxFrameSizeHelp": "Maior quadro HTTP/2 que o servidor aceita, em bytes (16384–16777215). Muitos clientes reservam para ele até 512 KiB por fluxo de envio, por isso 16384 reduz o uso de memória deles, principalmente no iOS. Quadros menores acrescentam alguma sobrecarga nos envios. Requer Xray 26.10.31 ou mais recente. Não tem efeito com HTTP/3 nem atrás de um proxy reverso ou CDN.",
+        "h2MaxFrameSizeInvalid": "Digite um número inteiro de 16384 a 16777215 ou deixe o campo vazio.",
+        "tunGuid": "GUID do adaptador",
+        "tunGuidTooltip": "Somente Windows: o GUID com que um novo adaptador Wintun é criado. Um adaptador que já tenha este nome é reutilizado com o próprio GUID. Vazio: o GUID é derivado do nome."
       },
       "info": {
         "mode": "Modo",
@@ -851,7 +857,19 @@
         }
       },
       "flow": "Flow",
-      "resetSortOrder": "Reset sort order"
+      "resetSortOrder": "Reset sort order",
+      "changeIdLabel": "ID do Inbound (tag)",
+      "changeIdDesc": "Apenas informativo: verifica somente referências do modelo local do painel para o ID atual (tags de nós remotos não são verificadas). O salvamento usa o editor normal e não bloqueia nesta prévia.",
+      "changeIdRenameWarning": "Alterar um ID de inbound não é atômico: o tráfego ativo pode ser interrompido, a contabilização de tráfego do inbound pode ser afetada, um ID ocupado pode ser substituído por um ID gerado automaticamente ao salvar e a reescrita de referências de roteamento/loopback pode falhar. Tags de nós remotos não são verificadas; evite renomear durante tráfego ativo.",
+      "changeIdValid": "O novo ID parece disponível neste painel.",
+      "changeIdUnchanged": "O ID não foi alterado.",
+      "changeIdAuto": "Deixe em branco para gerar um ID automaticamente ao salvar.",
+      "changeIdInvalid": "O novo ID pode não ser utilizável: {reason}.",
+      "changeIdRoutingRefs": "{count} regra(s) de roteamento local(is) referenciam este ID atualmente.",
+      "changeIdLoopbackRefs": "{count} saída(s) loopback local(is) referenciam este ID atualmente.",
+      "changeIdReasonTooLong": "excede {max} bytes UTF-8",
+      "changeIdReasonInUse": "já está em uso por outro inbound ou pelo modelo do Xray",
+      "changeIdCheckFailed": "Não foi possível verificar o novo ID: {reason}"
     },
     "clients": {
       "tabBasics": "Básico",
@@ -1168,7 +1186,9 @@
       "fieldLimitHwid": "Limite de HWID",
       "fieldAdTag": "Tag de anúncio",
       "fieldGroup": "Grupo",
-      "changes": "Alterações"
+      "changes": "Alterações",
+      "resetColumnWidths": "Redefinir largura das colunas",
+      "resizeColumn": "Redimensionar coluna {column}"
     },
     "groups": {
       "name": "Nome",
@@ -1333,7 +1353,24 @@
       "pinnedCertPlaceholder": "SHA-256 em base64 ou hex",
       "fetchPin": "Obter",
       "pinFetched": "Certificado atual do nó obtido",
-      "pinFetchFailed": "Não foi possível obter o certificado"
+      "pinFetchFailed": "Não foi possível obter o certificado",
+      "configSyncPending": "Sincronização da configuração pendente",
+      "configSyncPaused": "Sincronização da configuração em pausa",
+      "configState": {
+        "title": "Configuração",
+        "masterSyncClear": "Sem sincronização pendente do painel principal",
+        "xrayReport": "Relato do Xray",
+        "masterSyncClearTip": "Não há configuração aguardando sincronização do painel principal.",
+        "pendingTip": "Configuração pendente de sincronização.",
+        "disabledTip": "Nó desativado.",
+        "offlineTip": "Nó offline.",
+        "subNodeTip": "Subnó somente leitura.",
+        "noStateTip": "Estado do Xray não informado.",
+        "noSyncStateTip": "O estado da sincronização não foi informado."
+      },
+      "fleet": {
+        "connectionDetails": "Detalhes da conexão"
+      }
     },
     "settings": {
       "defaultTag": "Padrão",
@@ -2037,7 +2074,27 @@
       "wechatEvents": "Alertas de eventos",
       "wechatEventsDesc": "Escolha os eventos que enviam notificações e os limites de alerta.",
       "subPageEnable": "Enable subscription page",
-      "subPageEnableDesc": "When off, the HTML subscription page (and its ?format=info data) returns 404 while normal subscription responses (Base64, JSON, Clash) keep working. The built-in profile page link is no longer announced."
+      "subPageEnableDesc": "When off, the HTML subscription page (and its ?format=info data) returns 404 while normal subscription responses (Base64, JSON, Clash) keep working. The built-in profile page link is no longer announced.",
+      "subHwidManualImportOnPage": "Mostrar configurações de importação manual com limite de HWID",
+      "subHwidManualImportOnPageDesc": "Em uma assinatura com limite de HWID, a página da assinatura continua mostrando as configurações MTProto, WireGuard e AmneziaWG que o Telegram, o AmneziaVPN e os roteadores importam manualmente. Qualquer pessoa que abrir o link da assinatura poderá copiá-las: essas configurações não ficam vinculadas a um dispositivo. O bot do Telegram envia ao cliente as mesmas configurações.",
+      "eventGroupClient": "Clientes",
+      "subLeakAlertEnable": "Possível compartilhamento da assinatura",
+      "subLeakAlertEnableDesc": "O envio de alertas não é garantido. Provedores externos recebem amostras de e-mails e IPs de clientes ou prefixos IPv6 /64. Vários endereços podem ser legítimos.",
+      "subLeakAlertMaxIPs": "Máximo de endereços distintos",
+      "subLeakAlertMaxIPsDesc": "A contagem pode ser um limite inferior quando a capacidade é atingida.",
+      "subLeakAlertWindowHours": "Janela de detecção (horas)",
+      "subLeakAlertWindowHoursDesc": "O histórico em memória é perdido ao recarregar, reiniciar ou remover entradas. O IPv6 é agrupado por /64.",
+      "eventSubLeakDetected": "Possível compartilhamento da assinatura",
+      "eventClientTrafficHigh": "Tráfego alto",
+      "eventClientTrafficRule": "mais de <mb/> MB em <minutes/> minutos",
+      "inboundListOrder": "Ordem da lista de entradas",
+      "inboundListOrderDesc": "Ordem padrão da lista de entradas no painel. Vale para as entradas locais e para as adotadas de todos os nós.",
+      "inboundListOrderOptionId": "ID",
+      "inboundListOrderOptionRemark": "Observação",
+      "inboundListOrderOptionPort": "Porta",
+      "inboundListOrderOptionProtocol": "Protocolo",
+      "inboundListOrderOptionSubSortIndex": "Ordem da assinatura",
+      "subHappPresetRussia": "Rússia (desvio)"
     },
     "xray": {
       "importRules": "Importar regras",
@@ -2449,7 +2506,11 @@
           "routeThroughXray": "routeThroughXray não tem implementação no modo kernel; deixaria o túnel sem rota de saída"
         },
         "kernelMode": "Modo kernel",
-        "kernelModeHint": "Executa este inbound no módulo de kernel do AmneziaWG em vez da pilha embutida em espaço de usuário. Geralmente mais rápido, principalmente em links de alta latência, mas o roteamento do Xray, o sniffing, IPv6 e o encaminhamento de portas não se aplicam aos seus peers. Requer o módulo de kernel do AmneziaWG e o amneziawg-tools no host."
+        "kernelModeHint": "Executa este inbound no módulo de kernel do AmneziaWG em vez da pilha embutida em espaço de usuário. Geralmente mais rápido, principalmente em links de alta latência, mas o roteamento do Xray, o sniffing, IPv6 e o encaminhamento de portas não se aplicam aos seus peers. Requer o módulo de kernel do AmneziaWG e o amneziawg-tools no host.",
+        "clientVersion": "Versão do AmneziaWG dos clientes",
+        "clientVersionHint": "Escolha a versão mais recente que todos os clientes suportam. Escolher uma versão gera novos parâmetros.",
+        "regenerateConfirmTitle": "Gerar novos parâmetros de ofuscação?",
+        "regenerateConfirmContent": "Depois de salvar, cada cliente existente precisará importar a configuração novamente para se conectar."
       },
       "tuic": {
         "congestionControl": "Controle de congestionamento",
@@ -2567,7 +2628,12 @@
         "poolSize": "Tamanho do Pool"
       },
       "defaultOutbound": "Saída padrão",
-      "defaultOutboundDesc": "Tráfego sem regra de roteamento usa esta saída (a primeira da lista)."
+      "defaultOutboundDesc": "Tráfego sem regra de roteamento usa esta saída (a primeira da lista).",
+      "importPreviewTitle": "Pré-visualização da importação",
+      "importPreviewStats": "Importadas: {imported} · Duplicadas: {duplicates} · Regras gerenciadas mantidas: {managed} · Regras gerenciadas ignoradas: {skipped}",
+      "importModeMerge": "Adicionar",
+      "importModeReplace": "Substituir regras do usuário",
+      "importModeHint": "Adicionar mantém as regras existentes. Substituir altera apenas as regras do usuário; regras gerenciadas de API, DNS e balanceadores são sempre mantidas."
     },
     "hosts": {
       "addHost": "Adicionar Host",
@@ -2636,7 +2702,8 @@
         "allowInsecure": "Ignorar a verificação do certificado TLS (allowInsecure / skip-cert-verify).",
         "vlessRoute": "Um único valor de rota VLESS (0-65535) embutido no UUID, ex.: 443. Deixe em branco para nenhum.",
         "mihomoX25519": "Somente Mihomo: usa um handshake REALITY com X25519 simples, sem ML-KEM (support-x25519mlkem768: false). Para servidores com Xray-core anterior à 26.9.8, que não exigem ML-KEM.",
-        "remark": "Um rótulo simples para este host. Insira {{HOST}} no modelo de observação para incluí-lo nos nomes de configuração."
+        "remark": "Um rótulo simples para este host. Insira {{HOST}} no modelo de observação para incluí-lo nos nomes de configuração.",
+        "pinFetchUnavailable": "A busca automática requer um único destino TCP/TLS sem ambiguidade e observa o certificado folha apresentado sem verificar a identidade em todos os caminhos de cliente/CDN. A entrada manual continua habilitada."
       },
       "remarkVars": {
         "title": "Variáveis de Modelo",
@@ -3043,7 +3110,10 @@
       "guideAndroid": "🤖 <b>Android</b>\n1. Instale <b>v2rayNG</b> ou <b>Hiddify</b> pelo Google Play.\n2. Abra a página de links de assinatura neste bot e copie sua URL.\n3. No app, toque em <b>+</b> → <b>Import from clipboard</b>.\n4. Atualize a assinatura, escolha um servidor e conecte.",
       "guideWindows": "🪟 <b>Windows</b>\n1. Instale <b>Hiddify</b> ou <b>v2rayN</b>.\n2. Abra a página de links de assinatura neste bot e copie sua URL.\n3. No app, adicione uma assinatura e cole a URL.\n4. Atualize a assinatura, escolha um servidor e conecte.",
       "guideMacos": "💻 <b>macOS</b>\n1. Instale <b>Hiddify</b> ou <b>V2Box</b>.\n2. Abra a página de links de assinatura neste bot e copie sua URL.\n3. No app, adicione uma assinatura e cole a URL.\n4. Atualize a assinatura, escolha um servidor e conecte.",
-      "guideLinux": "🐧 <b>Linux</b>\n1. Instale <b>Hiddify</b> (AppImage) ou <b>Nekoray</b>.\n2. Abra a página de links de assinatura neste bot e copie sua URL.\n3. No app, adicione uma assinatura e cole a URL.\n4. Atualize a assinatura, escolha um servidor e conecte."
+      "guideLinux": "🐧 <b>Linux</b>\n1. Instale <b>Hiddify</b> (AppImage) ou <b>Nekoray</b>.\n2. Abra a página de links de assinatura neste bot e copie sua URL.\n3. No app, adicione uma assinatura e cole a URL.\n4. Atualize a assinatura, escolha um servidor e conecte.",
+      "subLeakDetected": "Possível compartilhamento: {{ .Count }} endereços distintos (limite {{ .Limit }}) em {{ .Hours }} horas",
+      "clientTrafficHigh": "Tráfego de cliente acima de {{ .Limit }} MB em {{ .Minutes }} minutos",
+      "clientTrafficMore": "…e mais {{ .Count }}"
     },
     "buttons": {
       "closeKeyboard": "❌ Fechar teclado",
@@ -3289,5 +3359,10 @@
       "trafficRemaining": "Tráfego restante do xs-ui",
       "trafficQuotaUnset": "Cota não configurada"
     }
+  },
+  "unsavedChanges": {
+    "title": "Alterações não salvas",
+    "discardMessage": "Você tem alterações não salvas. Sair desta página e descartá-las?",
+    "leave": "Sair"
   }
 }

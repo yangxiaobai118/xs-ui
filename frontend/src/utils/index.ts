@@ -276,6 +276,10 @@ export class RandomUtil {
     });
   }
 
+  static randomURLPath(length: number = 16): string {
+    return `/${this.randomLowerAndNum(length)}`;
+  }
+
   static randomShadowsocksPassword(method: string = '2022-blake3-aes-256-gcm'): string {
     const length = method === '2022-blake3-aes-128-gcm' ? 16 : 32;
     const array = new Uint8Array(length);

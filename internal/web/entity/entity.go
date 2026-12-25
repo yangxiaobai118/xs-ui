@@ -51,12 +51,19 @@ type AllSetting struct {
 	PageSize                   int    `json:"pageSize" form:"pageSize" validate:"gte=0,lte=1000"`
 	ExpireDiff                 int    `json:"expireDiff" form:"expireDiff" validate:"gte=0"`
 	TrafficDiff                int    `json:"trafficDiff" form:"trafficDiff" validate:"gte=0,lte=100"`
+	ClientTrafficAlertMB       int    `json:"clientTrafficAlertMB" form:"clientTrafficAlertMB" validate:"gte=0,lte=104857600"`
+	ClientTrafficAlertMinutes  int    `json:"clientTrafficAlertMinutes" form:"clientTrafficAlertMinutes" validate:"gte=0,lte=1440"`
 	RemarkTemplate             string `json:"remarkTemplate" form:"remarkTemplate"`
 	SubShowIdentityOnAllLinks  bool   `json:"subShowIdentityOnAllLinks" form:"subShowIdentityOnAllLinks"`
 	SubInfoNodeEnable          bool   `json:"subInfoNodeEnable" form:"subInfoNodeEnable"`
 	SubHwidRejectWithConfig    bool   `json:"subHwidRejectWithConfig" form:"subHwidRejectWithConfig"`
+	SubHwidManualImportOnPage  bool   `json:"subHwidManualImportOnPage" form:"subHwidManualImportOnPage"`
+	SubLeakAlertEnable         bool   `json:"subLeakAlertEnable" form:"subLeakAlertEnable"`
+	SubLeakAlertMaxIPs         int    `json:"subLeakAlertMaxIPs" form:"subLeakAlertMaxIPs" validate:"omitempty,gte=2,lte=100"`
+	SubLeakAlertWindowHours    int    `json:"subLeakAlertWindowHours" form:"subLeakAlertWindowHours" validate:"omitempty,gte=1,lte=168"`
 	McpEnable                  bool   `json:"mcpEnable" form:"mcpEnable"`
 	SubHostSortMode            string `json:"subHostSortMode" form:"subHostSortMode" example:"inbound-first"`
+	InboundListOrder           string `json:"inboundListOrder" form:"inboundListOrder" example:"id"`
 	SubCalendarExpireInclusive bool   `json:"subCalendarExpireInclusive" form:"subCalendarExpireInclusive"`
 	SubExpiredTemplate         string `json:"subExpiredTemplate" form:"subExpiredTemplate"`
 	SubTrafficDepletedTemplate string `json:"subTrafficDepletedTemplate" form:"subTrafficDepletedTemplate"`

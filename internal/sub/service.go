@@ -113,6 +113,10 @@ type SubService struct {
 	// linkRemarks maps a remark-less link (mtproto) to its remark; only the sub page
 	// sets it, so the Configs tab can name the row.
 	linkRemarks map[string]string
+	// linkFilter narrows the configs a sub page lists; omittedOwners keeps the
+	// left-out clients in usage and online state.
+	linkFilter    *subLinkFilter
+	omittedOwners []string
 }
 
 // tuicLinkInstance indexes a decoded TUIC inbound's clients by email
@@ -183,6 +187,8 @@ func (s *SubService) PrepareForRequest(host string) {
 	s.hostGroupsByClientGroup = nil
 	s.clientGroupIndexLoaded = false
 	s.rendered = 0
+	s.linkFilter = nil
+	s.omittedOwners = nil
 	s.wireguardDeviceSelected = false
 	s.hostsFirst = settings.HostSortMode == "hosts-first"
 	s.loadNodes()
@@ -449,6 +455,55 @@ func countHiddenClients(clients []model.Client, seenEmails map[string]struct{}) 
 	return anyEnabled
 }
 
+type subLinkFilter struct {
+	allowInbound  func(*model.Inbound) bool
+	allowExternal bool
+	allowSingbox  bool
+}
+
+func (f *subLinkFilter) allowsInbound(inbound *model.Inbound) bool {
+	return f == nil || f.allowInbound == nil || f.allowInbound(inbound)
+}
+
+func (f *subLinkFilter) allowsExternal() bool {
+	return f == nil || f.allowExternal
+}
+
+func (f *subLinkFilter) allowsSingbox() bool {
+	return f == nil || f.allowSingbox
+}
+
+func handImportLinkFilter() *subLinkFilter {
+	return &subLinkFilter{
+		allowInbound: func(inbound *model.Inbound) bool {
+			return importedByHand(inbound.Protocol)
+		},
+	}
+}
+
+// importedByHand names the protocols Telegram, VPN apps and routers import manually.
+func importedByHand(protocol model.Protocol) bool {
+	return protocol == model.MTProto || protocol == model.WireGuard || protocol == model.AmneziaWG
+}
+
+func (s *SubService) omitOwner(email string) {
+	if !slices.Contains(s.omittedOwners, email) {
+		s.omittedOwners = append(s.omittedOwners, email)
+	}
+}
+
+func (s *SubService) omitInboundClients(clients []model.Client, seenEmails map[string]struct{}, hasEnabled *bool, result *[]string) {
+	if countHiddenClients(clients, seenEmails) {
+		*hasEnabled = true
+	}
+	for _, client := range clients {
+		s.omitOwner(client.Email)
+	}
+	if *result == nil {
+		*result = []string{}
+	}
+}
+
 // overlayInboundTunnelIdentity copies per-inbound tunnel fields from settings.
 // An unmatched peer is dropped, malformed settings yield nothing, and empty optional secrets replace shared values (#6641).
 func (s *SubService) overlayInboundTunnelIdentity(inbound *model.Inbound, clients []model.Client) ([]model.Client, error) {
@@ -602,6 +657,10 @@ func (s *SubService) getSubs(subId string) ([]string, []string, int64, xray.Clie
 			}
 			continue
 		}
+		if !s.linkFilter.allowsInbound(inbound) {
+			s.omitInboundClients(clients, seenEmails, &hasEnabledClient, &result)
+			continue
+		}
 		s.projectThroughFallbackMaster(inbound)
 		// Host overrides apply AFTER fallback projection so a host's
 		// address/TLS wins over the projected master stream.
@@ -669,8 +728,11 @@ func (s *SubService) getSubs(subId string) ([]string, []string, int64, xray.Clie
 		if ext.Enable {
 			hasEnabledClient = true
 		}
-		if !ext.Active {
+		if !ext.Active || !s.linkFilter.allowsExternal() {
 			seenEmails[ext.Email] = struct{}{}
+			if ext.Active {
+				s.omitOwner(ext.Email)
+			}
 			if result == nil {
 				result = []string{}
 			}
@@ -695,6 +757,9 @@ func (s *SubService) getSubs(subId string) ([]string, []string, int64, xray.Clie
 		seenEmails[email] = struct{}{}
 	}
 
+	for _, owner := range s.omittedOwners {
+		seenEmails[owner] = struct{}{}
+	}
 	uniqueEmails := make([]string, 0, len(seenEmails))
 	for e := range seenEmails {
 		uniqueEmails = append(uniqueEmails, e)
@@ -1061,6 +1126,8 @@ func (s *SubService) GetLink(inbound *model.Inbound, email string) string {
 		return s.genAmneziaWGLink(inbound, email)
 	case "tuic":
 		return s.genTuicLink(inbound, email)
+	case "masque":
+		return s.genMasqueLink(inbound, email)
 	}
 	return ""
 }
@@ -3022,17 +3089,19 @@ var validFinalMaskUDPTypes = map[string]struct{}{
 	"realm":         {},
 	"udphop":        {},
 	"sudoku":        {},
+	"turn":          {},
 }
 
 var validFinalMaskTCPTypes = map[string]struct{}{
-	"header-custom": {},
-	"fragment":      {},
-	"sudoku":        {},
-	"xmc":           {},
+	"header-custom":  {},
+	"fragment":       {},
+	"sudoku":         {},
+	"xmc":            {},
+	"proxy-protocol": {},
 }
 
-// dropServerOnlyFinalMasks removes the inbound "filter" mask (xray-core 26.10.21, #7206): it only
-// screens the listener's source IPs, and a client core older than it refuses the unknown type.
+// dropServerOnlyFinalMasks removes listener-only masks: filter screens source IPs, and
+// proxy-protocol expects the header a balancer in front writes.
 func dropServerOnlyFinalMasks(finalmask any) {
 	fm, _ := finalmask.(map[string]any)
 	for _, layer := range []string{"tcp", "udp"} {
@@ -3043,7 +3112,7 @@ func dropServerOnlyFinalMasks(finalmask any) {
 		kept := slices.DeleteFunc(masks, func(entry any) bool {
 			mask, _ := entry.(map[string]any)
 			maskType, _ := mask["type"].(string)
-			return strings.EqualFold(maskType, "filter")
+			return strings.EqualFold(maskType, "filter") || strings.EqualFold(maskType, "proxy-protocol")
 		})
 		if len(kept) == 0 {
 			delete(fm, layer)
@@ -3598,13 +3667,18 @@ func (s *SubService) BuildPageData(subId string, hostHeader string, traffic xray
 			pageRemarks = append(pageRemarks, s.linkRemarks[link])
 		}
 	}
+	for _, owner := range s.omittedOwners {
+		if !slices.Contains(pageEmails, owner) {
+			pageEmails = append(pageEmails, owner)
+		}
+	}
 
 	return PageData{
 		Host:          hostHeader,
 		BasePath:      basePath,
 		SId:           subId,
 		Enabled:       traffic.Enable,
-		IsOnline:      subIsOnline(emails, s.inboundService.GetOnlineClients()),
+		IsOnline:      subIsOnline(append(slices.Clip(emails), s.omittedOwners...), s.inboundService.GetOnlineClients()),
 		Download:      download,
 		Upload:        upload,
 		Total:         total,

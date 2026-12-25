@@ -19,6 +19,7 @@ import {
 
 import { useTheme } from '@/hooks/useTheme';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { useXraySetting } from '@/hooks/useXraySetting';
 import type { XraySettingsValue } from '@/hooks/useXraySetting';
 import AppSidebar from '@/layouts/AppSidebar';
@@ -79,6 +80,7 @@ export default function XrayPage() {
     saveAll,
     resetToDefault,
   } = xs;
+  const { modalHolder: unsavedModalHolder } = useUnsavedChangesGuard({ dirty: !saveDisabled });
 
   const [warpOpen, setWarpOpen] = useState(false);
   const [nordOpen, setNordOpen] = useState(false);
@@ -313,6 +315,7 @@ export default function XrayPage() {
   return (
     <ConfigProvider theme={antdThemeConfig}>
       {messageContextHolder}
+      {unsavedModalHolder}
       <Layout className={pageClass}>
         <AppSidebar />
 

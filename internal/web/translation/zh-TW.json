@@ -797,7 +797,13 @@
         "autoSystemWfpBlockLeakTooltip": "僅限 Windows，需搭配自動系統路由：all 阻止 TUN 之外的所有流量，allexceptlan 同樣如此但保留區域網路可達；dns 讓 DNS（連接埠 53、853 及 DNS Client 服務）只走 TUN；windnsclient 只針對該服務；tcp、udp、icmp 阻止整個協定；指定連接埠請輸入 tcp/連接埠、udp/連接埠、單獨的連接埠或 起-迄 範圍；在前面加上 CIDR（1.1.1.0/24:53、[::/0]:all）可將該值限定於這些位址；misconfigtun 阻止沒有任何路由指向 TUN 的 IP 版本。凡是涵蓋連接埠 53 的值都需設定 DNS 伺服器。",
         "maxVersion": "最高版本",
         "headerName": "標頭名稱",
-        "headerValue": "標頭值"
+        "headerValue": "標頭值",
+        "pathRegenerateHint": "重新產生現有路徑會使已分發的客戶端連結和反向代理規則失效。",
+        "h2MaxFrameSize": "HTTP/2 最大訊框大小",
+        "h2MaxFrameSizeHelp": "伺服器接受的最大 HTTP/2 訊框，單位為位元組（16384–16777215）。許多客戶端會據此為每個上傳串流配置最多 512 KiB 的緩衝區，因此設為 16384 可降低客戶端記憶體用量，在 iOS 上尤其明顯。較小的訊框會略微增加上傳開銷。需要 Xray 26.10.31 或更新版本。對 HTTP/3 或位於反向代理、CDN 之後的情況無效。",
+        "h2MaxFrameSizeInvalid": "請輸入 16384 到 16777215 之間的整數，或留空。",
+        "tunGuid": "介面卡 GUID",
+        "tunGuidTooltip": "僅限 Windows：新建 Wintun 介面卡時使用的 GUID。已有同名介面卡時會沿用其自身的 GUID。留空則依名稱產生。"
       },
       "info": {
         "mode": "模式",
@@ -851,7 +857,19 @@
         }
       },
       "flow": "流控",
-      "resetSortOrder": "Reset sort order"
+      "resetSortOrder": "Reset sort order",
+      "changeIdLabel": "入站 ID（tag）",
+      "changeIdDesc": "僅供參考：僅檢查本面板本地範本中對目前 ID 的參照（不會檢查遠端節點標籤）。儲存仍使用一般入站編輯流程，不會受此預覽阻擋。",
+      "changeIdRenameWarning": "變更入站 ID 並非原子操作：使用中的流量可能會中斷、入站流量統計可能受影響、已被佔用的 ID 在儲存時可能會被自動產生的 ID 取代，且路由/loopback 參照改寫可能會失敗。不會檢查遠端節點標籤；請避免在有活躍流量時重新命名。",
+      "changeIdValid": "新 ID 在此面板上看起來可用。",
+      "changeIdUnchanged": "ID 未變更。",
+      "changeIdAuto": "留空將在儲存時自動產生 ID。",
+      "changeIdInvalid": "新 ID 可能無法使用：{reason}。",
+      "changeIdRoutingRefs": "目前有 {count} 條本地路由規則參照此 ID。",
+      "changeIdLoopbackRefs": "目前有 {count} 個本地 loopback 出站參照此 ID。",
+      "changeIdReasonTooLong": "超過 {max} 個 UTF-8 位元組",
+      "changeIdReasonInUse": "已被其他入站或 Xray 範本使用",
+      "changeIdCheckFailed": "無法檢查新 ID：{reason}"
     },
     "clients": {
       "tabBasics": "基本",
@@ -1168,7 +1186,9 @@
       "fieldLimitHwid": "HWID 上限",
       "fieldAdTag": "廣告標籤",
       "fieldGroup": "分組",
-      "changes": "變更"
+      "changes": "變更",
+      "resetColumnWidths": "重設欄寬",
+      "resizeColumn": "調整 {column} 欄寬"
     },
     "groups": {
       "name": "名稱",
@@ -1333,7 +1353,24 @@
       "pinnedCertPlaceholder": "base64 或 hex 的 SHA-256",
       "fetchPin": "取得",
       "pinFetched": "已取得節點目前憑證",
-      "pinFetchFailed": "無法取得憑證"
+      "pinFetchFailed": "無法取得憑證",
+      "configSyncPending": "設定等待同步",
+      "configSyncPaused": "設定同步已暫停",
+      "configState": {
+        "title": "設定",
+        "masterSyncClear": "主面板同步佇列為空",
+        "xrayReport": "Xray 回報",
+        "masterSyncClearTip": "沒有設定等待從主面板同步。",
+        "pendingTip": "設定等待同步。",
+        "disabledTip": "節點已停用。",
+        "offlineTip": "節點離線。",
+        "subNodeTip": "唯讀子節點。",
+        "noStateTip": "未回報 Xray 狀態。",
+        "noSyncStateTip": "未回報同步狀態。"
+      },
+      "fleet": {
+        "connectionDetails": "連線詳細資料"
+      }
     },
     "settings": {
       "defaultTag": "預設",
@@ -2037,7 +2074,27 @@
       "wechatEvents": "事件警報",
       "wechatEventsDesc": "選擇需要傳送微信通知的面板事件，並設定警報門檻。",
       "subPageEnable": "Enable subscription page",
-      "subPageEnableDesc": "When off, the HTML subscription page (and its ?format=info data) returns 404 while normal subscription responses (Base64, JSON, Clash) keep working. The built-in profile page link is no longer announced."
+      "subPageEnableDesc": "When off, the HTML subscription page (and its ?format=info data) returns 404 while normal subscription responses (Base64, JSON, Clash) keep working. The built-in profile page link is no longer announced.",
+      "subHwidManualImportOnPage": "HWID 限制下仍顯示需手動匯入的設定",
+      "subHwidManualImportOnPageDesc": "對於設定了 HWID 限制的訂閱，訂閱頁面仍會顯示 Telegram、AmneziaVPN 和路由器需要手動匯入的 MTProto、WireGuard 和 AmneziaWG 設定。任何開啟訂閱連結的人都可以複製這些設定：它們不綁定裝置。Telegram 機器人也會向客戶端傳送這些設定。",
+      "eventGroupClient": "客戶端",
+      "subLeakAlertEnable": "疑似共用訂閱",
+      "subLeakAlertEnableDesc": "提醒不保證送達。外部通知服務會收到用戶端電郵及 IP 位址或 IPv6 /64 前綴的樣本。使用多個位址可能是正常行為。",
+      "subLeakAlertMaxIPs": "不同位址數上限",
+      "subLeakAlertMaxIPsDesc": "達到容量上限時，計數可能僅為下限。",
+      "subLeakAlertWindowHours": "偵測時段（小時）",
+      "subLeakAlertWindowHoursDesc": "紀錄僅存在記憶體，重新載入、重啟或淘汰項目時會遺失。IPv6 依 /64 分組。",
+      "eventSubLeakDetected": "疑似共用訂閱",
+      "eventClientTrafficHigh": "流量過高",
+      "eventClientTrafficRule": "<minutes/> 分鐘內超過 <mb/> MB",
+      "inboundListOrder": "入站列表排序",
+      "inboundListOrderDesc": "設定面板中入站列表的預設排序方式，適用於本機入站以及從各節點納管的入站。",
+      "inboundListOrderOptionId": "ID",
+      "inboundListOrderOptionRemark": "備註",
+      "inboundListOrderOptionPort": "連接埠",
+      "inboundListOrderOptionProtocol": "協定",
+      "inboundListOrderOptionSubSortIndex": "訂閱排序",
+      "subHappPresetRussia": "俄羅斯直連"
     },
     "xray": {
       "save": "儲存",
@@ -2449,7 +2506,11 @@
           "routeThroughXray": "routeThroughXray 沒有核心模式實作，會讓通道沒有出口路徑"
         },
         "kernelMode": "核心模式",
-        "kernelModeHint": "以 AmneziaWG 核心模組取代內建的使用者空間堆疊來執行此入站。通常更快，尤其是在高延遲連線上，但 Xray 路由、嗅探、IPv6 與連接埠轉發不適用於其對等端。主機需安裝 AmneziaWG 核心模組與 amneziawg-tools。"
+        "kernelModeHint": "以 AmneziaWG 核心模組取代內建的使用者空間堆疊來執行此入站。通常更快，尤其是在高延遲連線上，但 Xray 路由、嗅探、IPv6 與連接埠轉發不適用於其對等端。主機需安裝 AmneziaWG 核心模組與 amneziawg-tools。",
+        "clientVersion": "用戶端的 AmneziaWG 版本",
+        "clientVersionHint": "選擇所有用戶端都支援的最新版本。選擇版本會產生新的參數。",
+        "regenerateConfirmTitle": "產生新的混淆參數？",
+        "regenerateConfirmContent": "儲存後，每個現有用戶端都必須重新匯入設定才能連線。"
       },
       "tuic": {
         "congestionControl": "壅塞控制演算法",
@@ -2567,7 +2628,12 @@
         "poolSize": "池大小"
       },
       "defaultOutbound": "預設出站",
-      "defaultOutboundDesc": "未符合任何路由規則的流量走此出站（清單中的第一個出站）。"
+      "defaultOutboundDesc": "未符合任何路由規則的流量走此出站（清單中的第一個出站）。",
+      "importPreviewTitle": "匯入預覽",
+      "importPreviewStats": "匯入：{imported} · 重複：{duplicates} · 保留託管規則：{managed} · 略過檔案中的託管規則：{skipped}",
+      "importModeMerge": "新增",
+      "importModeReplace": "取代使用者規則",
+      "importModeHint": "新增會保留現有規則。取代只替換使用者規則；面板管理的 API、DNS 允許與負載平衡器規則一律保留。"
     },
     "hosts": {
       "addHost": "新增 Host",
@@ -2636,7 +2702,8 @@
         "allowInsecure": "略過 TLS 憑證驗證（allowInsecure / skip-cert-verify）。",
         "vlessRoute": "嵌入 UUID 的單一 VLESS 路由值（0-65535），例如 443。留空表示無。",
         "mihomoX25519": "僅 Mihomo：REALITY 握手只使用一般 X25519，不帶 ML-KEM（support-x25519mlkem768: false）。適用於執行 Xray-core 26.9.8 以下、不要求 ML-KEM 的伺服器。",
-        "remark": "此 Host 的純文字標籤。在備註範本中使用 {{HOST}} 可將其包含在設定名稱中。"
+        "remark": "此 Host 的純文字標籤。在備註範本中使用 {{HOST}} 可將其包含在設定名稱中。",
+        "pinFetchUnavailable": "自動取得需要單一明確的 TCP/TLS 目標，僅讀取呈現的葉憑證，不驗證所有用戶端/CDN 路徑上的身分。仍可手動輸入。"
       },
       "remarkVars": {
         "title": "範本變數",
@@ -3043,7 +3110,10 @@
       "guideAndroid": "🤖 <b>Android</b>\n1. 從 Google Play 安裝 <b>v2rayNG</b> 或 <b>Hiddify</b>。\n2. 在本機器人中開啟訂閱連結頁面，複製您的訂閱網址。\n3. 在應用程式中點擊 <b>+</b> → <b>Import from clipboard</b>。\n4. 更新訂閱，選擇伺服器並連線。",
       "guideWindows": "🪟 <b>Windows</b>\n1. 安裝 <b>Hiddify</b> 或 <b>v2rayN</b>。\n2. 在本機器人中開啟訂閱連結頁面，複製您的訂閱網址。\n3. 在應用程式中新增訂閱並貼上網址。\n4. 更新訂閱，選擇伺服器並連線。",
       "guideMacos": "💻 <b>macOS</b>\n1. 安裝 <b>Hiddify</b> 或 <b>V2Box</b>。\n2. 在本機器人中開啟訂閱連結頁面，複製您的訂閱網址。\n3. 在應用程式中新增訂閱並貼上網址。\n4. 更新訂閱，選擇伺服器並連線。",
-      "guideLinux": "🐧 <b>Linux</b>\n1. 安裝 <b>Hiddify</b>（AppImage）或 <b>Nekoray</b>。\n2. 在本機器人中開啟訂閱連結頁面，複製您的訂閱網址。\n3. 在應用程式中新增訂閱並貼上網址。\n4. 更新訂閱，選擇伺服器並連線。"
+      "guideLinux": "🐧 <b>Linux</b>\n1. 安裝 <b>Hiddify</b>（AppImage）或 <b>Nekoray</b>。\n2. 在本機器人中開啟訂閱連結頁面，複製您的訂閱網址。\n3. 在應用程式中新增訂閱並貼上網址。\n4. 更新訂閱，選擇伺服器並連線。",
+      "subLeakDetected": "疑似共用訂閱：{{ .Hours }} 小時內有 {{ .Count }} 個不同位址（上限 {{ .Limit }}）",
+      "clientTrafficHigh": "客戶端流量在 {{ .Minutes }} 分鐘內超過 {{ .Limit }} MB",
+      "clientTrafficMore": "…以及另外 {{ .Count }} 個"
     },
     "buttons": {
       "closeKeyboard": "❌ 關閉鍵盤",
@@ -3289,5 +3359,10 @@
       "trafficRemaining": "xs-ui 剩餘流量",
       "trafficQuotaUnset": "未設定額度"
     }
+  },
+  "unsavedChanges": {
+    "title": "尚未儲存變更",
+    "discardMessage": "您有尚未儲存的變更。確定要離開此頁面並捨棄嗎？",
+    "leave": "離開"
   }
 }

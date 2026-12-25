@@ -17,6 +17,7 @@ import (
 	"github.com/yangxiaobai118/xs-ui/v3/internal/singbox"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/common"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
+
 	"golang.org/x/crypto/curve25519"
 	"gorm.io/gorm"
 )
@@ -46,7 +47,7 @@ var singboxInstalled = func() bool {
 // SingboxService owns the sing-box inbounds, their clients and the sidecar.
 type SingboxService struct{}
 
-// SingboxInboundView pairs an inbound with its live traffic counters.
+// SingboxInboundView pairs an inbound with its recorded traffic counters.
 type SingboxInboundView struct {
 	model.SingboxInbound
 	ClientCount int   `json:"clientCount" example:"2"`
@@ -300,7 +301,7 @@ func (s *SingboxService) DeleteInbound(id int) error {
 // source, so sing-box usage participates in the normal client quota and
 // subscription traffic reporting instead of living only on the sidecar.
 func (s *SingboxService) CollectTraffic() {
-	deltas := singbox.CollectClashTraffic()
+	deltas := singbox.CollectClashTraffic(singboxStatsAddress())
 	shared := make(map[string][2]int64)
 	db := database.GetDB()
 	for key, delta := range deltas {
@@ -526,31 +527,29 @@ func (s *SingboxService) ClientLinks(id int, host string) ([]singbox.ClientLink,
 	return singbox.BuildLinks(inbound, clients, host, tlsClient), nil
 }
 
-// InboundsWithTraffic annotates each inbound with its live counters.
-func (s *SingboxService) InboundsWithTraffic(ctx context.Context) ([]SingboxInboundView, error) {
+// InboundsWithTraffic annotates each inbound with its recorded client counters.
+func (s *SingboxService) InboundsWithTraffic(_ context.Context) ([]SingboxInboundView, error) {
 	inbounds, err := s.ListInbounds()
 	if err != nil {
 		return nil, err
 	}
 	counts := map[int]int{}
+	totals := map[int][2]int64{}
 	var rows []model.SingboxClient
 	if err := database.GetDB().Find(&rows).Error; err == nil {
 		for _, row := range rows {
 			counts[row.InboundId]++
-		}
-	}
-	traffic, trafficErr := s.Traffic(ctx)
-	byTag := map[string]singbox.Traffic{}
-	if trafficErr == nil {
-		for _, entry := range traffic {
-			byTag[entry.Name] = entry
+			total := totals[row.InboundId]
+			total[0] += row.Up
+			total[1] += row.Down
+			totals[row.InboundId] = total
 		}
 	}
 	views := make([]SingboxInboundView, 0, len(inbounds))
 	for _, inbound := range inbounds {
 		view := SingboxInboundView{SingboxInbound: inbound, ClientCount: counts[inbound.Id]}
-		if entry, ok := byTag[inbound.Tag]; ok {
-			view.Up, view.Down = entry.Up, entry.Down
+		if total, ok := totals[inbound.Id]; ok {
+			view.Up, view.Down = total[0], total[1]
 		}
 		views = append(views, view)
 	}

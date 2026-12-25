@@ -797,7 +797,13 @@
         "autoSystemWfpBlockLeakTooltip": "فقط ویندوز، همراه با مسیریابی خودکار سیستم: all همه‌چیز را بیرون از TUN مسدود می‌کند و allexceptlan همین کار را می‌کند ولی شبکهٔ محلی در دسترس می‌ماند؛ dns ترافیک DNS (پورت‌های ۵۳ و ۸۵۳ و سرویس DNS Client) را داخل TUN نگه می‌دارد؛ windnsclient فقط همان سرویس را پوشش می‌دهد؛ tcp، udp و icmp کل یک پروتکل را مسدود می‌کنند؛ برای پورت‌های مشخص tcp/PORT، udp/PORT، خودِ PORT یا بازهٔ LOW-HIGH بنویسید؛ یک CIDR در ابتدا (1.1.1.0/24:53 یا [::/0]:all) مقدار را به همان آدرس‌ها محدود می‌کند؛ misconfigtun نسخه‌ای از IP را که هیچ مسیری به TUN نمی‌فرستد مسدود می‌کند. هر مقداری که پورت ۵۳ را پوشش دهد به سرور DNS نیاز دارد.",
         "maxVersion": "حداکثر نسخه",
         "headerName": "نام هدر",
-        "headerValue": "مقدار هدر"
+        "headerValue": "مقدار هدر",
+        "pathRegenerateHint": "تولید دوباره‌ی مسیر موجود، لینک‌های داده‌شده به کاربران و قوانین پراکسی معکوس را از کار می‌اندازد.",
+        "h2MaxFrameSize": "حداکثر اندازه فریم HTTP/2",
+        "h2MaxFrameSizeHelp": "بزرگ‌ترین فریم HTTP/2 که سرور می‌پذیرد، بر حسب بایت (16384 تا 16777215). بسیاری از کلاینت‌ها بر اساس آن برای هر جریان آپلود تا 512 KiB بافر می‌گیرند، بنابراین 16384 مصرف حافظه کلاینت‌ها را به‌ویژه در iOS کم می‌کند. فریم‌های کوچک‌تر کمی سربار به آپلود اضافه می‌کنند. به Xray 26.10.31 یا جدیدتر نیاز دارد. روی HTTP/3 یا پشت پراکسی معکوس یا CDN اثری ندارد.",
+        "h2MaxFrameSizeInvalid": "یک عدد صحیح از 16384 تا 16777215 وارد کنید یا فیلد را خالی بگذارید.",
+        "tunGuid": "GUID آداپتور",
+        "tunGuidTooltip": "فقط ویندوز: GUIDای که آداپتور Wintun جدید با آن ساخته می‌شود. اگر آداپتوری با همین نام وجود داشته باشد، با GUID خودش دوباره استفاده می‌شود. خالی یعنی GUID از روی نام ساخته شود."
       },
       "info": {
         "mode": "حالت",
@@ -851,7 +857,19 @@
         }
       },
       "flow": "Flow",
-      "resetSortOrder": "Reset sort order"
+      "resetSortOrder": "Reset sort order",
+      "changeIdLabel": "شناسه ورودی (tag)",
+      "changeIdDesc": "فقط اطلاع‌رسانی: تنها ارجاعات قالب محلی پنل برای شناسه فعلی بررسی می‌شود (تگ نودهای ریموت بررسی نمی‌شود). ذخیره از مسیر عادی ویرایشگر انجام می‌شود و به این پیش‌نمایش وابسته نیست.",
+      "changeIdRenameWarning": "تغییر شناسه ورودی اتمیک نیست: ممکن است ترافیک فعال قطع شود، محاسبه ترافیک ورودی تحت تأثیر قرار گیرد، شناسه تکراری هنگام ذخیره با شناسه خودکار جایگزین شود و بازنویسی ارجاعات مسیریابی/لوپ‌بک ناموفق بماند. تگ نودهای ریموت بررسی نمی‌شود؛ از تغییر نام هنگام ترافیک فعال خودداری کنید.",
+      "changeIdValid": "شناسه جدید روی این پنل در دسترس به نظر می‌رسد.",
+      "changeIdUnchanged": "شناسه تغییری نکرده است.",
+      "changeIdAuto": "برای تولید خودکار شناسه هنگام ذخیره، خالی بگذارید.",
+      "changeIdInvalid": "شناسه جدید ممکن است قابل استفاده نباشد: {reason}.",
+      "changeIdRoutingRefs": "{count} قانون مسیریابی محلی در حال حاضر به این شناسه اشاره دارد.",
+      "changeIdLoopbackRefs": "{count} خروجی لوپ‌بک محلی در حال حاضر به این شناسه اشاره دارد.",
+      "changeIdReasonTooLong": "بیش از {max} بایت UTF-8 است",
+      "changeIdReasonInUse": "قبلاً توسط ورودی دیگری یا قالب Xray استفاده شده است",
+      "changeIdCheckFailed": "بررسی شناسه جدید ممکن نشد: {reason}"
     },
     "clients": {
       "tabBasics": "پایه",
@@ -1168,7 +1186,9 @@
       "fieldLimitHwid": "سقف HWID",
       "fieldAdTag": "برچسب تبلیغاتی",
       "fieldGroup": "گروه",
-      "changes": "تغییرات"
+      "changes": "تغییرات",
+      "resetColumnWidths": "بازنشانی عرض ستون‌ها",
+      "resizeColumn": "تغییر عرض ستون {column}"
     },
     "groups": {
       "name": "نام",
@@ -1333,7 +1353,24 @@
       "pinnedCertPlaceholder": "SHA-256 به‌صورت base64 یا hex",
       "fetchPin": "دریافت",
       "pinFetched": "گواهیِ فعلیِ نود دریافت شد",
-      "pinFetchFailed": "دریافت گواهی ممکن نشد"
+      "pinFetchFailed": "دریافت گواهی ممکن نشد",
+      "configSyncPending": "همگام‌سازی پیکربندی در انتظار",
+      "configSyncPaused": "همگام‌سازی پیکربندی موقتاً متوقف است",
+      "configState": {
+        "title": "پیکربندی",
+        "masterSyncClear": "صف همگام‌سازی پنل اصلی خالی است",
+        "xrayReport": "گزارش Xray",
+        "masterSyncClearTip": "هیچ پیکربندی در انتظار همگام‌سازی از پنل اصلی نیست.",
+        "pendingTip": "پیکربندی در انتظار همگام‌سازی است.",
+        "disabledTip": "گره غیرفعال است.",
+        "offlineTip": "گره آفلاین است.",
+        "subNodeTip": "گره فرعی فقط‌خواندنی.",
+        "noStateTip": "وضعیت Xray گزارش نشده است.",
+        "noSyncStateTip": "وضعیت همگام‌سازی گزارش نشده است."
+      },
+      "fleet": {
+        "connectionDetails": "جزئیات اتصال"
+      }
     },
     "settings": {
       "defaultTag": "پیش‌فرض",
@@ -2037,7 +2074,27 @@
       "wechatEvents": "هشدارهای رویداد",
       "wechatEventsDesc": "رویدادهای ارسال اعلان و آستانه هشدار را انتخاب کنید.",
       "subPageEnable": "Enable subscription page",
-      "subPageEnableDesc": "When off, the HTML subscription page (and its ?format=info data) returns 404 while normal subscription responses (Base64, JSON, Clash) keep working. The built-in profile page link is no longer announced."
+      "subPageEnableDesc": "When off, the HTML subscription page (and its ?format=info data) returns 404 while normal subscription responses (Base64, JSON, Clash) keep working. The built-in profile page link is no longer announced.",
+      "subHwidManualImportOnPage": "نمایش کانفیگ‌های ورود دستی با محدودیت HWID",
+      "subHwidManualImportOnPageDesc": "برای اشتراکی با محدودیت HWID، صفحه‌ی اشتراک همچنان کانفیگ‌های MTProto، WireGuard و AmneziaWG را نشان می‌دهد که Telegram، AmneziaVPN و روترها به‌صورت دستی وارد می‌کنند. هر کسی که لینک اشتراک را باز کند می‌تواند آن‌ها را کپی کند: این کانفیگ‌ها به دستگاه وابسته نیستند. ربات تلگرام هم همین کانفیگ‌ها را برای کلاینت می‌فرستد.",
+      "eventGroupClient": "کاربران",
+      "subLeakAlertEnable": "هشدار احتمال اشتراک‌گذاری اشتراک",
+      "subLeakAlertEnableDesc": "تحویل هشدار تضمین‌شده نیست. ارائه‌دهندگان اعلان نمونهٔ ایمیل مشتریان و آدرس‌های IP یا پیشوندهای ‎/64 در IPv6 را دریافت می‌کنند. چند آدرس می‌تواند مشروع باشد.",
+      "subLeakAlertMaxIPs": "حداکثر آدرس‌های متمایز",
+      "subLeakAlertMaxIPsDesc": "با پر شدن ظرفیت تشخیص، شمارش ممکن است فقط حداقل تعداد را نشان دهد.",
+      "subLeakAlertWindowHours": "بازهٔ تشخیص (ساعت)",
+      "subLeakAlertWindowHoursDesc": "سابقه در حافظه است و با بارگذاری مجدد، راه‌اندازی مجدد یا حذف ورودی‌ها از دست می‌رود. IPv6 بر پایهٔ ‎/64 گروه‌بندی می‌شود.",
+      "eventSubLeakDetected": "هشدار احتمال اشتراک‌گذاری اشتراک",
+      "eventClientTrafficHigh": "مصرف بالا",
+      "eventClientTrafficRule": "بیش از <mb/> مگابایت در <minutes/> دقیقه",
+      "inboundListOrder": "ترتیب فهرست ورودی‌ها",
+      "inboundListOrderDesc": "ترتیب پیش‌فرض فهرست ورودی‌ها در پنل. برای ورودی‌های محلی و ورودی‌های گرفته‌شده از همه‌ی نودها اعمال می‌شود.",
+      "inboundListOrderOptionId": "ID",
+      "inboundListOrderOptionRemark": "نام",
+      "inboundListOrderOptionPort": "پورت",
+      "inboundListOrderOptionProtocol": "پروتکل",
+      "inboundListOrderOptionSubSortIndex": "ترتیب اشتراک",
+      "subHappPresetRussia": "دور زدن سایت‌های روسیه (Russia Bypass)"
     },
     "xray": {
       "save": "ذخیره",
@@ -2449,7 +2506,11 @@
           "routeThroughXray": "routeThroughXray در حالت کرنل پیاده‌سازی ندارد و تونل را بدون مسیر خروجی می‌گذارد"
         },
         "kernelMode": "حالت کرنل",
-        "kernelModeHint": "این inbound را به‌جای پشتهٔ داخلی userspace روی ماژول کرنل AmneziaWG اجرا می‌کند. معمولاً سریع‌تر است، به‌ویژه روی لینک‌های با تأخیر بالا، اما مسیریابی Xray، sniffing، IPv6 و فوروارد پورت روی peerهای آن اعمال نمی‌شود. به ماژول کرنل AmneziaWG و amneziawg-tools روی سرور نیاز دارد."
+        "kernelModeHint": "این inbound را به‌جای پشتهٔ داخلی userspace روی ماژول کرنل AmneziaWG اجرا می‌کند. معمولاً سریع‌تر است، به‌ویژه روی لینک‌های با تأخیر بالا، اما مسیریابی Xray، sniffing، IPv6 و فوروارد پورت روی peerهای آن اعمال نمی‌شود. به ماژول کرنل AmneziaWG و amneziawg-tools روی سرور نیاز دارد.",
+        "clientVersion": "نسخهٔ AmneziaWG کلاینت‌ها",
+        "clientVersionHint": "جدیدترین نسخه‌ای را که همهٔ کلاینت‌ها پشتیبانی می‌کنند انتخاب کنید. با انتخاب نسخه، پارامترهای تازه ساخته می‌شوند.",
+        "regenerateConfirmTitle": "پارامترهای مبهم‌سازی تازه ساخته شوند؟",
+        "regenerateConfirmContent": "پس از ذخیره، هر کلاینت موجود باید پیکربندی خود را دوباره وارد کند تا وصل شود."
       },
       "tuic": {
         "congestionControl": "کنترل ازدحام",
@@ -2567,7 +2628,12 @@
         "poolSize": "اندازه استخر"
       },
       "defaultOutbound": "خروجی پیش‌فرض",
-      "defaultOutboundDesc": "ترافیکی که با هیچ قانون مسیریابی جور نشود از این خروجی استفاده می‌کند (اولین خروجی در فهرست)."
+      "defaultOutboundDesc": "ترافیکی که با هیچ قانون مسیریابی جور نشود از این خروجی استفاده می‌کند (اولین خروجی در فهرست).",
+      "importPreviewTitle": "پیش‌نمایش ورود",
+      "importPreviewStats": "واردشده: {imported} · تکراری: {duplicates} · قوانین مدیریت‌شده حفظ‌شده: {managed} · قوانین مدیریت‌شده ردشده: {skipped}",
+      "importModeMerge": "افزودن",
+      "importModeReplace": "جایگزینی قوانین کاربر",
+      "importModeHint": "افزودن قوانین موجود را نگه می‌دارد. جایگزینی فقط قوانین کاربر را عوض می‌کند؛ قوانین مدیریت‌شده‌ی API، DNS و متعادل‌کننده همیشه حفظ می‌شوند."
     },
     "hosts": {
       "addHost": "افزودن میزبان",
@@ -2636,7 +2702,8 @@
         "allowInsecure": "رد کردن بررسی گواهی TLS (allowInsecure / skip-cert-verify).",
         "vlessRoute": "یک مقدار مسیر VLESS (0 تا 65535) که در UUID جاسازی می‌شود، مثلاً 443. برای هیچ‌کدام خالی بگذارید.",
         "mihomoX25519": "فقط Mihomo: دست‌دهی REALITY با X25519 ساده و بدون ML-KEM (support-x25519mlkem768: false). برای سرورهایی با Xray-core قدیمی‌تر از 26.9.8 که به ML-KEM نیاز ندارند.",
-        "remark": "یک برچسب ساده برای این میزبان. برای درج آن در نام کانفیگ‌ها از {{HOST}} در قالب نام (Remark Template) استفاده کنید."
+        "remark": "یک برچسب ساده برای این میزبان. برای درج آن در نام کانفیگ‌ها از {{HOST}} در قالب نام (Remark Template) استفاده کنید.",
+        "pinFetchUnavailable": "دریافت خودکار نیازمند یک مقصد واحد و بدون ابهام TCP/TLS است و تنها گواهی leaf ارائه‌شده را بدون تأیید هویت در تمام مسیرهای کلاینت/CDN مشاهده می‌کند. ورود دستی همچنان فعال است."
       },
       "remarkVars": {
         "title": "متغیرهای قالب",
@@ -3043,7 +3110,10 @@
       "guideAndroid": "🤖 <b>اندروید</b>\n۱. برنامه <b>v2rayNG</b> یا <b>Hiddify</b> را از گوگل‌پلی نصب کنید.\n۲. در همین ربات صفحه لینک‌های اشتراک را باز کنید و آدرس اشتراک خود را کپی کنید.\n۳. در برنامه روی <b>+</b> و سپس <b>Import from clipboard</b> بزنید.\n۴. اشتراک را به‌روزرسانی کنید، یک سرور انتخاب کنید و متصل شوید.",
       "guideWindows": "🪟 <b>ویندوز</b>\n۱. برنامه <b>Hiddify</b> یا <b>v2rayN</b> را نصب کنید.\n۲. در همین ربات صفحه لینک‌های اشتراک را باز کنید و آدرس اشتراک خود را کپی کنید.\n۳. در برنامه یک اشتراک اضافه کنید و آدرس را جای‌گذاری کنید.\n۴. اشتراک را به‌روزرسانی کنید، یک سرور انتخاب کنید و متصل شوید.",
       "guideMacos": "💻 <b>مک</b>\n۱. برنامه <b>Hiddify</b> یا <b>V2Box</b> را نصب کنید.\n۲. در همین ربات صفحه لینک‌های اشتراک را باز کنید و آدرس اشتراک خود را کپی کنید.\n۳. در برنامه یک اشتراک اضافه کنید و آدرس را جای‌گذاری کنید.\n۴. اشتراک را به‌روزرسانی کنید، یک سرور انتخاب کنید و متصل شوید.",
-      "guideLinux": "🐧 <b>لینوکس</b>\n۱. برنامه <b>Hiddify</b> (AppImage) یا <b>Nekoray</b> را نصب کنید.\n۲. در همین ربات صفحه لینک‌های اشتراک را باز کنید و آدرس اشتراک خود را کپی کنید.\n۳. در برنامه یک اشتراک اضافه کنید و آدرس را جای‌گذاری کنید.\n۴. اشتراک را به‌روزرسانی کنید، یک سرور انتخاب کنید و متصل شوید."
+      "guideLinux": "🐧 <b>لینوکس</b>\n۱. برنامه <b>Hiddify</b> (AppImage) یا <b>Nekoray</b> را نصب کنید.\n۲. در همین ربات صفحه لینک‌های اشتراک را باز کنید و آدرس اشتراک خود را کپی کنید.\n۳. در برنامه یک اشتراک اضافه کنید و آدرس را جای‌گذاری کنید.\n۴. اشتراک را به‌روزرسانی کنید، یک سرور انتخاب کنید و متصل شوید.",
+      "subLeakDetected": "احتمال اشتراک‌گذاری: {{ .Count }} آدرس متمایز (حد {{ .Limit }}) طی {{ .Hours }} ساعت",
+      "clientTrafficHigh": "مصرف کاربر بیش از {{ .Limit }} مگابایت در {{ .Minutes }} دقیقه",
+      "clientTrafficMore": "…و {{ .Count }} کاربر دیگر"
     },
     "buttons": {
       "closeKeyboard": "❌ بستن کیبورد",
@@ -3289,5 +3359,10 @@
       "trafficRemaining": "ترافیک باقی‌مانده xs-ui",
       "trafficQuotaUnset": "سهمیه تنظیم نشده است"
     }
+  },
+  "unsavedChanges": {
+    "title": "تغییرات ذخیره‌نشده",
+    "discardMessage": "تغییرات ذخیره‌نشده دارید. آیا از این صفحه خارج می‌شوید و آن‌ها را نادیده می‌گیرید؟",
+    "leave": "خروج"
   }
 }

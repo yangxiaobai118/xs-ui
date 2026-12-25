@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Popover, Space, Tag, Tooltip } from 'antd';
 import {
+  CopyOutlined,
   DeleteOutlined,
   EditOutlined,
   InfoCircleOutlined,
@@ -20,12 +21,12 @@ interface ClientRowActionsProps {
   onShowInfo: (email: string) => void;
   onResetTraffic: (email: string) => void;
   onEdit: (email: string) => void;
+  onClone: (email: string) => void;
   onDelete: (email: string) => void;
 }
 
-// Five Tooltip-wrapped buttons per row, none of which depend on traffic. Left
-// inline they re-ran rc-tooltip's alignment machinery for every visible row on
-// every traffic push — 125 Tooltips on a 25-row page, five seconds apart.
+// Six Tooltip-wrapped buttons per row, none depending on traffic; inline they
+// re-ran alignment for every visible row on every push (150 Tooltips per page).
 // Keyed on the email rather than the row object, because a push replaces the row
 // object of every client whose counters moved; the page resolves the live row.
 export const ClientRowActions = memo(function ClientRowActions({
@@ -34,6 +35,7 @@ export const ClientRowActions = memo(function ClientRowActions({
   onShowInfo,
   onResetTraffic,
   onEdit,
+  onClone,
   onDelete,
 }: ClientRowActionsProps) {
   const { t } = useTranslation();
@@ -57,6 +59,16 @@ export const ClientRowActions = memo(function ClientRowActions({
           icon={<InfoCircleOutlined aria-hidden />}
           aria-label={t('pages.clients.clientInfo')}
           onClick={() => onShowInfo(email)}
+        />
+      </Tooltip>
+      <Tooltip title={t('pages.inbounds.clone')}>
+        <Button
+          size="small"
+          type="text"
+          style={ICON_BUTTON_STYLE}
+          icon={<CopyOutlined aria-hidden />}
+          aria-label={t('pages.inbounds.clone')}
+          onClick={() => onClone(email)}
         />
       </Tooltip>
       <Tooltip title={t('pages.inbounds.resetTraffic')}>

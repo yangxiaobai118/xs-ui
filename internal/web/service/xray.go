@@ -24,6 +24,7 @@ import (
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/streamcompat"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
 
+	"github.com/xtls/xray-core/app/router"
 	"go.uber.org/atomic"
 )
 
@@ -1677,6 +1678,17 @@ func (s *XrayService) tryHotApply(process *xray.Process, newCfg *xray.Config) (a
 		persistHotConfig(process)
 		return true, nil
 	}
+	// Build the routing section before any gRPC write so a rejected rule cannot
+	// leave the running core half-updated.
+	var preparedRouting *router.Config
+	if diff.RoutingConfig != nil {
+		prepared, err := xray.BuildReloadableRouting(diff.RoutingConfig)
+		if err != nil {
+			logger.Debug("hot apply: routing prebuild failed:", err)
+			return false, err
+		}
+		preparedRouting = prepared
+	}
 	// The core's RemoveUser drops the credential only, so a disabled or deleted
 	// client needs the restart this setting asks for.
 	if s.restartToDropClients(diff) {
@@ -1706,7 +1718,7 @@ func (s *XrayService) tryHotApply(process *xray.Process, newCfg *xray.Config) (a
 	}
 	defer hotAPI.Close()
 
-	staged, relayErr := reconcileTuicHotConfig(&hotAPI, oldCfg, newCfg, diff.TuicRelayChanges)
+	staged, relayErr := reconcileTuicHotConfig(process, &hotAPI, oldCfg, newCfg, diff.TuicRelayChanges)
 	defer staged.finish()
 	effective := staged.effective
 	intermediate := *oldCfg
@@ -1730,7 +1742,7 @@ func (s *XrayService) tryHotApply(process *xray.Process, newCfg *xray.Config) (a
 
 		return false, errors.Join(relayErr, errors.New("independent Xray changes could not be planned after TUIC reconciliation"))
 	}
-	if !applyXrayHotDiff(&hotAPI, ordinary) {
+	if !applyXrayHotDiffForProcess(process, &hotAPI, ordinary, preparedRouting) {
 		relayErr = errors.Join(relayErr, staged.rollback(&hotAPI))
 		intermediate.InboundConfigs = oldCfg.InboundConfigs
 		process.SetConfig(&intermediate)
@@ -1743,6 +1755,10 @@ func (s *XrayService) tryHotApply(process *xray.Process, newCfg *xray.Config) (a
 	balancerOverrides.reapply(process, &hotAPI, effective)
 	process.SetConfig(effective)
 	persistHotConfig(process)
+	if lost, _ := process.AuthorizationLoss(effective, true); lost {
+		logger.Debug("hot apply: live credential grants still outpace the desired config, restarting")
+		return false, nil
+	}
 	if relayErr != nil {
 		return false, relayErr
 	}
@@ -1750,29 +1766,47 @@ func (s *XrayService) tryHotApply(process *xray.Process, newCfg *xray.Config) (a
 }
 
 func applyXrayHotDiff(hotAPI *xray.XrayAPI, diff *xray.HotDiff) bool {
+	return applyXrayHotDiffForProcess(nil, hotAPI, diff, nil)
+}
+
+func applyXrayHotDiffForProcess(process *xray.Process, hotAPI *xray.XrayAPI, diff *xray.HotDiff, preparedRouting *router.Config) bool {
 	// Removals first so changed handlers and port swaps never collide with
 	// the additions that follow.
 	for _, u := range diff.RemovedUsers {
 		var err error
+		var confirm func()
+		if process != nil {
+			if key, _ := u.User["publicKey"].(string); u.Protocol == string(model.WireGuard) && key != "" {
+				confirm = process.ConfirmPeerRemoval(u.Tag, key)
+			} else {
+				confirm = process.ConfirmUserRemoval(u.Tag, u.Email)
+			}
+		}
 		if key, _ := u.User["publicKey"].(string); u.Protocol == string(model.WireGuard) && key != "" {
 			err = hotAPI.RemoveWireguardPeer(u.Tag, key)
 		} else if u.Protocol == string(model.WireGuard) {
 			err = hotAPI.RemoveWireguardUsers(u.Tag, u.Email)
 		} else {
 			err = hotAPI.RemoveUser(u.Tag, u.Email)
-			if xray.IsMissingHandlerErr(err) {
-				continue
+			if xray.UserRemovalConfirmed(err) {
+				err = nil
 			}
 		}
 		if err != nil {
 			logger.Info("hot apply: remove user [", u.Email, "] from [", u.Tag, "] failed:", err)
 			return false
 		}
+		if confirm != nil {
+			confirm()
+		}
 	}
 	for _, tag := range diff.RemovedInboundTags {
 		if err := hotAPI.DelInbound(tag); err != nil && !xray.IsMissingHandlerErr(err) {
 			logger.Info("hot apply: remove inbound [", tag, "] failed:", err)
 			return false
+		}
+		if process != nil {
+			process.ForgetInboundAuthorization(tag)
 		}
 	}
 	for _, tag := range diff.RemovedOutboundTags {
@@ -1792,15 +1826,30 @@ func applyXrayHotDiff(hotAPI *xray.XrayAPI, diff *xray.HotDiff) bool {
 			logger.Info("hot apply: add inbound failed:", err)
 			return false
 		}
+		if process != nil {
+			var cfg xray.InboundConfig
+			if json.Unmarshal(ib, &cfg) == nil {
+				process.RecordServedInbound(&cfg)
+			}
+		}
 	}
 	for _, u := range diff.AddedUsers {
 		if err := addUserReconciling(hotAPI, u); err != nil {
 			logger.Info("hot apply: add user [", u.Email, "] to [", u.Tag, "] failed:", err)
 			return false
 		}
+		if process != nil {
+			process.RecordServedUser(u.Tag, u.Protocol, u.User)
+		}
 	}
 	if diff.RoutingConfig != nil {
-		if err := hotAPI.ApplyRoutingConfig(diff.RoutingConfig); err != nil {
+		var err error
+		if preparedRouting != nil {
+			err = hotAPI.ApplyPreparedRoutingConfig(preparedRouting)
+		} else {
+			err = hotAPI.ApplyRoutingConfig(diff.RoutingConfig)
+		}
+		if err != nil {
 			logger.Info("hot apply: apply routing config failed:", err)
 			return false
 		}

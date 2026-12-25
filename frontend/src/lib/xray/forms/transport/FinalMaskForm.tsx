@@ -224,9 +224,15 @@ function defaultUdpMaskSettings(type: string): Record<string, unknown> {
       return defaultSudokuSettings();
     case 'udphop':
       return { mode: 'intervalRemote', interval: '5-10', remotePorts: '' };
+    case 'turn':
+      return { servers: [defaultTurnServer()] };
     default:
       return {};
   }
+}
+
+function defaultTurnServer(): Record<string, unknown> {
+  return { server: '', username: '', password: '' };
 }
 
 function defaultClientServerItem(): Record<string, unknown> {
@@ -488,6 +494,7 @@ function TcpMaskItem({
             { value: 'header-custom', label: 'Header Custom' },
             { value: 'sudoku', label: 'Sudoku' },
             { value: 'xmc', label: 'XMC (Minecraft)' },
+            { value: 'proxy-protocol', label: 'PROXY Protocol' },
             ...(allowFilter ? [FILTER_MASK_OPTION] : []),
           ]}
         />
@@ -539,6 +546,7 @@ function TcpMaskItem({
               </>
             );
           }
+          if (type === 'proxy-protocol') return <ProxyProtocolSettings fieldName={fieldName} />;
           if (type === 'sudoku') return <SudokuSettings fieldName={fieldName} />;
           if (type === 'filter') return <FilterMaskSettings fieldName={fieldName} />;
           if (type === 'header-custom') {
@@ -635,6 +643,34 @@ function FilterMaskSettings({ fieldName }: { fieldName: number }) {
       </Form.Item>
       <span id={`${uid}-blocked-hint`} hidden>
         {FILTER_BLOCKED_HINT}
+      </span>
+    </>
+  );
+}
+
+const PROXY_PROTOCOL_HINT =
+  'Keep it last in the list: only then is the header the first thing on the wire. A listener refuses connections without one';
+
+// xray-core 26.12.22 (#7281): a dialer writes the PROXY header, a listener requires it.
+function ProxyProtocolSettings({ fieldName }: { fieldName: number }) {
+  const uid = useId();
+  return (
+    <>
+      <Form.Item
+        label="Version"
+        name={[fieldName, 'settings', 'version']}
+        tooltip={PROXY_PROTOCOL_HINT}
+      >
+        <NativeSelect
+          aria-describedby={`${uid}-hint`}
+          options={[
+            { value: 1, label: 'v1' },
+            { value: 2, label: 'v2' },
+          ]}
+        />
+      </Form.Item>
+      <span id={`${uid}-hint`} hidden>
+        {PROXY_PROTOCOL_HINT}
       </span>
     </>
   );
@@ -1090,10 +1126,15 @@ function UdpMaskItem({
     }
   };
 
-  const udpHopOption = allowUdpHop ? [{ value: 'udphop', label: 'UDP Hop' }] : [];
+  const dialOptions = allowUdpHop
+    ? [
+        { value: 'udphop', label: 'UDP Hop' },
+        { value: 'turn', label: 'TURN relay' },
+      ]
+    : [];
   const filterOption = allowFilter ? [FILTER_MASK_OPTION] : [];
   const options = isHysteria
-    ? [{ value: 'salamander', label: 'Salamander (Hysteria2)' }, ...udpHopOption, ...filterOption]
+    ? [{ value: 'salamander', label: 'Salamander (Hysteria2)' }, ...dialOptions, ...filterOption]
     : [
         // Salamander is the mask xray-core's own wireguard finalmask example
         // uses; it stays hysteria-only elsewhere to keep legacy parity.
@@ -1105,7 +1146,7 @@ function UdpMaskItem({
         { value: 'header-custom', label: 'Header Custom' },
         { value: 'noise', label: 'Noise' },
         { value: 'sudoku', label: 'Sudoku' },
-        ...udpHopOption,
+        ...dialOptions,
         ...filterOption,
       ];
 
@@ -1172,6 +1213,7 @@ function UdpMaskItem({
           if (type === 'udphop') {
             return <UdpHopSettings udpFieldName={fieldName} />;
           }
+          if (type === 'turn') return <TurnSettings udpFieldName={fieldName} />;
           if (type === 'filter') return <FilterMaskSettings fieldName={fieldName} />;
           if (type === 'xicmp') {
             return (
@@ -1509,6 +1551,18 @@ const XDNS_RECORD_TYPE_OPTIONS = [
   { value: 28, label: 'AAAA' },
   { value: 5, label: 'CNAME' },
 ];
+const XDNS_ALPHABET_HINT =
+  'The 32 characters that carry the data in the queried names; both ends must use the same ones';
+
+// xray-core 26.12.22 (#7457) lowercases the alphabet, then refuses a repeated character.
+function validateXdnsAlphabet(_rule: unknown, value: unknown): Promise<void> {
+  const text = typeof value === 'string' ? value.toLowerCase() : '';
+  if (text === '' || (/^[a-z0-9]{32}$/.test(text) && new Set(text).size === 32)) {
+    return Promise.resolve();
+  }
+  return Promise.reject(new Error('Use 32 different letters or digits'));
+}
+
 
 // Every xdns key needs a registered field: the finalmask watch drops keys without one.
 // Resolvers and extraPoll are read by clients only; a server keeps them for the share link.
@@ -1568,6 +1622,20 @@ function XdnsSettings({ udpFieldName }: { udpFieldName: number }) {
                 <Form.Item label="Label Limit" name={[domain.name, 'labelLimit']}>
                   <InputNumber min={0} max={63} placeholder="63" />
                 </Form.Item>
+                <Form.Item
+                  label="Alphabet"
+                  name={[domain.name, 'alphabet']}
+                  tooltip={XDNS_ALPHABET_HINT}
+                  rules={[{ validator: validateXdnsAlphabet }]}
+                >
+                  <Input
+                    aria-describedby={`${uid}-alphabet-hint-${di}`}
+                    placeholder="abcdefghijklmnopqrstuvwxyz234567"
+                  />
+                </Form.Item>
+                <span id={`${uid}-alphabet-hint-${di}`} hidden>
+                  {XDNS_ALPHABET_HINT}
+                </span>
               </div>
             ))}
           </>
@@ -1679,6 +1747,92 @@ function validateUdpHopInterval(_: unknown, value: unknown) {
 
 // Client-only hopping (xray-core 26.9.9); every key needs a registered field because the
 // finalmask watch drops keys without one.
+const TURN_SERVERS_HINT =
+  "Relays that carry this outbound's UDP, tried in order; a server without a port uses 3478";
+
+// xray-core 26.12.22 (#7532) needs at least one relay and credentials on each.
+function TurnSettings({ udpFieldName }: { udpFieldName: number }) {
+  const { t } = useTranslation();
+  const uid = useId();
+  return (
+    <>
+      <Form.List name={[udpFieldName, 'settings', 'servers']}>
+        {(servers, { add, remove }) => (
+          <>
+            <Form.Item label="TURN Servers" tooltip={TURN_SERVERS_HINT}>
+              <Button
+                type="primary"
+                size="small"
+                icon={<PlusOutlined aria-hidden />}
+                aria-label={t('add')}
+                aria-describedby={`${uid}-servers-hint`}
+                onClick={() => add(defaultTurnServer())}
+              />
+              <span id={`${uid}-servers-hint`} hidden>
+                {TURN_SERVERS_HINT}
+              </span>
+            </Form.Item>
+            {servers.map((server, si) => (
+              <div key={server.key}>
+                <Divider style={{ margin: 0 }}>
+                  Server {si + 1}
+                  {servers.length > 1 && (
+                    <DeleteOutlined
+                      className="danger-icon"
+                      role="button"
+                      tabIndex={0}
+                      aria-label={t('remove')}
+                      onClick={() => remove(server.name)}
+                      onKeyDown={activateOnKey(() => remove(server.name))}
+                    />
+                  )}
+                </Divider>
+                <Form.Item
+                  label="Address"
+                  name={[server.name, 'server']}
+                  rules={[{ required: true, message: 'Address is required' }]}
+                >
+                  <Input placeholder="turn.example.com:3478" />
+                </Form.Item>
+                <Form.Item
+                  label="Username"
+                  name={[server.name, 'username']}
+                  rules={[{ required: true, message: 'Username is required' }]}
+                >
+                  <Input />
+                </Form.Item>
+                <Form.Item
+                  label="Password"
+                  name={[server.name, 'password']}
+                  rules={[{ required: true, message: 'Password is required' }]}
+                >
+                  <Input />
+                </Form.Item>
+              </div>
+            ))}
+          </>
+        )}
+      </Form.List>
+      <Form.Item label="Request Timeout (ms)" name={[udpFieldName, 'settings', 'timeout']}>
+        <InputNumber min={500} max={30000} placeholder="5000" />
+      </Form.Item>
+      <Form.Item label="Allocation Lifetime (s)" name={[udpFieldName, 'settings', 'lifetime']}>
+        <InputNumber min={60} max={3600} placeholder="600" />
+      </Form.Item>
+      <Form.Item label="Idle Timeout (s)" name={[udpFieldName, 'settings', 'idle']}>
+        <InputNumber min={1} placeholder="300" />
+      </Form.Item>
+      <Form.Item
+        label="Disable Channel Bind"
+        name={[udpFieldName, 'settings', 'noChannelBind']}
+        valuePropName="checked"
+      >
+        <Switch />
+      </Form.Item>
+    </>
+  );
+}
+
 function UdpHopSettings({ udpFieldName }: { udpFieldName: number }) {
   return (
     <>

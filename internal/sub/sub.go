@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/yangxiaobai118/xs-ui/v3/internal/logger"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/subleak"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/common"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/web/locale"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/web/middleware"
@@ -404,6 +405,7 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 		WithSUBIncyEnableRouting(SubIncyEnableRouting),
 		WithSUBIncyRoutingRules(SubIncyRoutingRules),
 		WithSUBRateLimit(subRateLimiterInst, subRateTrustedCIDRs),
+		WithSUBLeakObserver(subleak.Observe, subRateTrustedCIDRs),
 	)
 
 	return engine, nil

@@ -116,7 +116,7 @@ describe('i18n keys', () => {
           .filter((name) => !/^\w+$/.test(name))
           // xs-ui ships JSON examples in a few nginx hint strings; they are
           // documentation text, not interpolation placeholders.
-          .filter((name) => !/["'\,:/]/.test(name))
+          .filter((name) => !/["',:/]/.test(name))
           .map((name) => `${file}: {${name}}`),
       );
     expect(raw).toEqual([]);

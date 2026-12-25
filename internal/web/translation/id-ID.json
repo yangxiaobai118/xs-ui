@@ -797,7 +797,13 @@
         "autoSystemWfpBlockLeakTooltip": "Khusus Windows, bersama Auto system routes: all memblokir semuanya di luar TUN, allexceptlan sama tetapi jaringan lokal tetap bisa dijangkau; dns menjaga DNS (port 53 dan 853 serta layanan DNS Client) tetap di dalam TUN; windnsclient hanya mencakup layanan itu; tcp, udp, dan icmp memblokir seluruh protokol; ketik tcp/PORT, udp/PORT, PORT saja, atau rentang LOW-HIGH untuk port tertentu; CIDR di depan (1.1.1.0/24:53, [::/0]:all) membatasi nilai ke alamat tersebut; misconfigtun memblokir versi IP yang tidak dikirim rute mana pun ke TUN. Nilai apa pun yang mencakup port 53 butuh server DNS.",
         "maxVersion": "Versi maksimum",
         "headerName": "Nama header",
-        "headerValue": "Nilai header"
+        "headerValue": "Nilai header",
+        "pathRegenerateHint": "Membuat ulang jalur yang sudah ada akan merusak tautan klien yang sudah dibagikan dan aturan reverse proxy.",
+        "h2MaxFrameSize": "Ukuran frame maks. HTTP/2",
+        "h2MaxFrameSizeHelp": "Frame HTTP/2 terbesar yang diterima server, dalam byte (16384–16777215). Banyak klien menyiapkan buffer hingga 512 KiB per aliran unggah sesuai nilai ini, jadi 16384 menurunkan penggunaan memori klien, terutama di iOS. Frame yang lebih kecil menambah sedikit overhead saat unggah. Membutuhkan Xray 26.10.31 atau lebih baru. Tidak berpengaruh pada HTTP/3 atau di belakang reverse proxy atau CDN.",
+        "h2MaxFrameSizeInvalid": "Masukkan bilangan bulat dari 16384 hingga 16777215, atau kosongkan.",
+        "tunGuid": "GUID adaptor",
+        "tunGuidTooltip": "Khusus Windows: GUID untuk adaptor Wintun baru. Adaptor yang sudah memakai nama ini digunakan kembali dengan GUID-nya sendiri. Kosong berarti GUID diturunkan dari nama."
       },
       "info": {
         "mode": "Mode",
@@ -851,7 +857,19 @@
         }
       },
       "flow": "Flow",
-      "resetSortOrder": "Reset sort order"
+      "resetSortOrder": "Reset sort order",
+      "changeIdLabel": "ID Inbound (tag)",
+      "changeIdDesc": "Hanya saran: hanya memeriksa referensi templat panel lokal untuk ID saat ini (tag node jarak jauh tidak diperiksa). Penyimpanan menggunakan editor inbound biasa dan tidak bergantung pada pratinjau ini.",
+      "changeIdRenameWarning": "Mengubah ID inbound tidak bersifat atomik: trafik aktif dapat terputus, pencatatan trafik inbound dapat terpengaruh, ID yang sudah dipakai dapat diganti dengan ID otomatis saat disimpan, dan penulisan ulang referensi routing/loopback dapat gagal. Tag node jarak jauh tidak diperiksa; hindari mengganti nama saat ada trafik aktif.",
+      "changeIdValid": "ID baru tampak tersedia di panel ini.",
+      "changeIdUnchanged": "ID tidak berubah.",
+      "changeIdAuto": "Kosongkan untuk membuat ID secara otomatis saat disimpan.",
+      "changeIdInvalid": "ID baru mungkin tidak dapat digunakan: {reason}.",
+      "changeIdRoutingRefs": "{count} aturan routing lokal saat ini merujuk ke ID ini.",
+      "changeIdLoopbackRefs": "{count} outbound loopback lokal saat ini merujuk ke ID ini.",
+      "changeIdReasonTooLong": "melebihi {max} byte UTF-8",
+      "changeIdReasonInUse": "sudah digunakan oleh inbound lain atau templat Xray",
+      "changeIdCheckFailed": "Tidak dapat memeriksa ID baru: {reason}"
     },
     "clients": {
       "tabBasics": "Dasar",
@@ -1168,7 +1186,9 @@
       "fieldLimitHwid": "Batas HWID",
       "fieldAdTag": "Tag iklan",
       "fieldGroup": "Grup",
-      "changes": "Perubahan"
+      "changes": "Perubahan",
+      "resetColumnWidths": "Atur ulang lebar kolom",
+      "resizeColumn": "Ubah lebar kolom {column}"
     },
     "groups": {
       "name": "Nama",
@@ -1333,7 +1353,24 @@
       "pinnedCertPlaceholder": "SHA-256 base64 atau hex",
       "fetchPin": "Ambil",
       "pinFetched": "Berhasil mengambil sertifikat node saat ini",
-      "pinFetchFailed": "Tidak dapat mengambil sertifikat"
+      "pinFetchFailed": "Tidak dapat mengambil sertifikat",
+      "configSyncPending": "Sinkronisasi konfigurasi tertunda",
+      "configSyncPaused": "Sinkronisasi konfigurasi dijeda",
+      "configState": {
+        "title": "Konfigurasi",
+        "masterSyncClear": "Sinkronisasi master kosong",
+        "xrayReport": "Laporan Xray",
+        "masterSyncClearTip": "Tidak ada konfigurasi yang menunggu sinkronisasi master.",
+        "pendingTip": "Konfigurasi menunggu sinkronisasi.",
+        "disabledTip": "Node nonaktif.",
+        "offlineTip": "Node offline.",
+        "subNodeTip": "Sub-node hanya-baca.",
+        "noStateTip": "Status Xray belum dilaporkan.",
+        "noSyncStateTip": "Status sinkronisasi tidak dilaporkan."
+      },
+      "fleet": {
+        "connectionDetails": "Detail koneksi"
+      }
     },
     "settings": {
       "defaultTag": "Bawaan",
@@ -2037,7 +2074,27 @@
       "wechatEvents": "Peringatan peristiwa",
       "wechatEventsDesc": "Pilih peristiwa yang mengirim notifikasi dan atur ambang peringatan.",
       "subPageEnable": "Enable subscription page",
-      "subPageEnableDesc": "When off, the HTML subscription page (and its ?format=info data) returns 404 while normal subscription responses (Base64, JSON, Clash) keep working. The built-in profile page link is no longer announced."
+      "subPageEnableDesc": "When off, the HTML subscription page (and its ?format=info data) returns 404 while normal subscription responses (Base64, JSON, Clash) keep working. The built-in profile page link is no longer announced.",
+      "subHwidManualImportOnPage": "Tampilkan konfigurasi impor manual saat ada batas HWID",
+      "subHwidManualImportOnPageDesc": "Untuk langganan dengan batas HWID, halaman langganan tetap menampilkan konfigurasi MTProto, WireGuard, dan AmneziaWG yang diimpor secara manual oleh Telegram, AmneziaVPN, dan router. Siapa pun yang membuka tautan langganan dapat menyalinnya: konfigurasi ini tidak terikat pada perangkat. Bot Telegram mengirimkan konfigurasi yang sama kepada klien.",
+      "eventGroupClient": "Klien",
+      "subLeakAlertEnable": "Dugaan berbagi langganan",
+      "subLeakAlertEnableDesc": "Pengiriman peringatan tidak dijamin. Penyedia notifikasi eksternal menerima sampel email dan alamat IP klien atau prefiks IPv6 /64. Beberapa alamat bisa sah.",
+      "subLeakAlertMaxIPs": "Maksimum alamat berbeda",
+      "subLeakAlertMaxIPsDesc": "Hitungan dapat berupa batas bawah saat kapasitas tercapai.",
+      "subLeakAlertWindowHours": "Jendela deteksi (jam)",
+      "subLeakAlertWindowHoursDesc": "Riwayat dalam memori hilang saat pemuatan ulang, mulai ulang, atau entri dikeluarkan. IPv6 dikelompokkan per /64.",
+      "eventSubLeakDetected": "Dugaan berbagi langganan",
+      "eventClientTrafficHigh": "Trafik tinggi",
+      "eventClientTrafficRule": "lebih dari <mb/> MB dalam <minutes/> menit",
+      "inboundListOrder": "Urutan daftar inbound",
+      "inboundListOrderDesc": "Urutan bawaan daftar inbound di panel. Berlaku untuk inbound lokal dan inbound yang diadopsi dari semua node.",
+      "inboundListOrderOptionId": "ID",
+      "inboundListOrderOptionRemark": "Catatan",
+      "inboundListOrderOptionPort": "Port",
+      "inboundListOrderOptionProtocol": "Protokol",
+      "inboundListOrderOptionSubSortIndex": "Urutan langganan",
+      "subHappPresetRussia": "Bypass Rusia"
     },
     "xray": {
       "save": "Simpan",
@@ -2449,7 +2506,11 @@
           "routeThroughXray": "routeThroughXray tidak punya implementasi mode kernel; terowongan akan tanpa jalur keluar"
         },
         "kernelMode": "Mode kernel",
-        "kernelModeHint": "Jalankan inbound ini pada modul kernel AmneziaWG alih-alih stack userspace bawaan. Biasanya lebih cepat, terutama pada tautan berlatensi tinggi, tetapi routing Xray, sniffing, IPv6, dan penerusan port tidak berlaku untuk peer-nya. Memerlukan modul kernel AmneziaWG dan amneziawg-tools di host."
+        "kernelModeHint": "Jalankan inbound ini pada modul kernel AmneziaWG alih-alih stack userspace bawaan. Biasanya lebih cepat, terutama pada tautan berlatensi tinggi, tetapi routing Xray, sniffing, IPv6, dan penerusan port tidak berlaku untuk peer-nya. Memerlukan modul kernel AmneziaWG dan amneziawg-tools di host.",
+        "clientVersion": "Versi AmneziaWG klien",
+        "clientVersionHint": "Pilih versi terbaru yang didukung semua klien. Memilih versi akan membuat parameter baru.",
+        "regenerateConfirmTitle": "Buat parameter obfuskasi baru?",
+        "regenerateConfirmContent": "Setelah disimpan, setiap klien yang ada harus mengimpor ulang konfigurasinya agar bisa terhubung."
       },
       "tuic": {
         "congestionControl": "Kontrol Kemacetan",
@@ -2567,7 +2628,12 @@
         "poolSize": "Ukuran Kolam"
       },
       "defaultOutbound": "Outbound default",
-      "defaultOutboundDesc": "Lalu lintas tanpa aturan routing memakai outbound ini (yang pertama dalam daftar)."
+      "defaultOutboundDesc": "Lalu lintas tanpa aturan routing memakai outbound ini (yang pertama dalam daftar).",
+      "importPreviewTitle": "Pratinjau impor",
+      "importPreviewStats": "Diimpor: {imported} · Duplikat: {duplicates} · Aturan terkelola dipertahankan: {managed} · Aturan terkelola dilewati: {skipped}",
+      "importModeMerge": "Tambahkan",
+      "importModeReplace": "Ganti aturan pengguna",
+      "importModeHint": "Menambahkan mempertahankan aturan yang ada. Mengganti hanya mengganti aturan pengguna; aturan terkelola API, DNS, dan balancer selalu dipertahankan."
     },
     "hosts": {
       "addHost": "Tambah Host",
@@ -2636,7 +2702,8 @@
         "allowInsecure": "Lewati verifikasi sertifikat TLS (allowInsecure / skip-cert-verify).",
         "vlessRoute": "Satu nilai rute VLESS (0-65535) yang disisipkan ke UUID, mis. 443. Biarkan kosong jika tidak ada.",
         "mihomoX25519": "Hanya Mihomo: gunakan handshake REALITY dengan X25519 biasa tanpa ML-KEM (support-x25519mlkem768: false). Untuk server dengan Xray-core lebih lama dari 26.9.8 yang tidak mewajibkan ML-KEM.",
-        "remark": "Label sederhana untuk host ini. Masukkan {{HOST}} di Templat Remark untuk menyertakannya dalam nama konfigurasi."
+        "remark": "Label sederhana untuk host ini. Masukkan {{HOST}} di Templat Remark untuk menyertakannya dalam nama konfigurasi.",
+        "pinFetchUnavailable": "Pengambilan otomatis memerlukan satu target TCP/TLS yang tidak ambigu dan hanya mengamati sertifikat leaf yang disajikan tanpa memverifikasi identitas di semua jalur klien/CDN. Input manual tetap aktif."
       },
       "remarkVars": {
         "title": "Variabel Templat",
@@ -3043,7 +3110,10 @@
       "guideAndroid": "🤖 <b>Android</b>\n1. Pasang <b>v2rayNG</b> atau <b>Hiddify</b> dari Google Play.\n2. Buka halaman tautan langganan di bot ini dan salin URL langganan Anda.\n3. Di aplikasi, ketuk <b>+</b> → <b>Import from clipboard</b>.\n4. Segarkan langganan, pilih server, lalu sambungkan.",
       "guideWindows": "🪟 <b>Windows</b>\n1. Pasang <b>Hiddify</b> atau <b>v2rayN</b>.\n2. Buka halaman tautan langganan di bot ini dan salin URL langganan Anda.\n3. Di aplikasi, tambahkan langganan dan tempel URL-nya.\n4. Perbarui langganan, pilih server, lalu sambungkan.",
       "guideMacos": "💻 <b>macOS</b>\n1. Pasang <b>Hiddify</b> atau <b>V2Box</b>.\n2. Buka halaman tautan langganan di bot ini dan salin URL langganan Anda.\n3. Di aplikasi, tambahkan langganan dan tempel URL-nya.\n4. Perbarui langganan, pilih server, lalu sambungkan.",
-      "guideLinux": "🐧 <b>Linux</b>\n1. Pasang <b>Hiddify</b> (AppImage) atau <b>Nekoray</b>.\n2. Buka halaman tautan langganan di bot ini dan salin URL langganan Anda.\n3. Di aplikasi, tambahkan langganan dan tempel URL-nya.\n4. Perbarui langganan, pilih server, lalu sambungkan."
+      "guideLinux": "🐧 <b>Linux</b>\n1. Pasang <b>Hiddify</b> (AppImage) atau <b>Nekoray</b>.\n2. Buka halaman tautan langganan di bot ini dan salin URL langganan Anda.\n3. Di aplikasi, tambahkan langganan dan tempel URL-nya.\n4. Perbarui langganan, pilih server, lalu sambungkan.",
+      "subLeakDetected": "Dugaan berbagi langganan: {{ .Count }} alamat berbeda (batas {{ .Limit }}) dalam {{ .Hours }} jam",
+      "clientTrafficHigh": "Trafik klien melebihi {{ .Limit }} MB dalam {{ .Minutes }} menit",
+      "clientTrafficMore": "…dan {{ .Count }} lainnya"
     },
     "buttons": {
       "closeKeyboard": "❌ Tutup Papan Ketik",
@@ -3289,5 +3359,10 @@
       "trafficRemaining": "Sisa trafik xs-ui",
       "trafficQuotaUnset": "Kuota belum dikonfigurasi"
     }
+  },
+  "unsavedChanges": {
+    "title": "Perubahan belum disimpan",
+    "discardMessage": "Anda memiliki perubahan yang belum disimpan. Tinggalkan halaman ini dan buang perubahan?",
+    "leave": "Tinggalkan"
   }
 }

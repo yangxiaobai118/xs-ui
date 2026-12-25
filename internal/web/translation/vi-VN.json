@@ -797,7 +797,13 @@
         "autoSystemWfpBlockLeakTooltip": "Chỉ Windows, cùng với Auto system routes: all chặn mọi thứ bên ngoài TUN, allexceptlan cũng vậy nhưng vẫn cho truy cập mạng nội bộ; dns giữ DNS (cổng 53 và 853 và dịch vụ DNS Client) bên trong TUN; windnsclient chỉ áp dụng cho dịch vụ đó; tcp, udp và icmp chặn cả giao thức; nhập tcp/CỔNG, udp/CỔNG, chỉ CỔNG hoặc dải THẤP-CAO cho các cổng cụ thể; CIDR đặt phía trước (1.1.1.0/24:53, [::/0]:all) giới hạn giá trị ở các địa chỉ đó; misconfigtun chặn phiên bản IP mà không tuyến nào đưa vào TUN. Mọi giá trị bao gồm cổng 53 đều cần máy chủ DNS.",
         "maxVersion": "Phiên bản tối đa",
         "headerName": "Tên header",
-        "headerValue": "Giá trị header"
+        "headerValue": "Giá trị header",
+        "pathRegenerateHint": "Tạo lại đường dẫn hiện có sẽ làm hỏng các liên kết đã cấp cho client và các quy tắc reverse proxy.",
+        "h2MaxFrameSize": "Kích thước khung HTTP/2 tối đa",
+        "h2MaxFrameSizeHelp": "Khung HTTP/2 lớn nhất mà máy chủ chấp nhận, tính bằng byte (16384–16777215). Nhiều client cấp bộ đệm tới 512 KiB cho mỗi luồng tải lên theo giá trị này, nên 16384 giúp giảm bộ nhớ của client, nhất là trên iOS. Khung nhỏ hơn làm tăng một chút chi phí xử lý khi tải lên. Cần Xray 26.10.31 trở lên. Không có tác dụng với HTTP/3 hoặc khi đứng sau reverse proxy hay CDN.",
+        "h2MaxFrameSizeInvalid": "Nhập số nguyên từ 16384 đến 16777215 hoặc để trống.",
+        "tunGuid": "GUID của adapter",
+        "tunGuidTooltip": "Chỉ Windows: GUID dùng khi tạo adapter Wintun mới. Adapter đã có tên này sẽ được dùng lại với GUID của chính nó. Để trống thì GUID được suy ra từ tên."
       },
       "info": {
         "mode": "Chế độ",
@@ -851,7 +857,19 @@
         }
       },
       "flow": "Flow",
-      "resetSortOrder": "Reset sort order"
+      "resetSortOrder": "Reset sort order",
+      "changeIdLabel": "ID Inbound (tag)",
+      "changeIdDesc": "Chỉ mang tính tham khảo: chỉ kiểm tra các tham chiếu mẫu cục bộ của bảng điều khiển đối với ID hiện tại (không kiểm tra tag trên node từ xa). Việc lưu dùng trình chỉnh sửa thông thường và không bị chặn bởi bản xem trước này.",
+      "changeIdRenameWarning": "Đổi ID inbound không phải thao tác nguyên tử: lưu lượng đang hoạt động có thể bị gián đoạn, thống kê lưu lượng inbound có thể bị ảnh hưởng, ID đã tồn tại có thể bị thay bằng ID tự động khi lưu và việc cập nhật tham chiếu định tuyến/loopback có thể thất bại. Tag của node từ xa không được kiểm tra; tránh đổi tên khi đang có lưu lượng hoạt động.",
+      "changeIdValid": "ID mới có vẻ khả dụng trên bảng điều khiển này.",
+      "changeIdUnchanged": "ID không thay đổi.",
+      "changeIdAuto": "Để trống để tự động tạo ID khi lưu.",
+      "changeIdInvalid": "ID mới có thể không dùng được: {reason}.",
+      "changeIdRoutingRefs": "{count} quy tắc định tuyến cục bộ hiện đang tham chiếu đến ID này.",
+      "changeIdLoopbackRefs": "{count} outbound loopback cục bộ hiện đang tham chiếu đến ID này.",
+      "changeIdReasonTooLong": "vượt quá {max} byte UTF-8",
+      "changeIdReasonInUse": "đã được inbound khác hoặc mẫu Xray sử dụng",
+      "changeIdCheckFailed": "Không thể kiểm tra ID mới: {reason}"
     },
     "clients": {
       "tabBasics": "Cơ bản",
@@ -1168,7 +1186,9 @@
       "fieldLimitHwid": "Hạn mức HWID",
       "fieldAdTag": "Nhãn quảng cáo",
       "fieldGroup": "Nhóm",
-      "changes": "Thay đổi"
+      "changes": "Thay đổi",
+      "resetColumnWidths": "Đặt lại độ rộng cột",
+      "resizeColumn": "Thay đổi độ rộng cột {column}"
     },
     "groups": {
       "name": "Tên",
@@ -1333,7 +1353,24 @@
       "pinnedCertPlaceholder": "SHA-256 base64 hoặc hex",
       "fetchPin": "Lấy",
       "pinFetched": "Đã lấy chứng chỉ hiện tại của node",
-      "pinFetchFailed": "Không thể lấy chứng chỉ"
+      "pinFetchFailed": "Không thể lấy chứng chỉ",
+      "configSyncPending": "Đang chờ đồng bộ cấu hình",
+      "configSyncPaused": "Đã tạm dừng đồng bộ cấu hình",
+      "configState": {
+        "title": "Cấu hình",
+        "masterSyncClear": "Hàng đợi đồng bộ chính trống",
+        "xrayReport": "Báo cáo Xray",
+        "masterSyncClearTip": "Không có cấu hình đang chờ đồng bộ từ bảng điều khiển chính.",
+        "pendingTip": "Cấu hình chờ đồng bộ.",
+        "disabledTip": "Nút đã tắt.",
+        "offlineTip": "Nút ngoại tuyến.",
+        "subNodeTip": "Nút con chỉ đọc.",
+        "noStateTip": "Chưa báo cáo trạng thái Xray.",
+        "noSyncStateTip": "Chưa có báo cáo trạng thái đồng bộ."
+      },
+      "fleet": {
+        "connectionDetails": "Chi tiết kết nối"
+      }
     },
     "settings": {
       "defaultTag": "Mặc định",
@@ -2037,7 +2074,27 @@
       "wechatEvents": "Cảnh báo sự kiện",
       "wechatEventsDesc": "Chọn sự kiện gửi thông báo và đặt ngưỡng cảnh báo.",
       "subPageEnable": "Enable subscription page",
-      "subPageEnableDesc": "When off, the HTML subscription page (and its ?format=info data) returns 404 while normal subscription responses (Base64, JSON, Clash) keep working. The built-in profile page link is no longer announced."
+      "subPageEnableDesc": "When off, the HTML subscription page (and its ?format=info data) returns 404 while normal subscription responses (Base64, JSON, Clash) keep working. The built-in profile page link is no longer announced.",
+      "subHwidManualImportOnPage": "Hiện cấu hình nhập thủ công khi có giới hạn HWID",
+      "subHwidManualImportOnPageDesc": "Với gói đăng ký có giới hạn HWID, trang đăng ký vẫn hiển thị các cấu hình MTProto, WireGuard và AmneziaWG mà Telegram, AmneziaVPN và bộ định tuyến nhập thủ công. Bất kỳ ai mở liên kết đăng ký đều có thể sao chép chúng: các cấu hình này không gắn với thiết bị nào. Bot Telegram cũng gửi các cấu hình này cho khách hàng.",
+      "eventGroupClient": "Các khách hàng",
+      "subLeakAlertEnable": "Nghi ngờ chia sẻ đăng ký",
+      "subLeakAlertEnableDesc": "Không bảo đảm chuyển được cảnh báo. Nhà cung cấp thông báo bên ngoài nhận mẫu email và địa chỉ IP của khách hoặc tiền tố IPv6 /64. Dùng nhiều địa chỉ có thể hợp lệ.",
+      "subLeakAlertMaxIPs": "Số địa chỉ khác nhau tối đa",
+      "subLeakAlertMaxIPsDesc": "Số đếm có thể chỉ là mức tối thiểu khi hết dung lượng.",
+      "subLeakAlertWindowHours": "Khoảng thời gian phát hiện (giờ)",
+      "subLeakAlertWindowHoursDesc": "Lịch sử trong bộ nhớ bị mất khi tải lại, khởi động lại hoặc loại bỏ mục. IPv6 được nhóm theo /64.",
+      "eventSubLeakDetected": "Nghi ngờ chia sẻ đăng ký",
+      "eventClientTrafficHigh": "Lưu lượng cao",
+      "eventClientTrafficRule": "hơn <mb/> MB trong <minutes/> phút",
+      "inboundListOrder": "Thứ tự danh sách inbound",
+      "inboundListOrderDesc": "Thứ tự mặc định của danh sách inbound trong bảng điều khiển. Áp dụng cho inbound cục bộ và inbound được tiếp nhận từ tất cả các nút.",
+      "inboundListOrderOptionId": "ID",
+      "inboundListOrderOptionRemark": "Ghi chú",
+      "inboundListOrderOptionPort": "Cổng",
+      "inboundListOrderOptionProtocol": "Giao thức",
+      "inboundListOrderOptionSubSortIndex": "Thứ tự đăng ký",
+      "subHappPresetRussia": "Bỏ qua Nga"
     },
     "xray": {
       "importRules": "Nhập quy tắc",
@@ -2449,7 +2506,11 @@
           "routeThroughXray": "routeThroughXray chưa có triển khai cho chế độ kernel; đường hầm sẽ không có đường ra"
         },
         "kernelMode": "Chế độ kernel",
-        "kernelModeHint": "Chạy inbound này trên mô-đun kernel AmneziaWG thay cho ngăn xếp userspace tích hợp. Thường nhanh hơn, nhất là trên đường truyền có độ trễ cao, nhưng định tuyến Xray, sniffing, IPv6 và chuyển tiếp cổng không áp dụng cho các peer của nó. Cần mô-đun kernel AmneziaWG và amneziawg-tools trên máy chủ."
+        "kernelModeHint": "Chạy inbound này trên mô-đun kernel AmneziaWG thay cho ngăn xếp userspace tích hợp. Thường nhanh hơn, nhất là trên đường truyền có độ trễ cao, nhưng định tuyến Xray, sniffing, IPv6 và chuyển tiếp cổng không áp dụng cho các peer của nó. Cần mô-đun kernel AmneziaWG và amneziawg-tools trên máy chủ.",
+        "clientVersion": "Phiên bản AmneziaWG của client",
+        "clientVersionHint": "Chọn phiên bản mới nhất mà mọi client đều hỗ trợ. Chọn phiên bản sẽ tạo tham số mới.",
+        "regenerateConfirmTitle": "Tạo tham số làm rối mới?",
+        "regenerateConfirmContent": "Sau khi lưu, mọi client hiện có phải nhập lại cấu hình của mình để kết nối."
       },
       "tuic": {
         "congestionControl": "Kiểm soát tắc nghẽn",
@@ -2567,7 +2628,12 @@
         "poolSize": "Kích thước bể bơi"
       },
       "defaultOutbound": "Outbound mặc định",
-      "defaultOutboundDesc": "Lưu lượng không khớp quy tắc định tuyến dùng outbound này (mục đầu danh sách)."
+      "defaultOutboundDesc": "Lưu lượng không khớp quy tắc định tuyến dùng outbound này (mục đầu danh sách).",
+      "importPreviewTitle": "Xem trước nhập",
+      "importPreviewStats": "Đã nhập: {imported} · Trùng lặp: {duplicates} · Quy tắc quản lý được giữ: {managed} · Quy tắc quản lý bị bỏ qua: {skipped}",
+      "importModeMerge": "Thêm",
+      "importModeReplace": "Thay thế quy tắc người dùng",
+      "importModeHint": "Thêm sẽ giữ các quy tắc hiện có. Thay thế chỉ thay đổi quy tắc người dùng; các quy tắc do bảng điều khiển quản lý (API, DNS và bộ cân bằng) luôn được giữ."
     },
     "hosts": {
       "addHost": "Thêm Host",
@@ -2636,7 +2702,8 @@
         "allowInsecure": "Bỏ qua xác minh chứng chỉ TLS (allowInsecure / skip-cert-verify).",
         "vlessRoute": "Một giá trị định tuyến VLESS (0-65535) được nhúng vào UUID, ví dụ 443. Để trống nếu không dùng.",
         "mihomoX25519": "Chỉ Mihomo: dùng bắt tay REALITY với X25519 thường, không có ML-KEM (support-x25519mlkem768: false). Dành cho máy chủ chạy Xray-core cũ hơn 26.9.8, không yêu cầu ML-KEM.",
-        "remark": "Nhãn đơn giản cho host này. Chèn {{HOST}} vào Mẫu ghi chú để đưa nó vào tên cấu hình."
+        "remark": "Nhãn đơn giản cho host này. Chèn {{HOST}} vào Mẫu ghi chú để đưa nó vào tên cấu hình.",
+        "pinFetchUnavailable": "Tự động lấy yêu cầu một mục tiêu TCP/TLS duy nhất rõ ràng và chỉ quan sát chứng chỉ lá được cung cấp mà không xác minh danh tính trên mọi đường dẫn client/CDN. Nhập thủ công vẫn được bật."
       },
       "remarkVars": {
         "title": "Biến mẫu",
@@ -3043,7 +3110,10 @@
       "guideAndroid": "🤖 <b>Android</b>\n1. Cài <b>v2rayNG</b> hoặc <b>Hiddify</b> từ Google Play.\n2. Mở trang link đăng ký trong bot này và sao chép URL của bạn.\n3. Trong ứng dụng, nhấn <b>+</b> → <b>Import from clipboard</b>.\n4. Làm mới đăng ký, chọn máy chủ rồi kết nối.",
       "guideWindows": "🪟 <b>Windows</b>\n1. Cài <b>Hiddify</b> hoặc <b>v2rayN</b>.\n2. Mở trang link đăng ký trong bot này và sao chép URL của bạn.\n3. Trong ứng dụng, thêm một đăng ký và dán URL vào.\n4. Cập nhật đăng ký, chọn máy chủ rồi kết nối.",
       "guideMacos": "💻 <b>macOS</b>\n1. Cài <b>Hiddify</b> hoặc <b>V2Box</b>.\n2. Mở trang link đăng ký trong bot này và sao chép URL của bạn.\n3. Trong ứng dụng, thêm một đăng ký và dán URL vào.\n4. Cập nhật đăng ký, chọn máy chủ rồi kết nối.",
-      "guideLinux": "🐧 <b>Linux</b>\n1. Cài <b>Hiddify</b> (AppImage) hoặc <b>Nekoray</b>.\n2. Mở trang link đăng ký trong bot này và sao chép URL của bạn.\n3. Trong ứng dụng, thêm một đăng ký và dán URL vào.\n4. Cập nhật đăng ký, chọn máy chủ rồi kết nối."
+      "guideLinux": "🐧 <b>Linux</b>\n1. Cài <b>Hiddify</b> (AppImage) hoặc <b>Nekoray</b>.\n2. Mở trang link đăng ký trong bot này và sao chép URL của bạn.\n3. Trong ứng dụng, thêm một đăng ký và dán URL vào.\n4. Cập nhật đăng ký, chọn máy chủ rồi kết nối.",
+      "subLeakDetected": "Nghi ngờ chia sẻ đăng ký: {{ .Count }} địa chỉ khác nhau (giới hạn {{ .Limit }}) trong {{ .Hours }} giờ",
+      "clientTrafficHigh": "Lưu lượng của khách hàng vượt {{ .Limit }} MB trong {{ .Minutes }} phút",
+      "clientTrafficMore": "…và {{ .Count }} khách hàng khác"
     },
     "buttons": {
       "closeKeyboard": "❌ Đóng Bàn Phím",
@@ -3289,5 +3359,10 @@
       "trafficRemaining": "Lưu lượng xs-ui còn lại",
       "trafficQuotaUnset": "Chưa đặt hạn mức"
     }
+  },
+  "unsavedChanges": {
+    "title": "Thay đổi chưa lưu",
+    "discardMessage": "Bạn có thay đổi chưa được lưu. Rời khỏi trang này và hủy bỏ chúng?",
+    "leave": "Rời khỏi"
   }
 }

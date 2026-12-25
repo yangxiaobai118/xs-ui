@@ -197,7 +197,7 @@ func (t *Tgbot) screenIndividualLinks(chatID int64, email string) {
 		t.sendNotice(chatID, t.I18nBot("tgbot.answers.errorOperation"))
 		return
 	}
-	links, err := t.clientSubLinks(email, subURL)
+	links, err := t.clientSubLinks(chatID, email, subURL)
 	if err != nil || len(links) == 0 {
 		t.sendNotice(chatID, t.I18nBot("tgbot.noResult"))
 		return
@@ -233,7 +233,7 @@ func (t *Tgbot) screenClientQR(chatID int64, email string) {
 	}
 	// One picture carrying every code the bot once sent as separate documents;
 	// tiles carry no text (they are scanned), so the caption legend numbers them.
-	codes := t.subscriptionQRCodes(email, subURL)
+	codes := t.subscriptionQRCodes(chatID, email, subURL)
 	if len(codes) == 0 {
 		t.sendNotice(chatID, t.I18nBot("tgbot.answers.errorOperation"))
 		return

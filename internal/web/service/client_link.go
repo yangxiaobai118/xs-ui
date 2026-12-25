@@ -142,7 +142,8 @@ func (s *ClientService) syncInboundClients(tx *gorm.DB, inboundId int, clients [
 	if err := validateClientsRenewal(clients); err != nil {
 		return err
 	}
-	if tx == nil {
+	rootTx := tx == nil
+	if rootTx {
 		tx = database.GetDB()
 	}
 
@@ -221,6 +222,7 @@ func (s *ClientService) syncInboundClients(tx *gorm.DB, inboundId int, clients [
 	idByEmail := make(map[string]int, len(emails))
 	pending := make(map[string]*model.ClientRecord, len(emails))
 	toCreate := make([]*model.ClientRecord, 0, len(emails))
+	var rotatedSubIDs []string
 	for i := range clients {
 		email := strings.TrimSpace(clients[i].Email)
 		if email == "" {
@@ -242,7 +244,11 @@ func (s *ClientService) syncInboundClients(tx *gorm.DB, inboundId int, clients [
 		}
 
 		before := *row
+		oldSubID := strings.TrimSpace(row.SubID)
 		applyClientRecordMerge(row, incoming)
+		if oldSubID != "" && oldSubID != strings.TrimSpace(row.SubID) {
+			rotatedSubIDs = append(rotatedSubIDs, oldSubID)
+		}
 		_, outranked := onLowerTunnel[row.Id]
 		_, wireguardOutranked := onLowerWireguard[row.Id]
 		keepLinkOwnedFields(row, &before, isTunnel && !outranked, inbound.Protocol == model.WireGuard && !wireguardOutranked)
@@ -348,6 +354,20 @@ func (s *ClientService) syncInboundClients(tx *gorm.DB, inboundId int, clients [
 		}
 	}
 
+	if len(rotatedSubIDs) > 0 {
+		switch {
+		case isSerializedTx(tx):
+			if err := deleteUnownedOrphanHWIDs(tx, rotatedSubIDs); err != nil {
+				return err
+			}
+		case rootTx:
+			if err := runSerializedTx(func(stx *gorm.DB) error {
+				return deleteUnownedOrphanHWIDs(stx, rotatedSubIDs)
+			}); err != nil {
+				return err
+			}
+		}
+	}
 	// A failed validation can roll back the row while the outer transaction commits.
 	liftTombstonesOnCommit(tx, toCreate)
 	return nil

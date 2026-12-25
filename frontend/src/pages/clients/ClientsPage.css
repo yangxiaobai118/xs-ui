@@ -385,3 +385,54 @@
 .column-picker-check {
   pointer-events: none;
 }
+
+/* Resizable table column headers. */
+.clients-page .ant-table-thead > tr > th.resizable-th {
+  position: relative;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.clients-page .col-resize-handle {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: col-resize;
+  user-select: none;
+  touch-action: none;
+  z-index: 2;
+}
+
+.clients-page .col-resize-handle::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  border-radius: 1px;
+  background: transparent;
+  transition: background-color 120ms ease;
+}
+
+.clients-page .col-resize-handle:hover::after,
+.clients-page .col-resize-handle:focus-visible::after,
+.clients-page th.resizable-th.is-resizing .col-resize-handle::after {
+  background: var(--ant-color-primary);
+}
+
+.clients-page .col-resize-handle:focus-visible {
+  outline: none;
+}
+
+body.is-col-resizing,
+body.is-col-resizing * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}

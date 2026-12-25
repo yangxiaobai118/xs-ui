@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { generateAwgObfuscation } from '@/lib/xray/amneziawg-obfuscation';
+import {
+  AWG_CLIENT_VERSIONS,
+  awgClientVersion,
+  generateAwgObfuscation,
+} from '@/lib/xray/amneziawg-obfuscation';
 import { AmneziawgServerSchema } from '@/schemas/protocols/inbound/amneziawg';
 import { ServerSettingsSchema } from '@/generated/zod';
 
@@ -98,5 +102,48 @@ describe('AmneziawgServerSchema parity with generated ServerSettings', () => {
     const handwritten = Object.keys(AmneziawgServerSchema.shape).sort();
     const generated = Object.keys(ServerSettingsSchema.shape).sort();
     expect(handwritten).toEqual(generated);
+  });
+});
+
+describe('AmneziaWG client versions', () => {
+  it.each(AWG_CLIENT_VERSIONS)(
+    'generates a schema-valid set whose detected version is %s',
+    (version) => {
+      const obfuscation = generateAwgObfuscation(version);
+      expect(awgClientVersion(obfuscation)).toBe(version);
+      const parsed = AmneziawgServerSchema.parse({
+        ...obfuscation,
+        privateKey: 'p',
+        publicKey: 'P',
+      });
+      expect(parsed.jc).toBeGreaterThanOrEqual(3);
+    },
+  );
+
+  it('emits only 1.0 fields for the 1.0 profile', () => {
+    const o = generateAwgObfuscation('1.0');
+    expect(o.s3).toBe(0);
+    expect(o.s4).toBe(0);
+    expect(o.i1).toBe('');
+    expect(o.headerProtectionKey).toBe('');
+    expect(o.randomTrailers).toBe(false);
+    expect(o.disableCookies).toBe(false);
+  });
+
+  it('emits ranges and handshake signatures for the 2.0 profile', () => {
+    const o = generateAwgObfuscation('2.0');
+    expect(o.s3).toBeGreaterThan(0);
+    expect(o.s4).toBeGreaterThan(0);
+    expect(o.i1).toMatch(/^<r \d+>$/);
+    expect([o.h1, o.h2, o.h3, o.h4].every((h) => h.includes('-'))).toBe(true);
+    expect(o.headerProtectionKey).toBe('');
+    expect(o.randomTrailers).toBe(false);
+  });
+
+  it('emits the 3.1 profile with header protection and trailers', () => {
+    const o = generateAwgObfuscation('3.1');
+    expect(o.headerProtectionKey).not.toBe('');
+    expect(o.randomTrailers).toBe(true);
+    expect(o.disableCookies).toBe(true);
   });
 });

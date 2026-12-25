@@ -154,7 +154,7 @@ func repairUnavailableTuicRelays(cfg *xray.Config, apiPort int) error {
 		return err
 	}
 	defer api.Close()
-	err := applyTuicRelayReplacements(api, repairs)
+	err := applyTuicRelayReplacementsFor(currentXrayProcess(), api, repairs)
 	if err != nil {
 		(&XrayService{}).SetToNeedReconcile()
 	}
@@ -162,9 +162,13 @@ func repairUnavailableTuicRelays(cfg *xray.Config, apiPort int) error {
 }
 
 func applyTuicRelayReplacements(api *xray.XrayAPI, changes []xray.InboundReplacement) error {
+	return applyTuicRelayReplacementsFor(nil, api, changes)
+}
+
+func applyTuicRelayReplacementsFor(process *xray.Process, api *xray.XrayAPI, changes []xray.InboundReplacement) error {
 	var failures error
 	for _, group := range groupTuicRelayChanges(changes) {
-		failures = errors.Join(failures, applyTuicRelayGroup(api, group))
+		failures = errors.Join(failures, applyTuicRelayGroupFor(process, api, group))
 	}
 	return failures
 }
@@ -198,12 +202,12 @@ func (t *tuicRelayTransaction) finish() {
 	}
 }
 
-func (t *tuicRelayTransaction) rollback(api *xray.XrayAPI, changes []xray.InboundReplacement) error {
+func (t *tuicRelayTransaction) rollback(process *xray.Process, api *xray.XrayAPI, changes []xray.InboundReplacement) error {
 	reverse := make([]xray.InboundReplacement, 0, len(changes))
 	for i := len(changes) - 1; i >= 0; i-- {
 		reverse = append(reverse, xray.InboundReplacement{Previous: changes[i].Next, Next: changes[i].Previous})
 	}
-	err := replaceTuicRelaySet(api, reverse)
+	err := replaceTuicRelaySetFor(process, api, reverse)
 	for _, state := range t.states {
 		state.next = state.previous
 		if err != nil {
@@ -213,15 +217,15 @@ func (t *tuicRelayTransaction) rollback(api *xray.XrayAPI, changes []xray.Inboun
 	return err
 }
 
-func applyTuicRelayGroup(api *xray.XrayAPI, changes []xray.InboundReplacement) error {
-	transaction, err := stageTuicRelayGroup(api, changes)
+func applyTuicRelayGroupFor(process *xray.Process, api *xray.XrayAPI, changes []xray.InboundReplacement) error {
+	transaction, err := stageTuicRelayGroupFor(process, api, changes)
 	if transaction != nil {
 		transaction.finish()
 	}
 	return err
 }
 
-func stageTuicRelayGroup(api *xray.XrayAPI, changes []xray.InboundReplacement) (*tuicRelayTransaction, error) {
+func stageTuicRelayGroupFor(process *xray.Process, api *xray.XrayAPI, changes []xray.InboundReplacement) (*tuicRelayTransaction, error) {
 	for _, change := range changes {
 		if change.Next != nil {
 			if err := validateTuicRelay(change.Next); err != nil {
@@ -272,8 +276,8 @@ func stageTuicRelayGroup(api *xray.XrayAPI, changes []xray.InboundReplacement) (
 		states[port].update = update
 	}
 	transaction := &tuicRelayTransaction{states: states}
-	if err := replaceTuicRelaySet(api, changes); err != nil {
-		rollbackErr := transaction.rollback(api, changes)
+	if err := replaceTuicRelaySetFor(process, api, changes); err != nil {
+		rollbackErr := transaction.rollback(process, api, changes)
 		return transaction, errors.Join(fmt.Errorf("TUIC relay update: %w", err), rollbackErr)
 	}
 	return transaction, nil
@@ -295,7 +299,7 @@ func tuicRelayClientMap(cfg *xray.InboundConfig) map[string]tuic.RelayClient {
 
 // updateTuicRelayUsers changes a Trojan relay's users in place: xray-core 26.12.22 closes every
 // connection of an inbound that is removed, so a user add/remove must not rebuild it.
-func updateTuicRelayUsers(api *xray.XrayAPI, previous, next *xray.InboundConfig) (bool, error) {
+func updateTuicRelayUsers(process *xray.Process, api *xray.XrayAPI, previous, next *xray.InboundConfig) (bool, error) {
 	if !sameTuicRelayShape(previous, next) {
 		return false, nil
 	}
@@ -306,10 +310,28 @@ func updateTuicRelayUsers(api *xray.XrayAPI, previous, next *xray.InboundConfig)
 		if nextClient, ok := newClients[email]; ok && nextClient.Password == oldClients[email].Password && nextClient.Level == oldClients[email].Level {
 			continue
 		}
-		if err := api.RemoveUser(next.Tag, email); err != nil && !xray.IsMissingHandlerErr(err) {
+		var confirm func()
+		if process != nil {
+			confirm = process.ConfirmUserRemoval(next.Tag, email)
+		}
+		if err := api.RemoveUser(next.Tag, email); err != nil && !xray.UserRemovalConfirmed(err) {
 			return false, err
 		}
+		if confirm != nil {
+			confirm()
+		}
 		changed = true
+	}
+	adding := false
+	for email, client := range newClients {
+		if oldClient, ok := oldClients[email]; ok && oldClient.Password == client.Password && oldClient.Level == client.Level {
+			continue
+		}
+		adding = true
+	}
+	if adding && process != nil {
+		// A lost response can hide an applied add, so record grants before the call.
+		process.RecordServedInbound(next)
 	}
 	for email, client := range newClients {
 		if oldClient, ok := oldClients[email]; ok && oldClient.Password == client.Password && oldClient.Level == client.Level {
@@ -330,10 +352,10 @@ func updateTuicRelayUsers(api *xray.XrayAPI, previous, next *xray.InboundConfig)
 	return true, nil
 }
 
-func replaceTuicRelaySet(api *xray.XrayAPI, changes []xray.InboundReplacement) error {
+func replaceTuicRelaySetFor(process *xray.Process, api *xray.XrayAPI, changes []xray.InboundReplacement) error {
 	rebuilt := make([]xray.InboundReplacement, 0, len(changes))
 	for _, change := range changes {
-		updated, err := updateTuicRelayUsers(api, change.Previous, change.Next)
+		updated, err := updateTuicRelayUsers(process, api, change.Previous, change.Next)
 		if err != nil {
 			return err
 		}
@@ -353,6 +375,9 @@ func replaceTuicRelaySet(api *xray.XrayAPI, changes []xray.InboundReplacement) e
 		if err := api.DelInbound(inbound.Tag); err != nil && !xray.IsMissingHandlerErr(err) {
 			return err
 		}
+		if process != nil {
+			process.ForgetInboundAuthorization(inbound.Tag)
+		}
 		removed[inbound.Tag] = true
 	}
 	for _, change := range rebuilt {
@@ -362,6 +387,9 @@ func replaceTuicRelaySet(api *xray.XrayAPI, changes []xray.InboundReplacement) e
 		raw, err := json.Marshal(change.Next)
 		if err != nil {
 			return err
+		}
+		if process != nil {
+			process.RecordServedInbound(change.Next)
 		}
 		if err := api.AddInbound(raw); err != nil {
 			return err

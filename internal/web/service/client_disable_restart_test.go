@@ -1,6 +1,8 @@
 package service
 
 import (
+	"context"
+	"errors"
 	"testing"
 
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
@@ -69,5 +71,130 @@ func TestNoteLocalXrayRevocationQueuesRestart(t *testing.T) {
 	noteLocalXrayRevocation(&model.Inbound{Protocol: model.VLESS})
 	if !isNeedXrayRestart.Load() {
 		t.Fatal("local client revocation must queue a restart")
+	}
+}
+
+type revocationRefusingRuntime struct{ fakeNodeRuntime }
+
+func (*revocationRefusingRuntime) RemoveUser(context.Context, *model.Inbound, string) error {
+	return errors.New("remove refused")
+}
+
+func (*revocationRefusingRuntime) DelInbound(context.Context, *model.Inbound) error {
+	return errors.New("delete refused")
+}
+
+func resetRestartFlag(t *testing.T) {
+	t.Helper()
+	previous := isNeedXrayRestart.Swap(false)
+	t.Cleanup(func() { isNeedXrayRestart.Store(previous) })
+}
+
+func TestBulkDisableQueuesRestartWhenRemoveUserFails(t *testing.T) {
+	resetRestartFlag(t)
+	setupBulkDB(t)
+	useTestRuntimeManager(t).SetLocalRuntimeOverride(&revocationRefusingRuntime{})
+
+	client := model.Client{Email: "bulk-disable-fail@example.test", ID: "11111111-1111-4111-8111-111111111111", SubID: "bulk-disable-fail", Enable: true}
+	ib := mkInbound(t, 52101, model.VLESS, clientsSettings(t, []model.Client{client}))
+	svc := &ClientService{}
+	if err := svc.SyncInbound(nil, ib.Id, []model.Client{client}); err != nil {
+		t.Fatalf("SyncInbound: %v", err)
+	}
+	_, needRestart, err := svc.BulkSetEnable(&InboundService{}, []string{client.Email}, false)
+	if err != nil {
+		t.Fatalf("BulkSetEnable: %v", err)
+	}
+	if !needRestart {
+		t.Fatal("failed bulk disable must report the restart it needs")
+	}
+	if !isNeedXrayRestart.Load() {
+		t.Fatal("failed bulk disable must queue an Xray restart even if the caller ignores needRestart")
+	}
+}
+
+func TestBulkDeleteQueuesRestartWhenRemoveUserFails(t *testing.T) {
+	resetRestartFlag(t)
+	setupBulkDB(t)
+	useTestRuntimeManager(t).SetLocalRuntimeOverride(&revocationRefusingRuntime{})
+
+	client := model.Client{Email: "bulk-delete-fail@example.test", ID: "22222222-2222-4222-8222-222222222222", SubID: "bulk-delete-fail", Enable: true}
+	ib := mkInbound(t, 52102, model.VLESS, clientsSettings(t, []model.Client{client}))
+	svc := &ClientService{}
+	if err := svc.SyncInbound(nil, ib.Id, []model.Client{client}); err != nil {
+		t.Fatalf("SyncInbound: %v", err)
+	}
+	mkTraffic(t, ib.Id, client.Email, 0, 0, 0, 0, true)
+	_, needRestart, err := svc.BulkDelete(&InboundService{}, []string{client.Email}, false)
+	if err != nil {
+		t.Fatalf("BulkDelete: %v", err)
+	}
+	if !needRestart {
+		t.Fatal("failed bulk delete must report the restart it needs")
+	}
+	if !isNeedXrayRestart.Load() {
+		t.Fatal("failed bulk delete must queue an Xray restart even if the caller ignores needRestart")
+	}
+}
+
+func TestInboundDisableQueuesRestartWhenDelInboundFails(t *testing.T) {
+	resetRestartFlag(t)
+	setupBulkDB(t)
+	useTestRuntimeManager(t).SetLocalRuntimeOverride(&revocationRefusingRuntime{})
+
+	ib := mkInbound(t, 52103, model.VLESS, `{"clients":[]}`)
+	needRestart, err := (&InboundService{}).SetInboundEnable(ib.Id, false)
+	if err != nil {
+		t.Fatalf("SetInboundEnable: %v", err)
+	}
+	if !needRestart {
+		t.Fatal("failed inbound disable must report the restart it needs")
+	}
+	if !isNeedXrayRestart.Load() {
+		t.Fatal("failed inbound disable must queue an Xray restart even if the caller ignores needRestart")
+	}
+}
+
+func TestDelInboundQueuesRestartWhenRuntimeDeleteFails(t *testing.T) {
+	resetRestartFlag(t)
+	setupBulkDB(t)
+	useTestRuntimeManager(t).SetLocalRuntimeOverride(&revocationRefusingRuntime{})
+
+	ib := mkInbound(t, 52104, model.VLESS, `{"clients":[]}`)
+	needRestart, err := (&InboundService{}).DelInbound(ib.Id)
+	if err != nil {
+		t.Fatalf("DelInbound: %v", err)
+	}
+	if !needRestart {
+		t.Fatal("failed inbound delete must report the restart it needs")
+	}
+	if !isNeedXrayRestart.Load() {
+		t.Fatal("failed inbound delete must queue an Xray restart even if the caller ignores needRestart")
+	}
+}
+
+func TestTrafficRevocationQueuesRestartWhenRuntimeApplyFails(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		action trafficLocalApplyAction
+	}{
+		{"remove user", trafficRemoveUser},
+		{"disable inbound", trafficDisableInbound},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			resetRestartFlag(t)
+			useTestRuntimeManager(t).SetLocalRuntimeOverride(&revocationRefusingRuntime{})
+			plan := trafficLocalApplyPlan{
+				action:  tc.action,
+				inbound: model.Inbound{Tag: "traffic-revoke", Protocol: model.VLESS, Enable: true},
+				email:   "traffic-revoke@example.test",
+			}
+			if !(&InboundService{}).applyTrafficMutationBatch(&trafficMutationBatch{localPlans: []trafficLocalApplyPlan{plan}}) {
+				t.Fatal("failed traffic revocation must report the restart it needs")
+			}
+			if !isNeedXrayRestart.Load() {
+				t.Fatal("failed traffic revocation must queue an Xray restart even if the caller ignores needRestart")
+			}
+		})
 	}
 }
