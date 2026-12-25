@@ -71,3 +71,11 @@ func TestPWAHeadInjectionSkipsSubscriptionPage(t *testing.T) {
 		t.Fatalf("subpage injection = %q, want nil", got)
 	}
 }
+
+func TestMarshalJSStringEscapesHTMLScriptBreakout(t *testing.T) {
+	got := marshalJSString(`/a"</script><img/src=x>&/`)
+	want := `"/a\"\u003c/script\u003e\u003cimg/src=x\u003e\u0026/"`
+	if got != want {
+		t.Fatalf("marshalJSString = %q, want %q", got, want)
+	}
+}
