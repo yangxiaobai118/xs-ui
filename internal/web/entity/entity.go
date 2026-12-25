@@ -310,16 +310,23 @@ func checkIPOrCIDRList(list, message string) error {
 // normalizeDomain stores the domain in the form the Host header is compared in;
 // a scheme, port, path or inner space could never match, so it is refused.
 func normalizeDomain(name, value string) (string, error) {
-	domain := strings.TrimSuffix(strings.ToLower(strings.TrimSpace(value)), ".")
-	if domain == "" || net.ParseIP(domain) != nil {
+	raw := strings.TrimSpace(value)
+	bracketed := strings.HasPrefix(raw, "[") && strings.HasSuffix(raw, "]")
+	candidate := raw
+	if bracketed {
+		candidate = raw[1 : len(raw)-1]
+	}
+	domain := common.NormalizeHostForCompare(candidate)
+	if domain == "" {
 		return domain, nil
 	}
-	if strings.HasPrefix(domain, "[") && strings.HasSuffix(domain, "]") {
-		if net.ParseIP(strings.TrimSuffix(strings.TrimPrefix(domain, "["), "]")) != nil {
-			return domain, nil
+	if addr, err := netip.ParseAddr(domain); err == nil && addr.Zone() == "" {
+		if bracketed && addr.Is6() {
+			return "[" + domain + "]", nil
 		}
+		return domain, nil
 	}
-	if strings.ContainsAny(domain, ":/@[]?#\\") || strings.IndexFunc(domain, unicode.IsSpace) >= 0 {
+	if strings.ContainsAny(domain, ":/@[]?#\\") || strings.IndexFunc(domain, unicode.IsSpace) >= 0 || bracketed {
 		return "", common.NewErrorf("%s must be a bare host name without scheme, port or path: %s", name, value)
 	}
 	return domain, nil

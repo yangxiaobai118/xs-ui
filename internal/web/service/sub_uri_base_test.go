@@ -39,6 +39,8 @@ func TestBuildSubURIBase(t *testing.T) {
 		{"plain + 80 omits the port", "", "80", "", "", "x.com", "http://x.com"},
 		{"tls on a non-standard port keeps it", "", "2096", "/c.crt", "/k.key", "x.com", "https://x.com:2096"},
 		{"ipv6 host is bracketed", "", "2096", "", "", "::1", "http://[::1]:2096"},
+		{"bracketed ipv6 sub domain", "[2001:db8::1]", "2096", "", "", "panel.example.com", "http://[2001:db8::1]:2096"},
+		{"bare ipv6 sub domain tls default port", "2001:db8::1", "443", "/c.crt", "/k.key", "panel.example.com", "https://[2001:db8::1]"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
