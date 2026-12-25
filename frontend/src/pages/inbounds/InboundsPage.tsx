@@ -1,4 +1,4 @@
-import { lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
@@ -467,7 +467,10 @@ export default function InboundsPage() {
     });
   }, [openPrompt, refresh, t]);
 
+  // An inbound still loading for Edit must not replace a form opened after that click.
+  const formRequest = useRef(0);
   const onAddInbound = useCallback(() => {
+    formRequest.current += 1;
     setFormMode('add');
     setFormDbInbound(null);
     setFormOpen(true);
@@ -649,9 +652,11 @@ export default function InboundsPage() {
         'addToGroup',
       ];
       let target = dbInbound;
+      const request = key === 'edit' ? ++formRequest.current : 0;
       if (hydratingKeys.includes(key)) {
         const hydrated = await hydrateInbound(dbInbound.id);
-        if (hydrated) target = hydrated;
+        if (!hydrated || (key === 'edit' && request !== formRequest.current)) return;
+        target = hydrated;
       }
       switch (key) {
         case 'edit':

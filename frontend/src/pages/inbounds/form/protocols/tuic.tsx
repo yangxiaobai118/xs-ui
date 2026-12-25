@@ -1,5 +1,5 @@
 import { NativeSelect } from '@/components/form/NativeSelect';
-import { useState, useId } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AutoComplete,
@@ -27,6 +27,14 @@ export default function TuicFields() {
   const [messageApi, messageContextHolder] = message.useMessage();
   const { control, setValue } = useFormContext();
   const [loadingPanelCert, setLoadingPanelCert] = useState(false);
+  // The form outlives these fields and may already hold another inbound.
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   const sni = (useWatch({ control, name: 'settings.server.sni' }) ?? '') as string;
   const certificate = (useWatch({ control, name: 'settings.server.certificate' }) ?? '') as string;
@@ -54,6 +62,7 @@ export default function TuicFields() {
         typeof nodeId === 'number'
           ? await HttpUtil.get(`/panel/api/nodes/webCert/${nodeId}`, undefined, { silent: true })
           : await HttpUtil.get('/panel/api/server/getWebCertFiles', undefined, { silent: true });
+      if (!mounted.current) return;
       if (!msg?.success) {
         messageApi.warning(msg?.msg || t('pages.inbounds.setDefaultCertEmpty'));
         return;
