@@ -128,7 +128,7 @@ before_show_menu() {
     show_menu
 }
 
-install() {
+install_panel() {
     bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/xs-ui/xs-ui/install.sh)
     if [[ $? == 0 ]]; then
         if [[ $# == 0 ]]; then
@@ -3347,7 +3347,7 @@ pg_install_local() {
         opensuse-tumbleweed | opensuse-leap)
             zypper -q install -y postgresql-server postgresql-contrib >&2 || return 1
             if [[ ! -f /var/lib/pgsql/data/PG_VERSION ]]; then
-                install -d -o postgres -g postgres -m 700 /var/lib/pgsql/data >&2 || return 1
+                command install -d -o postgres -g postgres -m 700 /var/lib/pgsql/data >&2 || return 1
                 su - postgres -c "initdb -D /var/lib/pgsql/data" >&2 || return 1
             fi
             ;;
@@ -3543,7 +3543,7 @@ pg_upgrade_client() {
 pg_write_env() {
     local dsn="$1" envfile
     envfile="$(xsui_env_file_path)"
-    install -d -m 755 "$(dirname "$envfile")"
+    command install -d -m 755 "$(dirname "$envfile")"
     touch "$envfile"
     sed -i '/^XSUI_DB_TYPE=/d; /^XSUI_DB_DSN=/d' "$envfile"
     {
@@ -4130,7 +4130,7 @@ show_menu() {
         28) run_speedtest ;;
         29) check_install && update_menu ;;
         30) check_install && update_dev ;;
-        31) check_uninstall && install ;;
+        31) check_uninstall && install_panel ;;
         32) check_install && update ;;
         33) check_install && uninstall ;;
         34) check_install && legacy_version ;;
@@ -4183,7 +4183,7 @@ if [[ $# -gt 0 ]]; then
             check_install 0 && legacy_version 0
             ;;
         "install")
-            check_uninstall 0 && install 0
+            check_uninstall 0 && install_panel 0
             ;;
         "uninstall")
             check_install 0 && uninstall 0
