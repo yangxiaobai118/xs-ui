@@ -34,9 +34,9 @@ export const NodeRecordSchema = z
     xrayState: z.string().optional(),
     xrayError: z.string().optional(),
     allowPrivateAddress: z.boolean().optional(),
-    tlsVerifyMode: z.enum(['verify', 'skip', 'pin', 'mtls']).optional(),
+    tlsVerifyMode: z.enum(['verify', 'skip', 'pin', 'mtls', '']).optional(),
     pinnedCertSha256: z.string().optional(),
-    inboundSyncMode: z.enum(['all', 'selected']).optional(),
+    inboundSyncMode: z.enum(['all', 'selected', '']).optional(),
     // Backend serializes a nil []string as null for nodes saved before #5178.
     inboundTags: z.array(z.string()).nullish(),
     outboundTag: z.string().optional(),

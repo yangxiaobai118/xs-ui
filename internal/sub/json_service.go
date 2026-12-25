@@ -886,7 +886,9 @@ func (s *SubJsonService) streamData(stream string, clientKey string) map[string]
 		}
 	}
 	delete(streamSettings, "sockopt")
-	dropServerOnlyFinalMasks(streamSettings["finalmask"])
+	if finalmask, ok := streamSettings["finalmask"].(map[string]any); ok {
+		streamSettings["finalmask"] = clientFinalMask(finalmask)
+	}
 
 	// The inbound's own hop range becomes a mask first, so the global default yields to it.
 	maskcompat.UpgradeLegacyUDPHop(streamSettings["finalmask"])
@@ -1177,7 +1179,7 @@ func (s *SubJsonService) genHy(subReq *SubService, inbound *model.Inbound, newSt
 	newStream["hysteriaSettings"] = outHyStream
 
 	if finalmask, ok := hyStream["finalmask"].(map[string]any); ok {
-		newStream["finalmask"] = mergeFinalMask(newStream["finalmask"], finalmask)
+		newStream["finalmask"] = mergeFinalMask(newStream["finalmask"], clientFinalMask(finalmask))
 	}
 	maskcompat.UpgradeLegacyUDPHop(newStream["finalmask"])
 	maskcompat.NormalizeUDPHop(newStream["finalmask"])
