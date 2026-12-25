@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"os"
 	"strconv"
@@ -98,7 +99,11 @@ func DumpSQLiteToBytes(srcPath string) ([]byte, error) {
 	}
 
 	// AUTOINCREMENT bookkeeping, restored verbatim like the sqlite3 CLI does.
-	if sqliteTableExists(tx, "sqlite_sequence") {
+	hasSequence, err := sqliteTableExists(ctx, tx, "sqlite_sequence")
+	if err != nil {
+		return nil, fmt.Errorf("check sqlite_sequence: %w", err)
+	}
+	if hasSequence {
 		b.WriteString("DELETE FROM sqlite_sequence;\n")
 		if err := dumpTableData(tx, "sqlite_sequence", &b); err != nil {
 			return nil, err
@@ -275,8 +280,15 @@ type sqliteQueryer interface {
 	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
 }
 
-func sqliteTableExists(db sqliteQueryer, name string) bool {
+type sqliteRowQuerier interface {
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}
+
+func sqliteTableExists(ctx context.Context, q sqliteRowQuerier, name string) (bool, error) {
 	var found string
-	err := db.QueryRowContext(context.Background(), `SELECT name FROM sqlite_master WHERE type='table' AND name=?`, name).Scan(&found)
-	return err == nil
+	err := q.QueryRowContext(ctx, `SELECT name FROM sqlite_master WHERE type='table' AND name=?`, name).Scan(&found)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	return err == nil, err
 }
