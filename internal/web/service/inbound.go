@@ -720,6 +720,9 @@ func validateInboundBuildInput(inbound *model.Inbound) error {
 	if err := validateXhttpDownload(inbound.StreamSettings); err != nil {
 		return err
 	}
+	if err := xray.CheckXhttpH2Params([]byte(inbound.StreamSettings)); err != nil {
+		return err
+	}
 	if err := xray.CheckStreamBuildCost([]byte(inbound.StreamSettings)); err != nil {
 		return err
 	}
