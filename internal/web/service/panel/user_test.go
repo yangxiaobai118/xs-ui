@@ -1,6 +1,7 @@
 package panel
 
 import (
+	"errors"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -108,5 +109,27 @@ func TestCheckUserTwoFactorSecretForms(t *testing.T) {
 				t.Fatalf("CheckUser with stored secret %q: ok = %v (%v), want %v", tc.stored, got, err, tc.want)
 			}
 		})
+	}
+}
+
+func TestUpdateUserWithEpochRejectsStaleSession(t *testing.T) {
+	dbtest.InitDB(t, filepath.Join(t.TempDir(), "xs-ui.db"))
+	svc := &UserService{}
+	if err := svc.UpdateFirstUser("admin", "s3cret-Pass"); err != nil {
+		t.Fatalf("UpdateFirstUser: %v", err)
+	}
+	var user model.User
+	if err := database.GetDB().First(&user).Error; err != nil {
+		t.Fatalf("load user: %v", err)
+	}
+	nextEpoch, err := svc.UpdateUserWithEpoch(user.Id, user.LoginEpoch, "admin2", "s3cret-Pass2")
+	if err != nil {
+		t.Fatalf("UpdateUserWithEpoch: %v", err)
+	}
+	if nextEpoch != user.LoginEpoch+1 {
+		t.Fatalf("nextEpoch = %d, want %d", nextEpoch, user.LoginEpoch+1)
+	}
+	if _, err := svc.UpdateUserWithEpoch(user.Id, user.LoginEpoch, "admin3", "s3cret-Pass3"); !errors.Is(err, ErrUserEpochConflict) {
+		t.Fatalf("stale epoch err = %v, want ErrUserEpochConflict", err)
 	}
 }

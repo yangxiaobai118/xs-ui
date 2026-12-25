@@ -128,6 +128,57 @@ func (s *UserService) BumpLoginEpoch() error {
 		Error
 }
 
+var ErrUserEpochConflict = errors.New("user session epoch changed; please sign in again")
+
+// UpdateUserWithEpoch commits credentials and their 2FA reset only at the
+// authenticated epoch, returning the epoch created by this write.
+func (s *UserService) UpdateUserWithEpoch(id int, expectedEpoch int64, username, password string) (int64, error) {
+	if len(username) > MaxUsernameLength {
+		return 0, fmt.Errorf("username can not be longer than %d bytes", MaxUsernameLength)
+	}
+	if username == "" || password == "" {
+		return 0, errors.New("username and password must not be empty")
+	}
+	db := database.GetDB()
+	hashedPassword, err := crypto.HashPasswordAsBcrypt(password)
+	if err != nil {
+		return 0, err
+	}
+	twoFactorEnable, err := s.settingService.GetTwoFactorEnable()
+	if err != nil {
+		return 0, err
+	}
+	nextEpoch := expectedEpoch + 1
+	err = db.Transaction(func(tx *gorm.DB) error {
+		result := tx.Model(model.User{}).
+			Where("id = ? AND login_epoch = ?", id, expectedEpoch).
+			Updates(map[string]any{
+				"username":    username,
+				"password":    hashedPassword,
+				"login_epoch": nextEpoch,
+			})
+		if result.Error != nil {
+			return result.Error
+		}
+		if result.RowsAffected != 1 {
+			return ErrUserEpochConflict
+		}
+		if twoFactorEnable {
+			if err := tx.Model(&model.Setting{}).Where("key = ?", "twoFactorEnable").Update("value", "false").Error; err != nil {
+				return err
+			}
+			if err := tx.Model(&model.Setting{}).Where("key = ?", "twoFactorToken").Update("value", "").Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return 0, err
+	}
+	return nextEpoch, nil
+}
+
 func (s *UserService) UpdateUser(id int, username string, password string) error {
 	if len(username) > MaxUsernameLength {
 		return fmt.Errorf("username can not be longer than %d bytes", MaxUsernameLength)
