@@ -21,6 +21,7 @@ import (
 	"github.com/yangxiaobai118/xs-ui/v3/internal/config"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/logger"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/common"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/outboundcompat"
 	wgutil "github.com/yangxiaobai118/xs-ui/v3/internal/util/wireguard"
 
 	"github.com/xtls/xray-core/app/proxyman"
@@ -187,6 +188,9 @@ func buildAddInboundRequest(inbound []byte) (*command.AddInboundRequest, error) 
 		logger.Debug("Failed to build inbound Detur:", err)
 		return nil, err
 	}
+	if config, err = inboundWithStream(config, useCommonProtocolNames); err != nil {
+		return nil, err
+	}
 	request := &command.AddInboundRequest{Inbound: config}
 	if size := proto.Size(request); size > maxAPIRequestBytes {
 		return nil, fmt.Errorf("%w: inbound %q takes %d bytes of the %d the core reads", ErrAPIRequestTooLarge, conf.Tag, size, maxAPIRequestBytes)
@@ -216,7 +220,14 @@ func (x *XrayAPI) AddInbound(inbound []byte) error {
 	ctx, cancel := context.WithTimeout(context.Background(), handlerRPCTimeout)
 	defer cancel()
 	_, err = client.AddInbound(ctx, request)
-
+	if !isUnknownTransportMessage(err) {
+		return err
+	}
+	older, editErr := inboundWithStream(request.Inbound, useTCPConfigMessage)
+	if editErr != nil {
+		return err
+	}
+	_, err = client.AddInbound(ctx, &command.AddInboundRequest{Inbound: older})
 	return err
 }
 
@@ -238,8 +249,23 @@ func (x *XrayAPI) DelInbound(tag string) error {
 // xray-core config loader, surfacing the exact error the core would raise at
 // startup — notably v26.7.11's refusal of unencrypted vless/trojan outbounds
 // whose server address is a public IP or domain.
+// normalizeLegacyOutbound lets the panel validate and hot-add outbounds saved in an older shape:
+// xray-core 26.12.22 refuses vnext/servers and outbound-level mux.
+func normalizeLegacyOutbound(outbound []byte) []byte {
+	var decoded map[string]any
+	if json.Unmarshal(outbound, &decoded) != nil || !outboundcompat.Upgrade(decoded) {
+		return outbound
+	}
+	normalized, err := json.Marshal(decoded)
+	if err != nil {
+		return outbound
+	}
+	return normalized
+}
+
 func ValidateOutboundConfig(outbound []byte) (err error) {
 	ensureXrayAssetLocation()
+	outbound = normalizeLegacyOutbound(outbound)
 	// The loader panics on some third-party values (a short vless encryption, a bad spiderX).
 	defer func() {
 		if r := recover(); r != nil {
@@ -419,6 +445,7 @@ func (x *XrayAPI) AddOutbound(outbound []byte) error {
 	client := *x.HandlerServiceClient
 
 	ensureXrayAssetLocation()
+	outbound = normalizeLegacyOutbound(outbound)
 
 	conf := new(conf.OutboundDetourConfig)
 	if err := json.Unmarshal(outbound, conf); err != nil {
@@ -434,11 +461,22 @@ func (x *XrayAPI) AddOutbound(outbound []byte) error {
 		logger.Debug("Failed to build outbound detour:", err)
 		return err
 	}
+	if config, err = outboundWithStream(config, useCommonProtocolNames); err != nil {
+		return err
+	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
 	_, err = client.AddOutbound(ctx, &command.AddOutboundRequest{Outbound: config})
+	if !isUnknownTransportMessage(err) {
+		return err
+	}
+	older, editErr := outboundWithStream(config, useTCPConfigMessage)
+	if editErr != nil {
+		return err
+	}
+	_, err = client.AddOutbound(ctx, &command.AddOutboundRequest{Outbound: older})
 	return err
 }
 
@@ -1018,6 +1056,7 @@ func (x *XrayAPI) AddUser(Protocol string, inboundTag string, user map[string]an
 		return common.NewError("xray HandlerServiceClient is not initialized")
 	}
 	client := *x.HandlerServiceClient
+	level, _ := asUint32(user["level"])
 
 	if account.Type == legacyShadowsocksAccountType {
 		_ = x.RemoveUser(inboundTag, userEmail)
@@ -1029,12 +1068,56 @@ func (x *XrayAPI) AddUser(Protocol string, inboundTag string, user map[string]an
 		Tag: inboundTag,
 		Operation: serial.ToTypedMessage(&command.AddUserOperation{
 			User: &protocol.User{
+				Level:   level,
 				Email:   userEmail,
 				Account: account,
 			},
 		}),
 	})
 	return err
+}
+
+func asUint32(value any) (uint32, bool) {
+	switch number := value.(type) {
+	case float64:
+		return uint32(number), number >= 0 && number <= 4294967295
+	case int:
+		return uint32(number), number >= 0
+	case int64:
+		return uint32(number), number >= 0
+	case uint32:
+		return number, true
+	case json.Number:
+		parsed, err := number.Int64()
+		return uint32(parsed), err == nil && parsed >= 0
+	}
+	return 0, false
+}
+
+// TrojanUsers returns the passwords a running Trojan inbound admits, by email.
+func (x *XrayAPI) TrojanUsers(inboundTag string) (map[string]string, error) {
+	if x.HandlerServiceClient == nil {
+		return nil, common.NewError("xray HandlerServiceClient is not initialized")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), handlerRPCTimeout)
+	defer cancel()
+	response, err := (*x.HandlerServiceClient).GetInboundUsers(ctx, &command.GetInboundUserRequest{Tag: inboundTag})
+	if err != nil {
+		return nil, fmt.Errorf("list trojan users: %w", err)
+	}
+	users := make(map[string]string, len(response.GetUsers()))
+	for _, user := range response.GetUsers() {
+		instance, err := user.GetAccount().GetInstance()
+		if err != nil {
+			return nil, fmt.Errorf("read trojan user: %w", err)
+		}
+		account, ok := instance.(*trojan.Account)
+		if !ok {
+			return nil, fmt.Errorf("inbound %q serves %T users, not trojan", inboundTag, instance)
+		}
+		users[user.GetEmail()] = account.GetPassword()
+	}
+	return users, nil
 }
 
 // RemoveWireguardUsers removes every peer belonging to an email. WireGuard's

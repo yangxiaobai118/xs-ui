@@ -25,6 +25,7 @@ import (
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/common"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/maskcompat"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/netsafe"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/streamcompat"
 	wgutil "github.com/yangxiaobai118/xs-ui/v3/internal/util/wireguard"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/web/runtime"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
@@ -666,6 +667,7 @@ func (s *InboundService) normalizeStreamSettings(inbound *model.Inbound) {
 	}
 	inbound.StreamSettings = canonicalizeStreamNetworkKey(inbound.StreamSettings)
 	inbound.StreamSettings = canonicalizeLegacyXdnsMasks(inbound.StreamSettings)
+	inbound.StreamSettings = canonicalizeRefusedStreamValues(inbound.StreamSettings)
 	inbound.StreamSettings = canonicalizeXDriveService(inbound.StreamSettings)
 	inbound.StreamSettings = syncXhttpDownloadRequestShape(inbound.StreamSettings)
 }
@@ -681,6 +683,25 @@ func canonicalizeLegacyXdnsMasks(streamSettings string) string {
 		return streamSettings
 	}
 	if !maskcompat.UpgradeLegacyXdns(stream["finalmask"]) {
+		return streamSettings
+	}
+	out, err := json.MarshalIndent(stream, "", "  ")
+	if err != nil {
+		return streamSettings
+	}
+	return string(out)
+}
+
+// canonicalizeRefusedStreamValues stores a stream in the shape xray-core 26.12.22 reads.
+func canonicalizeRefusedStreamValues(streamSettings string) string {
+	if streamSettings == "" {
+		return streamSettings
+	}
+	var stream map[string]any
+	if err := json.Unmarshal([]byte(streamSettings), &stream); err != nil {
+		return streamSettings
+	}
+	if !streamcompat.ReplaceRefusedValues(stream) {
 		return streamSettings
 	}
 	out, err := json.MarshalIndent(stream, "", "  ")
@@ -1533,17 +1554,17 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, boo
 			}
 		}
 		if inbound.NodeID == nil && inbound.Protocol == model.TUIC {
-			if self := tuicSocksSelfConflict(inbound, inbound.Id); self != "" {
+			if self := tuicRelaySelfConflict(inbound, inbound.Id); self != "" {
 				return common.NewError(self)
 			}
-			conflict, cErr := checkTuicSocksRelayCollision(tx, inbound.Id)
+			conflict, cErr := checkTuicRelayCollision(tx, inbound.Id)
 			if cErr != nil {
 				return cErr
 			}
 			if conflict != nil {
 				return common.NewError(conflict.String())
 			}
-			conflict, cErr = checkTuicSocksReverseConflict(tx, inbound.Id)
+			conflict, cErr = checkTuicRelayReverseConflict(tx, inbound.Id)
 			if cErr != nil {
 				return cErr
 			}

@@ -24,7 +24,9 @@ import (
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/crypto"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/maskcompat"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/outboundcompat"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/random"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/streamcompat"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
 
 	"github.com/mattn/go-sqlite3"
@@ -1550,7 +1552,7 @@ func runSeeders(isUsersEmpty bool) error {
 	}
 
 	if empty && isUsersEmpty {
-		seeders := []string{"UserPasswordHash", "ClientsTable", "InboundClientsArrayFix", "InboundClientTgIdFix2", "InboundClientSubIdFix", "FreedomFinalRulesReverseFix", "FreedomFinalRulesPrivateEgressBlock", "UppercaseFreedomFinalRulesFix", "FreedomFinalRuleDelayFix", "InboundRealityFinalmaskTcpStrip", "ApiTokensHash", "LegacyProxySettingsCleanup", "SessionSecretRotation", "OutboundRemovedKeysFix", "FreedomDomainStrategyFix", "DNSOutboundLegacyKeysFix", "DNSOutboundQTypeZeroFix", "WireguardDomainStrategyFix", "XdnsFinalmaskNamesAddrsFix", "UDPHopClientMaskFix", "HostVerifyPeerCertByNameBoolFix", "HostMihomoX25519Reset", "WireguardPeersToClients", "MtprotoSecretsToClients", "NodeInboundsAdopted", "NodeDownNotified", "ResetIpLimitNoFail2ban", "ClientGroupNameTrim", "OwnerlessClientHwidPurge", "ClientForwardedPortsBackfill"}
+		seeders := []string{"UserPasswordHash", "ClientsTable", "InboundClientsArrayFix", "InboundClientTgIdFix2", "InboundClientSubIdFix", "FreedomFinalRulesReverseFix", "FreedomFinalRulesPrivateEgressBlock", "UppercaseFreedomFinalRulesFix", "FreedomFinalRuleDelayFix", "InboundRealityFinalmaskTcpStrip", "ApiTokensHash", "LegacyProxySettingsCleanup", "SessionSecretRotation", "OutboundRemovedKeysFix", "FreedomDomainStrategyFix", "DNSOutboundLegacyKeysFix", "DNSOutboundQTypeZeroFix", "WireguardDomainStrategyFix", "XdnsFinalmaskNamesAddrsFix", "UDPHopClientMaskFix", "HostVerifyPeerCertByNameBoolFix", "HostMihomoX25519Reset", "WireguardPeersToClients", "MtprotoSecretsToClients", "NodeInboundsAdopted", "NodeDownNotified", "ResetIpLimitNoFail2ban", "ClientGroupNameTrim", "OwnerlessClientHwidPurge", "ClientForwardedPortsBackfill", "OutboundFlatServerFix", "OutboundMultiplexFix", "RefusedStreamValuesFix", "RoutingScriptRemoved"}
 		for _, name := range seeders {
 			if err := db.Create(&model.HistoryOfSeeders{SeederName: name}).Error; err != nil {
 				return err
@@ -1753,6 +1755,30 @@ func runSeeders(isUsersEmpty bool) error {
 
 	if !slices.Contains(seedersHistory, "ClientForwardedPortsBackfill") {
 		if err := backfillClientForwardedPorts(); err != nil {
+			return err
+		}
+	}
+
+	if !slices.Contains(seedersHistory, "OutboundFlatServerFix") {
+		if err := upgradeStoredOutbounds("OutboundFlatServerFix", outboundcompat.FlattenServer); err != nil {
+			return err
+		}
+	}
+
+	if !slices.Contains(seedersHistory, "OutboundMultiplexFix") {
+		if err := upgradeStoredOutbounds("OutboundMultiplexFix", outboundcompat.LiftMux); err != nil {
+			return err
+		}
+	}
+
+	if !slices.Contains(seedersHistory, "RefusedStreamValuesFix") {
+		if err := migrateRefusedStreamValues(); err != nil {
+			return err
+		}
+	}
+
+	if !slices.Contains(seedersHistory, "RoutingScriptRemoved") {
+		if err := removeStoredRoutingScript(); err != nil {
 			return err
 		}
 	}
@@ -2521,6 +2547,17 @@ func outboundListFinalmasks(doc any) []any {
 	return finalmasks
 }
 
+func templateInboundStreams(doc any) []any {
+	cfg, _ := doc.(map[string]any)
+	list, _ := cfg["inbounds"].([]any)
+	streams := make([]any, 0, len(list))
+	for _, entry := range list {
+		obj, _ := entry.(map[string]any)
+		streams = append(streams, obj["streamSettings"])
+	}
+	return streams
+}
+
 func templateOutboundFinalmasks(doc any) []any {
 	cfg, _ := doc.(map[string]any)
 	return outboundListFinalmasks(cfg["outbounds"])
@@ -2529,6 +2566,76 @@ func templateOutboundFinalmasks(doc any) []any {
 func templateFinalmasks(doc any) []any {
 	cfg, _ := doc.(map[string]any)
 	return append(outboundListFinalmasks(cfg["inbounds"]), outboundListFinalmasks(cfg["outbounds"])...)
+}
+
+// upgradeStoredOutbounds runs upgrade on the two places the panel keeps whole outbounds, the
+// template and each outbound subscription's cache, and records seederName.
+func upgradeStoredOutbounds(seederName string, upgrade func(map[string]any) bool) error {
+	return db.Transaction(func(tx *gorm.DB) error {
+		return upgradeStoredOutboundsTx(tx, seederName, upgrade)
+	})
+}
+
+func upgradeStoredOutboundsTx(tx *gorm.DB, seederName string, upgrade func(map[string]any) bool) error {
+	var setting model.Setting
+	err := tx.Where("key = ?", "xrayTemplateConfig").First(&setting).Error
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		return err
+	}
+	if updated, changed := outboundcompat.UpgradeTemplate(setting.Value, upgrade); changed {
+		if err := tx.Model(&model.Setting{}).Where("key = ?", "xrayTemplateConfig").
+			Update("value", updated).Error; err != nil {
+			return err
+		}
+	}
+	var subs []model.OutboundSubscription
+	if err := tx.Select("id", "last_fetched_outbounds").Find(&subs).Error; err != nil {
+		return err
+	}
+	for _, sub := range subs {
+		if updated, changed := outboundcompat.UpgradeList([]byte(sub.LastFetchedOutbounds), upgrade); changed {
+			if err := tx.Model(&model.OutboundSubscription{}).Where("id = ?", sub.Id).
+				Update("last_fetched_outbounds", string(updated)).Error; err != nil {
+				return err
+			}
+		}
+	}
+	return tx.Create(&model.HistoryOfSeeders{SeederName: seederName}).Error
+}
+
+// migrateRefusedStreamValues rewrites the stored streams whose values xray-core 26.12.22 (#7564)
+// began to refuse; one of them in any inbound or outbound stops the whole core.
+func migrateRefusedStreamValues() error {
+	upgrade := func(stream any) bool {
+		decoded, _ := stream.(map[string]any)
+		return streamcompat.ReplaceRefusedValues(decoded)
+	}
+	return db.Transaction(func(tx *gorm.DB) error {
+		var inbounds []model.Inbound
+		if err := tx.Select("id", "stream_settings").Find(&inbounds).Error; err != nil {
+			return err
+		}
+		for _, inbound := range inbounds {
+			if updated, changed := upgradeFinalmasksJSON(inbound.StreamSettings, wholeFinalmask, false, upgrade); changed {
+				if err := tx.Model(&model.Inbound{}).Where("id = ?", inbound.Id).
+					Update("stream_settings", updated).Error; err != nil {
+					return err
+				}
+			}
+		}
+		var setting model.Setting
+		err := tx.Where("key = ?", "xrayTemplateConfig").First(&setting).Error
+		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			return err
+		}
+		if updated, changed := upgradeFinalmasksJSON(setting.Value, templateInboundStreams, true, upgrade); changed {
+			if err := tx.Model(&model.Setting{}).Where("key = ?", "xrayTemplateConfig").
+				Update("value", updated).Error; err != nil {
+				return err
+			}
+		}
+		return upgradeStoredOutboundsTx(tx, "RefusedStreamValuesFix", outboundcompat.ReplaceRefusedStreamValues)
+	})
 }
 
 // migrateDNSOutboundLegacyKeys rewrites stored dns outbounds once, because the
@@ -3820,4 +3927,52 @@ func ValidateSQLiteDB(dbPath string) error {
 		return errors.New("sqlite integrity check failed: " + res)
 	}
 	return nil
+}
+
+// removeStoredRoutingScript drops the routing script v3.10.0 could store: xray-core refuses one
+// beside routing rules, so the panel already ignored it at every start and refused template saves.
+func removeStoredRoutingScript() error {
+	return rewriteStoredTemplate("RoutingScriptRemoved", func(raw string) (string, bool, error) {
+		if strings.TrimSpace(raw) == "" {
+			return raw, false, nil
+		}
+		var cfg map[string]any
+		if err := json.Unmarshal([]byte(raw), &cfg); err != nil {
+			return raw, false, err
+		}
+		routing, _ := cfg["routing"].(map[string]any)
+		script, ok := routing["script"]
+		if !ok {
+			return raw, false, nil
+		}
+		delete(routing, "script")
+		out, err := json.MarshalIndent(cfg, "", "  ")
+		if err != nil {
+			return raw, false, err
+		}
+		log.Printf("RoutingScriptRemoved: dropped routing script %v, xray-core refuses it beside routing rules", script)
+		return string(out), true, nil
+	})
+}
+
+// rewriteStoredTemplate runs a one-time repair on the saved Xray template and records the seeder.
+func rewriteStoredTemplate(seederName string, rewrite func(raw string) (string, bool, error)) error {
+	return db.Transaction(func(tx *gorm.DB) error {
+		var setting model.Setting
+		err := tx.Where("key = ?", "xrayTemplateConfig").First(&setting).Error
+		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			return err
+		}
+		updated, changed, rErr := rewrite(setting.Value)
+		if rErr != nil {
+			log.Printf("%s: skip (invalid xrayTemplateConfig json): %v", seederName, rErr)
+		}
+		if changed {
+			if err := tx.Model(&model.Setting{}).Where("key = ?", "xrayTemplateConfig").
+				Update("value", updated).Error; err != nil {
+				return err
+			}
+		}
+		return tx.Create(&model.HistoryOfSeeders{SeederName: seederName}).Error
+	})
 }

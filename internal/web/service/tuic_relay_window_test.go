@@ -34,17 +34,35 @@ type delayedTuicHandler struct {
 	reject  atomic.Bool
 }
 
-func (s *delayedTuicHandler) AddInbound(ctx context.Context, req *command.AddInboundRequest) (*command.AddInboundResponse, error) {
+func (s *delayedTuicHandler) wait(ctx context.Context) error {
 	s.once.Do(func() { close(s.entered) })
 	select {
 	case <-s.resume:
 		if s.reject.Load() {
-			return nil, status.Error(codes.Unavailable, "controlled relay add failure")
+			return status.Error(codes.Unavailable, "controlled relay add failure")
 		}
-		return s.client.AddInbound(ctx, req)
+		return nil
 	case <-ctx.Done():
-		return nil, ctx.Err()
+		return ctx.Err()
 	}
+}
+
+func (s *delayedTuicHandler) AddInbound(ctx context.Context, req *command.AddInboundRequest) (*command.AddInboundResponse, error) {
+	if err := s.wait(ctx); err != nil {
+		return nil, err
+	}
+	return s.client.AddInbound(ctx, req)
+}
+
+func (s *delayedTuicHandler) AlterInbound(ctx context.Context, req *command.AlterInboundRequest) (*command.AlterInboundResponse, error) {
+	if err := s.wait(ctx); err != nil {
+		return nil, err
+	}
+	return s.client.AlterInbound(ctx, req)
+}
+
+func (s *delayedTuicHandler) GetInboundUsers(ctx context.Context, req *command.GetInboundUserRequest) (*command.GetInboundUserResponse, error) {
+	return s.client.GetInboundUsers(ctx, req)
 }
 
 func (s *delayedTuicHandler) RemoveInbound(ctx context.Context, req *command.RemoveInboundRequest) (*command.RemoveInboundResponse, error) {
@@ -64,8 +82,7 @@ func verifyTuicReplacementWindow(t *testing.T, cfg *xray.Config, apiPort int, in
 	if err := json.Unmarshal(previous.Settings, &settings); err != nil {
 		t.Fatal(err)
 	}
-	accounts := settings["accounts"].([]any)
-	settings["accounts"] = append(accounts, map[string]any{"user": "window@test", "pass": tuic.SocksPassword()})
+	settings["clients"] = append(settings["clients"].([]any), map[string]any{"email": "window@test", "password": tuic.RelayPassword("window@test")})
 	next.Settings = mustJSON(t, settings)
 	conn, err := grpc.NewClient(fmt.Sprintf("127.0.0.1:%d", apiPort), grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {

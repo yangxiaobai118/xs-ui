@@ -24,6 +24,14 @@ import (
 
 // droppedClientNeedsRestart is what restartXrayOnClientDisable asks for: the core
 // API drops the credential only, so a live session needs the process replaced.
+// noteLocalXrayRevocation guarantees a committed local revocation still gets a restart queued,
+// even when a caller ignores the needRestart return or the core just refused another config.
+func noteLocalXrayRevocation(inbound *model.Inbound) {
+	if inbound != nil && inbound.NodeID == nil && (inbound.Protocol != model.MTProto || mtprotoRoutesThroughXray(inbound)) {
+		isNeedXrayRestart.Store(true)
+	}
+}
+
 func droppedClientNeedsRestart() bool {
 	on, err := (&SettingService{}).GetRestartXrayOnClientDisable()
 	if err != nil {
@@ -307,9 +315,11 @@ func (s *ClientService) delInboundClients(inboundSvc *InboundService, inboundId 
 			if t.needApiDel && t.notDepleted {
 				rt, rterr := inboundSvc.runtimeFor(oldInbound)
 				if rterr != nil {
+					noteLocalXrayRevocation(oldInbound)
 					needRestart = true
 				} else if err1 := rt.RemoveUser(context.Background(), oldInbound, t.email); err1 != nil {
 					if !strings.Contains(err1.Error(), fmt.Sprintf("User %s not found.", t.email)) {
+						noteLocalXrayRevocation(oldInbound)
 						needRestart = true
 					}
 				}
@@ -1172,6 +1182,7 @@ func (s *ClientService) UpdateInboundClient(inboundSvc *InboundService, data *mo
 	if len(oldEmail) > 0 {
 		if oldInbound.NodeID == nil {
 			if !push {
+				noteLocalXrayRevocation(oldInbound)
 				needRestart = true
 			} else if oldInbound.Protocol == model.MTProto {
 				inboundSvc.applyLocalMtproto(oldInbound.Id)
@@ -1193,6 +1204,7 @@ func (s *ClientService) UpdateInboundClient(inboundSvc *InboundService, data *mo
 						logger.Debug("User is already deleted. Nothing to do more...")
 					} else {
 						logger.Debug("Error in deleting client on", rt.Name(), ":", err1)
+						noteLocalXrayRevocation(oldInbound)
 						needRestart = true
 					}
 				}
@@ -1363,6 +1375,7 @@ func (s *ClientService) DelInboundClientByEmail(inboundSvc *InboundService, inbo
 				// Local inbound: a disabled client isn't in the running Xray, so only
 				// a live one (needApiDel) needs an API removal.
 				if !push {
+					noteLocalXrayRevocation(oldInbound)
 					needRestart = true
 				} else if err1 := rt.RemoveUser(context.Background(), oldInbound, email); err1 == nil {
 					logger.Debug("Client deleted on", rt.Name(), ":", email)
@@ -1371,6 +1384,7 @@ func (s *ClientService) DelInboundClientByEmail(inboundSvc *InboundService, inbo
 					logger.Debug("User is already deleted. Nothing to do more...")
 				} else {
 					logger.Debug("Error in deleting client on", rt.Name(), ":", email)
+					noteLocalXrayRevocation(oldInbound)
 					needRestart = true
 				}
 			}

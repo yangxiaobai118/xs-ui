@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net"
 	"sort"
 	"strconv"
@@ -16,33 +15,34 @@ import (
 	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
 )
 
-type relayAccount struct {
-	User string `json:"user"`
-	Pass string `json:"pass"`
-}
-
 type tuicRelayUpdate struct {
 	update         *tuic.RelayUpdate
 	previous, next *xray.InboundConfig
 }
 
 func finishTuicRelayUpdate(update *tuic.RelayUpdate, cfg *xray.InboundConfig) {
-	var owner int
-	var emails []string
-	if cfg != nil {
-		owner = cfg.TuicInboundID
-		var settings struct {
-			Accounts []relayAccount `json:"accounts"`
-		}
-		if json.Unmarshal(cfg.Settings, &settings) != nil {
-			update.Finish(owner, nil, false)
-			return
-		}
-		for _, account := range settings.Accounts {
-			emails = append(emails, account.User)
-		}
+	if cfg == nil {
+		update.Finish(0, nil, false)
+		return
 	}
-	update.Finish(owner, emails, cfg != nil)
+	clients, err := tuicRelayClients(cfg)
+	if err != nil {
+		update.Finish(cfg.TuicInboundID, nil, false)
+		return
+	}
+	emails := make([]string, 0, len(clients))
+	for _, client := range clients {
+		emails = append(emails, client.Email)
+	}
+	update.Finish(cfg.TuicInboundID, emails, true)
+}
+
+func tuicRelayClients(cfg *xray.InboundConfig) ([]tuic.RelayClient, error) {
+	var settings struct {
+		Clients []tuic.RelayClient `json:"clients"`
+	}
+	err := json.Unmarshal(cfg.Settings, &settings)
+	return settings.Clients, err
 }
 
 func invalidateTuicRelayReadiness(cfg *xray.Config) {
@@ -109,9 +109,9 @@ func publishTuicRelay(ctx context.Context, inbound *xray.InboundConfig, gate *tu
 		return fmt.Errorf("publish TUIC relay %s readiness: %w", inbound.Tag, err)
 	}
 	// Starting the child process returns before its listeners have bound.
-	// Keep native sessions waiting until the configured accounts really work.
+	// Keep native sessions waiting until the relay really listens; it loaded its users as a whole.
 	for {
-		err = verifyTuicRelayContext(ctx, nil, inbound)
+		err = probeTuicRelay(ctx, inbound)
 		if err == nil || ctx.Err() != nil {
 			break
 		}
@@ -170,19 +170,19 @@ func applyTuicRelayReplacements(api *xray.XrayAPI, changes []xray.InboundReplace
 }
 
 func validateTuicRelay(inbound *xray.InboundConfig) error {
-	var settings struct {
-		Auth     string         `json:"auth"`
-		Accounts []relayAccount `json:"accounts"`
-	}
-	if err := json.Unmarshal(inbound.Settings, &settings); err != nil {
+	clients, err := tuicRelayClients(inbound)
+	if err != nil {
 		return err
 	}
-	if inbound.Protocol != "socks" || settings.Auth != "password" || string(inbound.Listen) != `"127.0.0.1"` {
-		return errors.New("TUIC relay must require authentication on loopback")
+	if inbound.Protocol != "trojan" || string(inbound.Listen) != `"127.0.0.1"` {
+		return errors.New("TUIC relay must be a Trojan inbound on loopback")
 	}
-	for _, account := range settings.Accounts {
-		if len(account.User) == 0 || len(account.User) > 255 || len(account.Pass) == 0 || len(account.Pass) > 255 {
-			return errors.New("TUIC relay credentials exceed SOCKS5 bounds")
+	for _, client := range clients {
+		if err := tuic.ValidateRelayEmail(client.Email); err != nil {
+			return err
+		}
+		if client.Password != tuic.RelayPassword(client.Email) {
+			return errors.New("TUIC relay does not use its client's own password")
 		}
 	}
 	return nil
@@ -279,9 +279,70 @@ func stageTuicRelayGroup(api *xray.XrayAPI, changes []xray.InboundReplacement) (
 	return transaction, nil
 }
 
+func sameTuicRelayShape(a, b *xray.InboundConfig) bool {
+	return a != nil && b != nil && a.Tag == b.Tag && a.Port == b.Port && a.Protocol == b.Protocol &&
+		string(a.Listen) == string(b.Listen)
+}
+
+func tuicRelayClientMap(cfg *xray.InboundConfig) map[string]tuic.RelayClient {
+	clients, _ := tuicRelayClients(cfg)
+	result := make(map[string]tuic.RelayClient, len(clients))
+	for _, client := range clients {
+		result[client.Email] = client
+	}
+	return result
+}
+
+// updateTuicRelayUsers changes a Trojan relay's users in place: xray-core 26.12.22 closes every
+// connection of an inbound that is removed, so a user add/remove must not rebuild it.
+func updateTuicRelayUsers(api *xray.XrayAPI, previous, next *xray.InboundConfig) (bool, error) {
+	if !sameTuicRelayShape(previous, next) {
+		return false, nil
+	}
+	oldClients := tuicRelayClientMap(previous)
+	newClients := tuicRelayClientMap(next)
+	changed := false
+	for email := range oldClients {
+		if nextClient, ok := newClients[email]; ok && nextClient.Password == oldClients[email].Password && nextClient.Level == oldClients[email].Level {
+			continue
+		}
+		if err := api.RemoveUser(next.Tag, email); err != nil && !xray.IsMissingHandlerErr(err) {
+			return false, err
+		}
+		changed = true
+	}
+	for email, client := range newClients {
+		if oldClient, ok := oldClients[email]; ok && oldClient.Password == client.Password && oldClient.Level == client.Level {
+			continue
+		}
+		if err := api.AddUser("trojan", next.Tag, map[string]any{
+			"email": email, "password": client.Password, "level": client.Level,
+		}); err != nil {
+			return false, err
+		}
+		changed = true
+	}
+	if changed {
+		if err := verifyTuicRelayUsers(api, next); err != nil {
+			return false, err
+		}
+	}
+	return true, nil
+}
+
 func replaceTuicRelaySet(api *xray.XrayAPI, changes []xray.InboundReplacement) error {
-	removed := make(map[string]bool)
+	rebuilt := make([]xray.InboundReplacement, 0, len(changes))
 	for _, change := range changes {
+		updated, err := updateTuicRelayUsers(api, change.Previous, change.Next)
+		if err != nil {
+			return err
+		}
+		if !updated {
+			rebuilt = append(rebuilt, change)
+		}
+	}
+	removed := make(map[string]bool)
+	for _, change := range rebuilt {
 		inbound := change.Previous
 		if inbound == nil {
 			inbound = change.Next
@@ -294,7 +355,7 @@ func replaceTuicRelaySet(api *xray.XrayAPI, changes []xray.InboundReplacement) e
 		}
 		removed[inbound.Tag] = true
 	}
-	for _, change := range changes {
+	for _, change := range rebuilt {
 		if change.Next == nil {
 			continue
 		}
@@ -305,117 +366,50 @@ func replaceTuicRelaySet(api *xray.XrayAPI, changes []xray.InboundReplacement) e
 		if err := api.AddInbound(raw); err != nil {
 			return err
 		}
-		if err := verifyTuicRelay(change.Previous, change.Next); err != nil {
+		if err := verifyTuicRelay(api, change.Next); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func verifyTuicRelay(previous, next *xray.InboundConfig) error {
+func verifyTuicRelay(api *xray.XrayAPI, inbound *xray.InboundConfig) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	return verifyTuicRelayContext(ctx, previous, next)
-}
-
-func verifyTuicRelayContext(ctx context.Context, previous, next *xray.InboundConfig) error {
-	var settings struct {
-		Auth     string         `json:"auth"`
-		Accounts []relayAccount `json:"accounts"`
-	}
-	if err := json.Unmarshal(next.Settings, &settings); err != nil {
+	if err := probeTuicRelay(ctx, inbound); err != nil {
 		return err
 	}
-	if settings.Auth != "password" || string(next.Listen) != `"127.0.0.1"` {
-		return errors.New("TUIC relay must require authentication on loopback")
-	}
-	addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(next.Port))
-	wanted := make(map[string]string, len(settings.Accounts))
-	for _, account := range settings.Accounts {
-		wanted[account.User] = account.Pass
-	}
-	unknown := "_tuic_probe_" + strconv.FormatInt(time.Now().UnixNano(), 10)
-	for wanted[unknown] != "" {
-		unknown += "_"
-	}
-	accepted, err := probeRelayAccount(ctx, addr, relayAccount{User: unknown, Pass: "invalid"})
+	return verifyTuicRelayUsers(api, inbound)
+}
+
+func verifyTuicRelayUsers(api *xray.XrayAPI, inbound *xray.InboundConfig) error {
+	clients, err := tuicRelayClients(inbound)
 	if err != nil {
 		return err
 	}
-	if accepted {
-		return errors.New("TUIC relay accepted an unknown account")
+	served, err := api.TrojanUsers(inbound.Tag)
+	if err != nil {
+		return err
 	}
-	for _, account := range settings.Accounts {
-		accepted, err := probeRelayAccount(ctx, addr, account)
-		if err != nil {
-			return err
-		}
-		if !accepted {
+	for _, client := range clients {
+		if served[client.Email] != client.Password {
 			return errors.New("TUIC relay did not install every configured account")
 		}
 	}
-	if previous != nil {
-		var old struct {
-			Accounts []relayAccount `json:"accounts"`
-		}
-		if err := json.Unmarshal(previous.Settings, &old); err != nil {
-			return err
-		}
-		for _, account := range old.Accounts {
-			// A rejected replacement can contain credentials SOCKS5 cannot encode.
-			// Such accounts cannot authenticate and need no removal probe on rollback.
-			if len(account.User) == 0 || len(account.User) > 255 || len(account.Pass) == 0 || len(account.Pass) > 255 {
-				continue
-			}
-			if password, exists := wanted[account.User]; exists && password == account.Pass {
-				continue
-			}
-			accepted, err := probeRelayAccount(ctx, addr, account)
-			if err != nil {
-				return err
-			}
-			if accepted {
-				return errors.New("TUIC relay retained a removed account")
-			}
-		}
+	if len(served) != len(clients) {
+		return errors.New("TUIC relay retained a removed account")
 	}
 	return nil
 }
 
-func probeRelayAccount(ctx context.Context, addr string, account relayAccount) (bool, error) {
-	if len(account.User) == 0 || len(account.User) > 255 || len(account.Pass) == 0 || len(account.Pass) > 255 {
-		return false, errors.New("TUIC relay credentials exceed SOCKS5 bounds")
-	}
-	conn, err := (&net.Dialer{}).DialContext(ctx, "tcp", addr)
+func probeTuicRelay(ctx context.Context, inbound *xray.InboundConfig) error {
+	addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(inbound.Port))
+	refused, err := tuic.RelayRefusesStranger(ctx, addr)
 	if err != nil {
-		return false, err
+		return err
 	}
-	// Probes carry no relayed data; abortive close avoids TIME_WAIT per account.
-	_ = conn.(*net.TCPConn).SetLinger(0)
-	defer conn.Close()
-	deadline, _ := ctx.Deadline()
-	_ = conn.SetDeadline(deadline)
-	if _, err := conn.Write([]byte{5, 1, 2}); err != nil {
-		return false, err
+	if !refused {
+		return errors.New("TUIC relay accepted an unknown account")
 	}
-	var response [2]byte
-	if _, err := io.ReadFull(conn, response[:]); err != nil {
-		return false, err
-	}
-	if response != [2]byte{5, 2} {
-		return false, errors.New("TUIC relay did not require password authentication")
-	}
-	request := append([]byte{1, byte(len(account.User))}, account.User...)
-	request = append(request, byte(len(account.Pass)))
-	request = append(request, account.Pass...)
-	if _, err := conn.Write(request); err != nil {
-		return false, err
-	}
-	if _, err := io.ReadFull(conn, response[:]); err != nil {
-		return false, err
-	}
-	if response[0] != 1 {
-		return false, errors.New("TUIC relay returned an invalid authentication response")
-	}
-	return response[1] == 0, nil
+	return nil
 }

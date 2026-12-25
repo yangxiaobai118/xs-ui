@@ -130,9 +130,6 @@ func TestValidateOutboundConfig_FindsANoiseScriptBesideTheXrayBinary(t *testing.
 // a subscription refresh must count that link as rejected, not unwind the whole job.
 func TestValidateOutboundConfig_ReturnsTheLoaderPanicAsAnError(t *testing.T) {
 	for name, outbound := range map[string]string{
-		"vless encryption": `{"protocol": "vless",
-			"settings": {"address": "1.2.3.4", "port": 443, "id": "b831381d-6324-4d53-ad4f-8cda48b30811", "encryption": "mlkem768x25519plus.native.0rtt.AAAA"},
-			"streamSettings": {"network": "tcp", "security": "tls", "tlsSettings": {"serverName": "example.com"}}}`,
 		"reality spiderX": `{"protocol": "vless",
 			"settings": {"address": "1.2.3.4", "port": 443, "id": "b831381d-6324-4d53-ad4f-8cda48b30811", "encryption": "none"},
 			"streamSettings": {"network": "tcp", "security": "reality", "realitySettings": {
@@ -218,5 +215,12 @@ func TestCountXMCMasksFollowsTheStreamsTheCoreBuilds(t *testing.T) {
 	stream := `{"finalmask": {"tcp": [{"type": "XMC"}, {"type": "noise"}]}, "xhttpSettings": {"extra": {"downloadSettings": {"finalmask": {"tcp": [{"type": "xmc"}]}}}}}`
 	if got := CountXMCMasks([]byte(stream)); got != 2 {
 		t.Fatalf("CountXMCMasks = %d, want 2 (one top-level, one in the download stream inside extra)", got)
+	}
+}
+
+func TestValidateOutboundConfigAcceptsLegacyNestedOutbound(t *testing.T) {
+	legacy := `{"protocol":"shadowsocks","settings":{"servers":[{"address":"203.0.113.10","port":8388,"method":"2022-blake3-aes-128-gcm","password":"BwcHBwcHBwcHBwcHBwcHBw=="}]},"streamSettings":{"network":"tcp","security":"none"},"tag":"legacy"}`
+	if err := ValidateOutboundConfig([]byte(legacy)); err != nil {
+		t.Fatalf("ValidateOutboundConfig did not normalize a legacy nested outbound: %v", err)
 	}
 }

@@ -62,3 +62,12 @@ func TestManualClientDisableHonoursRestartSetting(t *testing.T) {
 		})
 	}
 }
+
+func TestNoteLocalXrayRevocationQueuesRestart(t *testing.T) {
+	previous := isNeedXrayRestart.Swap(false)
+	t.Cleanup(func() { isNeedXrayRestart.Store(previous) })
+	noteLocalXrayRevocation(&model.Inbound{Protocol: model.VLESS})
+	if !isNeedXrayRestart.Load() {
+		t.Fatal("local client revocation must queue a restart")
+	}
+}

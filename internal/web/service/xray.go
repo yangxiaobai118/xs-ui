@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"path"
 	"path/filepath"
 	"runtime"
@@ -19,6 +20,8 @@ import (
 	"github.com/yangxiaobai118/xs-ui/v3/internal/tuic"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/json_util"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/maskcompat"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/outboundcompat"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/streamcompat"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
 
 	"go.uber.org/atomic"
@@ -190,6 +193,7 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 	xrayConfig.RouterConfig = stripDisabledRules(xrayConfig.RouterConfig)
 	// A pasted or restored template can carry pre-#6258 XHTTP keys, a pre-26.10.10 xdns mask or a
 	// pre-26.9.9 quicParams.udpHop, which the core ignores, or a udphop not last, which it cannot dial.
+	xrayConfig.OutboundConfigs = upgradeLegacyOutbounds(xrayConfig.OutboundConfigs)
 	xrayConfig.OutboundConfigs = healOutboundStreams(xrayConfig.OutboundConfigs,
 		liftXhttpSessionIDKeys, upgradeStreamLegacyXdns, upgradeStreamLegacyUDPHop, normalizeStreamUDPHop)
 	xrayConfig.OutboundConfigs = dropXDriveOutboundsRefusedByCore(xrayConfig.OutboundConfigs)
@@ -435,6 +439,18 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 		xrayConfig.InboundConfigs = append(xrayConfig.InboundConfigs, *inboundConfig)
 	}
 	xrayConfig.InboundConfigs = dropInboundsRefusedByXDrive(xrayConfig.InboundConfigs)
+	for i := range xrayConfig.InboundConfigs {
+		stream := &xrayConfig.InboundConfigs[i].StreamSettings
+		if len(*stream) == 0 {
+			continue
+		}
+		var decoded map[string]any
+		if json.Unmarshal(*stream, &decoded) == nil && streamcompat.ReplaceRefusedValues(decoded) {
+			if updated, err := json.Marshal(decoded); err == nil {
+				*stream = json_util.RawMessage(updated)
+			}
+		}
+	}
 
 	// Merge subscription-derived outbounds (if any) into the final outbounds array.
 	// These are additive: each subscription is placed before or after the template
@@ -893,17 +909,16 @@ func injectTuicRelay(cfg *xray.Config, instances []tuic.Instance) error {
 			}
 			policyReady = true
 		}
-		slices.Sort(emails)
-		emails = slices.Compact(emails)
-		settings, err := tuic.SocksInboundSettings(emails, tuic.SocksPassword(), userLevel)
+		emails = distinctRelayEmails(inst.Id, emails)
+		settings, err := tuic.RelayInboundSettings(emails, userLevel)
 		if err != nil {
 			return fmt.Errorf("tuic relay: inbound %d: %w", inst.Id, err)
 		}
 		existingTags[inst.Tag] = struct{}{}
 		cfg.InboundConfigs = append(cfg.InboundConfigs, xray.InboundConfig{
 			Listen:        json_util.RawMessage(`"127.0.0.1"`),
-			Port:          tuic.SOCKSPortForInbound(inst.Id),
-			Protocol:      "socks",
+			Port:          tuic.RelayPortForInbound(inst.Id),
+			Protocol:      "trojan",
 			TuicRelay:     true,
 			TuicInboundID: inst.Id,
 			Settings:      json_util.RawMessage(settings),
@@ -912,6 +927,22 @@ func injectTuicRelay(cfg *xray.Config, instances []tuic.Instance) error {
 		})
 	}
 	return nil
+}
+
+// distinctRelayEmails keeps one of the emails that differ only in case: Xray's user index ignores
+// case, and a second one would stop the whole core from starting.
+func distinctRelayEmails(inboundID int, emails []string) []string {
+	slices.Sort(emails)
+	seen := make(map[string]struct{}, len(emails))
+	return slices.DeleteFunc(slices.Compact(emails), func(email string) bool {
+		key := strings.ToLower(email)
+		if _, taken := seen[key]; taken {
+			logger.Warningf("tuic: inbound %d: a client is excluded: its email differs from another one only in case", inboundID)
+			return true
+		}
+		seen[key] = struct{}{}
+		return false
+	})
 }
 
 // Relay authentication carries routing identity; native TUIC owns client accounting and source IPs.
@@ -947,7 +978,8 @@ func tuicRelayPolicyLevel(cfg *xray.Config) (uint32, error) {
 	for _, key := range []string{"statsUserUplink", "statsUserDownlink", "statsUserOnline"} {
 		relayPolicy[key] = json.RawMessage("false")
 	}
-	level := ^uint32(0)
+	// Xray reads a Trojan user's level as a byte.
+	level := uint32(math.MaxUint8)
 	for {
 		if _, exists := levels[level]; !exists {
 			break
@@ -1932,6 +1964,13 @@ func liftXhttpSessionIDKeys(stream map[string]any) bool {
 		changed = true
 	}
 	return changed
+}
+
+// upgradeLegacyOutbounds heals a template that skipped the seeder and the save path (a restored
+// backup, a direct DB edit): one outbound in a removed shape stops the whole core.
+func upgradeLegacyOutbounds(raw json_util.RawMessage) json_util.RawMessage {
+	upgraded, _ := outboundcompat.UpgradeList(raw, outboundcompat.Upgrade)
+	return upgraded
 }
 
 // healOutboundStreams applies every heal to each outbound's streamSettings, returning the
