@@ -749,7 +749,7 @@ fi
 
     echo -e "${green}正在安装新版本 xs-ui...${plain}"
     rm -f "${archive}" > /dev/null 2>&1
-    if [[ ! -s "${update_stage}/xs-ui/xs-ui" ]] || ! mv "${update_stage}/xs-ui" "${xsui_folder}"; then
+    if [[ ! -s "${update_stage}/xs-ui/xs-ui" ]] || ! cp -a "${update_stage}/xs-ui/." "${xsui_folder}/"; then
         rm -rf "${update_stage}"
         _fail "错误：无法把已校验的新版本放入安装目录"
     fi
