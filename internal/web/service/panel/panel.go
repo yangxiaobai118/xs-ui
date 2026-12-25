@@ -79,6 +79,10 @@ type PanelUpdateStatus struct {
 
 var releaseCommitRegex = regexp.MustCompile(`(?i)commit=([0-9a-f]{7,40})`)
 
+// stablePanelTagRegex matches the stable release tags this panel publishes; a
+// rolling dev tag must never become the latest stable update target.
+var stablePanelTagRegex = regexp.MustCompile(`^v\d+\.\d+\.\d+$`)
+
 // updateMu guards updateRunning/updateStarted/updateRunID/updatePID, which
 // stop a second self-update from launching while one is still in flight (two
 // concurrent update.sh runs would race each other extracting the release
@@ -461,10 +465,14 @@ func fetchLatestPanelVersion() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if release.TagName == "" {
+	tag := strings.TrimSpace(release.TagName)
+	if tag == "" {
 		return "", fmt.Errorf("latest panel release tag is empty")
 	}
-	return release.TagName, nil
+	if !stablePanelTagRegex.MatchString(tag) {
+		return "", fmt.Errorf("latest panel release tag %q is not a stable version", tag)
+	}
+	return tag, nil
 }
 
 // fetchPanelRelease fetches a release from GitHub. An empty tag resolves the
