@@ -151,9 +151,14 @@ func (t *Tgbot) SendMsgToTgbotAdmins(msg string, replyMarkup ...telego.ReplyMark
 // sendCallbackAnswerTgBot answers a callback query with a message.
 func (t *Tgbot) sendCallbackAnswerTgBot(id string, message string) {
 	// Callback answers are plain text, so the HTML entities I18nBot adds are undone.
+	// Telegram caps the answer at 200 characters; trim by runes so UTF-8 stays valid.
+	text := []rune(html.UnescapeString(message))
+	if len(text) > 200 {
+		text = append(text[:199], '…')
+	}
 	params := telego.AnswerCallbackQueryParams{
 		CallbackQueryID: id,
-		Text:            html.UnescapeString(message),
+		Text:            string(text),
 	}
 	if err := liveBot().AnswerCallbackQuery(context.Background(), &params); err != nil {
 		logger.Warning(err)
