@@ -642,6 +642,15 @@ export default function InboundFormModal({
       );
       return;
     }
+    if (
+      parsed.data.protocol === Protocols.SHADOWSOCKS &&
+      parsed.data.streamSettings?.security === 'reality' &&
+      parsed.data.settings?.network !== 'tcp'
+    ) {
+      setActiveTab('protocol');
+      messageApi.error(t('pages.inbounds.form.shadowsocksRealityTcpOnly'));
+      return;
+    }
     setSaving(true);
     try {
       // Persist an explicit removal before the backend checks the new decryption setting.
@@ -1131,6 +1140,12 @@ export default function InboundFormModal({
           {realityOk && <Radio.Button value="reality">Reality</Radio.Button>}
         </Radio.Group>
       </Form.Item>
+      {protocol === Protocols.SHADOWSOCKS && security === 'reality' && wSsNetwork !== 'tcp' && (
+        <Alert type="error" showIcon title={t('pages.inbounds.form.shadowsocksRealityTcpOnly')} />
+      )}
+      {protocol === Protocols.SHADOWSOCKS && security === 'reality' && wSsNetwork === 'tcp' && (
+        <Alert type="info" showIcon title={t('pages.inbounds.form.shadowsocksRealityJsonOnly')} />
+      )}
 
       {security === 'tls' && (
         <TlsForm

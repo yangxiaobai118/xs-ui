@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Divider, Modal, Space, Tabs, Tag, Tooltip } from 'antd';
+import { Button, Divider, Modal, Space, Spin, Tabs, Tag, Tooltip } from 'antd';
 import {
   CopyOutlined,
   SyncOutlined,
@@ -25,6 +25,7 @@ import {
   preferPublicHost,
 } from '@/lib/xray/inbound-link';
 import { inboundFromDb } from '@/lib/xray/inbound-from-db';
+import MixedProxyLinks from './MixedProxyLinks';
 import { hostLinksClosed, withHostEndpoints } from '@/lib/hosts/host-link';
 
 import {
@@ -46,6 +47,10 @@ export default function InboundInfoModal({
   onClose,
   dbInbound,
   clientIndex = 0,
+  peerOffset = 0,
+  peerTools,
+  feedback,
+  loading = false,
   expireDiff = 0,
   trafficDiff = 0,
   ipLimitEnable = false,
@@ -127,6 +132,7 @@ export default function InboundInfoModal({
   const [syncedProps, setSyncedProps] = useState<{
     dbInbound: typeof dbInbound;
     clientIndex: typeof clientIndex;
+    peerOffset: typeof peerOffset;
     nodeAddress: typeof nodeAddress;
     subSettings: typeof subSettings;
     hosts: typeof hosts;
@@ -138,12 +144,21 @@ export default function InboundInfoModal({
     (syncedProps === null ||
       syncedProps.dbInbound !== dbInbound ||
       syncedProps.clientIndex !== clientIndex ||
+      syncedProps.peerOffset !== peerOffset ||
       syncedProps.nodeAddress !== nodeAddress ||
       syncedProps.subSettings !== subSettings ||
       syncedProps.hosts !== hosts ||
       syncedProps.ipLimitEnable !== ipLimitEnable)
   ) {
-    setSyncedProps({ dbInbound, clientIndex, nodeAddress, subSettings, hosts, ipLimitEnable });
+    setSyncedProps({
+      dbInbound,
+      clientIndex,
+      peerOffset,
+      nodeAddress,
+      subSettings,
+      hosts,
+      ipLimitEnable,
+    });
     const info = buildInboundInfo(dbInbound);
     setInbound(info);
     setActiveTab(info.clients.length > 0 ? 'client' : 'inbound');
@@ -179,6 +194,7 @@ export default function InboundInfoModal({
         genWireguardPeerConfigs({
           inbound: inboundForLinks,
           remark: dbInbound.remark,
+          peerOffset,
           hostOverride: nodeAddress,
           fallbackHostname,
         }),
@@ -187,6 +203,7 @@ export default function InboundInfoModal({
         genWireguardPeerLinks({
           inbound: inboundForLinks,
           remark: dbInbound.remark,
+          peerOffset,
           hostOverride: nodeAddress,
           fallbackHostname,
         }),
@@ -199,6 +216,7 @@ export default function InboundInfoModal({
         genAmneziaWGPeerConfigs({
           inbound: inboundForLinks,
           remark: dbInbound.remark,
+          peerOffset,
           hostOverride: nodeAddress,
           fallbackHostname,
         }),
@@ -207,6 +225,7 @@ export default function InboundInfoModal({
         genAmneziaWGPeerLinks({
           inbound: inboundForLinks,
           remark: dbInbound.remark,
+          peerOffset,
           hostOverride: nodeAddress,
           fallbackHostname,
         }),
@@ -1121,6 +1140,16 @@ export default function InboundInfoModal({
               </dd>
             </div>
           )}
+          <MixedProxyLinks
+            key={dbInbound.id}
+            inboundId={dbInbound.id}
+            revision={JSON.stringify([
+              dbInbound.listen,
+              dbInbound.port,
+              dbInbound.settings,
+              dbInbound.streamSettings,
+            ])}
+          />
         </dl>
       )}
 
@@ -1363,7 +1392,11 @@ export default function InboundInfoModal({
       width={640}
       destroyOnHidden
     >
-      <Tabs activeKey={activeTab} onChange={setActiveTab} items={tabItems} />
+      {feedback}
+      {peerTools}
+      <Spin spinning={loading} aria-live="off">
+        <Tabs activeKey={activeTab} onChange={setActiveTab} items={tabItems} />
+      </Spin>
     </Modal>
   );
 }

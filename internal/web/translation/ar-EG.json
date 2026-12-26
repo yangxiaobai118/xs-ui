@@ -132,7 +132,8 @@
     "themeSystem": "النظام",
     "singbox": "Sing-box",
     "nginx": "Nginx",
-    "ops": "Operations"
+    "ops": "Operations",
+    "sponsors": "الرعاة"
   },
   "pages": {
     "login": {
@@ -803,7 +804,9 @@
         "h2MaxFrameSizeHelp": "أكبر إطار HTTP/2 يقبله الخادم، بالبايت (16384 إلى 16777215). يحجز العديد من العملاء وفقًا له ذاكرة مؤقتة تصل إلى 512 KiB لكل تدفق رفع، لذا فإن 16384 يقلل استهلاك الذاكرة لدى العملاء، خصوصًا على iOS. الإطارات الأصغر تضيف بعض الحمل الإضافي عند الرفع. يتطلب Xray 26.10.31 أو أحدث. لا تأثير له مع HTTP/3 أو خلف وكيل عكسي أو CDN.",
         "h2MaxFrameSizeInvalid": "أدخل عددًا صحيحًا من 16384 إلى 16777215، أو اترك الحقل فارغًا.",
         "tunGuid": "GUID المحوّل",
-        "tunGuidTooltip": "على ويندوز بس: الـGUID اللي بيتعمل بيه محوّل Wintun جديد. لو فيه محوّل بنفس الاسم بيتستخدم زي ما هو بالـGUID بتاعه. لو فاضي الـGUID بيتحسب من الاسم."
+        "tunGuidTooltip": "على ويندوز بس: الـGUID اللي بيتعمل بيه محوّل Wintun جديد. لو فيه محوّل بنفس الاسم بيتستخدم زي ما هو بالـGUID بتاعه. لو فاضي الـGUID بيتحسب من الاسم.",
+        "shadowsocksRealityTcpOnly": "يتطلب Shadowsocks REALITY أن تكون شبكة Shadowsocks TCP فقط. لا يحمي REALITY حركة UDP الأصلية.",
+        "shadowsocksRealityJsonOnly": "يُوزَّع Shadowsocks REALITY عبر اشتراك Xray JSON فقط. تُحذف روابط ss:// ورموز QR وClash/Mihomo وغيرها من تصديرات URI هذا الـ inbound بدلاً من خفض الحماية."
       },
       "info": {
         "mode": "الوضع",
@@ -822,7 +825,10 @@
         "peerNumber": "Peer {n}",
         "peerNumberConfig": "تكوين Peer {n}",
         "showCredentials": "Show credentials",
-        "hideCredentials": "Hide credentials"
+        "hideCredentials": "Hide credentials",
+        "exportAllPeers": "تصدير كل الأقران",
+        "proxyEndpoint": "عنوان الوكيل ومنفذه",
+        "remoteDnsHint": "في التطبيقات المتوافقة، استخدم socks5h:// ليحلّ الوكيل أسماء النطاقات ويطبّق قواعد التوجيه حسب النطاق."
       },
       "sniffingDestOverride": "تجاوز الوجهة",
       "advancedTitle": "الإعدادات المتقدمة",
@@ -895,7 +901,9 @@
         "invalid": "طلب نقل غير صالح أو وارد غير مدعوم.",
         "conflict": "يوجد تعارض مع إعدادات الوجهة.",
         "changed": "تغير الوارد أو يوجد نقل جارٍ."
-      }
+      },
+      "detachNodePending": "ستزامن العقدة هذه التغييرات.",
+      "detachSelectAll": "تحديد جميع العملاء المرتبطين"
     },
     "clients": {
       "tabBasics": "أساسي",
@@ -1214,7 +1222,8 @@
       "fieldGroup": "المجموعة",
       "changes": "التغييرات",
       "resetColumnWidths": "إعادة تعيين عرض الأعمدة",
-      "resizeColumn": "تغيير عرض عمود {column}"
+      "resizeColumn": "تغيير عرض عمود {column}",
+      "subLinksUnavailable": "تعذّر التحقق من {count} من العملاء المحددين. تم استبعاد روابطهم."
     },
     "groups": {
       "name": "الاسم",
@@ -1259,7 +1268,9 @@
       "hostRules": "Host rules",
       "hostRulesHint": "Select the host rules every client in this group should receive. These replace the inbound's default host pool for members; other clients are unaffected.",
       "hostRulesPlaceholder": "Select host rules",
-      "hostRulesSaved": "Host rules updated for {name}."
+      "hostRulesSaved": "Host rules updated for {name}.",
+      "selectAllMatching": "تحديد كل العملاء المطابقين",
+      "selectionLimit": "الحد الأقصى للاختيارات أو الاستثناءات هو {count}."
     },
     "nodes": {
       "restartXray": "إعادة تشغيل Xray",
@@ -1395,7 +1406,8 @@
         "noSyncStateTip": "لم يتم الإبلاغ عن حالة المزامنة."
       },
       "fleet": {
-        "connectionDetails": "تفاصيل الاتصال"
+        "connectionDetails": "تفاصيل الاتصال",
+        "history": "السجل"
       },
       "routing": {
         "title": "التوجيه المشترك",
@@ -1413,7 +1425,10 @@
           "removing": "جارٍ الحذف",
           "failed": "مرفوض"
         }
-      }
+      },
+      "apiTokenReplace": "استبدال توكن API",
+      "networkSpeed": "سرعة الشبكة",
+      "onlineIncomplete": "عدد المتصلين على مستوى المجموعة غير مكتمل"
     },
     "settings": {
       "defaultTag": "افتراضي",
@@ -1871,7 +1886,12 @@
           "httpMethod": "أسلوب HTTP",
           "httpMethodDesc": "الأسلوب المستخدم في طلبات probe.",
           "note": "تحمل موزّعات leastPing/leastLoad دائمًا burstObservatory. يخصّص هذا المفتاح معاملات probe — أوقفه لاستخدام الإعدادات الافتراضية المدمجة. تُطبَّق التغييرات بعد إعادة تشغيل اللوحة."
-        }
+        },
+        "errObservatoryDestination": "يجب أن يكون رابط الفحص رابط http(s) مطلقًا",
+        "errObservatoryInterval": "يجب أن تكون فترة probe 60s على الأقل، مثل 1m",
+        "errObservatorySampling": "يجب أن يكون أخذ العينات عددًا صحيحًا من 1 إلى 1000",
+        "observatoryOverride": "تجاوز إعدادات الفحص",
+        "observatoryOverrideHelp": "لأقل ping / أقل حمل فقط: يستبدل معاملات الفحص العامة للوحة (تبة المرصد) لهذا الموازن. اترك الحقل فارغًا لاستخدام قيمة اللوحة. يعرض النص الإرشادي القيمة المستخدمة حاليًا."
       },
       "subCalendarExpireInclusive": "Month-end subscription expiry display",
       "subCalendarExpireInclusiveDesc": "Default off. For clients renewing on day 1 with a midnight cutoff in the panel timezone, report the previous month's last second in subscription expiry headers. Actual cutoff and renewals are unchanged. Clients use their own timezone and may consider the subscription expired one second early.",
@@ -2137,7 +2157,9 @@
       "inboundListOrderOptionPort": "المنفذ",
       "inboundListOrderOptionProtocol": "بروتوكول",
       "inboundListOrderOptionSubSortIndex": "ترتيب الاشتراك",
-      "subHappPresetRussia": "تجاوز روسيا"
+      "subHappPresetRussia": "تجاوز روسيا",
+      "externalTrafficInformInterval": "فاصل إرسال بيانات المرور الخارجية (بالثواني)",
+      "restartXrayOnClientDepleted": "إعادة تشغيل Xray عند نفاد حصة العميل أو انتهائها"
     },
     "xray": {
       "save": "احفظ",
@@ -2336,7 +2358,14 @@
         "tcpKeepAliveIdleS": "TCP keep-alive idle (ثانية)",
         "masqueWarpDesc": "الاتصال بـ Cloudflare WARP عبر MASQUE بمفتاح ECDSA P-256 مسجَّل؛ يكون host و path افتراضيًا نقطة نهاية Cloudflare.",
         "masqueWarpPublicKey": "المفتاح العام لنقطة النهاية",
-        "masqueWarpAddress": "عناوين النفق"
+        "masqueWarpAddress": "عناوين النفق",
+        "multiplex": "Multiplex",
+        "multiplexHint": "بينقل كذا اتصال جوه اتصال نفق واحد. xray-core 26.12.22 والأحدث بيقروه، والنسخ الأقدم بتتجاهله.",
+        "maxInnerConns": "أقصى عدد للاتصالات الداخلية",
+        "maxInnerConnsHint": "عدد الاتصالات اللي النفق الواحد بينقلها في نفس الوقت. القيمة 0 بتقفله لـTCP. وUDP بيشارك نفس المجموعة طول ما حد XUDP يساوي 0.",
+        "xudpMaxInnerConns": "أقصى عدد لاتصالات XUDP الداخلية",
+        "xudpMaxReuseTimes": "أقصى مرات إعادة استخدام XUDP",
+        "pinnedSha256Invalid": "يجب أن تكون كل قيمة تثبيت SHA-256 ست عشرية من 64 حرفًا (يُسمح بالنقطتين)، مفصولة بفواصل."
       },
       "outbound": {
         "tag": "الوسم",
@@ -2356,7 +2385,10 @@
         "server": "الخادم",
         "city": "المدينة",
         "allCities": "كل المدن",
-        "moveToTop": "نقل إلى الأعلى"
+        "moveToTop": "نقل إلى الأعلى",
+        "bulkDelete": "حذف المحدد",
+        "bulkDeleteTitle": "حذف {count} من المخرجات؟",
+        "bulkDeleteStale": "تغيّرت قائمة المخرجات. راجع التحديد وأكّد مرة أخرى."
       },
       "outboundSub": {
         "manage": "الاشتراكات",
@@ -2416,7 +2448,15 @@
         "outboundUpdated": "تم تحديث مسار PIA الصادر",
         "addedServers": "الخوادم المضافة",
         "alreadyAdded": "هذا الخادم موجود بالفعل في قائمة الصادر. استخدم {reset} لتجديد المفتاح.",
-        "provisionFailed": "تعذر إنشاء مسار PIA الصادر. حاول مرة أخرى."
+        "provisionFailed": "تعذر إنشاء مسار PIA الصادر. حاول مرة أخرى.",
+        "automaticRenewal": "التجديد التلقائي",
+        "clearSavedCredentials": "مسح بيانات اعتماد PIA المحفوظة",
+        "disableRenewal": "تعطيل التجديد التلقائي",
+        "enableAutoRenew": "حفظ كلمة المرور (مشفّرة) لتجديد الرمز تلقائيًا",
+        "renewalDisabled": "معطّل (سجّل الدخول مجددًا مع تحديد التجديد التلقائي لتفعيله)",
+        "renewalEnabled": "مُفعّل (بيانات اعتماد مشفّرة)",
+        "renewalNotice": "تنتهي صلاحية رموز إدارة PIA بعد 24 ساعة. يحفظ تسجيل الدخول الرمز فقط افتراضيًا؛ فعّل التجديد التلقائي أدناه (يتطلب NODE_TOKEN_ENCRYPTION) لحفظ كلمة المرور مشفّرة، ويمكنك مسحها في أي وقت دون تسجيل الخروج.",
+        "renewalUnavailable": "غير متاح (فعّل NODE_TOKEN_ENCRYPTION على الخادم)"
       },
       "tabBalancerSettings": "إعدادات الموازن",
       "tabObservatory": "المرصد",
@@ -2839,7 +2879,13 @@
         "badTag": "وسم غير صالح",
         "badVlessRoute": "أدخل رقماً واحداً بين 0 و65535"
       },
-      "dragToReorder": "اسحب لتغيير ترتيب {name}"
+      "dragToReorder": "اسحب لتغيير ترتيب {name}",
+      "addressActions": {
+        "copy": "نسخ {address}",
+        "duplicate": "هذا العنوان موجود بالفعل في القائمة.",
+        "edit": "تعديل {address}",
+        "single": "أدخل عنوانًا واحدًا."
+      }
     },
     "singbox": {
       "tag": "Tag",
@@ -3058,6 +3104,15 @@
       "snapshotRetentionCount": "Snapshots to keep (0 = all)",
       "auditRetentionDaysHint": "Audit entries older than this are deleted every 6 hours. 0 keeps them forever.",
       "snapshotRetentionCountHint": "Only the newest N snapshots are kept; older files are deleted every 6 hours. 0 keeps all."
+    },
+    "sponsors": {
+      "tag": "راعٍ",
+      "visit": "زيارة",
+      "title": "الرعاة",
+      "intro": "شركات تدعم تطوير 3X-UI. تُفتح روابط الرعاة في علامة تبويب جديدة.",
+      "become": "كن راعيًا",
+      "yourBrand": "علامتك التجارية هنا",
+      "yourBrandText": "ضع شركتك أمام آلاف مسؤولي الخوادم الذين يفتحون 3X-UI كل يوم."
     }
   },
   "tgbot": {
@@ -3448,5 +3503,6 @@
     "title": "تغييرات غير محفوظة",
     "discardMessage": "لديك تغييرات غير محفوظة. هل تريد مغادرة هذه الصفحة وتجاهلها؟",
     "leave": "مغادرة"
-  }
+  },
+  "qrTooLong": "طويل جدًا لعرضه كرمز QR. انسخه أو نزّل الملف بدلًا من ذلك."
 }

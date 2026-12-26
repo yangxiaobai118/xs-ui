@@ -205,30 +205,45 @@ type portConflictDetail struct {
 	// ForwardedBy is the peer whose port forward holds Port, when that is the
 	// reason for the conflict.
 	ForwardedBy string
-	Transports  transportBits
+	// PanelListener names the panel's own socket holding Port, when no inbound does.
+	PanelListener string
+	Transports    transportBits
 }
 
 // String renders the detail as a single-line, user-facing summary.
-func (d *portConflictDetail) String() string {
-	name := d.Remark
+// inboundLabel is how a conflict message names an inbound: remark, else tag, with its id.
+func inboundLabel(remark, tag string, id int) string {
+	name := remark
 	if name == "" {
-		name = d.Tag
+		name = tag
 	}
-	if name == "" {
-		name = fmt.Sprintf("#%d", d.InboundID)
-	} else if d.InboundID > 0 {
-		name = fmt.Sprintf("'%s' (#%d)", name, d.InboundID)
-	} else {
-		// reserved/system inbounds (e.g. the Xray API) have no DB id.
-		name = fmt.Sprintf("'%s'", name)
+	switch {
+	case name == "":
+		return fmt.Sprintf("#%d", id)
+	case id > 0:
+		return fmt.Sprintf("'%s' (#%d)", name, id)
+	default:
+		return fmt.Sprintf("'%s'", name)
 	}
-	listen := d.Listen
+}
+
+func listenLabel(listen string) string {
 	if isAnyListen(listen) {
-		listen = "*"
+		return "*"
 	}
+	return listen
+}
+
+func (d *portConflictDetail) String() string {
+	name := inboundLabel(d.Remark, d.Tag, d.InboundID)
+	listen := listenLabel(d.Listen)
 	port := fmt.Sprintf("port %d", d.Port)
 	if d.Relay {
 		port = fmt.Sprintf("relay port %d", d.Port)
+	}
+	if d.PanelListener != "" {
+		return fmt.Sprintf("%s (%s) already used by this panel's own %s on %s",
+			port, transportTagSuffix(d.Transports), d.PanelListener, listen)
 	}
 	if d.ForwardedBy != "" {
 		return fmt.Sprintf("%s (%s) already forwarded on inbound %s on %s by its client %s",

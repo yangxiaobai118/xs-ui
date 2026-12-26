@@ -761,3 +761,8 @@ func parseCSVInts(raw string) []int {
 	}
 	return out
 }
+
+// EscapeLikeLiteral preserves literal matches for LIKE patterns using a backslash escape.
+func EscapeLikeLiteral(s string) string {
+	return strings.NewReplacer(`\`, `\`, `%`, `\%`, `_`, `\_`).Replace(s)
+}

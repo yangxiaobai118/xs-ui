@@ -19,6 +19,7 @@ import (
 	piaprotocol "github.com/yangxiaobai118/xs-ui/v3/internal/pia"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/common"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/json_util"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/link"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service/integration"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service/outbound"
@@ -36,7 +37,7 @@ type XraySettingController struct {
 	XrayService                 service.XrayService
 	WarpService                 integration.WarpService
 	NordService                 integration.NordService
-	PiaService                  integration.PiaService
+	PiaService                  *integration.PiaService
 	OutboundSubscriptionService service.OutboundSubscriptionService
 	GeodataService              service.GeodataService
 	MasterRoutingService        service.MasterRoutingService
@@ -44,7 +45,7 @@ type XraySettingController struct {
 
 // NewXraySettingController creates a new XraySettingController and initializes its routes.
 func NewXraySettingController(g *gin.RouterGroup) *XraySettingController {
-	a := &XraySettingController{PiaService: *integration.NewPiaService()}
+	a := &XraySettingController{PiaService: integration.NewPiaService()}
 	a.initRouter(g)
 	return a
 }
@@ -64,6 +65,7 @@ func (a *XraySettingController) initRouter(g *gin.RouterGroup) {
 	g.POST("/update", a.updateSetting)
 	g.POST("/resetOutboundsTraffic", a.resetOutboundsTraffic)
 	g.POST("/testOutbound", a.testOutbound)
+	g.POST("/parseOutboundLink", a.parseOutboundLink)
 	g.POST("/testOutbounds", a.testOutbounds)
 	g.POST("/balancerStatus", a.balancerStatus)
 	g.POST("/balancerOverride", a.balancerOverride)
@@ -304,7 +306,16 @@ func (a *XraySettingController) pia(c *gin.Context) {
 	case "servers":
 		resp, err = a.PiaService.GetServers(c.PostForm("countryCode"))
 	case "reg":
-		resp, err = a.PiaService.Login(c.PostForm("username"), c.PostForm("password"))
+		var req struct {
+			Username  string `form:"username" json:"username"`
+			Password  string `form:"password" json:"password"`
+			AutoRenew bool   `form:"autoRenew" json:"autoRenew"`
+		}
+		if err = c.ShouldBind(&req); err == nil {
+			resp, err = a.PiaService.Login(req.Username, req.Password, req.AutoRenew)
+		}
+	case "disableRenewal":
+		resp, err = a.PiaService.DisableRenewal()
 	case "data":
 		resp, err = a.PiaService.GetPiaData()
 	case "del":
@@ -352,6 +363,22 @@ func (a *XraySettingController) resetOutboundsTraffic(c *gin.Context) {
 // Optional form "allOutbounds": JSON array of all outbounds; used to resolve sockopt.dialerProxy dependencies.
 // Optional form "mode": "tcp" for a fast dial-only probe, "real" for the cold
 // full-request delay, anything else (default) for a full HTTP probe through a temp xray instance.
+// parseOutboundLink turns one share link into the template outbound it stands for, saving nothing.
+// includeProxy=true also reads socks5://, socks5h:// and http:// URLs, which only the outbound form imports.
+func (a *XraySettingController) parseOutboundLink(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	parse := link.ParseLink
+	if includeProxy, _ := strconv.ParseBool(c.PostForm("includeProxy")); includeProxy {
+		parse = link.ParseOutboundImport
+	}
+	res, err := parse(c.PostForm("link"))
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.xray.outboundForm.linkInvalid"), err)
+		return
+	}
+	jsonObj(c, res.Outbound, nil)
+}
+
 func (a *XraySettingController) testOutbound(c *gin.Context) {
 	outboundJSON := c.PostForm("outbound")
 	allOutboundsJSON := c.PostForm("allOutbounds")

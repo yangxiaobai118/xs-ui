@@ -208,3 +208,37 @@ func TestInboundMoveFenceProtectsNodeAdministration(t *testing.T) {
 		t.Fatalf("delete destination after release: %v", err)
 	}
 }
+
+func TestInboundMoveSnapshotVersionRejectsPollSpanningCancellation(t *testing.T) {
+	db := initNodeSnapshotDB(t, t.TempDir()+"-stale.db")
+	node := &model.Node{Name: "destination", Address: "192.0.2.1", Port: 2053, Enable: true, Status: "online"}
+	seedNodeRow(t, db, node)
+	inbound := model.Inbound{Tag: "copy-awaiting-cleanup", Port: 24443, Protocol: model.VLESS, Settings: `{"clients":[]}`}
+	if err := db.Create(&inbound).Error; err != nil {
+		t.Fatal(err)
+	}
+	svc := &InboundService{}
+	job, err := svc.ReserveInboundMove(t.Context(), inboundmove.Plan{
+		OperationID: uuid.NewString(), InboundID: inbound.Id, DestinationNodeID: node.Id,
+		SnapshotDigest: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stamp, err := ReadNodeMovePollStamp(t.Context(), node.Id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := inboundmove.CancelBeforeExecution(t.Context(), db, job.OperationID, job.Epoch); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.SetRemoteTrafficWithStamp(node.Id, &runtime.TrafficSnapshot{
+		Inbounds: []*model.Inbound{&inbound},
+	}, false, false, stamp); !errors.Is(err, ErrStaleInboundMovePoll) {
+		t.Fatalf("a snapshot fetched before the fence changed was accepted: %v", err)
+	}
+	var count int64
+	if err := db.Model(&model.Inbound{}).Where("node_id = ?", node.Id).Count(&count).Error; err != nil || count != 0 {
+		t.Fatalf("rejected snapshot changed the destination catalog: count=%d, err=%v", count, err)
+	}
+}

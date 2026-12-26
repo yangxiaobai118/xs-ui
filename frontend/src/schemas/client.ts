@@ -228,6 +228,7 @@ export const BulkAdjustResultSchema = z.object({
 });
 
 export const BulkDeleteResultSchema = z.object({
+  skippedCount: z.number().optional(),
   deleted: z.number(),
   skipped: z.array(z.object({ email: z.string(), reason: z.string() })).optional(),
 });

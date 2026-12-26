@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Alert,
   Button,
+  Checkbox,
   Col,
   Form,
   Input,
@@ -57,6 +58,44 @@ function defaultValues(): NodeFormValues {
   };
 }
 
+function NodeTokenInput({ value, onChange, ...props }: ComponentProps<typeof Input.Password>) {
+  const text = String(value ?? '');
+  const restore = (input: HTMLInputElement) => {
+    if (input.value !== text) input.value = text;
+  };
+
+  return (
+    <Input.Password
+      {...props}
+      value={text}
+      autoComplete="new-password"
+      spellCheck={false}
+      onFocus={(event) => restore(event.currentTarget)}
+      onKeyDown={(event) => restore(event.currentTarget)}
+      onPaste={(event) => restore(event.currentTarget)}
+      onBeforeInput={(event) => restore(event.currentTarget)}
+      onChange={(event) => {
+        // Ignore autofill replacements and generic change events. Only explicit
+        // input edits can change the credential held by the form.
+        const inputType = (event.nativeEvent as InputEvent).inputType;
+        if (
+          inputType === 'insertText' ||
+          inputType === 'insertFromPaste' ||
+          inputType === 'insertCompositionText' ||
+          inputType === 'insertFromComposition' ||
+          inputType === 'historyUndo' ||
+          inputType === 'historyRedo' ||
+          inputType?.startsWith('delete')
+        ) {
+          onChange?.(event);
+        } else {
+          restore(event.currentTarget);
+        }
+      }}
+    />
+  );
+}
+
 export default function NodeFormModal({
   open,
   mode,
@@ -77,6 +116,7 @@ export default function NodeFormModal({
   const [fetchingInbounds, setFetchingInbounds] = useState(false);
   const [inboundOptions, setInboundOptions] = useState<RemoteInboundOption[]>([]);
   const [testResult, setTestResult] = useState<ProbeResult | null>(null);
+  const [replacingToken, setReplacingToken] = useState(false);
   const scheme = useWatch({ control: methods.control, name: 'scheme' }) ?? 'https';
   const tlsVerifyMode = useWatch({ control: methods.control, name: 'tlsVerifyMode' }) ?? 'verify';
   const inboundSyncMode = useWatch({ control: methods.control, name: 'inboundSyncMode' }) ?? 'all';
@@ -129,6 +169,7 @@ export default function NodeFormModal({
     methods.reset(next);
     setInboundOptions((next.inboundTags || []).map((tag) => ({ tag })));
     setTestResult(null);
+    setReplacingToken(false);
   }
 
   const title = useMemo(
@@ -137,6 +178,7 @@ export default function NodeFormModal({
   );
 
   const editingWithToken = mode === 'edit' && Boolean(node?.hasApiToken);
+  const canEnterToken = !editingWithToken || replacingToken;
 
   function buildPayload(values: NodeFormValues): Partial<NodeRecord> {
     const token = values.apiToken.trim();
@@ -382,21 +424,30 @@ export default function NodeFormModal({
               </FormField>
             )}
 
-            <FormField
-              label={t('pages.nodes.apiToken')}
-              name="apiToken"
-              rules={{ validate: rhfZodValidate(NodeFormSchema.shape.apiToken) }}
-              tooltip={t('pages.nodes.apiTokenHint')}
-              extra={editingWithToken ? t('pages.nodes.apiTokenKeepHint') : undefined}
-            >
-              <Input.Password
-                placeholder={
-                  editingWithToken
-                    ? t('pages.nodes.apiTokenKeepHint')
-                    : t('pages.nodes.apiTokenPlaceholder')
-                }
-              />
-            </FormField>
+            {editingWithToken && (
+              <Form.Item extra={t('pages.nodes.apiTokenKeepHint')}>
+                <Checkbox
+                  checked={replacingToken}
+                  onChange={(event) => {
+                    methods.setValue('apiToken', '');
+                    setReplacingToken(event.target.checked);
+                    setTestResult(null);
+                  }}
+                >
+                  {t('pages.nodes.apiTokenReplace')}
+                </Checkbox>
+              </Form.Item>
+            )}
+            {canEnterToken && (
+              <FormField
+                label={t('pages.nodes.apiToken')}
+                name="apiToken"
+                rules={{ validate: rhfZodValidate(NodeFormSchema.shape.apiToken) }}
+                tooltip={t('pages.nodes.apiTokenHint')}
+              >
+                <NodeTokenInput placeholder={t('pages.nodes.apiTokenPlaceholder')} />
+              </FormField>
+            )}
 
             <FormField
               label={t('pages.nodes.outboundTag')}

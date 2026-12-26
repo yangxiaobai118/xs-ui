@@ -44,6 +44,18 @@ func readNodeMovePollStamp(db *gorm.DB, nodeID int) (NodeMovePollStamp, error) {
 	return stamp, err
 }
 
+func (s NodeMovePollStamp) Equal(other NodeMovePollStamp) bool {
+	if s.nodeID != other.nodeID || s.generation != other.generation || len(s.jobs) != len(other.jobs) {
+		return false
+	}
+	for i := range s.jobs {
+		if s.jobs[i] != other.jobs[i] {
+			return false
+		}
+	}
+	return true
+}
+
 // ReserveInboundMove orders admission behind all earlier pushes on the affected
 // nodes. The committed database reservation fences work after the turns release.
 func (s *InboundService) ReserveInboundMove(ctx context.Context, plan inboundmove.Plan) (model.InboundMoveJob, error) {

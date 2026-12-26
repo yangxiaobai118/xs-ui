@@ -119,3 +119,17 @@ export const TlsStreamSettingsSchema = z.object({
   }),
 });
 export type TlsStreamSettings = z.infer<typeof TlsStreamSettingsSchema>;
+
+// xray-core hex-decodes each comma-separated pin (OpenSSL colons allowed) into a 32-byte
+// SHA-256 and refuses the whole config otherwise.
+export function isCertPinList(value: string): boolean {
+  return value
+    .split(',')
+    .map((pin) => pin.trim().replaceAll(':', ''))
+    .every((pin) => pin === '' || /^[0-9a-f]{64}$/i.test(pin));
+}
+
+export const CertPinListSchema = z
+  .string()
+  .default('')
+  .refine(isCertPinList, 'pages.xray.outboundForm.pinnedSha256Invalid');

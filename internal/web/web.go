@@ -162,6 +162,17 @@ func NewServer(subLinkProvider service.SubLinkProvider) *Server {
 	}
 }
 
+func gateDatabaseJob(next cron.Job) cron.Job {
+	return cron.FuncJob(func() {
+		end, ok := service.BeginDatabaseWork()
+		if !ok {
+			return
+		}
+		defer end()
+		next.Run()
+	})
+}
+
 // initRouter initializes Gin, registers middleware, templates, static
 // assets, controllers and returns the configured engine.
 func (s *Server) initRouter() (*gin.Engine, error) {
@@ -177,6 +188,7 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 	directHTTPS := s.settingService.DirectHTTPSConfigured()
 	sendHSTS := directHTTPS && !config.IsSkipHSTS()
 	engine.Use(middleware.SecurityHeadersMiddleware(sendHSTS))
+	engine.Use(middleware.DatabaseWork(service.BeginDatabaseWork))
 
 	// Cap request bodies on state-changing requests so a stolen session/API
 	// token or a buggy client can't force large allocations or long DB
@@ -206,6 +218,7 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 		return nil, err
 	}
 	assetsBasePath := basePath + "assets/"
+	engine.Use(controller.CaptureInboundPeerExportWriter(basePath))
 	// The bundles are served below from a gzip copy made once per file: compressing them
 	// per request lets every stalled download pin its own compressor until WriteTimeout.
 	engine.Use(gzip.Gzip(gzip.DefaultCompression, gzip.WithExcludedPaths([]string{assetsBasePath})))
@@ -384,16 +397,16 @@ func (s *Server) startTask(restartXray bool, loc *time.Location) {
 	// Reconcile mtproto (mtg) sidecars and scrape their traffic
 	mtJob := job.NewMtprotoJob()
 	_, _ = s.cron.AddJob(cadenceMtproto, mtJob)
-	go mtJob.Run()
+	go gateDatabaseJob(mtJob).Run()
 
 	// Reconcile embedded AmneziaWG interfaces; traffic rides Xray's own stats
 	awgJob := job.NewAmneziaWGJob()
 	_, _ = s.cron.AddJob(cadenceAmneziaWG, awgJob)
-	go awgJob.Run()
+	go gateDatabaseJob(awgJob).Run()
 
 	tuicJob := job.NewTuicJob()
 	_, _ = s.cron.AddJob(cadenceTuic, tuicJob)
-	go tuicJob.Run()
+	go gateDatabaseJob(tuicJob).Run()
 
 	// Bring the sing-box sidecar back with the panel and keep it alive.
 	go func() {
@@ -425,7 +438,7 @@ func (s *Server) startTask(restartXray bool, loc *time.Location) {
 	// latency-sensitive subscription request path.
 	remoteRoutingJob := job.NewRemoteRoutingJob()
 	_, _ = s.cron.AddJob(cadenceRemoteRouting, remoteRoutingJob)
-	common.GoRecover("remote-routing-warm", remoteRoutingJob.Run)
+	common.GoRecover("remote-routing-warm", gateDatabaseJob(remoteRoutingJob).Run)
 
 	// check client ips from log file every day
 	_, _ = s.cron.AddJob("@daily", job.NewClearLogsJob())
@@ -607,6 +620,7 @@ func (s *Server) start(restartXray bool, startTgBot bool) (err error) {
 		cron.WithChain(
 			cron.SkipIfStillRunning(cron.DiscardLogger),
 			cron.Recover(cron.PrintfLogger(cronPanicLogger{})),
+			gateDatabaseJob,
 		),
 	)
 	s.cron.Start()
@@ -711,6 +725,7 @@ func (s *Server) start(restartXray bool, startTgBot bool) (err error) {
 
 	// Create event bus before startTask so jobs can use it
 	s.bus = eventbus.New(eventbus.DefaultBufferSize)
+	service.SetServerContext(s.ctx)
 	service.SetEventBus(s.bus)
 	job.EventBus = s.bus
 	tgbot.EventBus = s.bus
@@ -860,6 +875,7 @@ func (s *Server) stop(stopXray bool, stopTgBot bool) error {
 		err1 = s.httpServer.Shutdown(shutdownCtx)
 		shutdownCancel()
 	}
+	service.ClearServerContext(s.ctx)
 	if s.cron != nil {
 		<-s.cron.Stop().Done()
 	}

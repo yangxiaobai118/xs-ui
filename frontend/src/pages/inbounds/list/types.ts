@@ -39,6 +39,8 @@ export interface DBInboundRecord extends ProtocolFlags {
   streamSettings: unknown;
 }
 
+export type ClientBadgeCategory = 'active' | 'disabled' | 'depleted' | 'online';
+
 export interface ClientCountEntry {
   clients: number;
   active: string[];

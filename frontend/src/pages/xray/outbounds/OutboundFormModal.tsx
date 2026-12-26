@@ -7,7 +7,8 @@ import { FormField, rhfZodValidate } from '@/components/form/rhf';
 import { JsonEditor } from '@/components/form';
 import { Wireguard } from '@/utils';
 import { formValuesToWirePayload, rawOutboundToFormValues } from '@/lib/xray/outbound-form-adapter';
-import { parseOutboundLink } from '@/lib/xray/outbound-link-parser';
+import { parseOutboundLink } from '@/api/outboundLink';
+import { parseJsonObject } from '@/lib/xray/json-error';
 import XDriveForm from '@/lib/xray/forms/transport/XDriveForm';
 import { XHttpChunkSizeSchema, XMUX_FRESH_DEFAULTS } from '@/schemas/protocols/stream/xhttp';
 import { OutboundFormBaseSchema, type OutboundFormValues } from '@/schemas/forms/outbound-form';
@@ -61,7 +62,7 @@ import {
   HysteriaForm,
   KcpForm,
   MasqueForm,
-  MuxForm,
+  MultiplexForm,
   RawForm,
   SockoptForm,
   WsForm,
@@ -144,11 +145,12 @@ export default function OutboundFormModal({
   async function importLink() {
     const link = linkInput.trim();
     if (!link) return;
-    const parsed = await parseOutboundLink(link, { includeProxy: true });
-    if (!parsed) {
-      messageApi.error('Wrong Link!');
+    const result = await parseOutboundLink(link, { includeProxy: true });
+    if (!result.ok) {
+      messageApi.error(result.error || 'Wrong Link!');
       return;
     }
+    const parsed = result.outbound;
     const currentTag = methods.getValues('tag');
     if (!parsed.tag && currentTag) parsed.tag = currentTag;
     const next = rawOutboundToFormValues(parsed);
@@ -281,11 +283,13 @@ export default function OutboundFormModal({
    * wsSettings, etc.) so the DU branch matches. Preserve security if
    * the new network supports it, otherwise force back to 'none'.
    */
-  // xray-core 26.10.17 (#7182) dials XDRIVE only through Mux, so picking XDRIVE turns Mux on.
+  // XDRIVE multiplexes even when nothing asks for it and refuses "skip" (validateXDrive).
   function onNetworkChange(next: string) {
     const stream = (methods.getValues('streamSettings') ?? {}) as Record<string, unknown>;
     methods.setValue('streamSettings', applyNetworkChange(protocol, stream, next) as StreamValue);
-    if (next === 'xdrive') methods.setValue('mux.enabled', true);
+    if (next === 'xdrive' && methods.getValues('multiplex.xudpProxyUDP443') === 'skip') {
+      methods.setValue('multiplex.xudpProxyUDP443', 'reject');
+    }
   }
 
   function onXmuxToggle(checked: boolean) {
@@ -312,14 +316,12 @@ export default function OutboundFormModal({
     if (!jsonDirty) return true;
     const raw = jsonText.trim();
     if (!raw) return true;
-    let parsed: Record<string, unknown>;
-    try {
-      parsed = JSON.parse(raw) as Record<string, unknown>;
-    } catch (e) {
-      messageApi.error(`JSON: ${(e as Error).message}`);
+    const parsed = parseJsonObject(raw, 'JSON');
+    if (!parsed.ok) {
+      messageApi.error(parsed.error);
       return false;
     }
-    const next = rawOutboundToFormValues(parsed);
+    const next = rawOutboundToFormValues(parsed.value);
     methods.reset(next);
     setJsonDirty(false);
     return true;
@@ -351,14 +353,12 @@ export default function OutboundFormModal({
     if (activeKey === '2') {
       const raw = jsonText.trim();
       if (!raw) return;
-      let parsed: Record<string, unknown>;
-      try {
-        parsed = JSON.parse(raw) as Record<string, unknown>;
-      } catch (e) {
-        messageApi.error(`JSON: ${(e as Error).message}`);
+      const parsed = parseJsonObject(raw, 'JSON');
+      if (!parsed.ok) {
+        messageApi.error(parsed.error);
         return;
       }
-      values = rawOutboundToFormValues(parsed);
+      values = rawOutboundToFormValues(parsed.value);
       methods.reset(values);
       setJsonDirty(false);
     } else {
@@ -677,7 +677,7 @@ export default function OutboundFormModal({
                         />
                       )}
 
-                      <MuxForm protocol={protocol} network={network} flow={flow} />
+                      <MultiplexForm protocol={protocol} network={network} flow={flow} />
                     </>
                   ),
                 },

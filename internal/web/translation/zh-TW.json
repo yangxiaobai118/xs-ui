@@ -132,7 +132,8 @@
     "themeSystem": "跟隨系統",
     "singbox": "Sing-box",
     "nginx": "Nginx",
-    "ops": "运维"
+    "ops": "运维",
+    "sponsors": "贊助商"
   },
   "pages": {
     "login": {
@@ -803,7 +804,9 @@
         "h2MaxFrameSizeHelp": "伺服器接受的最大 HTTP/2 訊框，單位為位元組（16384–16777215）。許多客戶端會據此為每個上傳串流配置最多 512 KiB 的緩衝區，因此設為 16384 可降低客戶端記憶體用量，在 iOS 上尤其明顯。較小的訊框會略微增加上傳開銷。需要 Xray 26.10.31 或更新版本。對 HTTP/3 或位於反向代理、CDN 之後的情況無效。",
         "h2MaxFrameSizeInvalid": "請輸入 16384 到 16777215 之間的整數，或留空。",
         "tunGuid": "介面卡 GUID",
-        "tunGuidTooltip": "僅限 Windows：新建 Wintun 介面卡時使用的 GUID。已有同名介面卡時會沿用其自身的 GUID。留空則依名稱產生。"
+        "tunGuidTooltip": "僅限 Windows：新建 Wintun 介面卡時使用的 GUID。已有同名介面卡時會沿用其自身的 GUID。留空則依名稱產生。",
+        "shadowsocksRealityTcpOnly": "Shadowsocks REALITY 要求 Shadowsocks 網路僅使用 TCP。原生 UDP 不受 REALITY 保護。",
+        "shadowsocksRealityJsonOnly": "Shadowsocks REALITY 僅透過 Xray JSON 訂閱分發。ss://、QR Code、Clash/Mihomo 及其他 URI 匯出會略過此 inbound，而不會降級保護。"
       },
       "info": {
         "mode": "模式",
@@ -822,7 +825,10 @@
         "peerNumber": "Peer {n}",
         "peerNumberConfig": "Peer {n} 設定",
         "showCredentials": "Show credentials",
-        "hideCredentials": "Hide credentials"
+        "hideCredentials": "Hide credentials",
+        "exportAllPeers": "匯出所有對等端",
+        "proxyEndpoint": "代理伺服器位址和連接埠",
+        "remoteDnsHint": "在相容的用戶端使用 socks5h://，讓代理伺服器解析網域名稱並套用依網域設定的路由規則。"
       },
       "sniffingDestOverride": "目標覆寫",
       "advancedTitle": "進階設定",
@@ -895,7 +901,9 @@
         "invalid": "遷移請求無效或不支援此入站。",
         "conflict": "入站或其相依項目與目標設定衝突。",
         "changed": "入站已變更，或正在遷移。"
-      }
+      },
+      "detachNodePending": "節點將同步這些變更。",
+      "detachSelectAll": "選取所有已關聯的用戶端"
     },
     "clients": {
       "tabBasics": "基本",
@@ -1214,7 +1222,8 @@
       "fieldGroup": "分組",
       "changes": "變更",
       "resetColumnWidths": "重設欄寬",
-      "resizeColumn": "調整 {column} 欄寬"
+      "resizeColumn": "調整 {column} 欄寬",
+      "subLinksUnavailable": "無法驗證 {count} 個選取的用戶端，已省略其連結。"
     },
     "groups": {
       "name": "名稱",
@@ -1259,7 +1268,9 @@
       "hostRules": "Host rules",
       "hostRulesHint": "Select the host rules every client in this group should receive. These replace the inbound's default host pool for members; other clients are unaffected.",
       "hostRulesPlaceholder": "Select host rules",
-      "hostRulesSaved": "Host rules updated for {name}."
+      "hostRulesSaved": "Host rules updated for {name}.",
+      "selectAllMatching": "選取所有相符的用戶端",
+      "selectionLimit": "選取或排除的項目最多為 {count} 個。"
     },
     "nodes": {
       "restartXray": "重新啟動 Xray",
@@ -1395,7 +1406,8 @@
         "noSyncStateTip": "未回報同步狀態。"
       },
       "fleet": {
-        "connectionDetails": "連線詳細資料"
+        "connectionDetails": "連線詳細資料",
+        "history": "歷史"
       },
       "routing": {
         "title": "共用路由",
@@ -1413,7 +1425,10 @@
           "removing": "移除中",
           "failed": "被拒絕"
         }
-      }
+      },
+      "apiTokenReplace": "替換 API 權杖",
+      "networkSpeed": "網路速率",
+      "onlineIncomplete": "所有節點的上線人數統計不完整"
     },
     "settings": {
       "defaultTag": "預設",
@@ -1871,7 +1886,12 @@
           "httpMethod": "HTTP 方法",
           "httpMethodDesc": "探活請求使用的 HTTP 方法。",
           "note": "leastPing/leastLoad 平衡器始終帶有 burstObservatory。此開關自訂其探活參數 — 關閉以使用內建預設值。變更在面板重啟後生效。"
-        }
+        },
+        "errObservatoryDestination": "探測 URL 必須是絕對的 http(s) URL",
+        "errObservatoryInterval": "探活間隔必須是不小於 60s 的時間長度,例如 1m",
+        "errObservatorySampling": "取樣次數必須是 1 到 1000 的整數",
+        "observatoryOverride": "覆寫探測設定",
+        "observatoryOverrideHelp": "僅用於最低延遲 / 最小負載:為此平衡器取代面板層級的探測參數(「觀測器」分頁)。留空表示沿用面板值,預留位置顯示目前生效的值。"
       },
       "subCalendarExpireInclusive": "訂閱到期日期顯示為月底",
       "subCalendarExpireInclusiveDesc": "預設關閉。對於按每月 1 日續期、且到期時間為面板時區午夜的用戶端，訂閱到期時間回報為上月最後一秒。真實截止時間和續期不變。用戶端使用自身時區，可能提前一秒顯示過期。",
@@ -2137,7 +2157,9 @@
       "inboundListOrderOptionPort": "連接埠",
       "inboundListOrderOptionProtocol": "協定",
       "inboundListOrderOptionSubSortIndex": "訂閱排序",
-      "subHappPresetRussia": "俄羅斯直連"
+      "subHappPresetRussia": "俄羅斯直連",
+      "externalTrafficInformInterval": "外部流量通知間隔（秒）",
+      "restartXrayOnClientDepleted": "用戶端配額用盡或到期時重啟 Xray"
     },
     "xray": {
       "save": "儲存",
@@ -2336,7 +2358,14 @@
         "tcpKeepAliveIdleS": "TCP keep-alive idle (s)",
         "masqueWarpDesc": "使用已註冊的 ECDSA P-256 金鑰透過 MASQUE 連線 Cloudflare WARP；host 與 path 預設為 Cloudflare 端點。",
         "masqueWarpPublicKey": "端點公開金鑰",
-        "masqueWarpAddress": "通道位址"
+        "masqueWarpAddress": "通道位址",
+        "multiplex": "Multiplex",
+        "multiplexHint": "在一條通道連線中承載多個連線。xray-core 26.12.22 及更新版本會讀取；更早的核心會忽略。",
+        "maxInnerConns": "最大內部連線數",
+        "maxInnerConnsHint": "單條通道同時承載的連線數。0 表示對 TCP 關閉。當 XUDP 上限為 0 時，UDP 共用此連線池。",
+        "xudpMaxInnerConns": "XUDP 最大內部連線數",
+        "xudpMaxReuseTimes": "XUDP 最大重複使用次數",
+        "pinnedSha256Invalid": "每個固定值必須是 64 字元的十六進位 SHA-256（允許冒號），以逗號分隔。"
       },
       "outbound": {
         "tag": "標籤",
@@ -2356,7 +2385,10 @@
         "server": "伺服器",
         "city": "城市",
         "allCities": "所有城市",
-        "moveToTop": "移到頂部"
+        "moveToTop": "移到頂部",
+        "bulkDelete": "刪除所選",
+        "bulkDeleteTitle": "刪除 {count} 個出站？",
+        "bulkDeleteStale": "出站列表已變更。請檢查選擇並再次確認。"
       },
       "outboundSub": {
         "manage": "訂閱",
@@ -2416,7 +2448,15 @@
         "outboundUpdated": "已更新 PIA 出站",
         "addedServers": "已新增的伺服器",
         "alreadyAdded": "此伺服器已在出站清單中。若要換新金鑰請按 {reset}。",
-        "provisionFailed": "無法產生 PIA 出站，請重試。"
+        "provisionFailed": "無法產生 PIA 出站，請重試。",
+        "automaticRenewal": "自動續期",
+        "clearSavedCredentials": "清除已儲存的 PIA 憑證",
+        "disableRenewal": "停用自動續期",
+        "enableAutoRenew": "記住密碼（加密儲存）以自動續期 token",
+        "renewalDisabled": "已停用（重新登入並勾選自動續期即可啟用）",
+        "renewalEnabled": "已啟用（加密憑證）",
+        "renewalNotice": "PIA 管理 token 預設於 24 小時後過期。登入預設僅儲存 token；若要自動續期，請勾選下方選項（需啟用 NODE_TOKEN_ENCRYPTION）以加密儲存密碼，且隨時可清除密碼而無需登出。",
+        "renewalUnavailable": "無法使用（請於伺服器啟用 NODE_TOKEN_ENCRYPTION）"
       },
       "tabBalancerSettings": "負載平衡設定",
       "tabObservatory": "觀測器",
@@ -2839,7 +2879,13 @@
         "badTag": "無效的標籤",
         "badVlessRoute": "請輸入 0 到 65535 之間的單一數字"
       },
-      "dragToReorder": "拖曳以重新排列 {name}"
+      "dragToReorder": "拖曳以重新排列 {name}",
+      "addressActions": {
+        "copy": "複製 {address}",
+        "duplicate": "此地址已在清單中。",
+        "edit": "編輯 {address}",
+        "single": "請輸入一個地址。"
+      }
     },
     "singbox": {
       "tag": "Tag",
@@ -3058,6 +3104,15 @@
       "snapshotRetentionCount": "快照保留數量（0 = 全部）",
       "auditRetentionDaysHint": "超過該天數的稽核記錄會每 6 小時清理一次，0 表示永久保留。",
       "snapshotRetentionCountHint": "只保留最近 N 個快照，多餘的會每 6 小時刪除，0 表示全部保留。"
+    },
+    "sponsors": {
+      "tag": "贊助",
+      "visit": "造訪",
+      "title": "贊助商",
+      "intro": "支持 3X-UI 開發的公司。贊助連結將在新分頁中開啟。",
+      "become": "成為贊助商",
+      "yourBrand": "您的品牌展示位",
+      "yourBrandText": "讓每天打開 3X-UI 的數千名伺服器管理員看到您的公司。"
     }
   },
   "tgbot": {
@@ -3448,5 +3503,6 @@
     "title": "尚未儲存變更",
     "discardMessage": "您有尚未儲存的變更。確定要離開此頁面並捨棄嗎？",
     "leave": "離開"
-  }
+  },
+  "qrTooLong": "內容過長，無法顯示為 QR 碼。請複製或下載檔案。"
 }

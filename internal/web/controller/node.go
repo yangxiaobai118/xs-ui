@@ -30,6 +30,7 @@ func NewNodeController(g *gin.RouterGroup) *NodeController {
 
 func (a *NodeController) initRouter(g *gin.RouterGroup) {
 	g.GET("/list", a.list)
+	g.GET("/overview", a.overview)
 	g.GET("/get/:id", a.get)
 	g.GET("/webCert/:id", a.webCert)
 	g.GET("/routing", a.sharedRouting)
@@ -91,6 +92,11 @@ func (a *NodeController) setMtlsTrustCA(c *gin.Context) {
 		return
 	}
 	jsonMsg(c, I18nWeb(c, "pages.nodes.toasts.saveMtls"), nil)
+}
+
+func (a *NodeController) overview(c *gin.Context) {
+	view, err := a.nodeService.GetNodeOverview(nil)
+	jsonMsgObj(c, I18nWeb(c, "pages.nodes.toasts.list"), view, err)
 }
 
 func (a *NodeController) list(c *gin.Context) {

@@ -132,7 +132,8 @@
     "themeSystem": "سیستم",
     "singbox": "Sing-box",
     "nginx": "Nginx",
-    "ops": "Operations"
+    "ops": "Operations",
+    "sponsors": "اسپانسرها"
   },
   "pages": {
     "login": {
@@ -803,7 +804,9 @@
         "h2MaxFrameSizeHelp": "بزرگ‌ترین فریم HTTP/2 که سرور می‌پذیرد، بر حسب بایت (16384 تا 16777215). بسیاری از کلاینت‌ها بر اساس آن برای هر جریان آپلود تا 512 KiB بافر می‌گیرند، بنابراین 16384 مصرف حافظه کلاینت‌ها را به‌ویژه در iOS کم می‌کند. فریم‌های کوچک‌تر کمی سربار به آپلود اضافه می‌کنند. به Xray 26.10.31 یا جدیدتر نیاز دارد. روی HTTP/3 یا پشت پراکسی معکوس یا CDN اثری ندارد.",
         "h2MaxFrameSizeInvalid": "یک عدد صحیح از 16384 تا 16777215 وارد کنید یا فیلد را خالی بگذارید.",
         "tunGuid": "GUID آداپتور",
-        "tunGuidTooltip": "فقط ویندوز: GUIDای که آداپتور Wintun جدید با آن ساخته می‌شود. اگر آداپتوری با همین نام وجود داشته باشد، با GUID خودش دوباره استفاده می‌شود. خالی یعنی GUID از روی نام ساخته شود."
+        "tunGuidTooltip": "فقط ویندوز: GUIDای که آداپتور Wintun جدید با آن ساخته می‌شود. اگر آداپتوری با همین نام وجود داشته باشد، با GUID خودش دوباره استفاده می‌شود. خالی یعنی GUID از روی نام ساخته شود.",
+        "shadowsocksRealityTcpOnly": "Shadowsocks REALITY نیازمند شبکه Shadowsocks فقط TCP است. UDP بومی توسط REALITY محافظت نمی‌شود.",
+        "shadowsocksRealityJsonOnly": "Shadowsocks REALITY فقط از طریق اشتراک JSON ‏Xray توزیع می‌شود. خروجی‌های ss://، QR، Clash/Mihomo و سایر URIها این inbound را حذف می‌کنند و آن را به حالت کم‌امن‌تر تبدیل نمی‌کنند."
       },
       "info": {
         "mode": "حالت",
@@ -822,7 +825,10 @@
         "peerNumber": "Peer {n}",
         "peerNumberConfig": "پیکربندی Peer {n}",
         "showCredentials": "Show credentials",
-        "hideCredentials": "Hide credentials"
+        "hideCredentials": "Hide credentials",
+        "exportAllPeers": "خروجی همهٔ همتاها",
+        "proxyEndpoint": "آدرس و پورت پراکسی",
+        "remoteDnsHint": "در برنامه‌های سازگار از socks5h:// استفاده کنید تا پراکسی نام دامنه‌ها را به IP تبدیل کند و قوانین مسیریابی بر اساس دامنه اعمال شوند."
       },
       "sniffingDestOverride": "بازنویسی مقصد",
       "advancedTitle": "تنظیمات پیشرفته",
@@ -895,7 +901,9 @@
         "invalid": "درخواست انتقال یا نوع اینباند پشتیبانی نمی‌شود.",
         "conflict": "اینباند یا وابستگی‌های آن با مقصد تعارض دارند.",
         "changed": "اینباند تغییر کرده یا انتقال دیگری در جریان است."
-      }
+      },
+      "detachNodePending": "نود این تغییرات را همگام‌سازی می‌کند.",
+      "detachSelectAll": "انتخاب همهٔ کلاینت‌های متصل"
     },
     "clients": {
       "tabBasics": "پایه",
@@ -1214,7 +1222,8 @@
       "fieldGroup": "گروه",
       "changes": "تغییرات",
       "resetColumnWidths": "بازنشانی عرض ستون‌ها",
-      "resizeColumn": "تغییر عرض ستون {column}"
+      "resizeColumn": "تغییر عرض ستون {column}",
+      "subLinksUnavailable": "اعتبارسنجی {count} کلاینت انتخاب‌شده ممکن نبود. لینک‌های آن‌ها از خروجی حذف شدند."
     },
     "groups": {
       "name": "نام",
@@ -1259,7 +1268,9 @@
       "hostRules": "قوانین میزبان",
       "hostRulesHint": "قوانین میزبانی را انتخاب کنید که همهٔ کاربران این گروه دریافت کنند. این قوانین برای اعضا جایگزین میزبان‌های پیش‌فرض ورودی می‌شوند؛ بقیهٔ کاربران تغییری نمی‌کنند.",
       "hostRulesPlaceholder": "انتخاب قوانین میزبان",
-      "hostRulesSaved": "قوانین میزبان برای {name} به‌روزرسانی شد."
+      "hostRulesSaved": "قوانین میزبان برای {name} به‌روزرسانی شد.",
+      "selectAllMatching": "انتخاب همهٔ کاربران مطابق جستجو",
+      "selectionLimit": "تعداد انتخاب‌ها یا استثناها را به {count} محدود کنید."
     },
     "nodes": {
       "restartXray": "راه‌اندازی مجدد Xray",
@@ -1395,7 +1406,8 @@
         "noSyncStateTip": "وضعیت همگام‌سازی گزارش نشده است."
       },
       "fleet": {
-        "connectionDetails": "جزئیات اتصال"
+        "connectionDetails": "جزئیات اتصال",
+        "history": "تاریخچه"
       },
       "routing": {
         "title": "مسیریابی مشترک",
@@ -1413,7 +1425,10 @@
           "removing": "در حال حذف",
           "failed": "رد شد"
         }
-      }
+      },
+      "apiTokenReplace": "جایگزینی توکن API",
+      "networkSpeed": "سرعت شبکه",
+      "onlineIncomplete": "شمارش کاربران آنلاین در کل نودها ناقص است"
     },
     "settings": {
       "defaultTag": "پیش‌فرض",
@@ -1871,7 +1886,12 @@
           "httpMethod": "متد HTTP",
           "httpMethodDesc": "متد استفاده‌شده برای درخواست‌های probe.",
           "note": "موزان‌کننده‌های leastPing/leastLoad همیشه burstObservatory دارند. این کلید پارامترهای probe آن را سفارشی می‌کند — آن را خاموش کنید تا از پیش‌فرض‌های داخلی استفاده شود. تغییرات پس از راه‌اندازی مجدد پنل اعمال می‌شوند."
-        }
+        },
+        "errObservatoryDestination": "نشانی probe باید یک نشانی مطلق http(s) باشد",
+        "errObservatoryInterval": "بازه probe باید دست‌کم 60s باشد، برای مثال 1m",
+        "errObservatorySampling": "نمونه‌برداری باید عدد صحیحی از 1 تا 1000 باشد",
+        "observatoryOverride": "نادیده‌گرفتن تنظیمات probe",
+        "observatoryOverrideHelp": "فقط برای کمترین ping / کمترین بار: پارامترهای probe سراسری پنل (زبانه رصدخانه) را برای این بالانسر جایگزین می‌کند. برای استفاده از مقدار پنل، فیلد را خالی بگذارید. متن راهنما مقدار فعلی را نشان می‌دهد."
       },
       "subCalendarExpireInclusive": "نمایش انقضای سابسکریپشن در پایان ماه",
       "subCalendarExpireInclusiveDesc": "به‌طور پیش‌فرض خاموش است. برای کاربرانی که روز ۱ ماه و در نیمه‌شبِ منطقهٔ زمانی پنل تمدید می‌شوند، در هدرهای انقضای سابسکریپشن آخرین ثانیهٔ ماه قبل اعلام می‌شود. زمان واقعی قطع و تمدید تغییر نمی‌کند. برنامه‌ها از منطقهٔ زمانی خودشان استفاده می‌کنند و ممکن است سابسکریپشن را یک ثانیه زودتر منقضی بدانند.",
@@ -2137,7 +2157,9 @@
       "inboundListOrderOptionPort": "پورت",
       "inboundListOrderOptionProtocol": "پروتکل",
       "inboundListOrderOptionSubSortIndex": "ترتیب اشتراک",
-      "subHappPresetRussia": "دور زدن سایت‌های روسیه (Russia Bypass)"
+      "subHappPresetRussia": "دور زدن سایت‌های روسیه (Russia Bypass)",
+      "externalTrafficInformInterval": "فاصلهٔ ارسال گزارش ترافیک خارجی (ثانیه)",
+      "restartXrayOnClientDepleted": "ری‌استارت Xray پس از اتمام سهمیه یا انقضای کاربر"
     },
     "xray": {
       "save": "ذخیره",
@@ -2336,7 +2358,14 @@
         "tcpKeepAliveIdleS": "TCP keep-alive idle (s)",
         "masqueWarpDesc": "اتصال به Cloudflare WARP از طریق MASQUE با یک کلید ECDSA P-256 ثبت‌شده؛ host و path به‌طور پیش‌فرض endpoint کلودفلر هستند.",
         "masqueWarpPublicKey": "کلید عمومی endpoint",
-        "masqueWarpAddress": "آدرس‌های تونل"
+        "masqueWarpAddress": "آدرس‌های تونل",
+        "multiplex": "Multiplex",
+        "multiplexHint": "چند اتصال را درون یک اتصال تونل حمل می‌کند. xray-core 26.12.22 و جدیدتر آن را می‌خوانند؛ هسته‌های قدیمی‌تر نادیده‌اش می‌گیرند.",
+        "maxInnerConns": "حداکثر اتصال‌های داخلی",
+        "maxInnerConnsHint": "تعداد اتصال‌هایی که یک تونل هم‌زمان حمل می‌کند. مقدار ۰ آن را برای TCP خاموش می‌کند. تا وقتی سقف XUDP برابر ۰ باشد، UDP هم از همین مجموعه استفاده می‌کند.",
+        "xudpMaxInnerConns": "حداکثر اتصال‌های داخلی XUDP",
+        "xudpMaxReuseTimes": "حداکثر دفعات استفادهٔ مجدد XUDP",
+        "pinnedSha256Invalid": "هر پین باید یک SHA-256 هگز ۶۴ کاراکتری باشد (دونقطه مجاز است) و با کاما جدا شود."
       },
       "outbound": {
         "tag": "تگ",
@@ -2356,7 +2385,10 @@
         "server": "سرور",
         "city": "شهر",
         "allCities": "همه شهرها",
-        "moveToTop": "انتقال به بالا"
+        "moveToTop": "انتقال به بالا",
+        "bulkDelete": "حذف انتخاب‌شده‌ها",
+        "bulkDeleteTitle": "{count} خروجی حذف شود؟",
+        "bulkDeleteStale": "فهرست خروجی‌ها تغییر کرد. انتخاب را بررسی و دوباره تأیید کنید."
       },
       "outboundSub": {
         "manage": "سابسکریپشن‌ها",
@@ -2416,7 +2448,15 @@
         "outboundUpdated": "خروجی PIA به‌روز شد",
         "addedServers": "سرورهای افزوده‌شده",
         "alreadyAdded": "این سرور از قبل در فهرست خروجی است. برای تمدید کلید {reset} را بزنید.",
-        "provisionFailed": "ساخت خروجی PIA ممکن نشد. دوباره تلاش کنید."
+        "provisionFailed": "ساخت خروجی PIA ممکن نشد. دوباره تلاش کنید.",
+        "automaticRenewal": "تمدید خودکار",
+        "clearSavedCredentials": "پاک کردن اطلاعات ورود ذخیره‌شده PIA",
+        "disableRenewal": "غیرفعال کردن تمدید خودکار",
+        "enableAutoRenew": "ذخیره گذرواژه (رمزگذاری‌شده) برای تمدید خودکار توکن",
+        "renewalDisabled": "غیرفعال (برای فعال‌سازی با تیک تمدید خودکار دوباره وارد شوید)",
+        "renewalEnabled": "فعال (اطلاعات ورود رمزگذاری‌شده)",
+        "renewalNotice": "توکن‌های مدیریتی PIA پس از ۲۴ ساعت منقضی می‌شوند. ورود به‌صورت پیش‌فرض فقط توکن را ذخیره می‌کند؛ برای ذخیره رمزگذاری‌شده گذرواژه (نیازمند NODE_TOKEN_ENCRYPTION) گزینه زیر را فعال کنید و هر زمان خواستید بدون خروج آن را پاک کنید.",
+        "renewalUnavailable": "در دسترس نیست (NODE_TOKEN_ENCRYPTION را روی سرور فعال کنید)"
       },
       "tabBalancerSettings": "تنظیمات بالانسر",
       "tabObservatory": "رصدخانه",
@@ -2839,7 +2879,13 @@
         "badTag": "برچسب نامعتبر",
         "badVlessRoute": "یک عدد بین 0 تا 65535 وارد کنید"
       },
-      "dragToReorder": "برای تغییر ترتیب {name} بکشید"
+      "dragToReorder": "برای تغییر ترتیب {name} بکشید",
+      "addressActions": {
+        "copy": "کپی {address}",
+        "duplicate": "این نشانی از قبل در فهرست است.",
+        "edit": "ویرایش {address}",
+        "single": "فقط یک نشانی وارد کنید."
+      }
     },
     "singbox": {
       "tag": "Tag",
@@ -3058,6 +3104,15 @@
       "snapshotRetentionCount": "Snapshots to keep (0 = all)",
       "auditRetentionDaysHint": "Audit entries older than this are deleted every 6 hours. 0 keeps them forever.",
       "snapshotRetentionCountHint": "Only the newest N snapshots are kept; older files are deleted every 6 hours. 0 keeps all."
+    },
+    "sponsors": {
+      "tag": "اسپانسر",
+      "visit": "مشاهده",
+      "title": "اسپانسرها",
+      "intro": "شرکت‌هایی که از توسعه‌ی 3X-UI حمایت می‌کنند. لینک‌های اسپانسر در تب جدید باز می‌شوند.",
+      "become": "اسپانسر شوید",
+      "yourBrand": "جای برند شما",
+      "yourBrandText": "شرکت خود را جلوی چشم هزاران ادمین سروری بگذارید که هر روز 3X-UI را باز می‌کنند."
     }
   },
   "tgbot": {
@@ -3448,5 +3503,6 @@
     "title": "تغییرات ذخیره‌نشده",
     "discardMessage": "تغییرات ذخیره‌نشده دارید. آیا از این صفحه خارج می‌شوید و آن‌ها را نادیده می‌گیرید؟",
     "leave": "خروج"
-  }
+  },
+  "qrTooLong": "برای نمایش به‌صورت کد QR بیش از حد طولانی است. آن را کپی کنید یا فایل را دانلود کنید."
 }

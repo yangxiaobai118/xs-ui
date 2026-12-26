@@ -132,7 +132,8 @@
     "themeSystem": "Sistem",
     "singbox": "Sing-box",
     "nginx": "Nginx",
-    "ops": "Operations"
+    "ops": "Operations",
+    "sponsors": "Sponsorlar"
   },
   "pages": {
     "login": {
@@ -803,7 +804,9 @@
         "h2MaxFrameSizeHelp": "Sunucunun kabul ettiği en büyük HTTP/2 çerçevesi, bayt cinsinden (16384–16777215). Birçok istemci buna göre her yükleme akışı için 512 KiB'a kadar arabellek ayırır; bu yüzden 16384, özellikle iOS'ta istemcilerin bellek kullanımını düşürür. Küçük çerçeveler yüklemelerde bir miktar ek yük getirir. Xray 26.10.31 veya üstü gerekir. HTTP/3 üzerinde veya bir ters proxy ya da CDN arkasında etkisi yoktur.",
         "h2MaxFrameSizeInvalid": "16384 ile 16777215 arasında bir tam sayı girin veya alanı boş bırakın.",
         "tunGuid": "Bağdaştırıcı GUID'si",
-        "tunGuidTooltip": "Yalnızca Windows: yeni bir Wintun bağdaştırıcısının oluşturulduğu GUID. Bu ada sahip mevcut bir bağdaştırıcı kendi GUID'siyle yeniden kullanılır. Boş bırakılırsa GUID addan türetilir."
+        "tunGuidTooltip": "Yalnızca Windows: yeni bir Wintun bağdaştırıcısının oluşturulduğu GUID. Bu ada sahip mevcut bir bağdaştırıcı kendi GUID'siyle yeniden kullanılır. Boş bırakılırsa GUID addan türetilir.",
+        "shadowsocksRealityTcpOnly": "Shadowsocks REALITY, Shadowsocks ağının yalnızca TCP olmasını gerektirir. Yerel UDP REALITY tarafından korunmaz.",
+        "shadowsocksRealityJsonOnly": "Shadowsocks REALITY yalnızca Xray JSON aboneliğiyle dağıtılır. ss://, QR, Clash/Mihomo ve diğer URI dışa aktarımları bu inbound'u düşürmeden atlar."
       },
       "info": {
         "mode": "Mod",
@@ -822,7 +825,10 @@
         "peerNumber": "Eş {n}",
         "peerNumberConfig": "Peer {n} Yapılandırması",
         "showCredentials": "Show credentials",
-        "hideCredentials": "Hide credentials"
+        "hideCredentials": "Hide credentials",
+        "exportAllPeers": "Tüm eşleri dışa aktar",
+        "proxyEndpoint": "Proxy adresi ve portu",
+        "remoteDnsHint": "Uyumlu istemcilerde alan adına göre yönlendirme için socks5h:// kullanarak alan adlarını proxy sunucusunun çözmesini sağlayın."
       },
       "sniffingDestOverride": "Hedef geçersiz kılma",
       "advancedTitle": "Gelişmiş Ayarlar",
@@ -895,7 +901,9 @@
         "invalid": "Geçersiz istek veya desteklenmeyen giriş.",
         "conflict": "Giriş veya bağımlılıkları hedefle çakışıyor.",
         "changed": "Giriş değişti ya da taşınıyor."
-      }
+      },
+      "detachNodePending": "Düğüm bu değişiklikleri eşitleyecek.",
+      "detachSelectAll": "Bağlı tüm istemcileri seç"
     },
     "clients": {
       "tabBasics": "Temel",
@@ -1214,7 +1222,8 @@
       "fieldGroup": "Grup",
       "changes": "Değişiklikler",
       "resetColumnWidths": "Sütun genişliklerini sıfırla",
-      "resizeColumn": "{column} sütununu yeniden boyutlandır"
+      "resizeColumn": "{column} sütununu yeniden boyutlandır",
+      "subLinksUnavailable": "Seçili istemcilerden {count} tanesi doğrulanamadı. Bağlantıları dahil edilmedi."
     },
     "groups": {
       "name": "İsim",
@@ -1259,7 +1268,9 @@
       "hostRules": "Host rules",
       "hostRulesHint": "Select the host rules every client in this group should receive. These replace the inbound's default host pool for members; other clients are unaffected.",
       "hostRulesPlaceholder": "Select host rules",
-      "hostRulesSaved": "Host rules updated for {name}."
+      "hostRulesSaved": "Host rules updated for {name}.",
+      "selectAllMatching": "Eşleşen tüm istemcileri seç",
+      "selectionLimit": "Seçimleri veya hariç tutulanları {count} ile sınırlandırın."
     },
     "nodes": {
       "restartXray": "Xray yeniden başlat",
@@ -1395,7 +1406,8 @@
         "noSyncStateTip": "Eşitleme durumu bildirilmedi."
       },
       "fleet": {
-        "connectionDetails": "Bağlantı ayrıntıları"
+        "connectionDetails": "Bağlantı ayrıntıları",
+        "history": "Geçmiş"
       },
       "routing": {
         "title": "Paylaşılan yönlendirme",
@@ -1413,7 +1425,10 @@
           "removing": "Kaldırılıyor",
           "failed": "Reddedildi"
         }
-      }
+      },
+      "apiTokenReplace": "API token’ını değiştir",
+      "networkSpeed": "Ağ hızı",
+      "onlineIncomplete": "Tüm düğümlerin çevrimiçi sayısı eksik"
     },
     "settings": {
       "defaultTag": "Varsayılan",
@@ -1871,7 +1886,12 @@
           "httpMethod": "HTTP yöntemi",
           "httpMethodDesc": "Probe isteklerinde kullanılan HTTP yöntemi.",
           "note": "leastPing/leastLoad dengeleyicileri her zaman bir burstObservatory taşır. Bu anahtar probe parametrelerini özelleştirir — yerleşik varsayılanları kullanmak için kapatın. Değişiklikler panel yeniden başlatıldıktan sonra uygulanır."
-        }
+        },
+        "errObservatoryDestination": "Probe URL'si mutlak bir http(s) URL'si olmalıdır",
+        "errObservatoryInterval": "Probe aralığı en az 60s olmalıdır, örn. 1m",
+        "errObservatorySampling": "Örnekleme 1 ile 1000 arasında bir tam sayı olmalıdır",
+        "observatoryOverride": "Probe ayarlarını geçersiz kıl",
+        "observatoryOverrideHelp": "Yalnızca En düşük ping / En düşük yük içindir: bu yük dengeleyici için panel genelindeki probe parametrelerini (Gözlemci sekmesi) değiştirir. Panel değerini korumak için alanı boş bırakın. Yer tutucu, kullanılan değeri gösterir."
       },
       "subCalendarExpireInclusive": "Month-end subscription expiry display",
       "subCalendarExpireInclusiveDesc": "Default off. For clients renewing on day 1 with a midnight cutoff in the panel timezone, report the previous month's last second in subscription expiry headers. Actual cutoff and renewals are unchanged. Clients use their own timezone and may consider the subscription expired one second early.",
@@ -2137,7 +2157,9 @@
       "inboundListOrderOptionPort": "Port",
       "inboundListOrderOptionProtocol": "Protokol",
       "inboundListOrderOptionSubSortIndex": "Abonelik sırası",
-      "subHappPresetRussia": "Rusya'yı Atla"
+      "subHappPresetRussia": "Rusya'yı Atla",
+      "externalTrafficInformInterval": "Harici trafik bildirim aralığı (saniye)",
+      "restartXrayOnClientDepleted": "İstemci kotası dolduğunda veya süresi bittiğinde Xray’i yeniden başlat"
     },
     "xray": {
       "save": "Kaydet",
@@ -2336,7 +2358,14 @@
         "tcpKeepAliveIdleS": "TCP keep-alive bekleme süresi (saniye)",
         "masqueWarpDesc": "Kayıtlı bir ECDSA P-256 anahtarıyla MASQUE üzerinden Cloudflare WARP'a bağlanır; host ve path varsayılan olarak Cloudflare uç noktasıdır.",
         "masqueWarpPublicKey": "Uç nokta açık anahtarı",
-        "masqueWarpAddress": "Tünel adresleri"
+        "masqueWarpAddress": "Tünel adresleri",
+        "multiplex": "Multiplex",
+        "multiplexHint": "Birden çok bağlantıyı tek bir tünel bağlantısı içinde taşır. xray-core 26.12.22 ve sonrası okur; daha eski çekirdekler yok sayar.",
+        "maxInnerConns": "Maks. iç bağlantı",
+        "maxInnerConnsHint": "Bir tünelin aynı anda taşıdığı bağlantı sayısı. 0, TCP için kapatır. XUDP sınırı 0 iken UDP de bu havuzu kullanır.",
+        "xudpMaxInnerConns": "XUDP maks. iç bağlantı",
+        "xudpMaxReuseTimes": "XUDP maks. yeniden kullanım",
+        "pinnedSha256Invalid": "Her pin 64 karakterlik onaltılık bir SHA-256 olmalı (iki nokta üst üste kullanılabilir) ve virgülle ayrılmalıdır."
       },
       "outbound": {
         "tag": "Etiket",
@@ -2356,7 +2385,10 @@
         "server": "Sunucu",
         "city": "Şehir",
         "allCities": "Tüm Şehirler",
-        "moveToTop": "En üste taşı"
+        "moveToTop": "En üste taşı",
+        "bulkDelete": "Seçilenleri sil",
+        "bulkDeleteTitle": "{count} giden bağlantı silinsin mi?",
+        "bulkDeleteStale": "Giden bağlantı listesi değişti. Seçimi gözden geçirip yeniden onaylayın."
       },
       "outboundSub": {
         "manage": "Abonelikler",
@@ -2416,7 +2448,15 @@
         "outboundUpdated": "PIA çıkışı güncellendi",
         "addedServers": "Eklenen sunucular",
         "alreadyAdded": "Bu sunucu zaten çıkış listesinde. Anahtarı yenilemek için {reset} kullanın.",
-        "provisionFailed": "PIA çıkışı oluşturulamadı. Yeniden deneyin."
+        "provisionFailed": "PIA çıkışı oluşturulamadı. Yeniden deneyin.",
+        "automaticRenewal": "Otomatik yenileme",
+        "clearSavedCredentials": "Kayıtlı PIA kimlik bilgilerini temizle",
+        "disableRenewal": "Otomatik yenilemeyi devre dışı bırak",
+        "enableAutoRenew": "Otomatik belirteç yenilemesi için parolayı (şifreli) hatırla",
+        "renewalDisabled": "Devre dışı (etkinleştirmek için otomatik yenileme seçili olarak tekrar giriş yapın)",
+        "renewalEnabled": "Etkin (şifreli kimlik bilgileri)",
+        "renewalNotice": "PIA yönetim belirteçleri 24 saat sonra sona erer. Varsayılan olarak oturum açma yalnızca belirteci saklar; şifreli parolayı saklamak için aşağıda otomatik yenilemeyi etkinleştirin (NODE_TOKEN_ENCRYPTION gerekir), oturumu kapatmadan istediğiniz zaman silebilirsiniz.",
+        "renewalUnavailable": "Kullanılamıyor (sunucuda NODE_TOKEN_ENCRYPTION özelliğini etkinleştirin)"
       },
       "tabBalancerSettings": "Dengeleyici Ayarları",
       "tabObservatory": "Gözlemci",
@@ -2839,7 +2879,13 @@
         "badTag": "Geçersiz etiket",
         "badVlessRoute": "0 ile 65535 arasında tek bir sayı girin"
       },
-      "dragToReorder": "{name} öğesini yeniden sıralamak için sürükleyin"
+      "dragToReorder": "{name} öğesini yeniden sıralamak için sürükleyin",
+      "addressActions": {
+        "copy": "{address} adresini kopyala",
+        "duplicate": "Bu adres zaten listede.",
+        "edit": "{address} adresini düzenle",
+        "single": "Tek bir adres girin."
+      }
     },
     "singbox": {
       "tag": "Tag",
@@ -3058,6 +3104,15 @@
       "snapshotRetentionCount": "Snapshots to keep (0 = all)",
       "auditRetentionDaysHint": "Audit entries older than this are deleted every 6 hours. 0 keeps them forever.",
       "snapshotRetentionCountHint": "Only the newest N snapshots are kept; older files are deleted every 6 hours. 0 keeps all."
+    },
+    "sponsors": {
+      "tag": "Sponsor",
+      "visit": "Ziyaret et",
+      "title": "Sponsorlar",
+      "intro": "3X-UI geliştirmesini destekleyen şirketler. Sponsor bağlantıları yeni sekmede açılır.",
+      "become": "Sponsor ol",
+      "yourBrand": "Markanız burada",
+      "yourBrandText": "Şirketinizi her gün 3X-UI açan binlerce sunucu yöneticisinin önüne çıkarın."
     }
   },
   "tgbot": {
@@ -3448,5 +3503,6 @@
     "title": "Kaydedilmemiş değişiklikler",
     "discardMessage": "Kaydedilmemiş değişiklikleriniz var. Bu sayfadan ayrılıp değişiklikleri silmek istiyor musunuz?",
     "leave": "Ayrıl"
-  }
+  },
+  "qrTooLong": "QR kodu olarak gösterilemeyecek kadar uzun. Kopyalayın veya dosyayı indirin."
 }

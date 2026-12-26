@@ -94,6 +94,10 @@ func allModels() []any {
 		&model.NodeClientIp{},
 		&model.ClientGlobalTraffic{},
 		&model.NodePendingReset{},
+		&model.NodePendingClientDelete{},
+		&model.NodePendingDepletion{},
+		&model.NodeClientReplica{},
+		&model.NodePendingReplicaRetirement{},
 		&model.OutboundSubscription{},
 		&model.SubBalancer{},
 		&model.TuicTrafficReceipt{},
@@ -154,6 +158,9 @@ func migrateClientKeepAliveRangeColumn() error {
 }
 
 func initModels() error {
+	if err := migrateClientInboundIncarnationColumn(); err != nil {
+		return err
+	}
 	if err := migrateClientKeepAliveRangeColumn(); err != nil {
 		return err
 	}
@@ -247,6 +254,9 @@ func initModels() error {
 		return err
 	}
 	if err := migrateClientEmailLowerIndex(); err != nil {
+		return err
+	}
+	if err := initializeClientInboundIncarnations(db); err != nil {
 		return err
 	}
 	if IsPostgres() {

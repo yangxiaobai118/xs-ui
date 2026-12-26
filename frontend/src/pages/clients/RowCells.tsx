@@ -176,7 +176,12 @@ export const ClientInboundChips = memo(function ClientInboundChips({
           placement="bottomRight"
           content={<div style={OVERFLOW_LIST_STYLE}>{overflow.map(chip)}</div>}
         >
-          <Tag color="default" style={OVERFLOW_CHIP_STYLE}>
+          <Tag
+            color="default"
+            className="client-inbound-overflow"
+            data-row-click-ignore
+            style={OVERFLOW_CHIP_STYLE}
+          >
             +{overflow.length}
           </Tag>
         </Popover>

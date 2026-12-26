@@ -1116,6 +1116,9 @@ func (s *ClientService) Delete(inboundSvc *InboundService, id int, keepTraffic b
 		if err := tx.Where("client_id = ?", id).Delete(&model.ClientExternalLink{}).Error; err != nil {
 			return err
 		}
+		if _, err := promoteClientReplicaRetirementsTx(tx, []int{id}); err != nil {
+			return err
+		}
 		if err := tx.Delete(&model.ClientRecord{}, id).Error; err != nil {
 			return err
 		}

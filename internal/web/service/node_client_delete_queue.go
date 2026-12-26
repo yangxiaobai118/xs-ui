@@ -1,0 +1,114 @@
+package service
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/google/uuid"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/runtime"
+)
+
+const nodeClientDeletePage = 200
+
+var ErrNodeClientDeletePending = errors.New("node client deletes are still pending")
+
+// queueNodeClientDeletes records a permanent client delete before any runtime
+// push so an offline node cannot resurrect the client on a later reconcile.
+func queueNodeClientDeletes(tx *gorm.DB, nodeID *int, emails []string) ([]model.NodePendingClientDelete, error) {
+	if nodeID == nil || len(emails) == 0 {
+		return nil, nil
+	}
+	ids := make(map[string]int, len(emails))
+	for _, batch := range chunkStrings(emails, sqlInChunk) {
+		var records []model.ClientRecord
+		if err := tx.Select("id", "email").Where("email IN ?", batch).Find(&records).Error; err != nil {
+			return nil, err
+		}
+		for _, record := range records {
+			ids[record.Email] = record.Id
+		}
+	}
+	generation := uuid.NewString()
+	queuedAt := time.Now().UnixMilli()
+	rows := make([]model.NodePendingClientDelete, 0, len(emails))
+	for _, email := range emails {
+		rows = append(rows, model.NodePendingClientDelete{
+			NodeId: *nodeID, Email: email, ClientId: ids[email], Generation: generation, QueuedAt: queuedAt,
+		})
+	}
+	err := tx.Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "node_id"}, {Name: "email"}},
+		DoUpdates: clause.AssignmentColumns([]string{"client_id", "generation", "last_attempt_at", "queued_at", "identity", "remote_record", "remote_version", "recovery_state"}),
+	}).CreateInBatches(rows, 200).Error
+	if err != nil {
+		return nil, err
+	}
+	if err := database.ClearNodeClientReplicasForFullDeleteTx(tx, *nodeID, emails); err != nil {
+		return nil, err
+	}
+	return rows, nil
+}
+
+func nodeClientDeleteDesired(db *gorm.DB, nodeID int, email string) (bool, error) {
+	var desired bool
+	err := db.Raw(`SELECT EXISTS(SELECT 1 FROM client_inbounds
+		JOIN clients ON clients.id = client_inbounds.client_id
+		JOIN inbounds ON inbounds.id = client_inbounds.inbound_id
+		WHERE inbounds.node_id = ? AND clients.email = ?)`, nodeID, email).Scan(&desired).Error
+	return desired, err
+}
+
+func applyNodeClientDelete(ctx context.Context, rt runtime.Runtime, row model.NodePendingClientDelete) error {
+	db := database.GetDB().WithContext(ctx)
+	desired, err := nodeClientDeleteDesired(db, row.NodeId, row.Email)
+	if err != nil {
+		return err
+	}
+	if !desired {
+		if err := rt.DeleteClient(ctx, row.Email); err != nil {
+			_ = db.Model(&model.NodePendingClientDelete{}).
+				Where("node_id = ? AND email = ? AND generation = ?", row.NodeId, row.Email, row.Generation).
+				Update("last_attempt_at", time.Now().UnixNano()).Error
+			return err
+		}
+	}
+	return db.Where("node_id = ? AND email = ? AND generation = ?", row.NodeId, row.Email, row.Generation).
+		Delete(&model.NodePendingClientDelete{}).Error
+}
+
+// deliverNodeClientDeletes delivers a bounded page under the node turn. A
+// failure keeps the dirty state and blocks full rewrites that could readopt it.
+func deliverNodeClientDeletes(ctx context.Context, nodeID int, rt runtime.Runtime, _ nodeMoveFences) error {
+	if rt == nil {
+		return errors.New("node runtime is unavailable")
+	}
+	db := database.GetDB().WithContext(ctx)
+	var rows []model.NodePendingClientDelete
+	if err := db.Where("node_id = ?", nodeID).
+		Order("last_attempt_at, email").
+		Limit(nodeClientDeletePage).Find(&rows).Error; err != nil {
+		return err
+	}
+	for _, row := range rows {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if err := applyNodeClientDelete(ctx, rt, row); err != nil {
+			return err
+		}
+	}
+	var remaining int64
+	if err := db.Model(&model.NodePendingClientDelete{}).Where("node_id = ?", nodeID).Count(&remaining).Error; err != nil {
+		return err
+	}
+	if remaining > 0 {
+		return ErrNodeClientDeletePending
+	}
+	return nil
+}

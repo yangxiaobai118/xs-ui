@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Alert,
@@ -30,6 +30,7 @@ import { BulkAddHostSchema, type BulkAddHostValues } from '@/schemas/api/host';
 import type { InboundOption } from '@/schemas/client';
 import { ALPN_OPTION, UTLS_FINGERPRINT } from '@/schemas/primitives';
 import { CipherSuitesSelect, selectTagRender } from '@/components/form';
+import HostAddressSelect from './HostAddressSelect';
 import DynamicEchHelper from '@/components/form/DynamicEchHelper';
 import { FormField, rhfZodValidate } from '@/components/form/rhf';
 import { useNodesQuery } from '@/api/queries/useNodesQuery';
@@ -143,6 +144,7 @@ export default function HostFormModal({
   const { t } = useTranslation();
   const { isMobile } = useMediaQuery();
   const methods = useForm<FormShape>({ defaultValues: defaultsFor(host) });
+  const hostAddressEdit = useRef<() => boolean>(() => true);
   const [messageApi, messageContextHolder] = message.useMessage();
   const [loading, setLoading] = useState(false);
   const [fetchingPin, setFetchingPin] = useState(false);
@@ -376,12 +378,10 @@ export default function HostFormModal({
                       tooltip={t('pages.hosts.hints.address')}
                       rules={{ validate: rhfZodValidate(BulkAddHostSchema.shape.hosts) }}
                     >
-                      <Select
-                        mode="tags"
-                        tagRender={selectTagRender}
+                      <HostAddressSelect
                         options={hostOptions}
-                        tokenSeparators={[',', ';', ' ']}
-                        placeholder="cdn.example.com, cdn2.example.com:443"
+                        commitEditRef={hostAddressEdit}
+                        validateEdit={() => void methods.trigger('hosts')}
                       />
                     </FormField>
                     {hasCidr && (

@@ -181,6 +181,9 @@ func runSerializedTxAdmitted(ctx context.Context, detachOnAdmit bool, fn func(tx
 		}
 		state := &serializedTx{}
 		err := database.GetDB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+			if err := database.LockPostgresWriter(tx); err != nil {
+				return err
+			}
 			ctx := context.WithValue(tx.Statement.Context, serializedTxContextKey{}, state)
 			return fn(tx.WithContext(ctx))
 		})
@@ -199,6 +202,8 @@ func runSerializedTxAdmitted(ctx context.Context, detachOnAdmit bool, fn func(tx
 type serializedTx struct {
 	createdClientEmails []string
 }
+
+func (s *serializedTx) markSettingsDirty(int) {}
 
 func serializedTxOf(tx *gorm.DB) *serializedTx {
 	if tx == nil || tx.Statement == nil || tx.Statement.Context == nil {
@@ -250,6 +255,11 @@ func submitTrafficWriteLaneContext(ctx context.Context, fn func() error, backgro
 	if ctx == nil {
 		ctx = context.Background()
 	}
+	end, allowed := beginDatabaseWork(true)
+	if !allowed {
+		return ErrDatabaseRestoring
+	}
+	defer end()
 	req := &trafficWriteRequest{apply: fn, done: make(chan error, 1)}
 
 	twMu.Lock()

@@ -1,6 +1,18 @@
 import { useCallback, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Badge, Button, Card, Dropdown, Modal, Space, Switch, Table, Tag, Tooltip } from 'antd';
+import {
+  Badge,
+  Button,
+  Card,
+  Descriptions,
+  Dropdown,
+  Modal,
+  Space,
+  Switch,
+  Table,
+  Tag,
+  Tooltip,
+} from 'antd';
 import type { BadgeProps } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import {
@@ -22,9 +34,13 @@ import {
   SafetyCertificateOutlined,
   TeamOutlined,
   ThunderboltOutlined,
+  LineChartOutlined,
 } from '@ant-design/icons';
 
 import NodeHistoryPanel from './NodeHistoryPanel';
+import NodeHistoryModal from './NodeHistoryModal';
+import { NetworkSpeedValues } from './NodeNetworkSpeed';
+import { liveTelemetry, useTelemetryClock } from './fleetTelemetry';
 import { routingRefusalText } from './sharedRouting';
 import type { NodeRecord } from '@/api/queries/useNodesQuery';
 import { isPanelUpdateAvailable } from '@/lib/panel-version';
@@ -33,6 +49,7 @@ import './NodeList.css';
 
 interface NodeListProps {
   nodes: NodeRecord[];
+  nodesUpdatedAt?: number;
   loading?: boolean;
   isMobile?: boolean;
   latestVersion?: string;
@@ -407,6 +424,7 @@ function useRelativeTime() {
 
 export default function NodeList({
   nodes,
+  nodesUpdatedAt,
   loading = false,
   isMobile = false,
   latestVersion = '',
@@ -426,9 +444,12 @@ export default function NodeList({
 }: NodeListProps) {
   const { t } = useTranslation();
   const relativeTime = useRelativeTime();
+  const samples = useMemo(() => nodes.map((node) => node.telemetry), [nodes]);
+  const now = useTelemetryClock(samples, nodesUpdatedAt);
 
   const [showAddress, setShowAddress] = useState(false);
   const [statsNode, setStatsNode] = useState<NodeRow | null>(null);
+  const [historyId, setHistoryId] = useState<number>();
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());
 
   const restartItems = useCallback(
@@ -457,6 +478,7 @@ export default function NodeList({
   const dataSource = useMemo<NodeRow[]>(() => {
     const toRow = (n: NodeRecord): NodeRow => ({
       ...n,
+      telemetry: liveTelemetry(n, now, nodesUpdatedAt),
       url: `${n.scheme}://${n.address}:${n.port}${n.basePath || '/'}`,
       key: n.transitive ? `t-${n.guid || ''}` : n.id,
     });
@@ -485,7 +507,7 @@ export default function NodeList({
       if (n.transitive && !added.has(`t-${n.guid || ''}`)) push(n);
     }
     return ordered;
-  }, [nodes]);
+  }, [nodes, nodesUpdatedAt, now]);
 
   function toggleExpanded(id: number) {
     setExpandedIds((prev) => {
@@ -515,6 +537,16 @@ export default function NodeList({
             </Tooltip>
           ) : (
             <Space>
+              <Tooltip title={t('pages.nodes.fleet.history')}>
+                <Button
+                  type="text"
+                  size="small"
+                  style={{ fontSize: 16 }}
+                  icon={<LineChartOutlined aria-hidden />}
+                  aria-label={t('pages.nodes.fleet.history')}
+                  onClick={() => setHistoryId(record.id)}
+                />
+              </Tooltip>
               <Tooltip title={t('pages.nodes.probe')}>
                 <Button
                   type="text"
@@ -709,6 +741,17 @@ export default function NodeList({
           formatUptime(record.uptimeSecs, !record.unavailableMetrics?.includes('uptime')),
       },
       {
+        title: t('pages.inbounds.traffic'),
+        align: 'center',
+        render: (_value, record) => (
+          <NetworkSpeedValues
+            up={record.telemetry?.netUp}
+            down={record.telemetry?.netDown}
+            uploadFirst
+          />
+        ),
+      },
+      {
         title: t('clients'),
         align: 'center',
         width: 180,
@@ -796,6 +839,7 @@ export default function NodeList({
   const nodeTable = useMemo(
     () => (
       <Table<NodeRow>
+        className="nodes-table"
         dataSource={dataSource}
         columns={columns}
         pagination={false}
@@ -831,6 +875,8 @@ export default function NodeList({
     ),
     [dataSource, columns, loading, selectedIds, onSelectionChange, t],
   );
+
+  const historyNode = nodes.find((node) => node.id === historyId && !node.transitive);
 
   return (
     <Card size="small" hoverable>
@@ -1138,6 +1184,30 @@ export default function NodeList({
       ) : (
         nodeTable
       )}
+      <NodeHistoryModal
+        node={historyNode}
+        onClose={() => setHistoryId(undefined)}
+        summary={
+          historyNode && (
+            <Descriptions
+              size="small"
+              column={2}
+              items={[
+                {
+                  key: 'status',
+                  label: t('pages.nodes.status'),
+                  children: <StatusText node={historyNode} />,
+                },
+                {
+                  key: 'latency',
+                  label: t('pages.nodes.latency'),
+                  children: historyNode.latencyMs ? `${historyNode.latencyMs} ms` : '—',
+                },
+              ]}
+            />
+          )
+        }
+      />
     </Card>
   );
 }

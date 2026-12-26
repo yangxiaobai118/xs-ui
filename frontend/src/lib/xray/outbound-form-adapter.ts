@@ -3,6 +3,7 @@ import { liftLegacyXDriveService } from '@/schemas/protocols/stream/xdrive';
 import { OutboundDomainStrategySchema } from '@/schemas/protocols/outbound';
 import { AmneziaWGOutboundSettingsSchema } from '@/schemas/protocols/outbound';
 import { normalizeOpenVPNServerName } from '@/schemas/protocols/outbound/openvpn';
+import { MULTIPLEX_PROTOCOLS, multiplexFromWire, multiplexToWire } from '@/lib/xray/multiplex';
 import { canEnableTlsFlow } from '@/lib/xray/protocol-capabilities';
 import {
   dropEmptyFinalMask,
@@ -23,7 +24,6 @@ import type {
   HysteriaOutboundFormSettings,
   MasqueOutboundFormSettings,
   LoopbackOutboundFormSettings,
-  MuxForm,
   OutboundFormSettings,
   OutboundFormValues,
   OutboundStreamFormValues,
@@ -348,6 +348,7 @@ function freedomFromWire(
     const network = Array.isArray(rr.network)
       ? rr.network.map((x) => asString(x)).join(',')
       : asString(rr.network);
+    const reply = asObject(rr.reply);
     return {
       action: (asString(rr.action, 'block') === 'allow'
         ? 'allow'
@@ -358,6 +359,8 @@ function freedomFromWire(
       // The deprecated blockDelay wins over delay, as it does in xray-core 26.11.9.
       delay: asString(rr.blockDelay) || asString(rr.delay),
       logLevel: asString(rr.logLevel),
+      replyType: responseTypeFromWire(reply.type),
+      customResponseData: asString(reply.customResponseData),
     };
   });
   // Legacy ipsBlocked → finalRule(block) backfill
@@ -371,6 +374,8 @@ function freedomFromWire(
         ip: ipsBlocked,
         delay: '',
         logLevel: '',
+        replyType: '',
+        customResponseData: '',
       });
     }
   }
@@ -401,11 +406,14 @@ function freedomFromWire(
   };
 }
 
+function responseTypeFromWire(value: unknown): BlackholeOutboundFormSettings['type'] {
+  return value === 'none' || value === 'http' || value === 'custom' ? value : '';
+}
+
 function blackholeFromWire(raw: Raw): BlackholeOutboundFormSettings {
   const response = asObject(raw.response);
-  const t = asString(response.type);
   return {
-    type: t === 'none' || t === 'http' || t === 'custom' ? t : '',
+    type: responseTypeFromWire(response.type),
     customResponseData: asString(response.customResponseData),
   };
 }
@@ -550,19 +558,6 @@ function amneziawgToWire(s: AmneziaWGOutboundFormSettings): Raw {
   return out;
 }
 
-function muxFromWire(raw: unknown): MuxForm {
-  const m = asObject(raw);
-  return {
-    enabled: asBool(m.enabled),
-    concurrency: asNumber(m.concurrency, 8),
-    xudpConcurrency: asNumber(m.xudpConcurrency, 16),
-    xudpProxyUDP443: ((): MuxForm['xudpProxyUDP443'] => {
-      const s = asString(m.xudpProxyUDP443, 'reject');
-      return (['reject', 'allow', 'skip'].includes(s) ? s : 'reject') as MuxForm['xudpProxyUDP443'];
-    })(),
-  };
-}
-
 export interface RawOutboundRow {
   tag?: string;
   protocol?: string;
@@ -602,7 +597,7 @@ export function rawOutboundToFormValues(raw: RawOutboundRow): OutboundFormValues
   const sendThrough = asString(raw.sendThrough);
   const targetStrategy = targetStrategyFromWire(raw.targetStrategy);
   const freedomStrategy = freedomDomainStrategyFromWire(raw);
-  const mux = muxFromWire(raw.mux);
+  const multiplex = multiplexFromWire(settings.multiplex, raw.mux);
   const hasStream =
     raw.streamSettings &&
     typeof raw.streamSettings === 'object' &&
@@ -686,7 +681,7 @@ export function rawOutboundToFormValues(raw: RawOutboundRow): OutboundFormValues
     // The freedom card owns the strategy for freedom, so the shared root field
     // stays empty and cannot disagree with what the card is showing.
     targetStrategy: protocol === 'freedom' ? '' : placed.targetStrategy,
-    mux,
+    multiplex,
     streamSettings: placed.streamSettings,
   };
 }
@@ -852,9 +847,16 @@ function freedomToWire(s: FreedomOutboundFormSettings) {
             ip: r.ip.length > 0 ? r.ip : undefined,
             delay: r.action === 'block' && r.delay ? r.delay : undefined,
             logLevel: r.action === 'block' && r.logLevel ? r.logLevel : undefined,
+            reply:
+              r.action === 'block' ? responseToWire(r.replyType, r.customResponseData) : undefined,
           }))
         : undefined,
   };
+}
+
+function responseToWire(type: string | undefined, customResponseData: string) {
+  if (!type) return undefined;
+  return type === 'custom' ? { type, customResponseData } : { type };
 }
 
 function blackholeToWire(s: BlackholeOutboundFormSettings) {
@@ -902,8 +904,6 @@ function loopbackToWire(s: LoopbackOutboundFormSettings) {
   return result;
 }
 
-// canEnableMux mirrors the legacy Outbound.canEnableMux().
-const MUX_PROTOCOLS = new Set(['vmess', 'vless', 'trojan', 'shadowsocks', 'http', 'socks']);
 const STREAM_PROTOCOLS = new Set(['vmess', 'vless', 'trojan', 'shadowsocks', 'hysteria', 'masque']);
 
 function dropEmptyStrings(obj: Raw): Raw {
@@ -941,8 +941,8 @@ export function effectiveVlessFlow(
   return allowed ? settings.flow : '';
 }
 
-function muxAllowed(values: OutboundFormValues): boolean {
-  if (!MUX_PROTOCOLS.has(values.protocol)) return false;
+function multiplexAllowed(values: OutboundFormValues): boolean {
+  if (!MULTIPLEX_PROTOCOLS.has(values.protocol)) return false;
   const flow =
     values.protocol === 'vless' ? effectiveVlessFlow(values.settings, values.streamSettings) : '';
   if (flow) return false;
@@ -1063,11 +1063,8 @@ export function formValuesToWirePayload(values: OutboundFormValues): WireOutboun
   }
 
   if (values.sendThrough) result.sendThrough = values.sendThrough;
-  // mux may be absent when the modal didn't render the Mux switch (non-
-  // stream protocols or when isMuxAllowed gated it out). validateFields()
-  // only returns registered fields, so values.mux can be undefined.
-  if (values.mux?.enabled && muxAllowed(values)) {
-    result.mux = values.mux;
-  }
+  // The modal registers no multiplex field when isMultiplexAllowed gates it out.
+  const multiplex = values.multiplex && multiplexToWire(values.multiplex);
+  if (multiplex && multiplexAllowed(values)) settings.multiplex = multiplex;
   return result;
 }

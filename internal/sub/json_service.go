@@ -19,6 +19,7 @@ import (
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/maskcompat"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/random"
 	wgutil "github.com/yangxiaobai118/xs-ui/v3/internal/util/wireguard"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service"
 )
 
 //go:embed default.json
@@ -442,8 +443,23 @@ func validProbeURL(s string) bool {
 	return u.Scheme == "http" || u.Scheme == "https"
 }
 
-func (s *SubJsonService) balancerObservatory(prefix string) map[string]any {
-	o := s.observatory
+func (s *SubJsonService) balancerObservatory(prefix string, balancer *model.SubBalancer) map[string]any {
+	resolved := service.ResolveSubBalancerObservatory(service.SubBalancerObservatoryConfig{
+		Destination:  s.observatory.Destination,
+		Connectivity: s.observatory.Connectivity,
+		Interval:     s.observatory.Interval,
+		Sampling:     s.observatory.Sampling,
+		Timeout:      s.observatory.Timeout,
+		HTTPMethod:   s.observatory.HTTPMethod,
+	}, balancer.Observatory)
+	o := subBalancerObservatoryConfig{
+		Destination:  resolved.Destination,
+		Connectivity: resolved.Connectivity,
+		Interval:     resolved.Interval,
+		Sampling:     resolved.Sampling,
+		Timeout:      resolved.Timeout,
+		HTTPMethod:   resolved.HTTPMethod,
+	}
 	return map[string]any{
 		"subjectSelector": []string{prefix},
 		"pingConfig": map[string]any{
@@ -723,7 +739,7 @@ func (s *SubJsonService) buildBalancerConfig(balancer *model.SubBalancer, entrie
 	// leastPing/leastLoad require a burst observatory (Xray refuses to start
 	// them without one); fallbackTag above covers the probe-outage case.
 	if isObservatory {
-		newConfigJson["burstObservatory"] = s.balancerObservatory(prefix)
+		newConfigJson["burstObservatory"] = s.balancerObservatory(prefix, balancer)
 	}
 
 	config, _ := json.MarshalIndent(newConfigJson, "", "  ")
@@ -732,7 +748,18 @@ func (s *SubJsonService) buildBalancerConfig(balancer *model.SubBalancer, entrie
 
 func (s *SubJsonService) getConfig(subReq *SubService, inbound *model.Inbound, client model.Client, host string) []json_util.RawMessage {
 	var newJsonArray []json_util.RawMessage
+	ssState := service.ShadowsocksRealityInvalid
+	if inbound.Protocol == model.Shadowsocks {
+		state, err := service.ClassifyShadowsocksReality(inbound)
+		if err != nil || (state != service.ShadowsocksRealityOrdinary && state != service.ShadowsocksRealityProtected) {
+			return nil
+		}
+		ssState = state
+	}
 	stream := s.streamData(inbound.StreamSettings, subKey(client))
+	if inbound.Protocol == model.Shadowsocks && ssState == service.ShadowsocksRealityOrdinary {
+		dropInactiveShadowsocksReality(stream)
+	}
 
 	// When externalProxy is empty the JSON config falls back to a
 	// synthetic one whose `dest` is the host the client connects to.
@@ -769,10 +796,15 @@ func (s *SubJsonService) getConfig(subReq *SubService, inbound *model.Inbound, c
 
 	delete(stream, "externalProxy")
 	network, _ := stream["network"].(string)
+	originalSecurity, _ := stream["security"].(string)
 
 	for _, ep := range externalProxies {
 		extPrxy, ok := ep.(map[string]any)
 		if !ok {
+			continue
+		}
+		forceTls, _ := extPrxy["forceTls"].(string)
+		if inbound.Protocol == model.Shadowsocks && originalSecurity == "reality" && (forceTls == "none" || forceTls == "tls") {
 			continue
 		}
 		// Expand the host's {{VAR}} remark template for this client (no-op for
@@ -783,7 +815,6 @@ func (s *SubJsonService) getConfig(subReq *SubService, inbound *model.Inbound, c
 			inbound.Port = int(port)
 		}
 		newStream := cloneStreamForExternalProxy(stream)
-		forceTls, _ := extPrxy["forceTls"].(string)
 		switch forceTls {
 		case "tls":
 			if newStream["security"] != "tls" {
@@ -863,6 +894,16 @@ func (s *SubJsonService) getConfig(subReq *SubService, inbound *model.Inbound, c
 	}
 
 	return newJsonArray
+}
+
+// dropInactiveShadowsocksReality keeps server-only REALITY blocks out of an
+// ordinary Shadowsocks client stream.
+func dropInactiveShadowsocksReality(stream map[string]any) {
+	for key := range stream {
+		if strings.EqualFold(key, "realitySettings") {
+			delete(stream, key)
+		}
+	}
 }
 
 func (s *SubJsonService) streamData(stream string, clientKey string) map[string]any {
@@ -1095,51 +1136,34 @@ func muxWithoutTCP(mux string) json_util.RawMessage {
 }
 
 func (s *SubJsonService) genServer(subReq *SubService, inbound *model.Inbound, streamSettings json_util.RawMessage, client model.Client, mux string) json_util.RawMessage {
-	outbound := Outbound{}
-
-	serverData := make([]ServerSetting, 1)
-	serverData[0] = ServerSetting{
-		Address:  inbound.Listen,
-		Port:     inbound.Port,
-		Level:    8,
-		Password: client.Password,
+	settings := map[string]any{
+		"address":  inbound.Listen,
+		"port":     inbound.Port,
+		"password": client.Password,
+		"level":    8,
 	}
-
 	if inbound.Protocol == model.Shadowsocks {
 		inboundSettings := subReq.linkSettings(inbound)
 		method, _ := inboundSettings["method"].(string)
-		serverData[0].Method = method
+		settings["method"] = method
 
 		// server password in multi-user 2022 protocols
 		if strings.HasPrefix(method, "2022") {
 			if serverPassword, ok := inboundSettings["password"].(string); ok {
-				serverData[0].Password = fmt.Sprintf("%s:%s", serverPassword, client.Password)
+				settings["password"] = fmt.Sprintf("%s:%s", serverPassword, client.Password)
 			}
 		}
 	}
 
-	outbound.Protocol = string(inbound.Protocol)
-	outbound.Tag = "proxy"
+	// Flat like genVnext and genVless: xray-core 26.12.22 (#7599) refuses the "servers" list.
+	outbound := Outbound{
+		Protocol:       string(inbound.Protocol),
+		Tag:            "proxy",
+		StreamSettings: streamSettings,
+		Settings:       settings,
+	}
 	if mux != "" {
 		outbound.Mux = json_util.RawMessage(mux)
-	}
-	outbound.StreamSettings = streamSettings
-
-	// Wrap the endpoint in a "servers" array (the standard Xray schema for
-	// Shadowsocks/Trojan outbounds). The flat top-level form only parses on very
-	// recent xray-core; older bundled cores (e.g. in v2rayN) reject it, so SS
-	// links fail to connect. See genVnext/genVless for the VMess/VLESS shape.
-	server := map[string]any{
-		"address":  serverData[0].Address,
-		"port":     serverData[0].Port,
-		"password": serverData[0].Password,
-		"level":    8,
-	}
-	if inbound.Protocol == model.Shadowsocks {
-		server["method"] = serverData[0].Method
-	}
-	outbound.Settings = map[string]any{
-		"servers": []any{server},
 	}
 
 	result, _ := json.MarshalIndent(outbound, "", "  ")

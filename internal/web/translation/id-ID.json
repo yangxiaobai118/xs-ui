@@ -132,7 +132,8 @@
     "themeSystem": "Sistem",
     "singbox": "Sing-box",
     "nginx": "Nginx",
-    "ops": "Operations"
+    "ops": "Operations",
+    "sponsors": "Sponsor"
   },
   "pages": {
     "login": {
@@ -803,7 +804,9 @@
         "h2MaxFrameSizeHelp": "Frame HTTP/2 terbesar yang diterima server, dalam byte (16384–16777215). Banyak klien menyiapkan buffer hingga 512 KiB per aliran unggah sesuai nilai ini, jadi 16384 menurunkan penggunaan memori klien, terutama di iOS. Frame yang lebih kecil menambah sedikit overhead saat unggah. Membutuhkan Xray 26.10.31 atau lebih baru. Tidak berpengaruh pada HTTP/3 atau di belakang reverse proxy atau CDN.",
         "h2MaxFrameSizeInvalid": "Masukkan bilangan bulat dari 16384 hingga 16777215, atau kosongkan.",
         "tunGuid": "GUID adaptor",
-        "tunGuidTooltip": "Khusus Windows: GUID untuk adaptor Wintun baru. Adaptor yang sudah memakai nama ini digunakan kembali dengan GUID-nya sendiri. Kosong berarti GUID diturunkan dari nama."
+        "tunGuidTooltip": "Khusus Windows: GUID untuk adaptor Wintun baru. Adaptor yang sudah memakai nama ini digunakan kembali dengan GUID-nya sendiri. Kosong berarti GUID diturunkan dari nama.",
+        "shadowsocksRealityTcpOnly": "Shadowsocks REALITY mengharuskan jaringan Shadowsocks hanya TCP. UDP native tidak dilindungi REALITY.",
+        "shadowsocksRealityJsonOnly": "Shadowsocks REALITY hanya didistribusikan melalui langganan JSON Xray. Ekspor ss://, QR, Clash/Mihomo, dan URI lain menghilangkan inbound ini alih-alih menurunkannya."
       },
       "info": {
         "mode": "Mode",
@@ -822,7 +825,10 @@
         "peerNumber": "Peer {n}",
         "peerNumberConfig": "Konfig Peer {n}",
         "showCredentials": "Show credentials",
-        "hideCredentials": "Hide credentials"
+        "hideCredentials": "Hide credentials",
+        "exportAllPeers": "Ekspor semua peer",
+        "proxyEndpoint": "Alamat dan port proksi",
+        "remoteDnsHint": "Pada klien yang mendukungnya, gunakan socks5h:// agar proksi menerjemahkan nama domain untuk perutean berbasis domain."
       },
       "sniffingDestOverride": "Penggantian tujuan",
       "advancedTitle": "Pengaturan Lanjutan",
@@ -895,7 +901,9 @@
         "invalid": "Permintaan tidak valid atau inbound tidak didukung.",
         "conflict": "Inbound atau dependensinya bentrok dengan tujuan.",
         "changed": "Inbound berubah atau sedang dipindahkan."
-      }
+      },
+      "detachNodePending": "Node akan menyinkronkan perubahan ini.",
+      "detachSelectAll": "Pilih semua klien terpasang"
     },
     "clients": {
       "tabBasics": "Dasar",
@@ -1214,7 +1222,8 @@
       "fieldGroup": "Grup",
       "changes": "Perubahan",
       "resetColumnWidths": "Atur ulang lebar kolom",
-      "resizeColumn": "Ubah lebar kolom {column}"
+      "resizeColumn": "Ubah lebar kolom {column}",
+      "subLinksUnavailable": "{count} klien terpilih tidak dapat diverifikasi. Tautannya tidak disertakan."
     },
     "groups": {
       "name": "Nama",
@@ -1259,7 +1268,9 @@
       "hostRules": "Host rules",
       "hostRulesHint": "Select the host rules every client in this group should receive. These replace the inbound's default host pool for members; other clients are unaffected.",
       "hostRulesPlaceholder": "Select host rules",
-      "hostRulesSaved": "Host rules updated for {name}."
+      "hostRulesSaved": "Host rules updated for {name}.",
+      "selectAllMatching": "Pilih semua klien yang cocok",
+      "selectionLimit": "Batasi pilihan atau pengecualian hingga {count}."
     },
     "nodes": {
       "restartXray": "Mulai ulang Xray",
@@ -1395,7 +1406,8 @@
         "noSyncStateTip": "Status sinkronisasi tidak dilaporkan."
       },
       "fleet": {
-        "connectionDetails": "Detail koneksi"
+        "connectionDetails": "Detail koneksi",
+        "history": "Riwayat"
       },
       "routing": {
         "title": "Perutean bersama",
@@ -1413,7 +1425,10 @@
           "removing": "Menghapus",
           "failed": "Ditolak"
         }
-      }
+      },
+      "apiTokenReplace": "Ganti Token API",
+      "networkSpeed": "Kecepatan jaringan",
+      "onlineIncomplete": "Jumlah daring seluruh node belum lengkap"
     },
     "settings": {
       "defaultTag": "Bawaan",
@@ -1871,7 +1886,12 @@
           "httpMethod": "Metode HTTP",
           "httpMethodDesc": "Metode yang dipakai untuk permintaan probe.",
           "note": "Penyeimbang leastPing/leastLoad selalu membawa burstObservatory. Sakelar ini menyesuaikan parameter probe-nya — matikan untuk memakai bawaan default. Perubahan berlaku setelah panel dimulai ulang."
-        }
+        },
+        "errObservatoryDestination": "URL probe harus berupa URL http(s) absolut",
+        "errObservatoryInterval": "Interval probe harus berupa durasi minimal 60s, mis. 1m",
+        "errObservatorySampling": "Pengambilan sampel harus berupa bilangan bulat dari 1 sampai 1000",
+        "observatoryOverride": "Ambil alih pengaturan probe",
+        "observatoryOverrideHelp": "Hanya untuk Ping terendah / Beban terendah: mengganti parameter probe seluruh panel (tab Observatory) untuk balancer ini. Biarkan kolom kosong untuk memakai nilai panel. Placeholder menampilkan nilai yang dipakai."
       },
       "subCalendarExpireInclusive": "Month-end subscription expiry display",
       "subCalendarExpireInclusiveDesc": "Default off. For clients renewing on day 1 with a midnight cutoff in the panel timezone, report the previous month's last second in subscription expiry headers. Actual cutoff and renewals are unchanged. Clients use their own timezone and may consider the subscription expired one second early.",
@@ -2137,7 +2157,9 @@
       "inboundListOrderOptionPort": "Port",
       "inboundListOrderOptionProtocol": "Protokol",
       "inboundListOrderOptionSubSortIndex": "Urutan langganan",
-      "subHappPresetRussia": "Bypass Rusia"
+      "subHappPresetRussia": "Bypass Rusia",
+      "externalTrafficInformInterval": "Interval pemberitahuan lalu lintas eksternal (detik)",
+      "restartXrayOnClientDepleted": "Mulai ulang Xray saat kuota klien habis atau kedaluwarsa"
     },
     "xray": {
       "save": "Simpan",
@@ -2336,7 +2358,14 @@
         "tcpKeepAliveIdleS": "TCP keep-alive idle (d)",
         "masqueWarpDesc": "Terhubung ke Cloudflare WARP melalui MASQUE dengan kunci ECDSA P-256 yang terdaftar; host dan path default ke endpoint Cloudflare.",
         "masqueWarpPublicKey": "Kunci publik endpoint",
-        "masqueWarpAddress": "Alamat terowongan"
+        "masqueWarpAddress": "Alamat terowongan",
+        "multiplex": "Multiplex",
+        "multiplexHint": "Membawa beberapa koneksi di dalam satu koneksi tunnel. Dibaca oleh xray-core 26.12.22 dan yang lebih baru; core yang lebih lama mengabaikannya.",
+        "maxInnerConns": "Maks. koneksi dalam",
+        "maxInnerConnsHint": "Jumlah koneksi yang dibawa satu tunnel secara bersamaan. 0 mematikannya untuk TCP. UDP memakai pool ini selama batas XUDP bernilai 0.",
+        "xudpMaxInnerConns": "Maks. koneksi dalam XUDP",
+        "xudpMaxReuseTimes": "Maks. penggunaan ulang XUDP",
+        "pinnedSha256Invalid": "Setiap pin harus berupa SHA-256 heksadesimal 64 karakter (titik dua diperbolehkan), dipisahkan koma."
       },
       "outbound": {
         "tag": "Tag",
@@ -2356,7 +2385,10 @@
         "server": "Server",
         "city": "Kota",
         "allCities": "Semua Kota",
-        "moveToTop": "Pindahkan ke atas"
+        "moveToTop": "Pindahkan ke atas",
+        "bulkDelete": "Hapus yang dipilih",
+        "bulkDeleteTitle": "Hapus {count} outbound?",
+        "bulkDeleteStale": "Daftar outbound berubah. Tinjau pilihan dan konfirmasi lagi."
       },
       "outboundSub": {
         "manage": "Langganan",
@@ -2416,7 +2448,15 @@
         "outboundUpdated": "Outbound PIA diperbarui",
         "addedServers": "Server yang ditambahkan",
         "alreadyAdded": "Server ini sudah ada di daftar outbound. Gunakan {reset} untuk memperbarui kuncinya.",
-        "provisionFailed": "Gagal membuat outbound PIA. Coba lagi."
+        "provisionFailed": "Gagal membuat outbound PIA. Coba lagi.",
+        "automaticRenewal": "Pembaruan otomatis",
+        "clearSavedCredentials": "Hapus kredensial PIA tersimpan",
+        "disableRenewal": "Nonaktifkan pembaruan otomatis",
+        "enableAutoRenew": "Simpan kata sandi (terenkripsi) untuk pembaruan token otomatis",
+        "renewalDisabled": "Nonaktif (masuk kembali dengan mencentang pembaruan otomatis untuk mengaktifkan)",
+        "renewalEnabled": "Aktif (kredensial terenkripsi)",
+        "renewalNotice": "Token manajemen PIA kedaluwarsa setelah 24 jam. Secara bawaan login hanya menyimpan token; aktifkan pembaruan otomatis di bawah (memerlukan NODE_TOKEN_ENCRYPTION) untuk menyimpan kata sandi terenkripsi, yang dapat dihapus kapan saja tanpa keluar.",
+        "renewalUnavailable": "Tidak tersedia (aktifkan NODE_TOKEN_ENCRYPTION di server)"
       },
       "tabBalancerSettings": "Pengaturan Balancer",
       "tabObservatory": "Observatory",
@@ -2839,7 +2879,13 @@
         "badTag": "Tag tidak valid",
         "badVlessRoute": "Masukkan satu angka antara 0 dan 65535"
       },
-      "dragToReorder": "Seret untuk mengurutkan ulang {name}"
+      "dragToReorder": "Seret untuk mengurutkan ulang {name}",
+      "addressActions": {
+        "copy": "Salin {address}",
+        "duplicate": "Alamat ini sudah ada dalam daftar.",
+        "edit": "Edit {address}",
+        "single": "Masukkan satu alamat."
+      }
     },
     "singbox": {
       "tag": "Tag",
@@ -3058,6 +3104,15 @@
       "snapshotRetentionCount": "Snapshots to keep (0 = all)",
       "auditRetentionDaysHint": "Audit entries older than this are deleted every 6 hours. 0 keeps them forever.",
       "snapshotRetentionCountHint": "Only the newest N snapshots are kept; older files are deleted every 6 hours. 0 keeps all."
+    },
+    "sponsors": {
+      "tag": "Sponsor",
+      "visit": "Kunjungi",
+      "title": "Sponsor",
+      "intro": "Perusahaan yang mendukung pengembangan 3X-UI. Tautan sponsor dibuka di tab baru.",
+      "become": "Jadi sponsor",
+      "yourBrand": "Merek Anda di sini",
+      "yourBrandText": "Tampilkan perusahaan Anda kepada ribuan admin server yang membuka 3X-UI setiap hari."
     }
   },
   "tgbot": {
@@ -3448,5 +3503,6 @@
     "title": "Perubahan belum disimpan",
     "discardMessage": "Anda memiliki perubahan yang belum disimpan. Tinggalkan halaman ini dan buang perubahan?",
     "leave": "Tinggalkan"
-  }
+  },
+  "qrTooLong": "Terlalu panjang untuk ditampilkan sebagai kode QR. Salin atau unduh filenya."
 }

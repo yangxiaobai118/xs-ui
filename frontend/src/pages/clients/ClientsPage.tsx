@@ -58,6 +58,8 @@ import { activateOnKey } from '@/utils/a11y';
 import { useTheme } from '@/hooks/useTheme';
 import { delayedDaysLabel, delayedStartText } from '@/lib/clients/delayed-start';
 import { formatInboundLabel } from '@/lib/inbounds/label';
+import { isRowInfoClick } from './rowClick';
+import { useClientSelection } from './useClientSelection';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useWebSocket } from '@/hooks/useWebSocket';
 import { useClients } from '@/hooks/useClients';
@@ -421,7 +423,6 @@ export default function ClientsPage() {
   const [bulkGroupOpen, setBulkGroupOpen] = useState(false);
   const [bulkAttachOpen, setBulkAttachOpen] = useState(false);
   const [bulkDetachOpen, setBulkDetachOpen] = useState(false);
-  const [selectedRowKeys, setSelectedRowKeys] = useState<string[]>([]);
 
   const [textOpen, setTextOpen] = useState(false);
   const [textTitle, setTextTitle] = useState('');
@@ -628,6 +629,12 @@ export default function ClientsPage() {
   // of the file (table dataSource, mobile cards, select-all) doesn't need
   // a rename.
   const filteredClients = clients;
+  const pageRows = useMemo(
+    () => new Map(filteredClients.map((client) => [client.email, client])),
+    [filteredClients],
+  );
+  const { selectedRowKeys, setSelectedRowKeys, selectPage, pageAllSelected, pageSomeSelected } =
+    useClientSelection(pageRows);
 
   // Sort is server-side now; the page already arrives in the requested
   // order, so we just hand it through.
@@ -783,6 +790,15 @@ export default function ClientsPage() {
       setInfoOpen(true);
     },
     [hydrate],
+  );
+
+  const onRow = useCallback<NonNullable<TableProps<ClientRecord>['onRow']>>(
+    (record) => ({
+      onClick: (e) => {
+        if (isRowInfoClick(e)) void onShowInfo(record.email);
+      },
+    }),
+    [onShowInfo],
   );
 
   const onShowQr = useCallback(
@@ -1362,13 +1378,11 @@ export default function ClientsPage() {
   }
 
   function selectAll(checked: boolean) {
-    setSelectedRowKeys(checked ? filteredClients.map((c) => c.email) : []);
+    selectPage(checked);
   }
 
-  const allSelected =
-    filteredClients.length > 0 && selectedRowKeys.length === filteredClients.length;
-  const someSelected =
-    selectedRowKeys.length > 0 && selectedRowKeys.length < filteredClients.length;
+  const allSelected = pageAllSelected;
+  const someSelected = pageSomeSelected;
 
   const isOnlyBucket = (bucket: string) =>
     filters.buckets.length === 1 && filters.buckets[0] === bucket;
@@ -1815,6 +1829,7 @@ export default function ClientsPage() {
                           rowKey="email"
                           rowSelection={rowSelection}
                           rowClassName={rowClassName}
+                          onRow={onRow}
                           pagination={tablePagination}
                           size="small"
                           tableLayout="fixed"

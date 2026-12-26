@@ -358,7 +358,7 @@ describe('OutboundFormModal', () => {
     );
     expect(formItemByLabel('Transmission')?.textContent).toContain('WebSocket');
     expect(formItemByLabel('Flow')).toBeUndefined();
-    expect(formItemByLabel('Mux')).toBeDefined();
+    expect(formItemByLabel('Multiplex')).toBeDefined();
     ws.unmount();
 
     const xhttp = await openModal(
@@ -447,6 +447,13 @@ describe('OutboundFormModal', () => {
             users: [{ id: 'c9f0c2d0-0000-4000-8000-000000000000', encryption: 'none' }],
           },
         ],
+        multiplex: {
+          maxInnerConns: 32,
+          xudpMaxInnerConns: 16,
+          xudpProxyUDP443: 'skip',
+          maxReuseTimes: 256,
+          xudpMaxReuseTimes: 512,
+        },
       },
       streamSettings: { network: 'tcp', security: 'none' },
     };
@@ -492,7 +499,7 @@ describe('OutboundFormModal', () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
     const payload = onConfirm.mock.calls[0][0] as {
       streamSettings: Record<string, unknown>;
-      mux?: Record<string, unknown>;
+      settings: { multiplex?: Record<string, unknown> };
     };
     expect(payload.streamSettings).toMatchObject({
       network: 'xdrive',
@@ -502,8 +509,14 @@ describe('OutboundFormModal', () => {
         secrets: ['id.apps.googleusercontent.com', 'client-secret', 'refresh-token'],
       },
     });
-    // xray-core 26.10.17 (#7182) refuses an XDRIVE client without Mux.
-    expect(payload.mux).toMatchObject({ enabled: true });
+    // The core refuses "skip" on XDRIVE (validateXDrive), so choosing the transport drops it.
+    expect(payload.settings.multiplex).toEqual({
+      maxInnerConns: 32,
+      xudpMaxInnerConns: 16,
+      xudpProxyUDP443: 'reject',
+      maxReuseTimes: 256,
+      xudpMaxReuseTimes: 512,
+    });
   });
 });
 

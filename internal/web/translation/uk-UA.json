@@ -132,7 +132,8 @@
     "themeSystem": "Системна",
     "singbox": "Sing-box",
     "nginx": "Nginx",
-    "ops": "Operations"
+    "ops": "Operations",
+    "sponsors": "Спонсори"
   },
   "pages": {
     "login": {
@@ -803,7 +804,9 @@
         "h2MaxFrameSizeHelp": "Найбільший кадр HTTP/2, який приймає сервер, у байтах (16384–16777215). Багато клієнтів виділяють під нього буфер до 512 КіБ на кожен потік надсилання, тому 16384 зменшує використання пам’яті клієнтами, особливо на iOS. Що менший кадр, то більше накладних витрат під час надсилання. Потрібен Xray 26.10.31 або новіший. Не діє з HTTP/3 та за зворотним проксі або CDN.",
         "h2MaxFrameSizeInvalid": "Введіть ціле число від 16384 до 16777215 або залиште поле порожнім.",
         "tunGuid": "GUID адаптера",
-        "tunGuidTooltip": "Лише Windows: GUID, з яким створюється новий адаптер Wintun. Наявний адаптер із цією назвою використовується зі своїм GUID. Порожньо — GUID обчислюється з назви."
+        "tunGuidTooltip": "Лише Windows: GUID, з яким створюється новий адаптер Wintun. Наявний адаптер із цією назвою використовується зі своїм GUID. Порожньо — GUID обчислюється з назви.",
+        "shadowsocksRealityTcpOnly": "Shadowsocks REALITY вимагає, щоб мережа Shadowsocks була лише TCP. Рідний UDP не захищається REALITY.",
+        "shadowsocksRealityJsonOnly": "Shadowsocks REALITY розповсюджується лише через JSON-підписку Xray. Експорт ss://, QR, Clash/Mihomo та інших URI пропускає цей inbound замість зниження захисту."
       },
       "info": {
         "mode": "Режим",
@@ -822,7 +825,10 @@
         "peerNumber": "Peer {n}",
         "peerNumberConfig": "Конфіг Peer {n}",
         "showCredentials": "Show credentials",
-        "hideCredentials": "Hide credentials"
+        "hideCredentials": "Hide credentials",
+        "exportAllPeers": "Експортувати всіх пірів",
+        "proxyEndpoint": "Адреса й порт проксі",
+        "remoteDnsHint": "У сумісних клієнтах використовуйте socks5h://, щоб проксі сам розпізнавав доменні імена та застосовував правила маршрутизації за доменами."
       },
       "sniffingDestOverride": "Перевизначення призначення",
       "advancedTitle": "Додаткові налаштування",
@@ -895,7 +901,9 @@
         "invalid": "Недійсний запит або непідтримуваний вхід.",
         "conflict": "Вхід або його залежності конфліктують із призначенням.",
         "changed": "Вхід змінився або вже переноситься."
-      }
+      },
+      "detachNodePending": "Вузол синхронізує ці зміни.",
+      "detachSelectAll": "Вибрати всіх прив’язаних клієнтів"
     },
     "clients": {
       "tabBasics": "Основні",
@@ -1214,7 +1222,8 @@
       "fieldGroup": "Група",
       "changes": "Зміни",
       "resetColumnWidths": "Скинути ширину стовпців",
-      "resizeColumn": "Змінити ширину стовпця «{column}»"
+      "resizeColumn": "Змінити ширину стовпця «{column}»",
+      "subLinksUnavailable": "Не вдалося перевірити вибраних клієнтів ({count}). Їхні посилання вилучено."
     },
     "groups": {
       "name": "Назва",
@@ -1259,7 +1268,9 @@
       "hostRules": "Host rules",
       "hostRulesHint": "Select the host rules every client in this group should receive. These replace the inbound's default host pool for members; other clients are unaffected.",
       "hostRulesPlaceholder": "Select host rules",
-      "hostRulesSaved": "Host rules updated for {name}."
+      "hostRulesSaved": "Host rules updated for {name}.",
+      "selectAllMatching": "Вибрати всіх відповідних клієнтів",
+      "selectionLimit": "Обмежте кількість вибраних або виключених клієнтів до {count}."
     },
     "nodes": {
       "restartXray": "Перезапустити Xray",
@@ -1395,7 +1406,8 @@
         "noSyncStateTip": "Стан синхронізації не повідомлено."
       },
       "fleet": {
-        "connectionDetails": "Відомості про з’єднання"
+        "connectionDetails": "Відомості про з’єднання",
+        "history": "Історія"
       },
       "routing": {
         "title": "Спільна маршрутизація",
@@ -1413,7 +1425,10 @@
           "removing": "Видалення",
           "failed": "Відхилено"
         }
-      }
+      },
+      "apiTokenReplace": "Замінити токен API",
+      "networkSpeed": "Швидкість мережі",
+      "onlineIncomplete": "Кількість онлайн для всіх вузлів неповна"
     },
     "settings": {
       "defaultTag": "Типово",
@@ -1871,7 +1886,12 @@
           "httpMethod": "HTTP-метод",
           "httpMethodDesc": "Метод запитів під час перевірок.",
           "note": "Балансувальники leastPing/leastLoad завжди мають burstObservatory. Цей перемикач налаштовує її параметри probe — вимкніть, щоб використовувати вбудовані значення за замовчуванням. Зміни застосовуються після перезапуску панелі."
-        }
+        },
+        "errObservatoryDestination": "URL перевірки має бути абсолютною http(s)-адресою",
+        "errObservatoryInterval": "Інтервал перевірок має бути не менше 60s, наприклад 1m",
+        "errObservatorySampling": "Вибірка має бути цілим числом від 1 до 1000",
+        "observatoryOverride": "Перевизначити параметри перевірки",
+        "observatoryOverrideHelp": "Лише для «Найменший ping» / «Найменше навантаження»: замінює загальні параметри перевірки (вкладка «Обсерваторія») для цього балансувальника. Залиште поле порожнім, щоб використовувати значення панелі. У заповнювачі показано поточне значення."
       },
       "subCalendarExpireInclusive": "Month-end subscription expiry display",
       "subCalendarExpireInclusiveDesc": "Default off. For clients renewing on day 1 with a midnight cutoff in the panel timezone, report the previous month's last second in subscription expiry headers. Actual cutoff and renewals are unchanged. Clients use their own timezone and may consider the subscription expired one second early.",
@@ -2137,7 +2157,9 @@
       "inboundListOrderOptionPort": "Порт",
       "inboundListOrderOptionProtocol": "Протокол",
       "inboundListOrderOptionSubSortIndex": "Як у підписці",
-      "subHappPresetRussia": "Обхід для Росії"
+      "subHappPresetRussia": "Обхід для Росії",
+      "externalTrafficInformInterval": "Інтервал зовнішніх сповіщень про трафік (секунди)",
+      "restartXrayOnClientDepleted": "Перезапускати Xray після вичерпання квоти або строку клієнта"
     },
     "xray": {
       "save": "Зберегти",
@@ -2336,7 +2358,14 @@
         "tcpKeepAliveIdleS": "TCP keep-alive idle (с)",
         "masqueWarpDesc": "Підключення до Cloudflare WARP через MASQUE із зареєстрованим ключем ECDSA P-256; host і path за замовчуванням вказують на кінцеву точку Cloudflare.",
         "masqueWarpPublicKey": "Відкритий ключ кінцевої точки",
-        "masqueWarpAddress": "Адреси тунелю"
+        "masqueWarpAddress": "Адреси тунелю",
+        "multiplex": "Multiplex",
+        "multiplexHint": "Передає кілька з'єднань усередині одного тунельного. Читають xray-core 26.12.22 і новіші; старіші ядра ігнорують.",
+        "maxInnerConns": "Макс. внутрішніх з'єднань",
+        "maxInnerConnsHint": "Скільки з'єднань тунель несе одночасно. 0 вимикає для TCP. UDP використовує цей самий пул, поки ліміт XUDP дорівнює 0.",
+        "xudpMaxInnerConns": "Макс. внутрішніх з'єднань XUDP",
+        "xudpMaxReuseTimes": "Макс. повторних використань XUDP",
+        "pinnedSha256Invalid": "Кожен пін — 64-символьний hex SHA-256 (двокрапки допустимі), піни розділяються комами."
       },
       "outbound": {
         "tag": "Тег",
@@ -2356,7 +2385,10 @@
         "server": "Сервер",
         "city": "Місто",
         "allCities": "Усі міста",
-        "moveToTop": "Перемістити вгору"
+        "moveToTop": "Перемістити вгору",
+        "bulkDelete": "Видалити вибране",
+        "bulkDeleteTitle": "Видалити вихідні підключення: {count}?",
+        "bulkDeleteStale": "Список вихідних підключень змінився. Перегляньте вибір і підтвердьте ще раз."
       },
       "outboundSub": {
         "manage": "Підписки",
@@ -2416,7 +2448,15 @@
         "outboundUpdated": "Вихідний PIA оновлено",
         "addedServers": "Додані сервери",
         "alreadyAdded": "Цей сервер уже в списку вихідних. Щоб оновити ключ, натисніть {reset}.",
-        "provisionFailed": "Не вдалося створити вихідний PIA. Спробуйте ще раз."
+        "provisionFailed": "Не вдалося створити вихідний PIA. Спробуйте ще раз.",
+        "automaticRenewal": "Автооновлення",
+        "clearSavedCredentials": "Очистити збережені облікові дані PIA",
+        "disableRenewal": "Вимкнути автооновлення",
+        "enableAutoRenew": "Запам’ятати пароль (у зашифрованому вигляді) для автооновлення токена",
+        "renewalDisabled": "Вимкнено (увійдіть знову з увімкненим автооновленням, щоб активувати)",
+        "renewalEnabled": "Увімкнено (зашифровані облікові дані)",
+        "renewalNotice": "Токени керування PIA діють 24 години. Типово вхід зберігає лише токен; увімкніть автооновлення нижче (потрібен NODE_TOKEN_ENCRYPTION), щоб зберегти зашифрований пароль, який можна стерти будь-коли без виходу.",
+        "renewalUnavailable": "Недоступно (увімкніть NODE_TOKEN_ENCRYPTION на сервері)"
       },
       "tabBalancerSettings": "Налаштування балансувальника",
       "tabObservatory": "Обсерваторія",
@@ -2839,7 +2879,13 @@
         "badTag": "Недійсний тег",
         "badVlessRoute": "Введіть одне число від 0 до 65535"
       },
-      "dragToReorder": "Перетягніть, щоб змінити порядок {name}"
+      "dragToReorder": "Перетягніть, щоб змінити порядок {name}",
+      "addressActions": {
+        "copy": "Копіювати {address}",
+        "duplicate": "Ця адреса вже є у списку.",
+        "edit": "Редагувати {address}",
+        "single": "Введіть одну адресу."
+      }
     },
     "singbox": {
       "tag": "Tag",
@@ -3058,6 +3104,15 @@
       "snapshotRetentionCount": "Snapshots to keep (0 = all)",
       "auditRetentionDaysHint": "Audit entries older than this are deleted every 6 hours. 0 keeps them forever.",
       "snapshotRetentionCountHint": "Only the newest N snapshots are kept; older files are deleted every 6 hours. 0 keeps all."
+    },
+    "sponsors": {
+      "tag": "Спонсор",
+      "visit": "Перейти",
+      "title": "Спонсори",
+      "intro": "Компанії, що підтримують розробку 3X-UI. Спонсорські посилання відкриваються в новій вкладці.",
+      "become": "Стати спонсором",
+      "yourBrand": "Тут може бути ваш бренд",
+      "yourBrandText": "Покажіть свою компанію тисячам адміністраторів серверів, які щодня відкривають 3X-UI."
     }
   },
   "tgbot": {
@@ -3448,5 +3503,6 @@
     "title": "Незбережені зміни",
     "discardMessage": "У вас є незбережені зміни. Залишити сторінку та скасувати їх?",
     "leave": "Залишити"
-  }
+  },
+  "qrTooLong": "Задовго для QR-коду. Скопіюйте або завантажте файл."
 }

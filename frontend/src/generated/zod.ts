@@ -3,17 +3,26 @@ import { z } from 'zod';
 export const BlockerCodeSchema = z.string();
 export type BlockerCode = z.infer<typeof BlockerCodeSchema>;
 
+export const CategorySchema = z.string();
+export type Category = z.infer<typeof CategorySchema>;
+
 export const CountsSchema = z.lazy(() => InboundSummaryCountsSchema);
 export type Counts = z.infer<typeof CountsSchema>;
 
 export const GeoKindSchema = z.string();
 export type GeoKind = z.infer<typeof GeoKindSchema>;
 
+export const MasterClientCertProviderSchema = z.unknown();
+export type MasterClientCertProvider = z.infer<typeof MasterClientCertProviderSchema>;
+
 export const ProcessStateSchema = z.string();
 export type ProcessState = z.infer<typeof ProcessStateSchema>;
 
 export const ProtocolSchema = z.string();
 export type Protocol = z.infer<typeof ProtocolSchema>;
+
+export const ReplicaRetireConflictSchema = z.string();
+export type ReplicaRetireConflict = z.infer<typeof ReplicaRetireConflictSchema>;
 
 export const RowSchema = z.lazy(() => InboundSummaryRowSchema);
 export type Row = z.infer<typeof RowSchema>;
@@ -35,6 +44,7 @@ export const AllSettingSchema = z.object({
   expireDiff: z.number().int().min(0),
   externalSubUserAgent: z.string(),
   externalTrafficInformEnable: z.boolean(),
+  externalTrafficInformInterval: z.number().int(),
   externalTrafficInformURI: z.string(),
   happLinkEnable: z.boolean(),
   inboundListOrder: z.string(),
@@ -73,6 +83,7 @@ export const AllSettingSchema = z.object({
   publicIpv6Override: z.string(),
   realityScanCandidates: z.string(),
   remarkTemplate: z.string(),
+  restartXrayOnClientDepleted: z.boolean().nullable().optional(),
   restartXrayOnClientDisable: z.boolean(),
   sessionMaxAge: z.number().int().min(1).max(525600),
   smtpCpu: z.number().int().min(0).max(100),
@@ -247,6 +258,7 @@ export const AllSettingViewSchema = z.object({
   expireDiff: z.number().int().min(0),
   externalSubUserAgent: z.string(),
   externalTrafficInformEnable: z.boolean(),
+  externalTrafficInformInterval: z.number().int(),
   externalTrafficInformURI: z.string(),
   happLinkEnable: z.boolean(),
   hasApiToken: z.boolean(),
@@ -295,6 +307,7 @@ export const AllSettingViewSchema = z.object({
   publicIpv6Override: z.string(),
   realityScanCandidates: z.string(),
   remarkTemplate: z.string(),
+  restartXrayOnClientDepleted: z.boolean().nullable().optional(),
   restartXrayOnClientDisable: z.boolean(),
   sessionMaxAge: z.number().int().min(1).max(525600),
   smtpCpu: z.number().int().min(0).max(100),
@@ -593,6 +606,11 @@ export const ClientChangeLogSchema = z.object({
 });
 export type ClientChangeLog = z.infer<typeof ClientChangeLogSchema>;
 
+export const ClientEmailSuggestionsSchema = z.object({
+  emails: z.array(z.string()),
+});
+export type ClientEmailSuggestions = z.infer<typeof ClientEmailSuggestionsSchema>;
+
 export const ClientInboundSchema = z.object({
   clientId: z.number().int(),
   createdAt: z.number().int(),
@@ -711,6 +729,13 @@ export const ClientSlimSchema = z.object({
 });
 export type ClientSlim = z.infer<typeof ClientSlimSchema>;
 
+export const ClientSubLinkIdentitySchema = z.object({
+  email: z.string(),
+  id: z.number().int(),
+  subId: z.string(),
+});
+export type ClientSubLinkIdentity = z.infer<typeof ClientSubLinkIdentitySchema>;
+
 export const ClientTrafficSchema = z.object({
   down: z.number().int(),
   email: z.string(),
@@ -767,6 +792,45 @@ export const ClientsSummarySchema = z.object({
   total: z.number().int(),
 });
 export type ClientsSummary = z.infer<typeof ClientsSummarySchema>;
+
+export const DetachCandidateSchema = z.object({
+  comment: z.string(),
+  email: z.string(),
+  enable: z.boolean(),
+  id: z.number().int(),
+  inScope: z.boolean(),
+});
+export type DetachCandidate = z.infer<typeof DetachCandidateSchema>;
+
+export const DetachCandidatePageSchema = z.object({
+  attached: z.number().int(),
+  items: z.array(z.lazy(() => DetachCandidateSchema)),
+  total: z.number().int(),
+});
+export type DetachCandidatePage = z.infer<typeof DetachCandidatePageSchema>;
+
+export const DetachJobStatusSchema = z.object({
+  error: z.string().optional(),
+  processed: z.number().int(),
+  result: z.lazy(() => DetachSelectionResultSchema).nullable().optional(),
+  running: z.boolean(),
+  total: z.number().int(),
+});
+export type DetachJobStatus = z.infer<typeof DetachJobStatusSchema>;
+
+export const DetachScopeSummarySchema = z.object({
+  scopeToken: z.string(),
+  total: z.number().int(),
+});
+export type DetachScopeSummary = z.infer<typeof DetachScopeSummarySchema>;
+
+export const DetachSelectionResultSchema = z.object({
+  detached: z.number().int(),
+  errors: z.number().int(),
+  nodePending: z.boolean().optional(),
+  skipped: z.number().int(),
+});
+export type DetachSelectionResult = z.infer<typeof DetachSelectionResultSchema>;
 
 export const ExternalLinkInputSchema = z.object({
   enable: z.boolean().nullable().optional(),
@@ -826,6 +890,34 @@ export const GeodataTokenIssueSchema = z.object({
   token: z.string(),
 });
 export type GeodataTokenIssue = z.infer<typeof GeodataTokenIssueSchema>;
+
+export const GroupClientPageSchema = z.object({
+  items: z.array(z.lazy(() => GroupClientRowSchema)),
+  maxId: z.number().int().optional(),
+  scopeToken: z.string().optional(),
+  total: z.number().int(),
+});
+export type GroupClientPage = z.infer<typeof GroupClientPageSchema>;
+
+export const GroupClientRowSchema = z.object({
+  comment: z.string(),
+  email: z.string(),
+  enable: z.boolean(),
+  group: z.string(),
+  id: z.number().int(),
+  inScope: z.boolean(),
+  subId: z.string(),
+});
+export type GroupClientRow = z.infer<typeof GroupClientRowSchema>;
+
+export const GroupClientSelectionSchema = z.object({
+  clientIds: z.array(z.number().int()).optional(),
+  excludedClientIds: z.array(z.number().int()).optional(),
+  mode: z.string(),
+  scopeToken: z.string().optional(),
+  search: z.string().optional(),
+});
+export type GroupClientSelection = z.infer<typeof GroupClientSelectionSchema>;
 
 export const HappLinkResultSchema = z.object({
   encryptedLink: z.string(),
@@ -959,6 +1051,25 @@ export const InboundSchema = z.object({
 });
 export type Inbound = z.infer<typeof InboundSchema>;
 
+export const InboundBadgeClientSchema = z.object({
+  comment: z.string(),
+  email: z.string(),
+});
+export type InboundBadgeClient = z.infer<typeof InboundBadgeClientSchema>;
+
+export const InboundBadgePageSchema = z.object({
+  available: z.boolean(),
+  hasMore: z.boolean(),
+  items: z.array(z.lazy(() => InboundBadgeClientSchema)),
+  observedAt: z.number().int(),
+  page: z.number().int(),
+  pageSize: z.number().int(),
+  revision: z.string(),
+  stale: z.boolean(),
+  total: z.number().int(),
+});
+export type InboundBadgePage = z.infer<typeof InboundBadgePageSchema>;
+
 export const InboundClientIpsSchema = z.object({
   clientEmail: z.string(),
   id: z.number().int(),
@@ -978,6 +1089,13 @@ export const InboundFallbackSchema = z.object({
   xver: z.number().int(),
 });
 export type InboundFallback = z.infer<typeof InboundFallbackSchema>;
+
+export const InboundInfoPageSchema = z.object({
+  inbound: z.lazy(() => InboundSchema).nullable().optional(),
+  peerOffset: z.number().int(),
+  totalPeers: z.number().int(),
+});
+export type InboundInfoPage = z.infer<typeof InboundInfoPageSchema>;
 
 export const InboundMovePreviewSchema = z.object({
   clientCount: z.number().int(),
@@ -1131,6 +1249,35 @@ export const MasterRoutingAckSchema = z.object({
 });
 export type MasterRoutingAck = z.infer<typeof MasterRoutingAckSchema>;
 
+export const MixedProxyAccountSchema = z.object({
+  number: z.number().int(),
+  pass: z.string(),
+  user: z.string(),
+});
+export type MixedProxyAccount = z.infer<typeof MixedProxyAccountSchema>;
+
+export const MixedProxyEndpointSchema = z.object({
+  address: z.string(),
+  links: z.array(z.lazy(() => MixedProxyLinkSchema)),
+});
+export type MixedProxyEndpoint = z.infer<typeof MixedProxyEndpointSchema>;
+
+export const MixedProxyLinkSchema = z.object({
+  account: z.number().int(),
+  http: z.string(),
+  plain: z.string(),
+  socks5: z.string(),
+  socks5h: z.string(),
+  telegram: z.string(),
+});
+export type MixedProxyLink = z.infer<typeof MixedProxyLinkSchema>;
+
+export const MixedProxyLinksSchema = z.object({
+  accounts: z.array(z.lazy(() => MixedProxyAccountSchema)),
+  endpoints: z.array(z.lazy(() => MixedProxyEndpointSchema)),
+});
+export type MixedProxyLinks = z.infer<typeof MixedProxyLinksSchema>;
+
 export const MsgSchema = z.object({
   msg: z.string(),
   obj: z.unknown(),
@@ -1201,6 +1348,7 @@ export const NodeSchema = z.object({
   scheme: z.enum(['http', 'https']),
   sharedRouting: z.boolean(),
   status: z.string(),
+  telemetry: z.lazy(() => NodeTelemetrySchema).nullable().optional(),
   tlsVerifyMode: z.enum(['verify', 'skip', 'pin', 'mtls']),
   transitive: z.boolean().optional(),
   unavailableMetrics: z.array(z.string()).optional(),
@@ -1211,6 +1359,27 @@ export const NodeSchema = z.object({
   xrayVersion: z.string(),
 });
 export type Node = z.infer<typeof NodeSchema>;
+
+export const NodeFleetCountsSchema = z.object({
+  activeCount: z.number().int(),
+  clientCount: z.number().int(),
+  depletedCount: z.number().int(),
+  disabledCount: z.number().int(),
+  inboundCount: z.number().int(),
+  onlineComplete: z.boolean().nullable().optional(),
+  onlineCount: z.number().int(),
+});
+export type NodeFleetCounts = z.infer<typeof NodeFleetCountsSchema>;
+
+export const NodeMasterViewSchema = z.object({
+  counts: z.lazy(() => NodeFleetCountsSchema),
+  panelVersion: z.string().optional(),
+  telemetry: z.lazy(() => NodeTelemetrySchema).nullable().optional(),
+  xrayError: z.string().optional(),
+  xrayState: z.string().optional(),
+  xrayVersion: z.string().optional(),
+});
+export type NodeMasterView = z.infer<typeof NodeMasterViewSchema>;
 
 export const NodeMutationRequestSchema = z.object({
   address: z.string(),
@@ -1231,6 +1400,34 @@ export const NodeMutationRequestSchema = z.object({
   tlsVerifyMode: z.enum(['verify', 'skip', 'pin', 'mtls']),
 });
 export type NodeMutationRequest = z.infer<typeof NodeMutationRequestSchema>;
+
+export const NodeOverviewSchema = z.object({
+  fleet: z.lazy(() => NodeFleetCountsSchema),
+  master: z.lazy(() => NodeMasterViewSchema),
+  nodes: z.array(z.lazy(() => NodeViewSchema).nullable()),
+});
+export type NodeOverview = z.infer<typeof NodeOverviewSchema>;
+
+export const NodeTelemetrySchema = z.object({
+  cpuPct: z.number().nullable().optional(),
+  load1: z.number().nullable().optional(),
+  load15: z.number().nullable().optional(),
+  load5: z.number().nullable().optional(),
+  logicalCores: z.number().int().nullable().optional(),
+  memAvailableBytes: z.number().int().nullable().optional(),
+  memTotalBytes: z.number().int().nullable().optional(),
+  memUsedBytes: z.number().int().nullable().optional(),
+  netDown: z.number().int().nullable().optional(),
+  netUp: z.number().int().nullable().optional(),
+  physicalCores: z.number().int().nullable().optional(),
+  resourceScope: z.string().optional(),
+  sampleAgeMillis: z.number().int().nullable().optional(),
+  sampledAt: z.number().int(),
+  tcpCount: z.number().int().nullable().optional(),
+  udpCount: z.number().int().nullable().optional(),
+  uptimeSecs: z.number().int().nullable().optional(),
+});
+export type NodeTelemetry = z.infer<typeof NodeTelemetrySchema>;
 
 export const NodeViewSchema = z.object({
   activeCount: z.number().int(),
@@ -1270,6 +1467,7 @@ export const NodeViewSchema = z.object({
   scheme: z.string(),
   sharedRouting: z.boolean(),
   status: z.string(),
+  telemetry: z.lazy(() => NodeTelemetrySchema).nullable().optional(),
   tlsVerifyMode: z.string(),
   transitive: z.boolean().optional(),
   unavailableMetrics: z.array(z.string()).optional(),
@@ -1419,6 +1617,16 @@ export const RealityWatchStatusSchema = z.object({
 });
 export type RealityWatchStatus = z.infer<typeof RealityWatchStatusSchema>;
 
+export const RemoteInboundOptionSchema = z.object({
+  id: z.number().int(),
+  listen: z.string(),
+  port: z.number().int(),
+  protocol: z.lazy(() => ProtocolSchema),
+  remark: z.string(),
+  tag: z.string(),
+});
+export type RemoteInboundOption = z.infer<typeof RemoteInboundOptionSchema>;
+
 export const ServerSettingsSchema = z.object({
   contentPaddingAddition: z.string().optional(),
   disableCookies: z.boolean(),
@@ -1481,6 +1689,26 @@ export const SingboxInboundTagSchema = z.object({
 });
 export type SingboxInboundTag = z.infer<typeof SingboxInboundTagSchema>;
 
+export const SponsorSchema = z.object({
+  enable: z.boolean().nullable().optional(),
+  from: z.string().nullable().optional(),
+  id: z.string(),
+  link: z.string(),
+  logo: z.string().optional(),
+  name: z.string(),
+  slots: z.array(z.string()),
+  text: z.record(z.string(), z.string()),
+  title: z.record(z.string(), z.string()),
+  until: z.string(),
+});
+export type Sponsor = z.infer<typeof SponsorSchema>;
+
+export const SponsorListSchema = z.object({
+  contact: z.string().optional(),
+  sponsors: z.array(z.lazy(() => SponsorSchema)),
+});
+export type SponsorList = z.infer<typeof SponsorListSchema>;
+
 export const StatusSchema = z.object({
   amneziawg: z.unknown(),
   appStats: z.unknown(),
@@ -1515,12 +1743,20 @@ export const SubBalancerSchema = z.object({
   id: z.number().int(),
   inboundIds: z.array(z.number().int()),
   memberWeights: z.record(z.number().int(), z.number()).optional(),
+  observatory: z.lazy(() => SubBalancerObservatorySchema).nullable().optional(),
   remark: z.string().max(256),
   sortOrder: z.number().int().min(1),
   strategy: z.enum(['leastLoad', 'leastPing', 'random', 'roundRobin']),
   updatedAt: z.number().int(),
 });
 export type SubBalancer = z.infer<typeof SubBalancerSchema>;
+
+export const SubBalancerObservatorySchema = z.object({
+  destination: z.string().optional(),
+  interval: z.string().optional(),
+  sampling: z.number().int().min(1).max(1000).optional(),
+});
+export type SubBalancerObservatory = z.infer<typeof SubBalancerObservatorySchema>;
 
 export const SubBalancerProblemSchema = z.object({
   code: z.string(),
@@ -1535,6 +1771,7 @@ export const SubBalancerWithProblemsSchema = z.object({
   id: z.number().int(),
   inboundIds: z.array(z.number().int()),
   memberWeights: z.record(z.number().int(), z.number()).optional(),
+  observatory: z.lazy(() => SubBalancerObservatorySchema).nullable().optional(),
   problems: z.array(z.lazy(() => SubBalancerProblemSchema)),
   remark: z.string().max(256),
   sortOrder: z.number().int().min(1),
@@ -1581,6 +1818,39 @@ export const TuicServerSettingsSchema = z.object({
   zero_rtt_handshake: z.boolean(),
 });
 export type TuicServerSettings = z.infer<typeof TuicServerSettingsSchema>;
+
+export const UnattachedClientAuditItemSchema = z.object({
+  classification: z.string(),
+  createdAt: z.number().int(),
+  enable: z.boolean(),
+  hasPendingDelete: z.boolean().optional(),
+  hasPendingReplicaRetirement: z.boolean().optional(),
+  hasTraffic: z.boolean(),
+  id: z.number().int(),
+  reason: z.string(),
+  syncOrphanedAt: z.number().int().optional(),
+});
+export type UnattachedClientAuditItem = z.infer<typeof UnattachedClientAuditItemSchema>;
+
+export const UnattachedClientAuditReportSchema = z.object({
+  hasMore: z.boolean(),
+  items: z.array(z.lazy(() => UnattachedClientAuditItemSchema)),
+  nextCursor: z.number().int(),
+  summary: z.lazy(() => UnattachedClientAuditSummarySchema).nullable().optional(),
+});
+export type UnattachedClientAuditReport = z.infer<typeof UnattachedClientAuditReportSchema>;
+
+export const UnattachedClientAuditSummarySchema = z.object({
+  countsByClass: z.record(z.string(), z.number().int()),
+  countsByReason: z.record(z.string(), z.number().int()),
+  enabledCount: z.number().int(),
+  formerPeerTracked: z.number().int(),
+  pendingReplicaRetirements: z.number().int(),
+  quarantinedRetirementsByReason: z.record(z.string(), z.number().int()),
+  totalUnattached: z.number().int(),
+  withTrafficCount: z.number().int(),
+});
+export type UnattachedClientAuditSummary = z.infer<typeof UnattachedClientAuditSummarySchema>;
 
 export const UserSchema = z.object({
   id: z.number().int(),

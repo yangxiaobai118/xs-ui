@@ -132,7 +132,8 @@
     "themeSystem": "Hệ thống",
     "singbox": "Sing-box",
     "nginx": "Nginx",
-    "ops": "Operations"
+    "ops": "Operations",
+    "sponsors": "Nhà tài trợ"
   },
   "pages": {
     "login": {
@@ -803,7 +804,9 @@
         "h2MaxFrameSizeHelp": "Khung HTTP/2 lớn nhất mà máy chủ chấp nhận, tính bằng byte (16384–16777215). Nhiều client cấp bộ đệm tới 512 KiB cho mỗi luồng tải lên theo giá trị này, nên 16384 giúp giảm bộ nhớ của client, nhất là trên iOS. Khung nhỏ hơn làm tăng một chút chi phí xử lý khi tải lên. Cần Xray 26.10.31 trở lên. Không có tác dụng với HTTP/3 hoặc khi đứng sau reverse proxy hay CDN.",
         "h2MaxFrameSizeInvalid": "Nhập số nguyên từ 16384 đến 16777215 hoặc để trống.",
         "tunGuid": "GUID của adapter",
-        "tunGuidTooltip": "Chỉ Windows: GUID dùng khi tạo adapter Wintun mới. Adapter đã có tên này sẽ được dùng lại với GUID của chính nó. Để trống thì GUID được suy ra từ tên."
+        "tunGuidTooltip": "Chỉ Windows: GUID dùng khi tạo adapter Wintun mới. Adapter đã có tên này sẽ được dùng lại với GUID của chính nó. Để trống thì GUID được suy ra từ tên.",
+        "shadowsocksRealityTcpOnly": "Shadowsocks REALITY yêu cầu mạng Shadowsocks chỉ dùng TCP. UDP gốc không được REALITY bảo vệ.",
+        "shadowsocksRealityJsonOnly": "Shadowsocks REALITY chỉ được phân phối qua đăng ký JSON của Xray. Các xuất ss://, QR, Clash/Mihomo và URI khác sẽ bỏ qua inbound này thay vì hạ cấp bảo vệ."
       },
       "info": {
         "mode": "Chế độ",
@@ -822,7 +825,10 @@
         "peerNumber": "Peer {n}",
         "peerNumberConfig": "Cấu hình Peer {n}",
         "showCredentials": "Show credentials",
-        "hideCredentials": "Hide credentials"
+        "hideCredentials": "Hide credentials",
+        "exportAllPeers": "Xuất tất cả các peer",
+        "proxyEndpoint": "Địa chỉ và cổng proxy",
+        "remoteDnsHint": "Trên ứng dụng tương thích, hãy dùng socks5h:// để proxy phân giải tên miền và áp dụng quy tắc định tuyến theo tên miền."
       },
       "sniffingDestOverride": "Ghi đè đích",
       "advancedTitle": "Cài đặt nâng cao",
@@ -895,7 +901,9 @@
         "invalid": "Yêu cầu không hợp lệ hoặc inbound không được hỗ trợ.",
         "conflict": "Inbound hoặc cấu hình phụ thuộc xung đột ở đích.",
         "changed": "Inbound đã thay đổi hoặc đang được chuyển."
-      }
+      },
+      "detachNodePending": "Nút sẽ đồng bộ các thay đổi này.",
+      "detachSelectAll": "Chọn tất cả máy khách đã liên kết"
     },
     "clients": {
       "tabBasics": "Cơ bản",
@@ -1214,7 +1222,8 @@
       "fieldGroup": "Nhóm",
       "changes": "Thay đổi",
       "resetColumnWidths": "Đặt lại độ rộng cột",
-      "resizeColumn": "Thay đổi độ rộng cột {column}"
+      "resizeColumn": "Thay đổi độ rộng cột {column}",
+      "subLinksUnavailable": "Không thể xác minh {count} máy khách đã chọn. Liên kết của họ đã bị bỏ qua."
     },
     "groups": {
       "name": "Tên",
@@ -1259,7 +1268,9 @@
       "hostRules": "Host rules",
       "hostRulesHint": "Select the host rules every client in this group should receive. These replace the inbound's default host pool for members; other clients are unaffected.",
       "hostRulesPlaceholder": "Select host rules",
-      "hostRulesSaved": "Host rules updated for {name}."
+      "hostRulesSaved": "Host rules updated for {name}.",
+      "selectAllMatching": "Chọn tất cả máy khách phù hợp",
+      "selectionLimit": "Giới hạn lựa chọn hoặc ngoại lệ ở mức {count}."
     },
     "nodes": {
       "restartXray": "Khởi động lại Xray",
@@ -1395,7 +1406,8 @@
         "noSyncStateTip": "Chưa có báo cáo trạng thái đồng bộ."
       },
       "fleet": {
-        "connectionDetails": "Chi tiết kết nối"
+        "connectionDetails": "Chi tiết kết nối",
+        "history": "Lịch sử"
       },
       "routing": {
         "title": "Định tuyến dùng chung",
@@ -1413,7 +1425,10 @@
           "removing": "Đang gỡ",
           "failed": "Bị từ chối"
         }
-      }
+      },
+      "apiTokenReplace": "Thay thế token API",
+      "networkSpeed": "Tốc độ mạng",
+      "onlineIncomplete": "Số trực tuyến của cả cụm chưa đầy đủ"
     },
     "settings": {
       "defaultTag": "Mặc định",
@@ -1871,7 +1886,12 @@
           "httpMethod": "Phương thức HTTP",
           "httpMethodDesc": "Phương thức dùng cho yêu cầu probe.",
           "note": "Các bộ cân bằng leastPing/leastLoad luôn mang một burstObservatory. Công tắc này tùy chỉnh các tham số probe — tắt nó để dùng mặc định tích hợp. Các thay đổi áp dụng sau khi khởi động lại bảng điều khiển."
-        }
+        },
+        "errObservatoryDestination": "URL thăm dò phải là URL http(s) tuyệt đối",
+        "errObservatoryInterval": "Khoảng thời gian thăm dò phải tối thiểu 60s, ví dụ 1m",
+        "errObservatorySampling": "Lấy mẫu phải là số nguyên từ 1 đến 1000",
+        "observatoryOverride": "Ghi đè cài đặt thăm dò",
+        "observatoryOverrideHelp": "Chỉ dành cho Ping thấp nhất / Tải thấp nhất: thay thế tham số thăm dò toàn panel (tab Observatory) cho bộ cân bằng này. Để trống trường để giữ giá trị của panel. Văn bản gợi ý hiển thị giá trị đang dùng."
       },
       "subCalendarExpireInclusive": "Month-end subscription expiry display",
       "subCalendarExpireInclusiveDesc": "Default off. For clients renewing on day 1 with a midnight cutoff in the panel timezone, report the previous month's last second in subscription expiry headers. Actual cutoff and renewals are unchanged. Clients use their own timezone and may consider the subscription expired one second early.",
@@ -2137,7 +2157,9 @@
       "inboundListOrderOptionPort": "Cổng",
       "inboundListOrderOptionProtocol": "Giao thức",
       "inboundListOrderOptionSubSortIndex": "Thứ tự đăng ký",
-      "subHappPresetRussia": "Bỏ qua Nga"
+      "subHappPresetRussia": "Bỏ qua Nga",
+      "externalTrafficInformInterval": "Khoảng thời gian thông báo lưu lượng ra ngoài (giây)",
+      "restartXrayOnClientDepleted": "Khởi động lại Xray khi máy khách hết hạn mức hoặc hết hạn"
     },
     "xray": {
       "importRules": "Nhập quy tắc",
@@ -2336,7 +2358,14 @@
         "tcpKeepAliveIdleS": "TCP keep-alive idle (s)",
         "masqueWarpDesc": "Kết nối Cloudflare WARP qua MASQUE bằng khóa ECDSA P-256 đã đăng ký; host và path mặc định là endpoint của Cloudflare.",
         "masqueWarpPublicKey": "Khóa công khai endpoint",
-        "masqueWarpAddress": "Địa chỉ đường hầm"
+        "masqueWarpAddress": "Địa chỉ đường hầm",
+        "multiplex": "Multiplex",
+        "multiplexHint": "Gộp nhiều kết nối vào một kết nối đường hầm. xray-core 26.12.22 trở lên đọc mục này; các core cũ hơn bỏ qua.",
+        "maxInnerConns": "Số kết nối bên trong tối đa",
+        "maxInnerConnsHint": "Số kết nối một đường hầm mang cùng lúc. 0 tắt tính năng này cho TCP. UDP dùng chung nhóm này khi giới hạn XUDP là 0.",
+        "xudpMaxInnerConns": "Số kết nối XUDP bên trong tối đa",
+        "xudpMaxReuseTimes": "Số lần tái sử dụng XUDP tối đa",
+        "pinnedSha256Invalid": "Mỗi mã ghim phải là SHA-256 dạng hex 64 ký tự (cho phép dấu hai chấm), phân tách bằng dấu phẩy."
       },
       "outbound": {
         "tag": "Tag",
@@ -2356,7 +2385,10 @@
         "server": "Máy chủ",
         "city": "Thành phố",
         "allCities": "Tất cả thành phố",
-        "moveToTop": "Chuyển lên đầu"
+        "moveToTop": "Chuyển lên đầu",
+        "bulkDelete": "Xóa mục đã chọn",
+        "bulkDeleteTitle": "Xóa {count} outbound?",
+        "bulkDeleteStale": "Danh sách outbound đã thay đổi. Hãy xem lại lựa chọn và xác nhận lại."
       },
       "outboundSub": {
         "manage": "Đăng ký",
@@ -2416,7 +2448,15 @@
         "outboundUpdated": "Đã cập nhật outbound PIA",
         "addedServers": "Máy chủ đã thêm",
         "alreadyAdded": "Máy chủ này đã có trong danh sách outbound. Dùng {reset} để gia hạn khóa.",
-        "provisionFailed": "Không tạo được outbound PIA. Hãy thử lại."
+        "provisionFailed": "Không tạo được outbound PIA. Hãy thử lại.",
+        "automaticRenewal": "Tự động gia hạn",
+        "clearSavedCredentials": "Xóa thông tin đăng nhập PIA đã lưu",
+        "disableRenewal": "Tắt tự động gia hạn",
+        "enableAutoRenew": "Ghi nhớ mật khẩu (đã mã hóa) để tự động gia hạn token",
+        "renewalDisabled": "Đã tắt (đăng nhập lại và chọn tự động gia hạn để bật)",
+        "renewalEnabled": "Đã bật (thông tin đăng nhập đã mã hóa)",
+        "renewalNotice": "Token quản lý PIA hết hạn sau 24 giờ. Mặc định đăng nhập chỉ lưu token; bật tự động gia hạn bên dưới (cần NODE_TOKEN_ENCRYPTION) để lưu mật khẩu đã mã hóa và có thể xóa bất cứ lúc nào mà không cần đăng xuất.",
+        "renewalUnavailable": "Không khả dụng (hãy bật NODE_TOKEN_ENCRYPTION trên máy chủ)"
       },
       "tabBalancerSettings": "Cài đặt Balancer",
       "tabObservatory": "Observatory",
@@ -2839,7 +2879,13 @@
         "badTag": "Tag không hợp lệ",
         "badVlessRoute": "Nhập một số duy nhất từ 0 đến 65535"
       },
-      "dragToReorder": "Kéo để sắp xếp lại {name}"
+      "dragToReorder": "Kéo để sắp xếp lại {name}",
+      "addressActions": {
+        "copy": "Sao chép {address}",
+        "duplicate": "Địa chỉ này đã có trong danh sách.",
+        "edit": "Sửa {address}",
+        "single": "Nhập một địa chỉ."
+      }
     },
     "singbox": {
       "tag": "Tag",
@@ -3058,6 +3104,15 @@
       "snapshotRetentionCount": "Snapshots to keep (0 = all)",
       "auditRetentionDaysHint": "Audit entries older than this are deleted every 6 hours. 0 keeps them forever.",
       "snapshotRetentionCountHint": "Only the newest N snapshots are kept; older files are deleted every 6 hours. 0 keeps all."
+    },
+    "sponsors": {
+      "tag": "Tài trợ",
+      "visit": "Truy cập",
+      "title": "Nhà tài trợ",
+      "intro": "Các công ty hỗ trợ phát triển 3X-UI. Liên kết tài trợ mở trong tab mới.",
+      "become": "Trở thành nhà tài trợ",
+      "yourBrand": "Thương hiệu của bạn ở đây",
+      "yourBrandText": "Đưa công ty bạn đến hàng nghìn quản trị viên máy chủ mở 3X-UI mỗi ngày."
     }
   },
   "tgbot": {
@@ -3448,5 +3503,6 @@
     "title": "Thay đổi chưa lưu",
     "discardMessage": "Bạn có thay đổi chưa được lưu. Rời khỏi trang này và hủy bỏ chúng?",
     "leave": "Rời khỏi"
-  }
+  },
+  "qrTooLong": "Quá dài để hiển thị dưới dạng mã QR. Hãy sao chép hoặc tải tệp xuống."
 }

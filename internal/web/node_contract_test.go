@@ -231,6 +231,42 @@ func TestMasterNodeContract(t *testing.T) {
 						t.Fatalf("node subSortIndex = %d, want 7", ib.SubSortIndex)
 					}
 				}},
+				{"Guarded remark preserves clients and enable", []string{"SupportsScopedInboundRemark", "ReconcileInboundRemark"}, func() error {
+					supported, err := master.SupportsScopedInboundRemark(ctx)
+					if err != nil {
+						return fmt.Errorf("check scoped remark capability: %w", err)
+					}
+					if !supported {
+						return fmt.Errorf("receiver did not advertise scoped remarks")
+					}
+					ib, ok := nodeRow(t, contractTag)
+					if !ok {
+						return fmt.Errorf("inbound %q is missing", contractTag)
+					}
+					target := runtime.RemoteInboundOption{Id: ib.Id, Tag: ib.Tag}
+					return master.ReconcileInboundRemark(ctx, target, "guarded", []string{"unrelated-pending@example.test"})
+				}, func(t *testing.T) {
+					ib, _ := nodeRow(t, contractTag)
+					if ib.Remark != "guarded" || ib.Enable {
+						t.Fatalf("node remark=%q enable=%v, want guarded/false", ib.Remark, ib.Enable)
+					}
+					if got := nodeEmails(t); strings.Join(got, ",") != "c0,c1,c2" {
+						t.Fatalf("node clients = %v, want c0,c1,c2", got)
+					}
+				}},
+				{"Conditional replica retirement reaches the node", []string{"SupportsConditionalReplicaRetire", "RetireManagedReplica"}, func() error {
+					supported, err := master.SupportsConditionalReplicaRetire(ctx)
+					if err != nil {
+						return fmt.Errorf("check conditional replica capability: %w", err)
+					}
+					if !supported {
+						return fmt.Errorf("receiver did not advertise conditional replica retirement")
+					}
+					_, err = master.RetireManagedReplica(ctx, runtime.RetireReplicaRequest{
+						Email: "retire-absent@example.test", Identity: "absent-identity", MasterGuid: "contract-master",
+					})
+					return err
+				}, nil},
 				{"AddClient attaches one client", []string{"AddClient"}, func() error {
 					return master.AddClient(ctx, masterInbound("updated", false), model.Client{
 						Email: "c3", ID: "0b6d5c2e-7c1a-4f4e-9d3b-000000000003", SubID: "s-c3", Enable: true,

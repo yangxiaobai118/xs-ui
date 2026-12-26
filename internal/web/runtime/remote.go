@@ -838,6 +838,23 @@ func (r *Remote) RestartXray(ctx context.Context) error {
 	return err
 }
 
+func (r *Remote) DropDepletedSessions(ctx context.Context, guid string, emails []string) error {
+	if guid == "" || len(emails) == 0 {
+		return r.RestartXray(ctx)
+	}
+	_, err := r.do(ctx, http.MethodPost, "panel/api/server/dropDepletedSessions", map[string]any{
+		"guid": guid, "emails": emails,
+	})
+	if err == nil {
+		return nil
+	}
+	var httpErr *remoteHTTPError
+	if errors.As(err, &httpErr) && (httpErr.code == http.StatusNotFound || httpErr.code == http.StatusMethodNotAllowed) {
+		return r.RestartXray(ctx)
+	}
+	return err
+}
+
 func (r *Remote) RestartPanel(ctx context.Context) error {
 	_, err := r.do(ctx, http.MethodPost, "panel/api/setting/restartPanel", nil)
 	return err
@@ -956,6 +973,61 @@ func (r *Remote) FetchHostGroups(ctx context.Context) ([]*entity.HostGroup, erro
 }
 
 func (r *Remote) FetchTrafficSnapshot(ctx context.Context) (*TrafficSnapshot, error) {
+	if snap, err := r.fetchTrafficSnapshotV1(ctx); err == nil {
+		return snap, nil
+	}
+	return r.fetchTrafficSnapshotLegacy(ctx)
+}
+
+func (r *Remote) fetchTrafficSnapshotV1(ctx context.Context) (*TrafficSnapshot, error) {
+	env, err := r.do(ctx, http.MethodGet, "panel/api/inbounds/trafficSnapshot", nil)
+	if err != nil {
+		return nil, err
+	}
+	var wire NodeTrafficSnapshotV1
+	if err := json.Unmarshal(env.Obj, &wire); err != nil {
+		return nil, err
+	}
+	if wire.Version != 1 || wire.Structure == nil {
+		return nil, errors.New("invalid node traffic snapshot")
+	}
+	snap := &TrafficSnapshot{
+		OnlineEmails:      wire.OnlineEmails,
+		OnlineTree:        wire.OnlineTree,
+		ActiveInboundTree: wire.ActiveInboundTree,
+		LastOnlineMap:     wire.LastOnlineMap,
+	}
+	if snap.LastOnlineMap == nil {
+		snap.LastOnlineMap = map[string]int64{}
+	}
+	inboundTraffic := make(map[int]NodeInboundTraffic, len(wire.InboundTraffic))
+	for _, row := range wire.InboundTraffic {
+		inboundTraffic[row.ID] = row
+	}
+	clientsByInbound := make(map[int][]xray.ClientTraffic, len(wire.Clients))
+	for _, row := range wire.Clients {
+		clientsByInbound[row.InboundID] = append(clientsByInbound[row.InboundID], xray.ClientTraffic{
+			Id: row.ID, InboundId: row.InboundID, Email: row.Email, Enable: row.Enable,
+			Up: row.Up, Down: row.Down, Total: row.Total, ExpiryTime: row.ExpiryTime,
+			Reset: row.Reset, ResetDay: row.ResetDay, ResetWeekday: row.ResetWeekday,
+			ResetMax: row.ResetMax, ResetCount: row.ResetCount, LastOnline: row.LastOnline,
+		})
+	}
+	for _, inbound := range wire.Structure.Inbounds {
+		if inbound == nil {
+			continue
+		}
+		if traffic, ok := inboundTraffic[inbound.Id]; ok {
+			inbound.Up = traffic.Up
+			inbound.Down = traffic.Down
+		}
+		inbound.ClientStats = clientsByInbound[inbound.Id]
+		snap.Inbounds = append(snap.Inbounds, inbound)
+	}
+	return snap, nil
+}
+
+func (r *Remote) fetchTrafficSnapshotLegacy(ctx context.Context) (*TrafficSnapshot, error) {
 	snap := &TrafficSnapshot{LastOnlineMap: map[string]int64{}}
 
 	envList, err := r.do(ctx, http.MethodGet, "panel/api/inbounds/list", nil)
@@ -1171,6 +1243,26 @@ func (e *RoutingRefusedError) Error() string {
 
 func (r *Remote) SupportsMasterRouting(ctx context.Context) (bool, error) {
 	return r.nodeSupports(ctx, wirecodec.CapMasterRouting)
+}
+
+func (r *Remote) SupportsScopedInboundRemark(ctx context.Context) (bool, error) {
+	return r.nodeSupports(ctx, wirecodec.CapScopedInboundRemark)
+}
+
+// ReconcileInboundRemark updates only a node inbound's remark after the node
+// proves none of the listed protected clients belongs to it.
+func (r *Remote) ReconcileInboundRemark(ctx context.Context, target RemoteInboundOption, remark string, emails []string) error {
+	payload := url.Values{"tag": {target.Tag}, "remark": {remark}, "deleteFenceEmail": emails}
+	env, err := r.do(ctx, http.MethodPost, "panel/api/inbounds/"+strconv.Itoa(target.Id)+"/guardedRemark", payload)
+	if err != nil && env != nil {
+		var result struct {
+			Blocked bool `json:"deleteFenceBlocked"`
+		}
+		if json.Unmarshal(env.Obj, &result) == nil && result.Blocked {
+			return nil
+		}
+	}
+	return err
 }
 
 // PushRoutingRules makes the node hold exactly these rules for this master (none

@@ -14,7 +14,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/valyala/fasthttp"
 	stats "github.com/xtls/xray-core/app/stats/command"
 	"google.golang.org/grpc"
 	"gorm.io/gorm"
@@ -90,10 +89,16 @@ func TestXrayTrafficRunFinishesCommittedSampleWhileStopped(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 	oldClient := externalInformClient
-	externalInformClient = &fasthttp.Client{Dial: func(string) (net.Conn, error) {
-		return net.DialTimeout("tcp", server.Listener.Addr().String(), time.Second)
-	}}
-	t.Cleanup(func() { externalInformClient = oldClient })
+	externalInformClient = &http.Client{
+		Timeout: externalInformTimeout,
+		Transport: &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+			return new(net.Dialer).DialContext(ctx, "tcp", server.Listener.Addr().String())
+		}},
+	}
+	t.Cleanup(func() {
+		externalInformClient.CloseIdleConnections()
+		externalInformClient = oldClient
+	})
 
 	hub := websocket.NewHub()
 	go hub.Run()
@@ -144,10 +149,13 @@ func TestXrayTrafficRunFinishesCommittedSampleWhileStopped(t *testing.T) {
 	if !job.xrayService.IsNeedRestartAndSetFalse() {
 		t.Error("restart was not queued after disabling a client with Xray stopped")
 	}
-	if len(informs) != 1 {
-		t.Errorf("sent %d external reports, want 1", len(informs))
-	} else if report := <-informs; len(report.Clients) != 1 || report.Clients[0].Email != client.Email || report.Clients[0].Up != 10 {
-		t.Errorf("external report did not include the committed delta: %+v", report)
+	select {
+	case report := <-informs:
+		if len(report.Clients) != 1 || report.Clients[0].Email != client.Email || report.Clients[0].Up != 10 {
+			t.Errorf("external report did not include the committed delta: %+v", report)
+		}
+	case <-time.After(time.Second):
+		t.Error("sent 0 external reports, want 1")
 	}
 	select {
 	case data := <-listener.Send:

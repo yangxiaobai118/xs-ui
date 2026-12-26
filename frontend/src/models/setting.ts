@@ -85,7 +85,9 @@ export class AllSetting {
   subDomain = '';
   externalTrafficInformEnable = false;
   externalTrafficInformURI = '';
+  externalTrafficInformInterval = 5;
   restartXrayOnClientDisable = true;
+  restartXrayOnClientDepleted = true;
   mcpEnable = false;
   subCertFile = '';
   subKeyFile = '';

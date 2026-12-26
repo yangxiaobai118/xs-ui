@@ -912,14 +912,15 @@ type Node struct {
 	// Heartbeat-updated fields. UpdatedAt advances on every probe even when
 	// the row is otherwise unchanged so the UI's "last seen" tooltip is
 	// truthful without us having to read LastHeartbeat separately.
-	Status        string  `json:"status" gorm:"default:unknown" example:"online"` // online|offline|unknown
-	LastHeartbeat int64   `json:"lastHeartbeat" example:"1700000000"`             // unix seconds, 0 = never
-	LatencyMs     int     `json:"latencyMs" example:"42"`
-	XrayVersion   string  `json:"xrayVersion" example:"25.10.31"`
-	PanelVersion  string  `json:"panelVersion" gorm:"column:panel_version" example:"v3.x.x"`
-	CpuPct        float64 `json:"cpuPct" example:"23.5"`
-	MemPct        float64 `json:"memPct" example:"45.1"`
-	UptimeSecs    uint64  `json:"uptimeSecs" example:"86400"`
+	Status        string         `json:"status" gorm:"default:unknown" example:"online"` // online|offline|unknown
+	LastHeartbeat int64          `json:"lastHeartbeat" example:"1700000000"`             // unix seconds, 0 = never
+	LatencyMs     int            `json:"latencyMs" example:"42"`
+	XrayVersion   string         `json:"xrayVersion" example:"25.10.31"`
+	PanelVersion  string         `json:"panelVersion" gorm:"column:panel_version" example:"v3.x.x"`
+	CpuPct        float64        `json:"cpuPct" example:"23.5"`
+	MemPct        float64        `json:"memPct" example:"45.1"`
+	UptimeSecs    uint64         `json:"uptimeSecs" example:"86400"`
+	Telemetry     *NodeTelemetry `json:"telemetry,omitempty" gorm:"serializer:json;type:text"`
 	// Nil on legacy rows and responses: zero remains a valid measured value.
 	UnavailableMetrics []string `json:"unavailableMetrics,omitempty" gorm:"serializer:json;column:unavailable_metrics"`
 	NetUp              uint64   `json:"netUp" gorm:"column:net_up" example:"1048576"`
@@ -1085,6 +1086,9 @@ type ClientRecord struct {
 	SyncOrphanedAt int64 `json:"-" gorm:"column:sync_orphaned_at;default:0"`
 	// The node whose merge orphaned the record: only that node may take it back.
 	SyncOrphanedBy int `json:"-" gorm:"column:sync_orphaned_by;default:0"`
+	// Receiver-side upstream ownership provenance for conditional replica retirement.
+	ReplicaOwnerGuid  string `json:"-" gorm:"column:replica_owner_guid;not null;default:'';index:idx_clients_replica_owner"`
+	ReplicaProvenance string `json:"-" gorm:"column:replica_provenance;not null;default:''"`
 }
 
 func (ClientRecord) TableName() string { return "clients" }
@@ -1186,6 +1190,8 @@ type ClientInbound struct {
 	InboundId    int    `json:"inboundId" gorm:"primaryKey;column:inbound_id;index"`
 	FlowOverride string `json:"flowOverride" gorm:"column:flow_override"`
 	CreatedAt    int64  `json:"createdAt" gorm:"autoCreateTime:milli"`
+	// Incarnation identifies a local membership across ordinary edits.
+	Incarnation string `json:"-" gorm:"->;not null;default:''"`
 }
 
 func (ClientInbound) TableName() string { return "client_inbounds" }
@@ -1578,12 +1584,22 @@ type SubBalancer struct {
 	// inboundId -> leastLoad weight; absent entries mean 1.0. Only meaningful
 	// with Strategy "leastLoad" — xray ignores costs on every other strategy.
 	MemberWeights map[int]float64 `json:"memberWeights,omitempty" form:"memberWeights" gorm:"serializer:json;column:member_weights"`
-	SortOrder     int             `json:"sortOrder" form:"sortOrder" gorm:"column:sort_order" validate:"omitempty,gte=1" example:"1"`
+	// Per-balancer probe override for leastPing/leastLoad; nil uses the panel setting.
+	Observatory *SubBalancerObservatory `json:"observatory,omitempty" form:"observatory" gorm:"serializer:json;column:observatory" validate:"omitempty"`
+	SortOrder   int                     `json:"sortOrder" form:"sortOrder" gorm:"column:sort_order" validate:"omitempty,gte=1" example:"1"`
 	// No gorm default:true — a bool default makes an explicit false at insert
 	// collapse back to the column default (zero value is skipped).
 	Enabled   bool  `json:"enabled" form:"enabled" example:"true"`
 	CreatedAt int64 `json:"createdAt" gorm:"autoCreateTime:milli" example:"1710000000000"`
 	UpdatedAt int64 `json:"updatedAt" gorm:"autoUpdateTime:milli" example:"1710000000000"`
+}
+
+// SubBalancerObservatory overrides the burst observatory probe of one
+// leastPing/leastLoad balancer: interval >= 60s, sampling 1-1000, http(s) URL.
+type SubBalancerObservatory struct {
+	Destination string `json:"destination,omitempty" form:"destination" validate:"omitempty" example:"https://www.gstatic.com/generate_204"`
+	Interval    string `json:"interval,omitempty" form:"interval" validate:"omitempty" example:"2m"`
+	Sampling    int    `json:"sampling,omitempty" form:"sampling" validate:"omitempty,gte=1,lte=1000" example:"3"`
 }
 
 func MergeClientRecord(existing *ClientRecord, incoming *ClientRecord) []ClientMergeConflict {

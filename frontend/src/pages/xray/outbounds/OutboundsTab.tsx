@@ -1,6 +1,7 @@
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  Alert,
   Button,
   Col,
   Dropdown,
@@ -45,7 +46,13 @@ import TextModal from '@/components/feedback/TextModal';
 
 import OutboundFormModal from './OutboundFormModal';
 import { propagateOutboundTagRename } from '../basics/helpers';
-import { planOutboundDeletion, applyOutboundDeletion } from '../reference-cleanup';
+import {
+  planOutboundDeletion,
+  applyOutboundDeletion,
+  planOutboundsDeletion,
+  applyOutboundsDeletion,
+} from '../reference-cleanup';
+import type { DeletionImpact } from '../reference-cleanup';
 import DeletionImpactList from '../DeletionImpactList';
 import { isBalancerLoopbackTag } from '../balancers/balancer-loopback';
 import type {
@@ -65,6 +72,67 @@ import OutboundCardList from './OutboundCardList';
 import SubscriptionOutbounds from './SubscriptionOutbounds';
 
 const defaultOutboundSubscriptionUserAgent = 'xs-ui-outbound-sub/1.0';
+
+const EMPTY_TAGS: ReadonlySet<string> = new Set();
+
+function outboundTagValue(outbound: unknown): string | null {
+  if (!outbound || typeof outbound !== 'object') return null;
+  const tag = (outbound as { tag?: unknown }).tag;
+  return typeof tag === 'string' && tag.trim() !== '' ? tag : null;
+}
+
+function outboundTagCounts(outbounds: unknown): Map<string, number> {
+  const counts = new Map<string, number>();
+  if (!Array.isArray(outbounds)) return counts;
+  for (const outbound of outbounds) {
+    const tag = outboundTagValue(outbound);
+    if (tag !== null) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  }
+  return counts;
+}
+
+function isEligibleTag(tag: unknown, counts: ReadonlyMap<string, number>): boolean {
+  return (
+    typeof tag === 'string' &&
+    tag.trim() !== '' &&
+    !isBalancerLoopbackTag(tag) &&
+    counts.get(tag) === 1
+  );
+}
+
+function resolveTagTargets(settings: XraySettingsValue, tags: readonly string[]): number[] | null {
+  const outbounds = settings.outbounds;
+  if (!Array.isArray(outbounds)) return null;
+  const counts = new Map<string, number>();
+  const firstIndex = new Map<string, number>();
+  outbounds.forEach((outbound, index) => {
+    const tag = outboundTagValue(outbound);
+    if (tag === null) return;
+    counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    if (!firstIndex.has(tag)) firstIndex.set(tag, index);
+  });
+  const seen = new Set<string>();
+  const targets: number[] = [];
+  for (const tag of tags) {
+    if (seen.has(tag) || !isEligibleTag(tag, counts)) return null;
+    seen.add(tag);
+    const index = firstIndex.get(tag);
+    if (index === undefined) return null;
+    targets.push(index);
+  }
+  return targets;
+}
+
+interface BulkConfirmation {
+  snapshot: XraySettingsValue;
+  tags: string[];
+  impact: DeletionImpact;
+}
+
+interface TagSelection {
+  template: XraySettingsValue;
+  tags: ReadonlySet<string>;
+}
 
 interface OutboundSub {
   id: number;
@@ -196,6 +264,30 @@ export default function OutboundsTab({
   const rowsRef = useRef<OutboundRow[]>([]);
   rowsRef.current = rows;
 
+  const tagCounts = useMemo(
+    () => outboundTagCounts(templateSettings?.outbounds),
+    [templateSettings?.outbounds],
+  );
+  const isSelectable = useCallback(
+    (row: OutboundRow) => isEligibleTag(row.tag, tagCounts),
+    [tagCounts],
+  );
+
+  // Selection is bound to the template object it was made on, so a replaced
+  // draft cannot inherit checkboxes for rows that merely reuse a tag.
+  const [selection, setSelection] = useState<TagSelection | null>(null);
+  const selectedTags = selection?.template === templateSettings ? selection.tags : EMPTY_TAGS;
+  const selectedRows = useMemo(
+    () => rows.filter((row) => isSelectable(row) && selectedTags.has(row.tag ?? '')),
+    [isSelectable, rows, selectedTags],
+  );
+  const [bulkConfirmation, setBulkConfirmation] = useState<BulkConfirmation | null>(null);
+
+  // A confirmation belongs to the desktop layout that opened it.
+  if (isMobile && bulkConfirmation) setBulkConfirmation(null);
+
+  const bulkStale = bulkConfirmation !== null && templateSettings !== bulkConfirmation.snapshot;
+
   const dialerProxyTags = useMemo(() => {
     const tags = new Set<string>();
     (templateSettings?.outbounds || []).forEach((o, i) => {
@@ -279,6 +371,45 @@ export default function OutboundsTab({
       cancelText: t('cancel'),
       onOk: () => mutate((tt) => applyOutboundDeletion(tt, target)),
     });
+  }
+  function confirmBulkDelete() {
+    if (!templateSettings) return;
+    const tags = selectedRows.map((row) => row.tag as string);
+    if (tags.length === 0) return;
+    const targets = resolveTagTargets(templateSettings, tags);
+    if (!targets) {
+      setSelection(null);
+      return;
+    }
+    setBulkConfirmation({
+      snapshot: templateSettings,
+      tags,
+      impact: planOutboundsDeletion(templateSettings, targets),
+    });
+  }
+  function applyBulkDelete() {
+    const confirmation = bulkConfirmation;
+    if (!confirmation) return;
+    if (templateSettings !== confirmation.snapshot) {
+      messageApi.warning(t('pages.xray.outbound.bulkDeleteStale'));
+      setBulkConfirmation(null);
+      return;
+    }
+    const targets = resolveTagTargets(confirmation.snapshot, confirmation.tags);
+    if (!targets || targets.length === 0) {
+      messageApi.warning(t('pages.xray.outbound.bulkDeleteStale'));
+      setBulkConfirmation(null);
+      setSelection(null);
+      return;
+    }
+    setTemplateSettings((prev) => {
+      if (prev !== confirmation.snapshot) return prev;
+      const clone = JSON.parse(JSON.stringify(prev)) as XraySettingsValue;
+      applyOutboundsDeletion(clone, targets);
+      return clone;
+    });
+    setBulkConfirmation(null);
+    setSelection(null);
   }
   function setFirst(idx: number) {
     const target = originalOutboundIndex(rowsRef.current, idx);
@@ -593,6 +724,16 @@ export default function OutboundsTab({
               <Button icon={<CloudOutlined aria-hidden />} onClick={openSubManager}>
                 {t('pages.xray.outboundSub.manage')}
               </Button>
+              {!isMobile && selectedRows.length > 0 && (
+                <>
+                  <Tag color="blue">
+                    {t('pages.clients.selectedCount', { count: selectedRows.length })}
+                  </Tag>
+                  <Button danger icon={<DeleteOutlined aria-hidden />} onClick={confirmBulkDelete}>
+                    {t('pages.xray.outbound.bulkDelete')}
+                  </Button>
+                </>
+              )}
               <Dropdown
                 trigger={['click']}
                 menu={{
@@ -698,6 +839,19 @@ export default function OutboundsTab({
             columns={columns}
             dataSource={rows}
             rowKey={(r) => r.key}
+            rowSelection={{
+              selectedRowKeys: selectedRows.map((r) => r.key),
+              onChange: (_keys, picked) => {
+                if (!templateSettings) return;
+                const tags = new Set(
+                  picked
+                    .filter((row) => isSelectable(row) && row.tag)
+                    .map((row) => row.tag as string),
+                );
+                setSelection(tags.size === 0 ? null : { template: templateSettings, tags });
+              },
+              getCheckboxProps: (r) => ({ disabled: !isSelectable(r) }),
+            }}
             pagination={false}
             size="small"
             locale={{
@@ -709,6 +863,34 @@ export default function OutboundsTab({
               ),
             }}
           />
+        )}
+
+        {!isMobile && (
+          <Modal
+            open={bulkConfirmation !== null}
+            title={
+              bulkConfirmation
+                ? t('pages.xray.outbound.bulkDeleteTitle', { count: bulkConfirmation.tags.length })
+                : ''
+            }
+            okText={t('delete')}
+            okType="danger"
+            cancelText={t('cancel')}
+            okButtonProps={{ disabled: bulkStale }}
+            onOk={applyBulkDelete}
+            onCancel={() => setBulkConfirmation(null)}
+            destroyOnHidden
+          >
+            {bulkStale && (
+              <Alert
+                type="warning"
+                showIcon
+                title={t('pages.xray.outbound.bulkDeleteStale')}
+                style={{ marginBottom: 12 }}
+              />
+            )}
+            {bulkConfirmation && <DeletionImpactList impact={bulkConfirmation.impact} />}
+          </Modal>
         )}
 
         <OutboundFormModal

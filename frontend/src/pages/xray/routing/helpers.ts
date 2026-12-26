@@ -1,4 +1,5 @@
 import { isBalancerLoopbackTag } from '../balancers/balancer-loopback';
+import { splitCsv, splitMatcherCsv } from '@/lib/xray/csv';
 import type { RoutingRule } from './RuleFormModal';
 import type { RuleRow } from './types';
 
@@ -21,12 +22,10 @@ export function originalRuleIndex(rows: RuleRow[], positionalIndex: number): num
 }
 
 export function csv(value?: string): string[] {
-  if (!value) return [];
-  return String(value)
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
+  return splitCsv(value);
 }
+
+export { splitMatcherCsv };
 
 export function chipPreviewParts(parts: string[]): string {
   if (parts.length === 0) return '';
@@ -35,7 +34,7 @@ export function chipPreviewParts(parts: string[]): string {
 }
 
 export function chipPreview(value?: string): string {
-  return chipPreviewParts(csv(value));
+  return chipPreviewParts(splitMatcherCsv(value));
 }
 
 /** Same lookup as RuleFormModal inbound select: remark first, else tag. */

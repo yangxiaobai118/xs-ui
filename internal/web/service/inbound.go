@@ -768,6 +768,9 @@ func canonicalizeStreamNetworkKey(streamSettings string) string {
 // validateInboundBuildInput refuses what xray-core's in-process build would expand without
 // bound; certificate paths are checked only where this host is the one opening them.
 func validateInboundBuildInput(inbound *model.Inbound) error {
+	if err := validateShadowsocksReality(inbound); err != nil {
+		return err
+	}
 	if err := validateXhttpDownload(inbound.StreamSettings); err != nil {
 		return err
 	}
@@ -2884,4 +2887,15 @@ func (s *InboundService) SearchInbounds(query string) ([]*model.Inbound, error) 
 		return nil, err
 	}
 	return inbounds, nil
+}
+
+// GetInboundCatalog selects the fields needed for remote inbound lookup and reconciliation.
+func (s *InboundService) GetInboundCatalog(userID int) ([]runtime.RemoteInboundOption, error) {
+	catalog := make([]runtime.RemoteInboundOption, 0)
+	err := database.GetDB().Model(&model.Inbound{}).
+		Select("id", "tag", "remark", "listen", "protocol", "port").
+		Where("user_id = ?", userID).
+		Order("id ASC").
+		Find(&catalog).Error
+	return catalog, err
 }

@@ -16,6 +16,7 @@ import (
 	"runtime"
 	"strings"
 	"syscall"
+	"time"
 	_ "unsafe"
 
 	"github.com/yangxiaobai118/xs-ui/v3/internal/config"
@@ -72,6 +73,47 @@ func initNodeTokenCrypto() error {
 	return nil
 }
 
+func recoverPendingPostgresRestore() error {
+	if !database.IsPostgres() {
+		return nil
+	}
+	pending, err := database.PendingPostgresRestoreForSchema(database.GetDB())
+	if err != nil || !pending {
+		return err
+	}
+	(&service.InboundService{}).MigrateDB()
+	return database.ClearPostgresRestorePending(database.GetDB())
+}
+
+func watchPanelDatabaseLease(ctx context.Context, lease *database.MaintenanceLease) {
+	ticker := time.NewTicker(time.Second)
+	defer ticker.Stop()
+	outage := false
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			ping, cancel := context.WithTimeout(ctx, database.MaintenanceWait)
+			err := lease.CheckRuntimeConnection(ping)
+			cancel()
+			if err != nil && ctx.Err() == nil {
+				if !outage {
+					log.Printf("PostgreSQL maintenance lease lost; database work paused: %v", err)
+					outage = true
+				}
+				retry, cancelRetry := context.WithTimeout(ctx, database.MaintenanceWait)
+				err = lease.RecoverRuntimeConnection(retry)
+				cancelRetry()
+			}
+			if err == nil && outage {
+				log.Print("PostgreSQL maintenance lease recovered")
+				outage = false
+			}
+		}
+	}
+}
+
 // runWebServer initializes and starts the web server for the xs-ui panel.
 func runWebServer() {
 	log.Printf("Starting %v %v", config.GetName(), config.GetPanelVersion())
@@ -110,9 +152,30 @@ func runWebServer() {
 		log.Fatalf("Error initializing node-token encryption: %v", err)
 	}
 
-	err := database.InitDB(config.GetDBPath())
+	lease, err := database.AcquireStartupMaintenance(context.Background())
+	if err != nil {
+		log.Fatalf("Error acquiring database maintenance lease: %v", err)
+	}
+	defer lease.Close()
+	err = database.InitDB(config.GetDBPath())
 	if err != nil {
 		log.Fatalf("Error initializing database: %v", err)
+	}
+	if err := recoverPendingPostgresRestore(); err != nil {
+		log.Fatalf("Error finishing PostgreSQL restore: %v", err)
+	}
+	lockCtx, cancelLock := context.WithTimeout(context.Background(), database.MaintenanceWait)
+	err = lease.SetExclusive(lockCtx, false)
+	cancelLock()
+	if err != nil {
+		log.Fatalf("Error starting database runtime lease: %v", err)
+	}
+	database.SetRuntimeMaintenanceLease(lease)
+	defer database.SetRuntimeMaintenanceLease(nil)
+	if database.IsPostgres() {
+		watch, cancelWatch := context.WithCancel(context.Background())
+		defer cancelWatch()
+		go watchPanelDatabaseLease(watch, lease)
 	}
 	// Created here, not in InitDB: a CLI call's output is often piped away, and
 	// this log is the one place an operator reads the first login from.

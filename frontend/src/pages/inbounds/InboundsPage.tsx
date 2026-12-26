@@ -40,6 +40,7 @@ import { useWebSocket } from '@/hooks/useWebSocket';
 import { useNodesQuery } from '@/api/queries/useNodesQuery';
 import { useHostsQuery } from '@/api/queries/useHostsQuery';
 import { hostLinksClosed, withHostEndpoints } from '@/lib/hosts/host-link';
+import { fetchInboundLinks } from '@/api/shareLinks';
 import AppSidebar from '@/layouts/AppSidebar';
 const TextModal = lazy(() => import('@/components/feedback/TextModal'));
 import type { TextModalTab } from '@/components/feedback/TextModal';
@@ -51,7 +52,7 @@ import { LazyMount } from '@/components/utility';
 const InboundFormModal = lazy(() => import('./form/InboundFormModal'));
 const CloneInboundModal = lazy(() => import('./CloneInboundModal'));
 const MoveInboundModal = lazy(() => import('./MoveInboundModal'));
-const InboundInfoModal = lazy(() => import('./info/InboundInfoModal'));
+const InboundInfoModal = lazy(() => import('./info/PagedInboundInfoModal'));
 const AttachClientsModal = lazy(() => import('./clients/AttachClientsModal'));
 const AttachExistingClientsModal = lazy(() => import('./clients/AttachExistingClientsModal'));
 const DetachClientsModal = lazy(() => import('./clients/DetachClientsModal'));
@@ -334,7 +335,7 @@ export default function InboundsPage({ summaryMode = false }: { summaryMode?: bo
   }, []);
 
   const exportInboundLinks = useCallback(
-    (dbInbound: DBInbound) => {
+    async (dbInbound: DBInbound) => {
       const projected = checkFallback(dbInbound);
       const hostOverride = hostOverrideFor(dbInbound);
       const fallbackHostname = preferPublicHost(window.location.hostname, subSettings.publicHost);
@@ -343,6 +344,23 @@ export default function InboundsPage({ summaryMode = false }: { summaryMode?: bo
         openText({
           title: t('pages.inbounds.exportLinksTitle'),
           content: '',
+          fileName: projected.remark || 'inbound',
+        });
+        return;
+      }
+      if (!projected.isWireguard && projected.protocol !== Protocols.AMNEZIAWG) {
+        let links: string[];
+        try {
+          links = await fetchInboundLinks(dbInbound.id);
+        } catch (error) {
+          messageApi.error(
+            error instanceof Error && error.message ? error.message : t('somethingWentWrong'),
+          );
+          return;
+        }
+        openText({
+          title: t('pages.inbounds.exportLinksTitle'),
+          content: links.join('\r\n'),
           fileName: projected.remark || 'inbound',
         });
         return;
@@ -386,7 +404,7 @@ export default function InboundsPage({ summaryMode = false }: { summaryMode?: bo
         tabs,
       });
     },
-    [checkFallback, hostOverrideFor, hosts, subSettings.publicHost, openText, t],
+    [checkFallback, hostOverrideFor, hosts, subSettings.publicHost, openText, messageApi, t],
   );
 
   const exportInboundClipboard = useCallback(
@@ -852,7 +870,8 @@ export default function InboundsPage({ summaryMode = false }: { summaryMode?: bo
           <InboundInfoModal
             open={infoOpen}
             onClose={() => setInfoOpen(false)}
-            dbInbound={infoDbInbound}
+            inboundID={infoDbInbound?.id ?? 0}
+            projectInbound={checkFallback}
             clientIndex={infoClientIndex}
             expireDiff={expireDiff}
             trafficDiff={trafficDiff}

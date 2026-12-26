@@ -237,6 +237,14 @@ export const sections: readonly Section[] = [
         response: '{\n  "success": true,\n  "obj": "csrf-token-string"\n}',
       },
       {
+        method: 'GET',
+        path: '/sponsors',
+        summary:
+          'Public. Active paid sponsor placements read from the project sponsors.json (cached for 1h); entries outside their from/until window are dropped. Logos are proxied by the panel at /sponsors/logo/{name}. Used by the login page and panel sponsor slots.',
+        responseSchema: 'SponsorList',
+        security: [],
+      },
+      {
         method: 'POST',
         path: '/getTwoFactorEnable',
         summary:
@@ -372,6 +380,153 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'GET',
+        path: '/panel/api/inbounds/:id/clients',
+        summary: 'Page through an owned inbound’s client badge.',
+        description:
+          'Returns email and comment only, in stored membership order for protocols with client badges. Protocols outside that projection, such as Mixed/SOCKS, return available: false with empty items for every category, including all. Online without coverage also returns available: false. A measured empty page has available: true.\n\n' +
+          'Traffic categories match the summary. For each case-insensitive membership email, the inbound’s own traffic row takes precedence over a linked sibling row, with the highest ID winning ties. Fresh global traffic applies to that row’s exact stored email.\n\n' +
+          'Start on page 1 and send its revision with later pages. If the ordered matching identities change or the requested page is past the end, the response is marked stale and has no items. Restart from page 1 without a revision. Requests that omit the revision read the current page independently. Comments are read live.',
+        params: [
+          { name: 'id', in: 'path', type: 'integer', desc: 'Inbound ID.' },
+          {
+            name: 'category',
+            in: 'query',
+            type: 'string',
+            optional: true,
+            desc: 'all, active, disabled, depleted, expiring, or online.',
+          },
+          { name: 'page', in: 'query', type: 'integer', optional: true, defaultValue: 1 },
+          {
+            name: 'pageSize',
+            in: 'query',
+            type: 'integer',
+            optional: true,
+            defaultValue: 50,
+            desc: 'Maximum 100.',
+          },
+          {
+            name: 'revision',
+            in: 'query',
+            type: 'string',
+            optional: true,
+            desc: 'Opaque revision from page 1 of the same inbound, category, and page size.',
+          },
+        ],
+        responseSchema: 'InboundBadgePage',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/inbounds/:id/info',
+        summary:
+          'Load inbound information and the first compatible client or a page of up to 50 tunnel peers.',
+        description:
+          'Uses the authenticated panel user’s inbound. WireGuard reads the current clients array or the legacy peers array. AmneziaWG reads clients. Peer pages preserve stored order and return the total peer count and absolute offset.',
+        params: [
+          { name: 'id', in: 'path', type: 'integer', desc: 'Inbound ID.' },
+          { name: 'page', in: 'query', type: 'integer', optional: true, defaultValue: 1 },
+        ],
+        responseSchema: 'InboundInfoPage',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/inbounds/:id/mixedLinks',
+        summary: 'List the proxy links of an owned Mixed inbound.',
+        description:
+          'Returns SOCKS5, SOCKS5h, HTTP, Telegram and host:port:username:password copies. Each endpoint is an address the inbound’s share links advertise: its enabled Hosts, or its own resolved address when it has none. Hosts that are all excluded from raw links leave no endpoint. Links carry one entry per usable account, numbered by its position in settings.accounts, or a single anonymous entry with account 0 for noauth. Credentials are percent-encoded on their own; plain is empty when the host or a credential contains a colon. The response holds the passwords and is sent with Cache-Control: no-store.',
+        params: [{ name: 'id', in: 'path', type: 'integer', desc: 'Inbound ID.' }],
+        responseSchema: 'MixedProxyLinks',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/inbounds/:id/peerExport',
+        summary: 'Stream the source pages for a WireGuard or AmneziaWG peer export.',
+        description:
+          'Returns newline-delimited InboundInfoPage objects from one stored snapshot. Each contains at most 50 peers. Export consumers must check offsets and the total before publishing a completed download.',
+        params: [{ name: 'id', in: 'path', type: 'integer', desc: 'Inbound ID.' }],
+        responses: {
+          '200': {
+            description: 'Ordered peer pages from one inbound snapshot.',
+            content: { 'application/x-ndjson': { schema: { type: 'string' } } },
+          },
+          '400': { description: 'Invalid inbound or no tunnel peers available for export.' },
+        },
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/inbounds/trafficSnapshot',
+        summary:
+          'Internal node sync v1: complete raw local counters and online state on every poll.',
+        description:
+          'Returns a versioned NodeTrafficSnapshotV1 containing complete inbound traffic counters, client traffic rows, inbound attachments, online state and last-online data. revision and structureRevision may omit unchanged structure. structureMode=parts-v1 returns a refs-only manifest; structurePart plus partToken fetches one revision-bound inbound part.',
+        params: [
+          {
+            name: 'revision',
+            in: 'query',
+            type: 'string',
+            optional: true,
+            desc: 'Opaque revision of the last complete catalog; a matching value may omit structure.',
+          },
+          {
+            name: 'structureRevision',
+            in: 'query',
+            type: 'string',
+            optional: true,
+            desc: 'Structure cache token; when matched, structure is omitted.',
+          },
+          {
+            name: 'omitLastOnline',
+            in: 'query',
+            type: 'string',
+            optional: true,
+            enum: ['1'],
+            desc: 'Set to 1 to omit the top-level lastOnlineMap.',
+          },
+          {
+            name: 'structureMode',
+            in: 'query',
+            type: 'string',
+            optional: true,
+            enum: ['parts-v1'],
+            desc: 'Snapshot mode: set to parts-v1 to receive inboundRefs instead of inline inbound settings.',
+          },
+          {
+            name: 'structurePart',
+            in: 'query',
+            type: 'integer',
+            optional: true,
+            desc: 'Part mode (mutually exclusive with snapshot params): positive inbound ID from structure.inboundRefs. Requires partToken.',
+          },
+          {
+            name: 'partToken',
+            in: 'query',
+            type: 'string',
+            optional: true,
+            pattern: '^[0-9a-f]{64}$',
+            desc: 'Part mode: 64-char lowercase hex token issued in structure.inboundRefs.',
+          },
+        ],
+        responses: {
+          '200': {
+            description:
+              'NodeTrafficSnapshotV1 snapshot envelope or one revision-bound inbound part.',
+            content: { 'application/json': { schema: { type: 'object' } } },
+          },
+          '400': { description: 'Malformed or unsupported snapshot parameters.' },
+          '409': { description: 'Snapshot structure part is stale.' },
+        },
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/inbounds/catalog',
+        summary:
+          'List inbound metadata for the authenticated user. Returns id, tag, remark, listen, protocol, and port for remote ID lookup and reconciliation.',
+        description:
+          'Available to panel sessions, admin, node-admin, and node-sync tokens. The catalog queries only metadata columns. An empty catalog is returned as an empty array.',
+        responseSchema: 'RemoteInboundOption',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'GET',
         path: '/panel/api/inbounds/options',
         summary:
           'Lightweight picker projection of the authenticated user’s inbounds. Returns id, remark, tag, protocol, port, a server-computed tlsFlowCapable flag (true for VLESS on TCP with tls or reality, or on XHTTP with VLESS encryption / vlessenc enabled), and ssMethod (the Shadowsocks cipher, empty for non-Shadowsocks inbounds — used by the client UI to generate a valid Shadowsocks 2022 PSK). Use this for dropdowns and attach pickers — it skips settings, streamSettings, and clientStats so the payload stays small even on panels with thousands of clients.',
@@ -391,6 +546,15 @@ export const sections: readonly Section[] = [
         responseObjectSchema: { type: 'array', nullable: true, items: { type: 'string' } },
         summary:
           'Return every protocol URL (vless://, vmess://, trojan://, ss://, hysteria://, mtproto) across all inbounds and all of their clients. Links are rendered through the subscription engine, so the configured remark template (name-only display part) is applied per client — the same output the client info/QR pages use. Protocols without a URL form (socks, http, mixed, wireguard, dokodemo, tunnel) contribute nothing. Used by the panel’s "Export all inbound links" action.',
+        params: [
+          {
+            name: 'inboundId',
+            in: 'query',
+            type: 'integer',
+            optional: true,
+            desc: 'Only this inbound of the authenticated user. Used by the per-inbound "Export links" action.',
+          },
+        ],
         response:
           '{\n  "success": true,\n  "obj": [\n    "vless://uuid@host:443?security=reality&...#Germany-alice",\n    "vmess://eyJ2IjoyLC..."\n  ]\n}',
       },
@@ -447,6 +611,42 @@ export const sections: readonly Section[] = [
           'Toggle only the enable flag without serialising the whole settings JSON. Recommended for UI switches on large inbounds.',
         params: [{ name: 'id', in: 'path', type: 'number', desc: 'Inbound ID.' }],
         body: '{\n  "enable": false\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/inbounds/:id/guardedRemark',
+        summary: 'Reconcile the remark of an independent inbound during a pending node delete.',
+        description:
+          'Internal master-to-node operation. The receiver checks the expected tag, local ownership and stored client memberships before saving the remark. An ambiguous scope or matching pending client returns HTTP 200 with success:false and obj.deleteFenceBlocked:true. The operation leaves client attachments and the running core intact.',
+        params: [
+          { name: 'id', in: 'path', type: 'number', desc: 'Inbound ID on the receiver.' },
+          {
+            name: 'X-3x-Master-Push',
+            in: 'header',
+            type: 'string',
+            enum: ['1'],
+            desc: 'Required on a master push.',
+          },
+          {
+            name: 'tag',
+            in: 'body (form)',
+            type: 'string',
+            desc: 'Expected receiver inbound tag.',
+          },
+          {
+            name: 'remark',
+            in: 'body (form)',
+            type: 'string',
+            desc: 'Desired remark. Omit or pass an empty string to clear it.',
+            optional: true,
+          },
+          {
+            name: 'deleteFenceEmail',
+            in: 'body (form)',
+            type: 'string[]',
+            desc: 'Pending client emails on this receiver. Send one to 64 repeated form values.',
+          },
+        ],
       },
       {
         method: 'POST',
@@ -553,6 +753,22 @@ export const sections: readonly Section[] = [
         path: '/panel/api/openapi.json',
         summary:
           'Serve this API description as an OpenAPI 3 document — the same file that powers the API Docs page. Requires a session or Bearer token like the rest of /panel/api. Useful for generating clients or importing into API tooling.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/server/dropDepletedSessions',
+        summary: 'Verify session cutoff for depleted clients on the enrolled receiver.',
+        description:
+          'Available to panel sessions and admin, node-admin and node-sync tokens. The receiver GUID and every email are required. A success acknowledges cutoff for the requested inactive clients. If credentials are still active, retry after reconciliation. Older receivers do not provide this endpoint.',
+        requestSchema: {
+          type: 'object',
+          required: ['guid', 'emails'],
+          properties: {
+            guid: { type: 'string', minLength: 1 },
+            emails: { type: 'array', minItems: 1, items: { type: 'string', minLength: 1 } },
+          },
+        },
+        body: JSON.stringify({ guid: 'receiver-panel-guid', emails: ['depleted@example.test'] }),
       },
       {
         method: 'GET',
@@ -1198,6 +1414,79 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'GET',
+        path: '/panel/api/clients/userSuggestions',
+        summary: 'Return up to 50 client emails for the routing rule user picker.',
+        params: [
+          {
+            name: 'search',
+            in: 'query',
+            type: 'string',
+            desc: 'Optional case-insensitive substring. Percent and underscore are literal.',
+            optional: true,
+          },
+        ],
+        responseSchema: 'ClientEmailSuggestions',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/clients/unattachedAudit',
+        summary:
+          'Read-only bounded keyset audit of unattached client records classified by durable provenance.',
+        description:
+          'Returns redacted per-client provenance diagnostics (no raw emails or credentials) and aggregate reason counts, separating unknown historical unattached rows from proven managed replicas, sync-orphan marks, and explicit local/imported records.',
+        params: [
+          {
+            name: 'afterId',
+            in: 'query',
+            type: 'integer',
+            desc: 'Keyset cursor returning unattached clients with id greater than afterId.',
+            optional: true,
+          },
+          {
+            name: 'limit',
+            in: 'query',
+            type: 'integer',
+            desc: 'Maximum items to return per page (default 200, max 1000).',
+            optional: true,
+          },
+          {
+            name: 'includeSummary',
+            in: 'query',
+            type: 'boolean',
+            desc: 'Include aggregate classification counts and retirement diagnostics (defaults to true when afterId is 0, false on subsequent pages).',
+            optional: true,
+          },
+        ],
+        response: JSON.stringify(
+          {
+            success: true,
+            obj: {
+              items: [],
+              nextCursor: 0,
+              hasMore: false,
+              summary: {
+                totalUnattached: 0,
+                enabledCount: 0,
+                withTrafficCount: 0,
+                countsByClass: {
+                  confirmed_managed_replica: 0,
+                  sync_orphan_marked: 0,
+                  explicit_local_or_import: 0,
+                  unknown_historical: 0,
+                },
+                countsByReason: {},
+                formerPeerTracked: 0,
+                pendingReplicaRetirements: 0,
+                quarantinedRetirementsByReason: {},
+              },
+            },
+          },
+          null,
+          2,
+        ),
+      },
+      {
+        method: 'GET',
         path: '/panel/api/clients/list/paged',
         summary:
           'Filter, sort, and paginate clients on the server. Each item is a slim row (no uuid/password/auth/flow/security/reverse/tgId) so the clients page can ship 25-ish rows in a few KB instead of the full table. The response also includes a summary computed across the full DB row set so dashboard counters stay stable as the user paginates or filters: the *Count fields are exact, while the email arrays beside them stop at 200 entries so the payload does not grow with the panel. Page size capped at 200; fetch /get/:email to obtain the full per-client payload for an edit/info modal.',
@@ -1397,6 +1686,23 @@ export const sections: readonly Section[] = [
         ],
         response:
           '{\n  "success": true,\n  "obj": [\n    {\n      "client": { "id": 1, "email": "alice@example.com", ... },\n      "inboundIds": [3, 5],\n      "externalLinks": [],\n      "usedTraffic": 1048576\n    }\n  ]\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/clients/subLinks/lookup',
+        summary: 'Look up current subscription identities for selected client emails.',
+        description:
+          'Accepts up to 1,000 emails in a 1 MiB JSON body. Returns only id, email and subId for matching clients. Missing emails are omitted and repeated emails return a single row. Match each row against the original client ID before using its subscription ID.',
+        requestSchema: {
+          type: 'object',
+          required: ['emails'],
+          properties: {
+            emails: { type: 'array', minItems: 1, maxItems: 1000, items: { type: 'string' } },
+          },
+        },
+        body: JSON.stringify({ emails: ['alice@example.com', 'bob@example.com'] }, null, 2),
+        responseSchema: 'ClientSubLinkIdentity',
+        responseSchemaArray: true,
       },
       {
         method: 'POST',
@@ -1869,6 +2175,45 @@ export const sections: readonly Section[] = [
         responseSchema: 'AttachJobStatus',
       },
       {
+        method: 'GET',
+        path: '/panel/api/clients/detachCandidates',
+        summary:
+          'Read up to 100 clients currently attached to one inbound. Search matches email or comment. The response includes filtered and attached totals, and marks candidates belonging to an optional frozen scope.',
+        params: [
+          { name: 'inboundId', in: 'query', type: 'integer', desc: 'Source inbound ID.' },
+          {
+            name: 'page',
+            in: 'query',
+            type: 'integer',
+            desc: '1-indexed page, defaults to 1.',
+            optional: true,
+          },
+          {
+            name: 'search',
+            in: 'query',
+            type: 'string',
+            desc: 'Email or comment substring.',
+            optional: true,
+          },
+          {
+            name: 'scopeToken',
+            in: 'query',
+            type: 'string',
+            desc: 'Token from the freeze endpoint.',
+            optional: true,
+          },
+        ],
+        responseSchema: 'DetachCandidatePage',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/clients/detachCandidates/freeze',
+        summary:
+          'Freeze up to 100,000 current memberships of one inbound and return their count and an opaque token. Search does not narrow this selection. Tokens expire after 15 minutes and are held in a bounded in-memory history.',
+        body: '{\n  "inboundId": 7\n}',
+        responseSchema: 'DetachScopeSummary',
+      },
+      {
         method: 'POST',
         path: '/panel/api/clients/bulkDetach',
         summary:
@@ -1890,6 +2235,27 @@ export const sections: readonly Section[] = [
         body: '{\n  "emails": ["alice", "bob"],\n  "inboundIds": [7, 9]\n}',
         response:
           '{\n  "success": true,\n  "obj": {\n    "detached": ["alice", "bob"],\n    "skipped": [],\n    "errors": []\n  }\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/clients/retireReplica',
+        summary:
+          'Conditionally retire an unattached master-owned replica matching the frozen original identity and master GUID.',
+        description:
+          'Internal node-sync endpoint. Requires the authenticated node push header and verifies durable upstream ownership, frozen client identity, and zero surviving memberships before retiring the replica row. Independently owned, imported, locally claimed, changed, or attached clients are retained with a typed conflict outcome.',
+        body: '{\n  "email": "alice@example.com",\n  "identity": "<sha256-hex>",\n  "masterGuid": "<master-panel-guid>"\n}',
+        response:
+          '{\n  "success": true,\n  "obj": {\n    "retireOutcome": "applied",\n    "nodePending": false\n  }\n}',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/clients/bulkDetach/:id',
+        summary:
+          'Poll a scoped detachment job. A completed result reports detached, skipped and failed client counts and whether node reconciliation is pending. Jobs are retained in a bounded in-memory history for up to 15 minutes after completion.',
+        params: [
+          { name: 'id', in: 'path', type: 'string', desc: 'Job ID returned by bulkDetach.' },
+        ],
+        responseSchema: 'DetachJobStatus',
       },
       {
         method: 'POST',
@@ -1915,6 +2281,38 @@ export const sections: readonly Section[] = [
         params: [{ name: 'name', in: 'path', type: 'string', desc: 'Group name (URL-encoded).' }],
         body: '{\n  "hostGroupIds": ["cdn-front"]\n}',
         response: '{\n  "success": true,\n  "obj": {\n    "hostGroupIds": ["cdn-front"]\n  }\n}',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/clients/groups/clientPage',
+        summary:
+          'Page through group candidates, members or subscription IDs. Pages are one-based with a fixed size of 100 and an exact total.',
+        description:
+          'Add mode excludes current members. Remove mode selects current members. Links mode selects members with a subscription ID. Search matches email, comment and group. freeze=true returns only the matching count, a scope token and the maximum ID for an add or remove selection. For subsequent pages, send maxId and scopeSearch to mark rows inside the frozen filter.',
+        params: [
+          { name: 'group', in: 'query', type: 'string', desc: 'Group name.' },
+          { name: 'mode', in: 'query', type: 'string', enum: ['add', 'remove', 'links'] },
+          { name: 'page', in: 'query', type: 'integer', optional: true, defaultValue: 1 },
+          { name: 'search', in: 'query', type: 'string', optional: true },
+          { name: 'freeze', in: 'query', type: 'boolean', optional: true },
+          { name: 'scopeSearch', in: 'query', type: 'string', optional: true },
+          { name: 'maxId', in: 'query', type: 'integer', optional: true },
+        ],
+        responseSchema: 'GroupClientPage',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/clients/groups/subLinks/export',
+        summary:
+          'Stream all subscription links for a group as tab-separated text. Each row has an email and regular link, followed by a JSON link when enabled.',
+        params: [{ name: 'group', in: 'query', type: 'string', desc: 'Group name.' }],
+        responses: {
+          '200': {
+            description: 'Complete subscription link export.',
+            content: { 'text/plain': { schema: { type: 'string' } } },
+          },
+          '400': { description: 'Missing group or subscriptions disabled.' },
+        },
       },
       {
         method: 'GET',
@@ -2139,6 +2537,13 @@ export const sections: readonly Section[] = [
     description:
       'Manage remote xs-ui panels acting as nodes for a central panel. All endpoints under /panel/api/nodes.',
     endpoints: [
+      {
+        method: 'GET',
+        path: '/panel/api/nodes/overview',
+        summary:
+          'Read the local panel, unique fleet client counts and sampled remote host telemetry.',
+        responseSchema: 'NodeOverview',
+      },
       {
         method: 'GET',
         path: '/panel/api/nodes/list',
@@ -2879,6 +3284,32 @@ export const sections: readonly Section[] = [
           },
         ],
         body: 'tag=proxy',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/xray/parseOutboundLink',
+        summary: 'Parse a share link into an outbound without saving it.',
+        description:
+          'Accepts vmess://, vless://, trojan://, ss://, hysteria2:// (hy2://), wireguard:// (wg://), masque:// and AmneziaWG vpn:// links and returns the outbound object the Xray template stores. Outbound subscriptions and client external links are read by the same parser. Used by the outbound form’s link import, and by the client form to check external links before it saves anything.',
+        params: [
+          {
+            name: 'link',
+            in: 'body (form)',
+            type: 'string',
+            desc: 'The share link to parse (required).',
+            minLength: 1,
+          },
+          {
+            name: 'includeProxy',
+            in: 'body (form)',
+            type: 'boolean',
+            desc: 'Also accept socks5://, socks5h:// and http:// proxy URLs, as the outbound form’s import does. Client external links and subscriptions never take them. Default false.',
+            optional: true,
+            defaultValue: false,
+          },
+        ],
+        body: 'link=trojan%3A%2F%2Fsecret%40example.com%3A443%3Fsecurity%3Dtls%26sni%3Dexample.com%23edge',
+        responseObjectSchema: { type: 'object', additionalProperties: true },
       },
       {
         method: 'POST',

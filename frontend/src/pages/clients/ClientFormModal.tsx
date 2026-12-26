@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AutoComplete,
@@ -30,6 +30,7 @@ import { formatInboundLabel } from '@/lib/inbounds/label';
 import { generateMtprotoSecret } from '@/lib/xray/inbound-defaults';
 import { normalizeClientIps, type ClientIpInfo } from '@/lib/clients/ip-log';
 import { ExternalLinksFormSchema, type ExternalLinkRow } from '@/schemas/external-link';
+import { parseOutboundLink } from '@/api/outboundLink';
 import ClientExternalLinksFields from './ClientExternalLinksFields';
 import { useDatepicker } from '@/hooks/useDatepicker';
 import { useClientHwids } from '@/hooks/useClientHwids';
@@ -287,6 +288,7 @@ export default function ClientFormModal({
   onOpenChange,
 }: ClientFormModalProps) {
   const { t } = useTranslation();
+  const linkCheck = useRef<AbortController | null>(null);
   const uid = useId();
   const [messageApi, messageContextHolder] = message.useMessage();
   const isEdit = mode === 'edit';
@@ -707,6 +709,7 @@ export default function ClientFormModal({
   }
 
   function close() {
+    linkCheck.current?.abort();
     onOpenChange(false);
   }
 
@@ -725,6 +728,37 @@ export default function ClientFormModal({
     }
   }
 
+  // The client and its links go in separate requests, so the server's parser vets every
+  // share link first: a refused one must not leave a client saved without its links.
+  async function refuseBrokenShareLinks(rows: ExternalLinkRow[]): Promise<boolean> {
+    const links = rows.flatMap((row, index) =>
+      row.kind === 'link' && row.value.trim() !== '' ? [{ index, value: row.value.trim() }] : [],
+    );
+    linkCheck.current?.abort();
+    const controller = new AbortController();
+    linkCheck.current = controller;
+    let verdicts;
+    try {
+      verdicts = await Promise.all(
+        links.map(({ value }) => parseOutboundLink(value, { signal: controller.signal })),
+      );
+    } finally {
+      if (linkCheck.current === controller) linkCheck.current = null;
+    }
+    if (controller.signal.aborted) return true;
+    let refused = false;
+    verdicts.forEach((verdict, i) => {
+      if (verdict.ok) return;
+      refused = true;
+      methods.setError(`externalLinks.${links[i].index}.value`, {
+        type: 'validate',
+        message: verdict.error,
+      });
+    });
+    if (refused) setActiveTab('links');
+    return refused;
+  }
+
   async function onSubmit() {
     await methods.trigger('externalLinks');
     const values = methods.getValues();
@@ -740,6 +774,7 @@ export default function ClientFormModal({
       setActiveTab('links');
       return;
     }
+    if (await refuseBrokenShareLinks(values.externalLinks)) return;
     const unchangedLegacyKeepAlive =
       isEdit &&
       typeof client?.keepAlive === 'number' &&

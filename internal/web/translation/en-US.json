@@ -132,7 +132,8 @@
     "themeSystem": "System",
     "singbox": "Sing-box",
     "nginx": "Nginx",
-    "ops": "Operations"
+    "ops": "Operations",
+    "sponsors": "Sponsors"
   },
   "pages": {
     "login": {
@@ -804,7 +805,9 @@
         "h2MaxFrameSizeHelp": "Largest HTTP/2 frame the server accepts, in bytes (16384–16777215). Many clients buffer up to 512 KiB per upload stream to match it, so 16384 lowers their memory use, notably on iOS. Smaller frames add some overhead on uploads. Requires Xray 26.10.31 or newer. No effect over HTTP/3 or behind a reverse proxy or CDN.",
         "h2MaxFrameSizeInvalid": "Enter a whole number from 16384 to 16777215, or leave the field empty.",
         "tunGuid": "Adapter GUID",
-        "tunGuidTooltip": "Windows only: the GUID a new Wintun adapter is created with. An adapter that already has this name is reused with its own GUID. Empty derives the GUID from the name."
+        "tunGuidTooltip": "Windows only: the GUID a new Wintun adapter is created with. An adapter that already has this name is reused with its own GUID. Empty derives the GUID from the name.",
+        "shadowsocksRealityTcpOnly": "Shadowsocks REALITY requires the Shadowsocks network to be TCP only. Native UDP is not protected by REALITY.",
+        "shadowsocksRealityJsonOnly": "Shadowsocks REALITY is distributed through the Xray JSON subscription only. ss://, QR, Clash/Mihomo and other URI exports omit this inbound instead of downgrading it."
       },
       "info": {
         "mode": "Mode",
@@ -823,7 +826,10 @@
         "peerNumber": "Peer {n}",
         "peerNumberConfig": "Peer {n} config",
         "showCredentials": "Show credentials",
-        "hideCredentials": "Hide credentials"
+        "hideCredentials": "Hide credentials",
+        "exportAllPeers": "Export all peers",
+        "proxyEndpoint": "Proxy endpoint",
+        "remoteDnsHint": "In compatible clients, use socks5h:// to let the proxy resolve domain names for domain-based routing."
       },
       "sniffingDestOverride": "Destination override",
       "realityWatch": {
@@ -895,7 +901,9 @@
         "invalid": "Invalid move request or unsupported inbound.",
         "conflict": "The inbound or its dependencies conflict with the destination.",
         "changed": "The inbound changed or already has a move in progress."
-      }
+      },
+      "detachNodePending": "The node will sync these changes.",
+      "detachSelectAll": "Select all attached clients"
     },
     "clients": {
       "tabBasics": "Basics",
@@ -1214,7 +1222,8 @@
       "fieldGroup": "Group",
       "changes": "Changes",
       "resetColumnWidths": "Reset column widths",
-      "resizeColumn": "Resize {column} column"
+      "resizeColumn": "Resize {column} column",
+      "subLinksUnavailable": "Could not verify {count} selected client(s). Their links were omitted."
     },
     "groups": {
       "name": "Name",
@@ -1259,7 +1268,9 @@
       "hostRules": "Host rules",
       "hostRulesHint": "Select the host rules every client in this group should receive. These replace the inbound's default host pool for members; other clients are unaffected.",
       "hostRulesPlaceholder": "Select host rules",
-      "hostRulesSaved": "Host rules updated for {name}."
+      "hostRulesSaved": "Host rules updated for {name}.",
+      "selectAllMatching": "Select all matching clients",
+      "selectionLimit": "Limit selections or exclusions to {count}."
     },
     "hosts": {
       "addHost": "Add Host",
@@ -1381,7 +1392,13 @@
         "badTag": "Invalid tag",
         "badVlessRoute": "Enter a single number between 0 and 65535"
       },
-      "dragToReorder": "Drag to reorder {name}"
+      "dragToReorder": "Drag to reorder {name}",
+      "addressActions": {
+        "copy": "Copy {address}",
+        "duplicate": "This address is already in the list.",
+        "edit": "Edit {address}",
+        "single": "Enter one address."
+      }
     },
     "nodes": {
       "restartXray": "Restart Xray",
@@ -1517,7 +1534,8 @@
         "noSyncStateTip": "No sync state reported."
       },
       "fleet": {
-        "connectionDetails": "Connection details"
+        "connectionDetails": "Connection details",
+        "history": "History"
       },
       "routing": {
         "title": "Shared routing",
@@ -1535,7 +1553,10 @@
           "removing": "Removing",
           "failed": "Refused"
         }
-      }
+      },
+      "apiTokenReplace": "Replace API Token",
+      "networkSpeed": "Network speed",
+      "onlineIncomplete": "Fleet online count is incomplete"
     },
     "settings": {
       "defaultTag": "Default",
@@ -1993,7 +2014,12 @@
           "httpMethod": "HTTP method",
           "httpMethodDesc": "Method used for probe requests.",
           "note": "leastPing/leastLoad balancers always carry a burst observatory. This switch customises its probe parameters — turn it off to use the built-in defaults. Changes apply after a panel restart."
-        }
+        },
+        "errObservatoryDestination": "Probe URL must be an absolute http(s) URL",
+        "errObservatoryInterval": "Probe interval must be a duration of at least 60s, e.g. 1m",
+        "errObservatorySampling": "Sampling must be a whole number from 1 to 1000",
+        "observatoryOverride": "Override probe settings",
+        "observatoryOverrideHelp": "Only for Least ping / Least load: replace the panel-wide probe parameters (Observatory tab) for this balancer. Leave a field empty to keep the panel value. The placeholder shows the value in use."
       },
       "subCalendarExpireInclusive": "Month-end subscription expiry display",
       "subCalendarExpireInclusiveDesc": "Default off. For clients renewing on day 1 with a midnight cutoff in the panel timezone, report the previous month's last second in subscription expiry headers. Actual cutoff and renewals are unchanged. Clients use their own timezone and may consider the subscription expired one second early.",
@@ -2259,7 +2285,9 @@
       "inboundListOrderOptionPort": "Port",
       "inboundListOrderOptionProtocol": "Protocol",
       "inboundListOrderOptionSubSortIndex": "Subscription order",
-      "subHappPresetRussia": "Russia Bypass"
+      "subHappPresetRussia": "Russia Bypass",
+      "externalTrafficInformInterval": "External traffic inform interval (seconds)",
+      "restartXrayOnClientDepleted": "Restart Xray on client quota or expiry"
     },
     "xray": {
       "save": "Save",
@@ -2458,7 +2486,14 @@
         "tcpKeepAliveIdleS": "TCP keep-alive idle (s)",
         "masqueWarpDesc": "Connect to Cloudflare WARP over MASQUE with an enrolled ECDSA P-256 key; host and path default to Cloudflare's endpoint.",
         "masqueWarpPublicKey": "Endpoint public key",
-        "masqueWarpAddress": "Tunnel addresses"
+        "masqueWarpAddress": "Tunnel addresses",
+        "multiplex": "Multiplex",
+        "multiplexHint": "Carries several connections inside one tunnel connection. xray-core 26.12.22 and newer read it; older cores ignore it.",
+        "maxInnerConns": "Max inner connections",
+        "maxInnerConnsHint": "Connections one tunnel carries at the same time. 0 turns it off for TCP. UDP shares this pool while the XUDP limit is 0.",
+        "xudpMaxInnerConns": "XUDP max inner connections",
+        "xudpMaxReuseTimes": "XUDP max reuse times",
+        "pinnedSha256Invalid": "Each pin must be a 64-character hex SHA-256 (colons allowed), separated by commas."
       },
       "outbound": {
         "tag": "Tag",
@@ -2478,7 +2513,10 @@
         "server": "Server",
         "city": "City",
         "allCities": "All Cities",
-        "moveToTop": "Move to top"
+        "moveToTop": "Move to top",
+        "bulkDelete": "Delete selected",
+        "bulkDeleteTitle": "Delete {count} outbounds?",
+        "bulkDeleteStale": "The outbound list changed. Review the selection and confirm again."
       },
       "outboundSub": {
         "manage": "Subscriptions",
@@ -2538,7 +2576,15 @@
         "outboundUpdated": "PIA outbound updated",
         "addedServers": "Added servers",
         "alreadyAdded": "This server is already in the outbound list. Use {reset} to renew its key.",
-        "provisionFailed": "Could not build the PIA outbound. Try again."
+        "provisionFailed": "Could not build the PIA outbound. Try again.",
+        "automaticRenewal": "Automatic renewal",
+        "clearSavedCredentials": "Clear saved PIA credentials",
+        "disableRenewal": "Disable automatic renewal",
+        "enableAutoRenew": "Remember password (encrypted) for automatic token renewal",
+        "renewalDisabled": "Disabled (sign in again with automatic renewal checked to enable)",
+        "renewalEnabled": "Enabled (encrypted credentials)",
+        "renewalNotice": "PIA management tokens expire after 24 hours. Sign-in stores only the token by default; enable automatic renewal below (requires NODE_TOKEN_ENCRYPTION) to store your encrypted password, which you can erase anytime without signing out.",
+        "renewalUnavailable": "Unavailable (enable NODE_TOKEN_ENCRYPTION on the server)"
       },
       "tabBalancerSettings": "Balancer Settings",
       "tabObservatory": "Observatory",
@@ -3058,6 +3104,15 @@
       "snapshotRetentionCount": "Snapshots to keep (0 = all)",
       "auditRetentionDaysHint": "Audit entries older than this are deleted every 6 hours. 0 keeps them forever.",
       "snapshotRetentionCountHint": "Only the newest N snapshots are kept; older files are deleted every 6 hours. 0 keeps all."
+    },
+    "sponsors": {
+      "tag": "Sponsor",
+      "visit": "Visit",
+      "title": "Sponsors",
+      "intro": "Companies that support 3X-UI development. Sponsored links open in a new tab.",
+      "become": "Become a sponsor",
+      "yourBrand": "Your brand here",
+      "yourBrandText": "Put your company in front of thousands of server admins who open 3X-UI every day."
     }
   },
   "tgbot": {
@@ -3448,5 +3503,6 @@
     "title": "Unsaved changes",
     "discardMessage": "You have unsaved changes. Leave this page and discard them?",
     "leave": "Leave"
-  }
+  },
+  "qrTooLong": "Too long to display as a QR code. Copy it or download the file instead."
 }

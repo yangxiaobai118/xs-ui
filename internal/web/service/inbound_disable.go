@@ -109,7 +109,7 @@ func depletedCondWithGlobal(tx *gorm.DB, globalCond string) (string, []any) {
 	return depletedClientsCondLocal, []any{now.UnixMilli()}
 }
 
-func (s *InboundService) disableInvalidClients(tx *gorm.DB, mutationBatch *trafficMutationBatch) (bool, int64, []int, error) {
+func (s *InboundService) disableInvalidClients(tx *gorm.DB, mutationBatch *trafficMutationBatch) (bool, int64, map[int][]string, error) {
 	now := time.Now().UnixMilli()
 	cond, condArgs := depletedCondWithGlobal(tx, depletedClientsScanCond)
 
@@ -162,7 +162,7 @@ func (s *InboundService) disableInvalidClients(tx *gorm.DB, mutationBatch *traff
 		byInbound[t.InboundID] = append(byInbound[t.InboundID], t)
 	}
 
-	disabledNodeIDs := make(map[int]struct{})
+	disabledNodeEmails := make(map[int][]string)
 	for inboundID, group := range byInbound {
 		emails := make(map[string]struct{}, len(group))
 		for _, t := range group {
@@ -177,7 +177,9 @@ func (s *InboundService) disableInvalidClients(tx *gorm.DB, mutationBatch *traff
 				oldInbound: *oldInbound, newInbound: *inbound,
 			})
 			mutationBatch.addNode(*inbound.NodeID)
-			disabledNodeIDs[*inbound.NodeID] = struct{}{}
+			for email := range emails {
+				disabledNodeEmails[*inbound.NodeID] = append(disabledNodeEmails[*inbound.NodeID], email)
+			}
 			continue
 		}
 		for email := range emails {
@@ -213,12 +215,7 @@ func (s *InboundService) disableInvalidClients(tx *gorm.DB, mutationBatch *traff
 		}
 	}
 
-	nodeIDs := make([]int, 0, len(disabledNodeIDs))
-	for nodeID := range disabledNodeIDs {
-		nodeIDs = append(nodeIDs, nodeID)
-	}
-
-	return false, count, nodeIDs, nil
+	return false, count, disabledNodeEmails, nil
 }
 
 // markClientsDisabledInSettings flips client.enable=false in the inbound's

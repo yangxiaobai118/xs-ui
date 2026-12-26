@@ -172,6 +172,8 @@ func (s *ClientService) syncInboundClients(tx *gorm.DB, inboundId int, clients [
 	if err := s.validateProtocolClients(tx, inbound.Protocol, inboundId, clients, detachEmails, prune); err != nil {
 		return err
 	}
+	origin := s.effectiveWriteOrigin()
+	fromNodeSnapshot := inbound.NodeID != nil
 
 	emails := make([]string, 0, len(clients))
 	seen := make(map[string]struct{}, len(clients))
@@ -237,6 +239,7 @@ func (s *ClientService) syncInboundClients(tx *gorm.DB, inboundId int, clients [
 		row, ok := existing[email]
 		if !ok {
 			if _, dup := pending[email]; !dup {
+				stampNewClientProvenance(incoming, origin, s.MasterGuid, fromNodeSnapshot)
 				pending[email] = incoming
 				toCreate = append(toCreate, incoming)
 			}
@@ -252,6 +255,7 @@ func (s *ClientService) syncInboundClients(tx *gorm.DB, inboundId int, clients [
 		_, outranked := onLowerTunnel[row.Id]
 		_, wireguardOutranked := onLowerWireguard[row.Id]
 		keepLinkOwnedFields(row, &before, isTunnel && !outranked, inbound.Protocol == model.WireGuard && !wireguardOutranked)
+		transitionExistingClientProvenance(row, before, origin, s.MasterGuid, fromNodeSnapshot, !prune, false)
 		preservedUpdatedAt := max(incoming.UpdatedAt, row.UpdatedAt)
 		row.UpdatedAt = preservedUpdatedAt
 
@@ -473,6 +477,27 @@ func (s *ClientService) reconcileInboundLinks(tx *gorm.DB, inboundId int, wanted
 		}
 	}
 
+	var nodeID *int
+	if err := tx.Table("inbounds").Select("node_id").Where("id = ?", inboundId).Scan(&nodeID).Error; err != nil {
+		return nil, err
+	}
+	if nodeID != nil && *nodeID > 0 {
+		if len(toInsert) > 0 {
+			reattached := make([]int, 0, len(toInsert))
+			for _, link := range toInsert {
+				reattached = append(reattached, link.ClientId)
+			}
+			if err := database.ClearFormerPeerReplicasTx(tx, *nodeID, reattached); err != nil {
+				return nil, err
+			}
+		}
+		if len(toDelete) > 0 {
+			if err := database.CaptureFormerPeerReplicasTx(tx, *nodeID, toDelete); err != nil {
+				return nil, err
+			}
+		}
+	}
+
 	relinked := append([]int(nil), toDelete...)
 	for _, ids := range toUpdate {
 		relinked = append(relinked, ids...)
@@ -567,7 +592,23 @@ func (s *ClientService) DetachInbound(tx *gorm.DB, inboundId int) error {
 	if tx == nil {
 		tx = database.GetDB()
 	}
-	return tx.Where("inbound_id = ?", inboundId).Delete(&model.ClientInbound{}).Error
+	var nodeID *int
+	if err := tx.Table("inbounds").Select("node_id").Where("id = ?", inboundId).Scan(&nodeID).Error; err != nil {
+		return err
+	}
+	var detached []int
+	if nodeID != nil && *nodeID > 0 {
+		if err := tx.Model(&model.ClientInbound{}).Where("inbound_id = ?", inboundId).Pluck("client_id", &detached).Error; err != nil {
+			return err
+		}
+	}
+	if err := tx.Where("inbound_id = ?", inboundId).Delete(&model.ClientInbound{}).Error; err != nil {
+		return err
+	}
+	if nodeID != nil && *nodeID > 0 && len(detached) > 0 {
+		return database.CaptureFormerPeerReplicasTx(tx, *nodeID, detached)
+	}
+	return nil
 }
 
 type clientStatsIdentity struct {

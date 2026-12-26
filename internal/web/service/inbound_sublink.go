@@ -3,6 +3,7 @@ package service
 import (
 	"sync"
 
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/common"
 )
@@ -56,6 +57,24 @@ func (s *InboundService) GetAllInboundLinks(host string, userId int) ([]string, 
 	}
 	inbounds, err := s.GetInbounds(userId)
 	if err != nil {
+		return nil, err
+	}
+	return provider.LinksForInbounds(host, inbounds), nil
+}
+
+// GetInboundLinks renders one of the user's inbounds the way GetAllInboundLinks renders them all.
+func (s *InboundService) GetInboundLinks(host string, userId, inboundId int) ([]string, error) {
+	provider := subLinkProvider()
+	if provider == nil {
+		return nil, common.NewError("sub link provider not registered")
+	}
+	db := database.GetDB()
+	inbound := &model.Inbound{}
+	if err := db.Where("user_id = ?", userId).First(inbound, inboundId).Error; err != nil {
+		return nil, err
+	}
+	inbounds := []*model.Inbound{inbound}
+	if err := attachClientStats(db, inbounds); err != nil {
 		return nil, err
 	}
 	return provider.LinksForInbounds(host, inbounds), nil

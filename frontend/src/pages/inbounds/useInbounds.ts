@@ -8,9 +8,10 @@ import type { ClientStats, DBInboundInit } from '@/models/dbinbound';
 import { Protocols } from '@/schemas/primitives';
 import { setDatepicker } from '@/hooks/useDatepicker';
 import { keys } from '@/api/queryKeys';
+import { defaultSettingsQuery } from '@/api/queries/defaultSettings';
+import type { DefaultsPayload } from '@/schemas/defaults';
 import { SlimInboundListSchema, LastOnlineMapSchema, InboundDetailSchema } from '@/schemas/inbound';
 import { OnlinesSchema, OnlineByNodeSchema, ActiveInboundsByNodeSchema } from '@/schemas/client';
-import { DefaultsPayloadSchema, type DefaultsPayload } from '@/schemas/defaults';
 import type { InboundSummaryCounts } from '@/generated/types';
 
 import type { InboundSpeedEntry } from './list/types';
@@ -143,15 +144,6 @@ async function fetchLastOnlineMap(): Promise<Record<string, number>> {
   return validated.obj && typeof validated.obj === 'object' ? validated.obj : {};
 }
 
-async function fetchDefaultSettings(): Promise<DefaultsPayload> {
-  const msg = await HttpUtil.post('/panel/api/setting/defaultSettings', undefined, {
-    silent: true,
-  });
-  if (!msg?.success) throw new Error(msg?.msg || 'Failed to fetch defaults');
-  const validated = parseMsg(msg, DefaultsPayloadSchema, 'setting/defaultSettings');
-  return validated.obj ?? {};
-}
-
 export function useInbounds(summaryMode = false) {
   const queryClient = useQueryClient();
   const summaryQuery = useInboundSummary(summaryMode);
@@ -191,13 +183,9 @@ export function useInbounds(summaryMode = false) {
     staleTime: Infinity,
   });
 
-  const defaultsQuery = useQuery({
-    queryKey: keys.settings.defaults(),
-    queryFn: fetchDefaultSettings,
-    staleTime: Infinity,
-  });
+  const defaultsQuery = useQuery(defaultSettingsQuery);
 
-  const defaults = defaultsQuery.data ?? {};
+  const defaults = (defaultsQuery.data ?? {}) as DefaultsPayload;
   const expireDiff = (defaults.expireDiff ?? 0) * 86400000;
   const trafficDiff = (defaults.trafficDiff ?? 0) * 1073741824;
   const tgBotEnable = !!defaults.tgBotEnable;

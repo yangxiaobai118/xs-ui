@@ -98,7 +98,9 @@ func (j *NodeHeartbeatJob) Run() {
 }
 
 func (j *NodeHeartbeatJob) probeOne(n *model.Node) service.HeartbeatPatch {
-	ctx, cancel := context.WithTimeout(context.Background(), nodeHeartbeatRequestTimeout)
+	baseCtx, release := service.WatchNodeHealthEnrollment(context.Background(), n.Id)
+	defer release()
+	ctx, cancel := context.WithTimeout(baseCtx, nodeHeartbeatRequestTimeout)
 	defer cancel()
 	patch, err := j.nodeService.Probe(ctx, n)
 	if err != nil {

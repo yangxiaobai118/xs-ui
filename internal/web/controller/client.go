@@ -9,7 +9,9 @@ import (
 	"strings"
 
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/wirecodec"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/web/entity"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/runtime"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/web/websocket"
 
@@ -51,10 +53,56 @@ func NewClientController(g *gin.RouterGroup) *ClientController {
 	return a
 }
 
+func (a *ClientController) retireReplica(c *gin.Context) {
+	if c.GetHeader(wirecodec.MasterPushHeader) != "1" {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), errors.New("conditional replica retirement requires a node push"))
+		return
+	}
+	var req runtime.RetireReplicaRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	_, err := a.clientService.RetireManagedReplica(c.Request.Context(), req)
+	var conflict runtime.ReplicaRetireConflict
+	if errors.As(err, &conflict) {
+		jsonMsgObj(c, I18nWeb(c, "pages.inbounds.toasts.inboundClientDeleteSuccess"), gin.H{
+			"retireOutcome": "conflict", "retireConflict": string(conflict),
+		}, nil)
+		return
+	}
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	verified, verifyErr := a.xrayService.VerifyNodeReplicaRetirement(c.Request.Context(), req.Email)
+	if verifyErr != nil {
+		if errors.As(verifyErr, &conflict) {
+			jsonMsgObj(c, I18nWeb(c, "pages.inbounds.toasts.inboundClientDeleteSuccess"), gin.H{
+				"retireOutcome": "conflict", "retireConflict": string(conflict),
+			}, nil)
+			return
+		}
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), verifyErr)
+		return
+	}
+	outcome := "pending"
+	if verified {
+		outcome = "applied"
+	}
+	jsonMsgObj(c, I18nWeb(c, "pages.inbounds.toasts.inboundClientDeleteSuccess"), gin.H{
+		"retireOutcome": outcome, "nodePending": !verified,
+	}, nil)
+}
+
 func (a *ClientController) initRouter(g *gin.RouterGroup) {
 	g.GET("/list", a.list)
+	g.GET("/unattachedAudit", a.unattachedAudit)
+	g.GET("/userSuggestions", a.userSuggestions)
 	g.GET("/list/paged", a.listPaged)
 	g.GET("/attachCandidates", a.attachCandidates)
+	g.GET("/detachCandidates", a.detachCandidates)
+	g.POST("/detachCandidates/freeze", a.freezeDetachCandidates)
 	g.GET("/get", a.get)
 	g.GET("/get/:email", a.get)
 	g.GET("/get/subId/:subId", a.getBySubId)
@@ -62,9 +110,11 @@ func (a *ClientController) initRouter(g *gin.RouterGroup) {
 	g.GET("/traffic/:email", a.getTrafficByEmail)
 	g.GET("/usageHistory/:email", a.getUsageHistory)
 	g.GET("/subLinks/:subId", a.getSubLinks)
+	g.POST("/subLinks/lookup", a.lookupSubLinkIdentities)
 	g.GET("/links/:email", a.getClientLinks)
 	g.POST("/happLink/:id", a.generateHappLink)
 
+	g.POST("/retireReplica", a.retireReplica)
 	g.POST("/add", a.create)
 	g.POST("/renewalPreview", a.renewalPreview)
 	g.POST("/update", a.update)
@@ -92,6 +142,7 @@ func (a *ClientController) initRouter(g *gin.RouterGroup) {
 	g.POST("/bulkAttach", a.bulkAttach)
 	g.GET("/bulkAttach/:id", a.attachStatus)
 	g.POST("/bulkDetach", a.bulkDetach)
+	g.GET("/bulkDetach/:id", a.detachStatus)
 	g.POST("/bulkResetTraffic", a.bulkResetTraffic)
 	g.POST("/resetTraffic/:email", a.resetTrafficByEmail)
 	g.POST("/updateTraffic/:email", a.updateTrafficByEmail)
@@ -106,6 +157,29 @@ func (a *ClientController) initRouter(g *gin.RouterGroup) {
 	g.POST("/clientIpsByGuid", a.clientIpsByGuid)
 	g.POST("/activeInbounds", a.activeInbounds)
 	g.POST("/lastOnline", a.lastOnline)
+}
+
+func (a *ClientController) unattachedAudit(c *gin.Context) {
+	var params service.UnattachedClientAuditParams
+	if err := c.ShouldBindQuery(&params); err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.inbounds.toasts.obtain"), err)
+		return
+	}
+	if _, explicit := c.GetQuery("includeSummary"); !explicit {
+		params.IncludeSummary = params.AfterID == 0
+	}
+	report, err := a.clientService.AuditUnattachedClients(c.Request.Context(), params)
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.inbounds.toasts.obtain"), err)
+		return
+	}
+	c.Header("Cache-Control", "no-store")
+	jsonObj(c, report, nil)
+}
+
+func (a *ClientController) userSuggestions(c *gin.Context) {
+	result, err := a.clientService.ListUserSuggestions(c.Request.Context(), c.Query("search"))
+	jsonObj(c, result, err)
 }
 
 func (a *ClientController) list(c *gin.Context) {
@@ -218,6 +292,30 @@ func (a *ClientController) get(c *gin.Context) {
 		return
 	}
 	jsonObj(c, payload, nil)
+}
+
+const maxSubLinkLookupEmails = 1000
+
+func (a *ClientController) lookupSubLinkIdentities(c *gin.Context) {
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 1<<20)
+	var req struct {
+		Emails []string `json:"emails"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	if len(req.Emails) == 0 || len(req.Emails) > maxSubLinkLookupEmails {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), fmt.Errorf("provide between 1 and %d client emails", maxSubLinkLookupEmails))
+		return
+	}
+	rows, err := a.clientService.LookupSubLinkIdentities(c.Request.Context(), req.Emails)
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.inbounds.toasts.obtain"), err)
+		return
+	}
+	c.Header("Cache-Control", "no-store")
+	jsonObj(c, rows, nil)
 }
 
 func (a *ClientController) getBySubId(c *gin.Context) {
@@ -414,6 +512,8 @@ func (a *ClientController) resetAllTraffics(c *gin.Context) {
 }
 
 type bulkAdjustRequest struct {
+	Group         string                      `json:"group"`
+	ScopeToken    string                      `json:"scopeToken"`
 	Emails        []string                    `json:"emails"`
 	AddDays       int                         `json:"addDays"`
 	AddBytes      int64                       `json:"addBytes"`
@@ -429,17 +529,25 @@ func (a *ClientController) bulkAdjust(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
 		return
 	}
+	scope, err := resolveGroupBulkScope(c, req.Emails, req.Group, req.ScopeToken)
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	emails := req.Emails
+	if scope != nil {
+		emails = scope.Emails()
+	}
 	var result service.BulkAdjustResult
 	var needRestart bool
-	var err error
 	if req.ExternalLinks != nil {
 		if req.AddDays != 0 || req.AddBytes != 0 || req.Flow != "" || req.LimitHwid != nil || req.AdTag != "" {
 			jsonMsg(c, "append external links separately from other adjustments", errors.New("externalLinks cannot be combined with other adjustments"))
 			return
 		}
-		result, err = a.clientService.BulkAppendExternalLinks(req.Emails, req.ExternalLinks)
+		result, err = a.clientService.BulkAppendExternalLinks(emails, req.ExternalLinks)
 	} else {
-		result, needRestart, err = a.clientService.BulkAdjust(&a.inboundService, req.Emails, req.AddDays, req.AddBytes, req.Flow, req.LimitHwid, req.AdTag)
+		result, needRestart, err = a.clientService.BulkAdjust(&a.inboundService, emails, req.AddDays, req.AddBytes, req.Flow, req.LimitHwid, req.AdTag)
 	}
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
@@ -453,8 +561,20 @@ func (a *ClientController) bulkAdjust(c *gin.Context) {
 }
 
 type bulkDeleteRequest struct {
+	Group       string   `json:"group"`
+	ScopeToken  string   `json:"scopeToken"`
 	Emails      []string `json:"emails"`
 	KeepTraffic bool     `json:"keepTraffic"`
+}
+
+func resolveGroupBulkScope(c *gin.Context, emails []string, group, scopeToken string) (*service.GroupBulkScope, error) {
+	if group == "" && scopeToken == "" {
+		return nil, nil
+	}
+	if len(emails) != 0 || strings.TrimSpace(group) == "" {
+		return nil, errors.New("use either emails or a group scope")
+	}
+	return service.ResolveGroupBulkScope(c.Request.Context(), group, scopeToken)
 }
 
 type bulkAttachRequest struct {
@@ -490,14 +610,20 @@ func (a *ClientController) bulkAttach(c *gin.Context) {
 }
 
 type bulkDetachRequest struct {
-	Emails     []string `json:"emails"`
-	InboundIds []int    `json:"inboundIds"`
+	Emails     []string                 `json:"emails"`
+	InboundIds []int                    `json:"inboundIds"`
+	Selection  *service.DetachSelection `json:"selection,omitempty"`
+	RequestID  string                   `json:"requestId,omitempty"`
 }
 
 func (a *ClientController) bulkDetach(c *gin.Context) {
 	var req bulkDetachRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	if req.Selection != nil {
+		a.beginBulkDetach(c, req)
 		return
 	}
 	result, needRestart, err := a.clientService.BulkDetach(&a.inboundService, req.Emails, req.InboundIds)
@@ -518,10 +644,22 @@ func (a *ClientController) bulkDelete(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
 		return
 	}
-	result, needRestart, err := a.clientService.BulkDelete(&a.inboundService, req.Emails, req.KeepTraffic)
+	scope, err := resolveGroupBulkScope(c, req.Emails, req.Group, req.ScopeToken)
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
 		return
+	}
+	emails := req.Emails
+	if scope != nil {
+		emails = scope.Emails()
+	}
+	result, needRestart, err := a.clientService.BulkDelete(&a.inboundService, emails, req.KeepTraffic)
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	if scope != nil {
+		result.SkippedCount = len(result.Skipped)
 	}
 	jsonObj(c, result, nil)
 	if needRestart {

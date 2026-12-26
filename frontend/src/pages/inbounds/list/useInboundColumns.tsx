@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { Popover, Switch, Tag, Tooltip, type TableColumnType } from 'antd';
 import { TeamOutlined } from '@ant-design/icons';
 
+import { ClientEmailBadge } from './ClientBadge';
+import { onlineStatusLabel } from './onlineStatusLabel';
+
 import { SizeFormatter, IntlUtil, ColorUtils } from '@/utils';
 import { InfinityIcon } from '@/components/ui';
 import { useDatepicker } from '@/hooks/useDatepicker';
@@ -295,100 +298,66 @@ export function useInboundColumns({
         render: (_, record) => {
           const cc = clientCount[record.id] || fallbackClientCount(record);
           if (!cc) return null;
-          const summary = cc.summary;
-          const total = summary?.total ?? cc.clients;
-          const active = summary?.active ?? cc.active.length;
-          const disabled = summary?.disabled ?? cc.deactive.length;
-          const depleted = summary?.depleted ?? cc.depleted.length;
-          const online = summary ? (cc.onlineTotal ?? 0) : cc.online.length;
-          const countTag = (value: number, color?: string) => (
-            <Tag
-              color={color}
-              className="client-count-tag"
-              style={{ margin: 0, marginRight: 4, padding: '0 2px' }}
-            >
-              {value}
-            </Tag>
-          );
+          const onlineScope =
+            cc.onlineAttribution === 'node' ? `(${t('pages.inbounds.node')})` : undefined;
+          const disabled = cc.summary?.disabled ?? cc.deactive.length;
+          const depleted = cc.summary?.depleted ?? cc.depleted.length;
+          const online = (cc.summary ? cc.onlineTotal : cc.online.length) ?? 0;
           return (
             <>
               <Tag
                 className="client-count-tag"
                 style={{ margin: 0, marginRight: 4, padding: '0 2px' }}
               >
-                <TeamOutlined aria-hidden /> {total}
+                <TeamOutlined aria-hidden /> {cc.clients}
               </Tag>
-              {active > 0 ? (
-                summary ? (
-                  countTag(active, 'green')
-                ) : (
-                  <Popover
-                    title={t('subscription.active')}
-                    content={
-                      <div className="client-email-list">
-                        {cc.active.map((e) => (
-                          <div key={e}>{e}</div>
-                        ))}
-                      </div>
-                    }
-                  >
-                    {countTag(active, 'green')}
-                  </Popover>
-                )
-              ) : (
-                countTag(0, 'green')
+              <ClientEmailBadge
+                id={record.id}
+                category="active"
+                paged={!!cc.summary}
+                count={cc.summary?.active}
+                emails={cc.active}
+                color="green"
+                title={t('subscription.active')}
+              />
+              {disabled > 0 && (
+                <ClientEmailBadge
+                  id={record.id}
+                  category="disabled"
+                  paged={!!cc.summary}
+                  count={disabled}
+                  emails={cc.deactive}
+                  title={t('disabled')}
+                />
               )}
-              {disabled > 0 &&
-                (summary ? (
-                  countTag(disabled)
-                ) : (
-                  <Popover
-                    title={t('disabled')}
-                    content={
-                      <div className="client-email-list">
-                        {cc.deactive.map((e) => (
-                          <div key={e}>{e}</div>
-                        ))}
-                      </div>
-                    }
-                  >
-                    {countTag(disabled)}
-                  </Popover>
-                ))}
-              {depleted > 0 &&
-                (summary ? (
-                  countTag(depleted, 'red')
-                ) : (
-                  <Popover
-                    title={t('depleted')}
-                    content={
-                      <div className="client-email-list">
-                        {cc.depleted.map((e) => (
-                          <div key={e}>{e}</div>
-                        ))}
-                      </div>
-                    }
-                  >
-                    {countTag(depleted, 'red')}
-                  </Popover>
-                ))}
-              {online > 0 &&
-                (summary ? (
-                  countTag(online, 'blue')
-                ) : (
-                  <Popover
-                    title={t('online')}
-                    content={
-                      <div className="client-email-list">
-                        {cc.online.map((e) => (
-                          <div key={e}>{e}</div>
-                        ))}
-                      </div>
-                    }
-                  >
-                    {countTag(online, 'blue')}
-                  </Popover>
-                ))}
+              {depleted > 0 && (
+                <ClientEmailBadge
+                  id={record.id}
+                  category="depleted"
+                  paged={!!cc.summary}
+                  count={depleted}
+                  emails={cc.depleted}
+                  color="red"
+                  title={t('depleted')}
+                />
+              )}
+              {cc.onlineAttribution && online === 0 && (
+                <Tag className="client-count-tag" style={{ margin: 0, padding: '0 2px' }}>
+                  {t('online')}: {onlineStatusLabel(cc, t)}
+                </Tag>
+              )}
+              {online > 0 && (
+                <ClientEmailBadge
+                  id={record.id}
+                  category="online"
+                  paged={!!cc.summary}
+                  count={online}
+                  emails={cc.online}
+                  color="blue"
+                  title={`${t('online')}${onlineScope ? ` ${onlineScope}` : ''}`}
+                  suffix={onlineScope}
+                />
+              )}
             </>
           );
         },

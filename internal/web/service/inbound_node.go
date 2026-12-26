@@ -151,6 +151,9 @@ func (s *InboundService) ReconcileNode(ctx context.Context, rt *runtime.Remote, 
 	if len(fences.inbounds) > 0 {
 		errs = append(errs, inboundmove.ErrReserved)
 	}
+	if err := deliverNodeClientDeletes(ctx, nodeID, rt, fences); err != nil {
+		return errors.Join(append(errs, err, s.reconcilePendingInboundRemarks(ctx, rt, n, fences))...)
+	}
 	var inbounds []*model.Inbound
 	if err := db.Model(model.Inbound{}).Where("node_id = ?", nodeID).Find(&inbounds).Error; err != nil {
 		return err
@@ -249,6 +252,11 @@ func (s *InboundService) ReconcileNode(ctx context.Context, rt *runtime.Remote, 
 		}
 		if err := rt.DelInbound(ctx, &model.Inbound{Tag: tag}); err != nil {
 			errs = append(errs, fmt.Errorf("reconcile delete %q: %w", tag, err))
+		}
+	}
+	if len(errs) == 0 {
+		if err := deliverNodeReplicaRetirements(ctx, rt, n); err != nil {
+			errs = append(errs, err)
 		}
 	}
 	return errors.Join(errs...)
@@ -450,6 +458,27 @@ func (s *InboundService) SetRemoteTraffic(nodeID int, snap *runtime.TrafficSnaps
 	})
 	if err != nil {
 		// As on a failed fetch: a node whose snapshot did not merge keeps no online set.
+		s.ClearNodeOnlineClients(nodeID)
+	}
+	return structuralChange, err
+}
+
+// SetRemoteTrafficWithStamp rejects a snapshot whose poll predates a move change.
+func (s *InboundService) SetRemoteTrafficWithStamp(nodeID int, snap *runtime.TrafficSnapshot, dirty, justPushed bool, stamp NodeMovePollStamp) (bool, error) {
+	var structuralChange bool
+	err := submitTrafficWriteBackground(func() error {
+		current, err := readNodeMovePollStamp(database.GetDB(), nodeID)
+		if err != nil {
+			return err
+		}
+		if !stamp.Equal(current) {
+			return ErrStaleInboundMovePoll
+		}
+		var inner error
+		structuralChange, inner = s.setRemoteTrafficLocked(nodeID, snap, dirty, justPushed)
+		return inner
+	})
+	if err != nil && !errors.Is(err, ErrStaleInboundMovePoll) {
 		s.ClearNodeOnlineClients(nodeID)
 	}
 	return structuralChange, err
@@ -1617,28 +1646,23 @@ func (s *InboundService) setRemoteTrafficLocked(nodeID int, snap *runtime.Traffi
 	return structuralChange, nil
 }
 
-func (s *InboundService) restartRemoteNodesOnDisable(nodeIDs []int) {
-	restartOnDisable, err := (&SettingService{}).GetRestartXrayOnClientDisable()
+func (s *InboundService) restartRemoteNodesOnDisable(nodeEmails map[int][]string) {
+	restartOnDepleted, err := (&SettingService{}).GetRestartXrayOnClientDepleted()
 	if err != nil {
-		logger.Warning("disableInvalidClients: get RestartXrayOnClientDisable failed:", err)
+		logger.Warning("disableInvalidClients: get RestartXrayOnClientDepleted failed:", err)
 		return
 	}
-	if !restartOnDisable {
+	if !restartOnDepleted || len(nodeEmails) == 0 {
 		return
 	}
-	// Best-effort and never replayed: a hanging node must not hold the traffic poll.
-	common.GoRecover("restart-nodes-on-client-disable", func() {
-		for _, nodeID := range nodeIDs {
-			nodeIDCopy := nodeID
-			rt, rtErr := runtime.GetManager().RuntimeFor(&nodeIDCopy)
-			if rtErr != nil {
-				logger.Warning("disableInvalidClients: get runtime for node", nodeID, "failed:", rtErr)
-				continue
-			}
-			if rtErr = rt.RestartXray(context.Background()); rtErr != nil {
-				logger.Warning("disableInvalidClients: restart xray on node", nodeID, "failed:", rtErr)
-			}
+	// Best-effort queue: a hanging node must not hold the traffic poll, and each
+	// request is retried by the next traffic ticks until the receiver confirms it.
+	common.GoRecover("queue-nodes-depletion", func() {
+		if qerr := queueRemoteDepletion(database.GetDB(), nodeEmails); qerr != nil {
+			logger.Warning("queue remote depletion:", qerr)
+			return
 		}
+		DeliverRemoteDepletions(context.Background())
 	})
 }
 

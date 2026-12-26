@@ -132,7 +132,8 @@
     "themeSystem": "システム",
     "singbox": "Sing-box",
     "nginx": "Nginx",
-    "ops": "Operations"
+    "ops": "Operations",
+    "sponsors": "スポンサー"
   },
   "pages": {
     "login": {
@@ -803,7 +804,9 @@
         "h2MaxFrameSizeHelp": "サーバーが受け入れる HTTP/2 フレームの最大サイズ（バイト、16384～16777215）。多くのクライアントはこの値に合わせてアップロードストリームごとに最大 512 KiB のバッファを確保するため、16384 にするとクライアントのメモリ使用量が減ります（特に iOS）。フレームを小さくすると、アップロード時のオーバーヘッドが少し増えます。Xray 26.10.31 以降が必要です。HTTP/3 の場合や、リバースプロキシまたは CDN の背後では効果がありません。",
         "h2MaxFrameSizeInvalid": "16384～16777215 の整数を入力するか、空欄にしてください。",
         "tunGuid": "アダプターの GUID",
-        "tunGuidTooltip": "Windows のみ：新しく作成する Wintun アダプターの GUID。同じ名前のアダプターが既にある場合は、その GUID のまま再利用されます。空欄の場合は名前から生成されます。"
+        "tunGuidTooltip": "Windows のみ：新しく作成する Wintun アダプターの GUID。同じ名前のアダプターが既にある場合は、その GUID のまま再利用されます。空欄の場合は名前から生成されます。",
+        "shadowsocksRealityTcpOnly": "Shadowsocks REALITY は Shadowsocks のネットワークを TCP のみにする必要があります。ネイティブ UDP は REALITY で保護されません。",
+        "shadowsocksRealityJsonOnly": "Shadowsocks REALITY は Xray JSON サブスクリプションでのみ配布されます。ss://、QR、Clash/Mihomo などの URI エクスポートでは、ダウングレードせずにこの inbound を省略します。"
       },
       "info": {
         "mode": "モード",
@@ -822,7 +825,10 @@
         "peerNumber": "Peer {n}",
         "peerNumberConfig": "Peer {n} 設定",
         "showCredentials": "Show credentials",
-        "hideCredentials": "Hide credentials"
+        "hideCredentials": "Hide credentials",
+        "exportAllPeers": "すべてのピアをエクスポート",
+        "proxyEndpoint": "プロキシの接続先",
+        "remoteDnsHint": "対応クライアントで socks5h:// を使うと、プロキシ側で名前解決が行われ、ドメインに基づくルーティングが可能になります。"
       },
       "sniffingDestOverride": "宛先のオーバーライド",
       "advancedTitle": "詳細設定",
@@ -895,7 +901,9 @@
         "invalid": "無効な移動要求、または未対応のインバウンドです。",
         "conflict": "移動先の構成と競合しています。",
         "changed": "インバウンドが変更されたか、すでに移動中です。"
-      }
+      },
+      "detachNodePending": "ノードがこれらの変更を同期します。",
+      "detachSelectAll": "関連付けられたクライアントをすべて選択"
     },
     "clients": {
       "tabBasics": "基本",
@@ -1214,7 +1222,8 @@
       "fieldGroup": "グループ",
       "changes": "変更",
       "resetColumnWidths": "列幅をリセット",
-      "resizeColumn": "{column} 列の幅を変更"
+      "resizeColumn": "{column} 列の幅を変更",
+      "subLinksUnavailable": "選択したクライアントのうち{count}件を確認できなかったため、そのリンクを除外しました。"
     },
     "groups": {
       "name": "名前",
@@ -1259,7 +1268,9 @@
       "hostRules": "Host rules",
       "hostRulesHint": "Select the host rules every client in this group should receive. These replace the inbound's default host pool for members; other clients are unaffected.",
       "hostRulesPlaceholder": "Select host rules",
-      "hostRulesSaved": "Host rules updated for {name}."
+      "hostRulesSaved": "Host rules updated for {name}.",
+      "selectAllMatching": "一致するクライアントをすべて選択",
+      "selectionLimit": "選択または除外は {count} 件までです。"
     },
     "nodes": {
       "restartXray": "Xrayを再起動",
@@ -1395,7 +1406,8 @@
         "noSyncStateTip": "同期状態は報告されていません。"
       },
       "fleet": {
-        "connectionDetails": "接続の詳細"
+        "connectionDetails": "接続の詳細",
+        "history": "履歴"
       },
       "routing": {
         "title": "共有ルーティング",
@@ -1413,7 +1425,10 @@
           "removing": "削除中",
           "failed": "拒否"
         }
-      }
+      },
+      "apiTokenReplace": "APIトークンを置き換える",
+      "networkSpeed": "ネットワーク速度",
+      "onlineIncomplete": "全ノードのオンライン数は未集計です"
     },
     "settings": {
       "defaultTag": "デフォルト",
@@ -1871,7 +1886,12 @@
           "httpMethod": "HTTP メソッド",
           "httpMethodDesc": "プローブ要求に使う HTTP メソッド。",
           "note": "leastPing/leastLoad バランサーは常に burstObservatory を持ちます。このスイッチはプローブパラメータをカスタマイズします — オフにすると組み込みのデフォルトを使います。変更はパネルの再起動後に反映されます。"
-        }
+        },
+        "errObservatoryDestination": "プローブ URL は絶対 http(s) URL である必要があります",
+        "errObservatoryInterval": "プローブ間隔は 60s 以上の時間指定にしてください(例: 1m)",
+        "errObservatorySampling": "サンプリングは 1〜1000 の整数である必要があります",
+        "observatoryOverride": "プローブ設定を上書き",
+        "observatoryOverrideHelp": "最小 ping / 最小負荷 専用: このバランサーについて、パネル全体のプローブ設定([オブザーバトリ]タブ)を置き換えます。空欄の項目はパネルの値が使われます。プレースホルダーに現在の値が表示されます。"
       },
       "subCalendarExpireInclusive": "Month-end subscription expiry display",
       "subCalendarExpireInclusiveDesc": "Default off. For clients renewing on day 1 with a midnight cutoff in the panel timezone, report the previous month's last second in subscription expiry headers. Actual cutoff and renewals are unchanged. Clients use their own timezone and may consider the subscription expired one second early.",
@@ -2137,7 +2157,9 @@
       "inboundListOrderOptionPort": "ポート",
       "inboundListOrderOptionProtocol": "プロトコル",
       "inboundListOrderOptionSubSortIndex": "サブスクリプション順",
-      "subHappPresetRussia": "ロシア向けバイパス"
+      "subHappPresetRussia": "ロシア向けバイパス",
+      "externalTrafficInformInterval": "外部トラフィック通知間隔（秒）",
+      "restartXrayOnClientDepleted": "クライアントのクォータ超過または期限切れ時に Xray を再起動"
     },
     "xray": {
       "importRules": "ルールをインポート",
@@ -2336,7 +2358,14 @@
         "tcpKeepAliveIdleS": "TCP keep-alive idle (秒)",
         "masqueWarpDesc": "登録済みの ECDSA P-256 鍵で MASQUE 経由で Cloudflare WARP に接続します。host と path の既定値は Cloudflare のエンドポイントです。",
         "masqueWarpPublicKey": "エンドポイント公開鍵",
-        "masqueWarpAddress": "トンネルアドレス"
+        "masqueWarpAddress": "トンネルアドレス",
+        "multiplex": "Multiplex",
+        "multiplexHint": "1 本のトンネル接続に複数の接続をまとめて流します。xray-core 26.12.22 以降が読み取り、それより古いコアは無視します。",
+        "maxInnerConns": "最大内部接続数",
+        "maxInnerConnsHint": "1 本のトンネルが同時に運ぶ接続数。0 で TCP では無効になります。XUDP の上限が 0 の間は UDP もこのプールを共有します。",
+        "xudpMaxInnerConns": "XUDP 最大内部接続数",
+        "xudpMaxReuseTimes": "XUDP 最大再利用回数",
+        "pinnedSha256Invalid": "各ピンは 64 文字の 16 進数 SHA-256（コロン可）で、カンマで区切ってください。"
       },
       "outbound": {
         "tag": "タグ",
@@ -2356,7 +2385,10 @@
         "server": "サーバー",
         "city": "都市",
         "allCities": "すべての都市",
-        "moveToTop": "先頭に移動"
+        "moveToTop": "先頭に移動",
+        "bulkDelete": "選択を削除",
+        "bulkDeleteTitle": "{count} 件のアウトバウンドを削除しますか？",
+        "bulkDeleteStale": "アウトバウンド一覧が変更されました。選択内容を確認して、もう一度確定してください。"
       },
       "outboundSub": {
         "manage": "サブスクリプション",
@@ -2416,7 +2448,15 @@
         "outboundUpdated": "PIA アウトバウンドを更新しました",
         "addedServers": "追加済みサーバー",
         "alreadyAdded": "このサーバーは既にアウトバウンド一覧にあります。鍵を更新するには {reset} を使ってください。",
-        "provisionFailed": "PIA アウトバウンドを作成できませんでした。もう一度お試しください。"
+        "provisionFailed": "PIA アウトバウンドを作成できませんでした。もう一度お試しください。",
+        "automaticRenewal": "自動更新",
+        "clearSavedCredentials": "保存済みの PIA 認証情報を削除",
+        "disableRenewal": "自動更新を無効にする",
+        "enableAutoRenew": "トークン自動更新のためパスワードを暗号化して保存する",
+        "renewalDisabled": "無効（有効にするには自動更新にチェックして再サインインしてください）",
+        "renewalEnabled": "有効（暗号化された認証情報）",
+        "renewalNotice": "PIA 管理トークンは 24 時間で失効します。既定ではトークンのみ保存されます。自動更新を有効にするには下をチェックしてください（NODE_TOKEN_ENCRYPTION が必要）。保存したパスワードはサインアウトせずにいつでも削除できます。",
+        "renewalUnavailable": "利用不可（サーバーで NODE_TOKEN_ENCRYPTION を有効にしてください）"
       },
       "tabBalancerSettings": "バランサー設定",
       "tabObservatory": "オブザーバトリ",
@@ -2839,7 +2879,13 @@
         "badTag": "無効なタグ",
         "badVlessRoute": "0〜65535 の単一の数値を入力してください"
       },
-      "dragToReorder": "ドラッグして {name} を並べ替え"
+      "dragToReorder": "ドラッグして {name} を並べ替え",
+      "addressActions": {
+        "copy": "{address} をコピー",
+        "duplicate": "このアドレスはすでに一覧にあります。",
+        "edit": "{address} を編集",
+        "single": "アドレスを1件入力してください。"
+      }
     },
     "singbox": {
       "tag": "Tag",
@@ -3058,6 +3104,15 @@
       "snapshotRetentionCount": "Snapshots to keep (0 = all)",
       "auditRetentionDaysHint": "Audit entries older than this are deleted every 6 hours. 0 keeps them forever.",
       "snapshotRetentionCountHint": "Only the newest N snapshots are kept; older files are deleted every 6 hours. 0 keeps all."
+    },
+    "sponsors": {
+      "tag": "スポンサー",
+      "visit": "訪問",
+      "title": "スポンサー",
+      "intro": "3X-UI の開発を支援している企業です。スポンサーリンクは新しいタブで開きます。",
+      "become": "スポンサーになる",
+      "yourBrand": "ここにあなたのブランドを",
+      "yourBrandText": "毎日 3X-UI を開く何千人ものサーバー管理者に御社をアピールできます。"
     }
   },
   "tgbot": {
@@ -3448,5 +3503,6 @@
     "title": "未保存の変更",
     "discardMessage": "保存されていない変更があります。このページを離れて破棄しますか？",
     "leave": "離れる"
-  }
+  },
+  "qrTooLong": "QR コードで表示するには長すぎます。コピーするか、ファイルをダウンロードしてください。"
 }

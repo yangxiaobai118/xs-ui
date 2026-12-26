@@ -1248,6 +1248,7 @@ export function genAmneziaWGConfig(input: GenAmneziaWGLinkInput): string {
 export interface GenAmneziaWGFanoutInput {
   inbound: Inbound;
   remark?: string;
+  peerOffset?: number;
   hostOverride?: string;
   fallbackHostname: string;
 }
@@ -1256,7 +1257,7 @@ function amneziaWGFanout(
   input: GenAmneziaWGFanoutInput,
   render: (input: GenAmneziaWGLinkInput) => string,
 ): string[][] {
-  const { inbound, remark = '', hostOverride = '', fallbackHostname } = input;
+  const { inbound, remark = '', peerOffset = 0, hostOverride = '', fallbackHostname } = input;
   if (inbound.protocol !== 'amneziawg') return [];
   const endpoints = tunnelEndpoints(inbound, resolveAddr(inbound, hostOverride, fallbackHostname));
   const settings = inbound.settings as AmneziawgInboundSettings;
@@ -1267,7 +1268,7 @@ function amneziaWGFanout(
         settings,
         address: e.address,
         port: e.port,
-        remark: tunnelPeerRemark(remark, e.remark, i, c),
+        remark: tunnelPeerRemark(remark, e.remark, peerOffset + i, c),
         peerIndex: i,
       }),
     ),
@@ -1742,6 +1743,7 @@ export function genInboundLinks(input: GenInboundLinksInput): string {
 export interface GenWireguardFanoutInput {
   inbound: Inbound;
   remark?: string;
+  peerOffset?: number;
   hostOverride?: string;
   fallbackHostname: string;
 }
@@ -1786,7 +1788,7 @@ function wireguardFanout(
   input: GenWireguardFanoutInput,
   render: (input: GenWireguardLinkInput) => string,
 ): string[][] {
-  const { inbound, remark = '', hostOverride = '', fallbackHostname } = input;
+  const { inbound, remark = '', peerOffset = 0, hostOverride = '', fallbackHostname } = input;
   if (inbound.protocol !== 'wireguard') return [];
   const endpoints = tunnelEndpoints(inbound, resolveAddr(inbound, hostOverride, fallbackHostname));
   const baseSettings = inbound.settings as WireguardInboundSettings;
@@ -1798,7 +1800,7 @@ function wireguardFanout(
         settings,
         address: e.address,
         port: e.port,
-        remark: tunnelPeerRemark(remark, e.remark, i, p),
+        remark: tunnelPeerRemark(remark, e.remark, peerOffset + i, p),
         peerIndex: i,
         finalmask: inbound.streamSettings?.finalmask,
       }),

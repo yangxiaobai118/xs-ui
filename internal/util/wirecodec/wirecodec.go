@@ -13,6 +13,13 @@ import (
 )
 
 const (
+	// ConfigTooLargeCode identifies a request that exceeds the envelope limit.
+	ConfigTooLargeCode = "CONFIG_TOO_LARGE"
+	// SnapshotPartStaleCode marks a snapshot structure part that no longer matches its manifest token.
+	SnapshotPartStaleCode = "SNAPSHOT_PART_STALE"
+	// SnapshotPartTokenHeader echoes the verified part token on a split snapshot part response.
+	SnapshotPartTokenHeader = "X-3x-Snapshot-Part-Token"
+
 	// HashHeader carries the lowercase-hex SHA-256 of the (uncompressed) body.
 	HashHeader = "X-Config-Sha256"
 	// CapsHeader is set by a node on its API responses to advertise support.
@@ -31,10 +38,17 @@ const (
 	// CapWireguardDevices marks a node that serves a WireGuard client's extra devices;
 	// an older node ignores them and keeps only the client's first peer.
 	CapWireguardDevices = "wg-devices"
+	// CapScopedInboundRemark marks a node that accepts a fenced remark-only update.
+	CapScopedInboundRemark = "scoped-inbound-remark-v1"
+	// CapConditionalReplicaRetire marks a node that conditionally retires master-owned replicas.
+	CapConditionalReplicaRetire = "conditional-replica-retire-v1"
 	// CapMasterRouting: the node takes a master's routing rules at xray/masterRouting.
 	CapMasterRouting = "master-routing-v1"
 	// NodeCaps is the full CapsHeader value this build advertises.
-	NodeCaps = CapZstd + "," + CapAmneziaWGKernel + "," + CapPreserveClientTraffic + "," + CapWireguardDevices + "," + CapMasterRouting
+	NodeCaps = CapZstd + "," + CapAmneziaWGKernel + "," + CapPreserveClientTraffic + "," + CapWireguardDevices + "," + CapScopedInboundRemark + "," + CapConditionalReplicaRetire + "," + CapMasterRouting
+
+	// MaxDeleteFenceEmails bounds a scoped reconcile proof on both peers.
+	MaxDeleteFenceEmails = 64
 
 	// maxDecodeBytes bounds in-memory decompression to defuse a zstd bomb from
 	// an (authenticated) node-API caller.

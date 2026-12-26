@@ -132,7 +132,8 @@
     "themeSystem": "Sistema",
     "singbox": "Sing-box",
     "nginx": "Nginx",
-    "ops": "Operations"
+    "ops": "Operations",
+    "sponsors": "Patrocinadores"
   },
   "pages": {
     "login": {
@@ -803,7 +804,9 @@
         "h2MaxFrameSizeHelp": "Maior quadro HTTP/2 que o servidor aceita, em bytes (16384–16777215). Muitos clientes reservam para ele até 512 KiB por fluxo de envio, por isso 16384 reduz o uso de memória deles, principalmente no iOS. Quadros menores acrescentam alguma sobrecarga nos envios. Requer Xray 26.10.31 ou mais recente. Não tem efeito com HTTP/3 nem atrás de um proxy reverso ou CDN.",
         "h2MaxFrameSizeInvalid": "Digite um número inteiro de 16384 a 16777215 ou deixe o campo vazio.",
         "tunGuid": "GUID do adaptador",
-        "tunGuidTooltip": "Somente Windows: o GUID com que um novo adaptador Wintun é criado. Um adaptador que já tenha este nome é reutilizado com o próprio GUID. Vazio: o GUID é derivado do nome."
+        "tunGuidTooltip": "Somente Windows: o GUID com que um novo adaptador Wintun é criado. Um adaptador que já tenha este nome é reutilizado com o próprio GUID. Vazio: o GUID é derivado do nome.",
+        "shadowsocksRealityTcpOnly": "Shadowsocks REALITY exige que a rede do Shadowsocks seja somente TCP. UDP nativo não é protegido pelo REALITY.",
+        "shadowsocksRealityJsonOnly": "Shadowsocks REALITY é distribuído apenas pela assinatura JSON do Xray. Exportações ss://, QR, Clash/Mihomo e outras URIs omitem este inbound em vez de rebaixá-lo."
       },
       "info": {
         "mode": "Modo",
@@ -822,7 +825,10 @@
         "peerNumber": "Peer {n}",
         "peerNumberConfig": "Config Peer {n}",
         "showCredentials": "Show credentials",
-        "hideCredentials": "Hide credentials"
+        "hideCredentials": "Hide credentials",
+        "exportAllPeers": "Exportar todos os pares",
+        "proxyEndpoint": "Endereço e porta do proxy",
+        "remoteDnsHint": "Em clientes compatíveis, use socks5h:// para que o proxy resolva os nomes de domínio e aplique as regras de roteamento por domínio."
       },
       "sniffingDestOverride": "Substituição de destino",
       "advancedTitle": "Configurações avançadas",
@@ -895,7 +901,9 @@
         "invalid": "Solicitação inválida ou entrada incompatível.",
         "conflict": "A entrada ou suas dependências conflitam com o destino.",
         "changed": "A entrada mudou ou já está sendo movida."
-      }
+      },
+      "detachNodePending": "O nó sincronizará estas alterações.",
+      "detachSelectAll": "Selecionar todos os clientes vinculados"
     },
     "clients": {
       "tabBasics": "Básico",
@@ -1214,7 +1222,8 @@
       "fieldGroup": "Grupo",
       "changes": "Alterações",
       "resetColumnWidths": "Redefinir largura das colunas",
-      "resizeColumn": "Redimensionar coluna {column}"
+      "resizeColumn": "Redimensionar coluna {column}",
+      "subLinksUnavailable": "Não foi possível verificar {count} dos clientes selecionados. Os links deles foram omitidos."
     },
     "groups": {
       "name": "Nome",
@@ -1259,7 +1268,9 @@
       "hostRules": "Host rules",
       "hostRulesHint": "Select the host rules every client in this group should receive. These replace the inbound's default host pool for members; other clients are unaffected.",
       "hostRulesPlaceholder": "Select host rules",
-      "hostRulesSaved": "Host rules updated for {name}."
+      "hostRulesSaved": "Host rules updated for {name}.",
+      "selectAllMatching": "Selecionar todos os clientes correspondentes",
+      "selectionLimit": "Limite as seleções ou exclusões a {count}."
     },
     "nodes": {
       "restartXray": "Reiniciar Xray",
@@ -1395,7 +1406,8 @@
         "noSyncStateTip": "O estado da sincronização não foi informado."
       },
       "fleet": {
-        "connectionDetails": "Detalhes da conexão"
+        "connectionDetails": "Detalhes da conexão",
+        "history": "Histórico"
       },
       "routing": {
         "title": "Roteamento compartilhado",
@@ -1413,7 +1425,10 @@
           "removing": "Removendo",
           "failed": "Recusado"
         }
-      }
+      },
+      "apiTokenReplace": "Substituir token da API",
+      "networkSpeed": "Velocidade de rede",
+      "onlineIncomplete": "A contagem online da frota está incompleta"
     },
     "settings": {
       "defaultTag": "Padrão",
@@ -1871,7 +1886,12 @@
           "httpMethod": "Método HTTP",
           "httpMethodDesc": "Método usado nas requisições de probe.",
           "note": "Balanceadores leastPing/leastLoad sempre carregam um burstObservatory. Esta opção personaliza seus parâmetros de probe — desligue-a para usar os padrões integrados. As alterações se aplicam após reiniciar o painel."
-        }
+        },
+        "errObservatoryDestination": "A URL de probe deve ser uma URL http(s) absoluta",
+        "errObservatoryInterval": "O intervalo de probe deve ser uma duração de pelo menos 60s, ex.: 1m",
+        "errObservatorySampling": "A amostragem deve ser um número inteiro de 1 a 1000",
+        "observatoryOverride": "Substituir configurações de probe",
+        "observatoryOverrideHelp": "Apenas para Menor ping / Menor carga: substitui os parâmetros de probe globais do painel (aba Observatório) para este balanceador. Deixe um campo vazio para manter o valor do painel. O espaço reservado mostra o valor em uso."
       },
       "subCalendarExpireInclusive": "Month-end subscription expiry display",
       "subCalendarExpireInclusiveDesc": "Default off. For clients renewing on day 1 with a midnight cutoff in the panel timezone, report the previous month's last second in subscription expiry headers. Actual cutoff and renewals are unchanged. Clients use their own timezone and may consider the subscription expired one second early.",
@@ -2137,7 +2157,9 @@
       "inboundListOrderOptionPort": "Porta",
       "inboundListOrderOptionProtocol": "Protocolo",
       "inboundListOrderOptionSubSortIndex": "Ordem da assinatura",
-      "subHappPresetRussia": "Rússia (desvio)"
+      "subHappPresetRussia": "Rússia (desvio)",
+      "externalTrafficInformInterval": "Intervalo de notificação externa de tráfego (segundos)",
+      "restartXrayOnClientDepleted": "Reiniciar o Xray ao atingir a cota ou o vencimento do cliente"
     },
     "xray": {
       "importRules": "Importar regras",
@@ -2336,7 +2358,14 @@
         "tcpKeepAliveIdleS": "TCP keep-alive idle (s)",
         "masqueWarpDesc": "Conecta ao Cloudflare WARP via MASQUE com uma chave ECDSA P-256 registrada; host e path usam por padrão o endpoint da Cloudflare.",
         "masqueWarpPublicKey": "Chave pública do endpoint",
-        "masqueWarpAddress": "Endereços do túnel"
+        "masqueWarpAddress": "Endereços do túnel",
+        "multiplex": "Multiplex",
+        "multiplexHint": "Transporta várias conexões dentro de uma única conexão do túnel. É lido pelo xray-core 26.12.22 e posteriores; núcleos mais antigos o ignoram.",
+        "maxInnerConns": "Máx. de conexões internas",
+        "maxInnerConnsHint": "Conexões que um túnel leva ao mesmo tempo. 0 desativa para TCP. O UDP usa este mesmo grupo enquanto o limite de XUDP for 0.",
+        "xudpMaxInnerConns": "Máx. de conexões internas XUDP",
+        "xudpMaxReuseTimes": "Máx. de reutilizações XUDP",
+        "pinnedSha256Invalid": "Cada pin deve ser um SHA-256 hexadecimal de 64 caracteres (dois-pontos permitidos), separado por vírgulas."
       },
       "outbound": {
         "tag": "Tag",
@@ -2356,7 +2385,10 @@
         "server": "Servidor",
         "city": "Cidade",
         "allCities": "Todas as Cidades",
-        "moveToTop": "Mover para o topo"
+        "moveToTop": "Mover para o topo",
+        "bulkDelete": "Excluir selecionados",
+        "bulkDeleteTitle": "Excluir {count} saídas?",
+        "bulkDeleteStale": "A lista de saídas mudou. Revise a seleção e confirme novamente."
       },
       "outboundSub": {
         "manage": "Assinaturas",
@@ -2416,7 +2448,15 @@
         "outboundUpdated": "Saída PIA atualizada",
         "addedServers": "Servidores adicionados",
         "alreadyAdded": "Este servidor já está na lista de saídas. Use {reset} para renovar a chave.",
-        "provisionFailed": "Não foi possível criar a saída PIA. Tente novamente."
+        "provisionFailed": "Não foi possível criar a saída PIA. Tente novamente.",
+        "automaticRenewal": "Renovação automática",
+        "clearSavedCredentials": "Limpar credenciais salvas da PIA",
+        "disableRenewal": "Desativar renovação automática",
+        "enableAutoRenew": "Lembrar senha (criptografada) para renovação automática do token",
+        "renewalDisabled": "Desativada (entre novamente com a renovação automática marcada para ativar)",
+        "renewalEnabled": "Ativada (credenciais criptografadas)",
+        "renewalNotice": "Os tokens de gerenciamento da PIA expiram em 24 horas. Por padrão, o login salva apenas o token; marque a renovação automática abaixo (requer NODE_TOKEN_ENCRYPTION) para salvar a senha criptografada, que pode ser apagada a qualquer momento sem sair.",
+        "renewalUnavailable": "Indisponível (ative NODE_TOKEN_ENCRYPTION no servidor)"
       },
       "tabBalancerSettings": "Configurações do balanceador",
       "tabObservatory": "Observatório",
@@ -2839,7 +2879,13 @@
         "badTag": "Tag inválida",
         "badVlessRoute": "Insira um único número entre 0 e 65535"
       },
-      "dragToReorder": "Arraste para reordenar {name}"
+      "dragToReorder": "Arraste para reordenar {name}",
+      "addressActions": {
+        "copy": "Copiar {address}",
+        "duplicate": "Este endereço já está na lista.",
+        "edit": "Editar {address}",
+        "single": "Insira um único endereço."
+      }
     },
     "singbox": {
       "tag": "Tag",
@@ -3058,6 +3104,15 @@
       "snapshotRetentionCount": "Snapshots to keep (0 = all)",
       "auditRetentionDaysHint": "Audit entries older than this are deleted every 6 hours. 0 keeps them forever.",
       "snapshotRetentionCountHint": "Only the newest N snapshots are kept; older files are deleted every 6 hours. 0 keeps all."
+    },
+    "sponsors": {
+      "tag": "Patrocinador",
+      "visit": "Visitar",
+      "title": "Patrocinadores",
+      "intro": "Empresas que apoiam o desenvolvimento do 3X-UI. Links patrocinados abrem em uma nova aba.",
+      "become": "Seja um patrocinador",
+      "yourBrand": "Sua marca aqui",
+      "yourBrandText": "Coloque sua empresa diante de milhares de administradores de servidores que abrem o 3X-UI todos os dias."
     }
   },
   "tgbot": {
@@ -3448,5 +3503,6 @@
     "title": "Alterações não salvas",
     "discardMessage": "Você tem alterações não salvas. Sair desta página e descartá-las?",
     "leave": "Sair"
-  }
+  },
+  "qrTooLong": "Longo demais para exibir como código QR. Copie ou baixe o arquivo."
 }

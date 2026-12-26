@@ -1,19 +1,18 @@
 package job
 
 import (
-	"encoding/json"
+	"context"
 	"sync"
 	"time"
 
 	"github.com/google/uuid"
 
 	"github.com/yangxiaobai118/xs-ui/v3/internal/logger"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/common"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service/outbound"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/web/websocket"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
-
-	"github.com/valyala/fasthttp"
 )
 
 // XrayTrafficJob collects and processes traffic statistics from Xray, updating the database and optionally informing external APIs.
@@ -24,6 +23,7 @@ type XrayTrafficJob struct {
 	outboundService outbound.OutboundService
 	runMu           sync.Mutex
 	pending         *xrayTrafficSample
+	externalInform  externalTrafficInform
 }
 
 type xrayTrafficSample struct {
@@ -65,15 +65,6 @@ func splitMovedClientTraffics(clientTraffics []*xray.ClientTraffic) ([]*xray.Cli
 	return moved, emails, active
 }
 
-const externalInformTimeout = 3 * time.Second
-
-var externalInformClient = &fasthttp.Client{
-	ReadTimeout:         externalInformTimeout,
-	WriteTimeout:        externalInformTimeout,
-	MaxIdleConnDuration: time.Minute,
-	MaxConnsPerHost:     4,
-}
-
 // NewXrayTrafficJob creates a new traffic collection job instance.
 func NewXrayTrafficJob() *XrayTrafficJob {
 	return new(XrayTrafficJob)
@@ -104,15 +95,17 @@ func (j *XrayTrafficJob) Run() {
 	j.runMu.Lock()
 	defer j.runMu.Unlock()
 	if j.pending == nil && !j.xrayService.IsXrayRunning() {
+		common.GoRecover("deliver-remote-depletion", func() { service.DeliverRemoteDepletions(context.Background()) })
 		return
 	}
+	common.GoRecover("deliver-remote-depletion", func() { service.DeliverRemoteDepletions(context.Background()) })
 	sample, needRestart, clientsDisabled := j.pollTraffic(j.xrayService.GetXrayTraffic)
 	if sample == nil {
 		return
 	}
 	traffics, clientTraffics := sample.traffics, sample.clients
 	if clientsDisabled {
-		restartOnDisable, settingErr := j.settingService.GetRestartXrayOnClientDisable()
+		restartOnDisable, settingErr := j.settingService.GetRestartXrayOnClientDepleted()
 		if settingErr != nil {
 			logger.Warning("get RestartXrayOnClientDisable failed:", settingErr)
 		}
@@ -129,10 +122,9 @@ func (j *XrayTrafficJob) Run() {
 	if needRestart {
 		j.xrayService.SetToNeedRestart()
 	}
-	if ExternalTrafficInformEnable, err := j.settingService.GetExternalTrafficInformEnable(); ExternalTrafficInformEnable {
-		j.informTrafficToExternalAPI(traffics, clientTraffics)
-	} else if err != nil {
-		logger.Warning("get ExternalTrafficInformEnable failed:", err)
+	if batch, uri := j.externalInform.collect(time.Now(), traffics, clientTraffics); batch != nil {
+		// Off the accounting tick: a slow receiver must not delay the next poll.
+		common.GoRecover("external-traffic-inform", func() { j.externalInform.deliver(batch, uri) })
 	}
 
 	// Live online statistics require a running core. The committed sample does not.
@@ -253,38 +245,5 @@ func (j *XrayTrafficJob) Run() {
 		websocket.BroadcastOutbounds(updatedOutbounds)
 	} else if err != nil {
 		logger.Warning("get all outbounds for websocket failed:", err)
-	}
-}
-
-func (j *XrayTrafficJob) informTrafficToExternalAPI(inboundTraffics []*xray.Traffic, clientTraffics []*xray.ClientTraffic) {
-	if len(inboundTraffics) == 0 && len(clientTraffics) == 0 {
-		return
-	}
-	informURL, err := j.settingService.GetExternalTrafficInformURI()
-	if err != nil {
-		logger.Warning("get ExternalTrafficInformURI failed:", err)
-		return
-	}
-	informURL, err = service.SanitizePublicHTTPURL(informURL, false)
-	if err != nil {
-		logger.Warning("ExternalTrafficInformURI blocked:", err)
-		return
-	}
-	requestBody, err := json.Marshal(map[string]any{"clientTraffics": clientTraffics, "inboundTraffics": inboundTraffics})
-	if err != nil {
-		logger.Warning("parse client/inbound traffic failed:", err)
-		return
-	}
-	request := fasthttp.AcquireRequest()
-	defer fasthttp.ReleaseRequest(request)
-	request.Header.SetMethod("POST")
-	request.Header.SetContentType("application/json; charset=UTF-8")
-	request.SetBody(requestBody)
-	request.SetRequestURI(informURL)
-	request.Header.SetConnectionClose()
-	response := fasthttp.AcquireResponse()
-	defer fasthttp.ReleaseResponse(response)
-	if err := externalInformClient.DoTimeout(request, response, externalInformTimeout); err != nil {
-		logger.Warning("POST ExternalTrafficInformURI failed:", err)
 	}
 }

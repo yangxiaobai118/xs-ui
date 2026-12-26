@@ -2131,6 +2131,15 @@ func (s *ServerService) importDBFile(file multipart.File, keepHostSettings bool)
 			}
 		}
 	}()
+	_, releaseRestore, err := beginDatabaseRestore()
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if releaseErr := releaseRestore(); releaseErr != nil {
+			logger.Warning("release database restore lock:", releaseErr)
+		}
+	}()
 	if errStop := s.StopXrayService(); errStop != nil {
 		logger.Warningf("Failed to stop Xray before DB import: %v", errStop)
 	}
@@ -2138,6 +2147,10 @@ func (s *ServerService) importDBFile(file multipart.File, keepHostSettings bool)
 	var keptSettings hostBoundSnapshot
 	if keepHostSettings {
 		keptSettings = captureHostBoundSettings()
+	}
+
+	if err := checkSQLiteRestoreListeners(tempPath, keptSettings); err != nil {
+		return err
 	}
 
 	if errClose := database.CloseDB(); errClose != nil {
@@ -2211,6 +2224,9 @@ func (s *ServerService) importDBFile(file multipart.File, keepHostSettings bool)
 
 	s.inboundService.MigrateDB()
 
+	if releaseErr := releaseRestore(); releaseErr != nil {
+		return releaseErr
+	}
 	xrayStopped = false
 	if err = s.RestartXrayService(); err != nil {
 		importErr := err
@@ -2441,6 +2457,15 @@ func (s *ServerService) restorePostgresDump(file multipart.File, keepHostSetting
 			}
 		}
 	}()
+	lease, releaseRestore, err := beginDatabaseRestore()
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if releaseErr := releaseRestore(); releaseErr != nil {
+			logger.Warning("release database restore lock:", releaseErr)
+		}
+	}()
 	if errStop := s.StopXrayService(); errStop != nil {
 		logger.Warningf("Failed to stop Xray before DB restore: %v", errStop)
 	}
@@ -2450,6 +2475,13 @@ func (s *ServerService) restorePostgresDump(file multipart.File, keepHostSetting
 		keptSettings = captureHostBoundSettings()
 	}
 
+	if err := checkPgDumpRestoreListeners(context.Background(), bin, tempPath, keptSettings); err != nil {
+		return err
+	}
+
+	if err := lease.WithPostgresWork(database.GetDB(), database.MarkPostgresRestorePending); err != nil {
+		return common.NewErrorf("persist PostgreSQL restore marker: %v", err)
+	}
 	if errClose := database.CloseDB(); errClose != nil {
 		logger.Warningf("Failed to close existing DB before restore: %v", errClose)
 	}
@@ -2473,7 +2505,13 @@ func (s *ServerService) restorePostgresDump(file multipart.File, keepHostSetting
 	if runErr != nil {
 		return common.NewErrorf("pg_restore failed (database left unchanged): %v: %s", runErr, strings.TrimSpace(stderr.String()))
 	}
+	if err := database.ClearPostgresRestorePending(database.GetDB()); err != nil {
+		return common.NewErrorf("clear PostgreSQL restore marker: %v", err)
+	}
 
+	if releaseErr := releaseRestore(); releaseErr != nil {
+		return releaseErr
+	}
 	xrayStopped = false
 	if err := s.RestartXrayService(); err != nil {
 		return common.NewErrorf("Restored DB but failed to start Xray: %v", err)
@@ -2518,6 +2556,15 @@ func (s *ServerService) migrateSQLiteIntoPostgres(file multipart.File, isSQLDump
 			}
 		}
 	}()
+	lease, releaseRestore, err := beginDatabaseRestore()
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if releaseErr := releaseRestore(); releaseErr != nil {
+			logger.Warning("release database restore lock:", releaseErr)
+		}
+	}()
 	if errStop := s.StopXrayService(); errStop != nil {
 		logger.Warningf("Failed to stop Xray before DB restore: %v", errStop)
 	}
@@ -2527,6 +2574,13 @@ func (s *ServerService) migrateSQLiteIntoPostgres(file multipart.File, isSQLDump
 		keptSettings = captureHostBoundSettings()
 	}
 
+	if err := checkSQLiteRestoreListeners(dbPath, keptSettings); err != nil {
+		return err
+	}
+
+	if err := lease.WithPostgresWork(database.GetDB(), database.MarkPostgresRestorePending); err != nil {
+		return common.NewErrorf("persist PostgreSQL restore marker: %v", err)
+	}
 	if errClose := database.CloseDB(); errClose != nil {
 		logger.Warningf("Failed to close existing DB before restore: %v", errClose)
 	}
@@ -2544,7 +2598,13 @@ func (s *ServerService) migrateSQLiteIntoPostgres(file multipart.File, isSQLDump
 	if migrateErr != nil {
 		return common.NewErrorf("Importing the SQLite data into PostgreSQL failed: %v; the import runs in a single transaction, so the database was left unchanged", migrateErr)
 	}
+	if err := database.ClearPostgresRestorePending(database.GetDB()); err != nil {
+		return common.NewErrorf("clear PostgreSQL restore marker: %v", err)
+	}
 
+	if releaseErr := releaseRestore(); releaseErr != nil {
+		return releaseErr
+	}
 	xrayStopped = false
 	if err := s.RestartXrayService(); err != nil {
 		return common.NewErrorf("Restored DB but failed to start Xray: %v", err)

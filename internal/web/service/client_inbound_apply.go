@@ -1350,6 +1350,11 @@ func (s *ClientService) DelInboundClientByEmail(inboundSvc *InboundService, inbo
 			return err
 		}
 		if oldInbound.NodeID != nil {
+			if fullDelete {
+				if _, err := queueNodeClientDeletes(tx, oldInbound.NodeID, []string{email}); err != nil {
+					return err
+				}
+			}
 			return (&NodeService{}).MarkNodeDirtyTx(tx, *oldInbound.NodeID)
 		}
 		return nil

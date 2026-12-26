@@ -65,6 +65,10 @@ func (s *xrayLifecycle) replace(process *xray.Process) {
 	s.mu.Unlock()
 }
 
+func (s *xrayLifecycle) cancelStartup() {
+	// Start is synchronous and admitted work drains before a restore replaces the pool.
+}
+
 func (s *xrayLifecycle) holdBack(reason string) {
 	s.mu.Lock()
 	s.heldBack = reason
@@ -238,6 +242,10 @@ func (s *XrayService) buildXrayConfig(effectiveOpenVPN bool) (*xray.Config, erro
 			continue
 		}
 		if inbound.Protocol == model.MTProto || inbound.Protocol == model.AmneziaWG || inbound.Protocol == model.TUIC {
+			continue
+		}
+		if err := validateShadowsocksReality(inbound); err != nil {
+			logger.Warningf("Xray config: skipping inbound %d: %v", inbound.Id, err)
 			continue
 		}
 		if err := normalizeVlessFallbacks(inbound); err != nil {
@@ -1611,6 +1619,17 @@ func (s *XrayService) TestRoute(req xray.RouteTestRequest) (*xray.RouteTestResul
 // routing rules/balancers are hot-reloadable); only changes the core cannot
 // take at runtime — or a force request — stop and restart the process.
 func (s *XrayService) RestartXray(isForce bool) error {
+	if err := serverContextErr(); err != nil {
+		return err
+	}
+	if databaseRestoring() {
+		return ErrDatabaseRestoring
+	}
+	end, allowed := BeginDatabaseWork()
+	if !allowed {
+		return ErrDatabaseRestoring
+	}
+	defer end()
 	lock.Lock()
 	defer lock.Unlock()
 	logger.Debug("restart Xray, force:", isForce)
@@ -1644,7 +1663,11 @@ func (s *XrayService) RestartXray(isForce bool) error {
 		}
 		// A config the core cannot bind never replaces one that works: its failed
 		// start exits the core, and the watchdog would then loop on it forever.
-		if conflicts := bindConflicts(xrayConfig, process.GetConfig()); len(conflicts) > 0 {
+		conflicts := bindConflicts(xrayConfig, process.GetConfig())
+		if len(conflicts) == 0 {
+			conflicts = unbindableSockets(xrayConfig, process.GetConfig())
+		}
+		if len(conflicts) > 0 {
 			refused := fmt.Sprintf("config refused: %s", conflicts[0])
 			for _, conflict := range conflicts {
 				logger.Error("xray config refused:", conflict.String())

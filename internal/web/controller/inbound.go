@@ -2,7 +2,10 @@ package controller
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"net"
+	"net/http"
 	"strconv"
 	"strings"
 
@@ -75,12 +78,52 @@ func (a *InboundController) inboundServiceFor(c *gin.Context) *service.InboundSe
 }
 
 // initRouter initializes the routes for inbound-related operations.
+
+func (a *InboundController) reconcileInboundRemark(c *gin.Context) {
+	if c.GetHeader(wirecodec.MasterPushHeader) != "1" {
+		c.AbortWithStatus(http.StatusForbidden)
+		return
+	}
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil || id <= 0 {
+		c.AbortWithStatus(http.StatusBadRequest)
+		return
+	}
+	var form struct {
+		Tag    string   `form:"tag" binding:"required"`
+		Remark string   `form:"remark"`
+		Emails []string `form:"deleteFenceEmail"`
+	}
+	if err := c.ShouldBind(&form); err != nil || len(form.Emails) == 0 || len(form.Emails) > wirecodec.MaxDeleteFenceEmails {
+		c.AbortWithStatus(http.StatusBadRequest)
+		return
+	}
+	user := session.GetLoginUser(c)
+	if user == nil {
+		c.AbortWithStatus(http.StatusUnauthorized)
+		return
+	}
+	err = a.inboundService.ReconcileInboundRemark(user.Id, id, form.Tag, form.Remark, form.Emails)
+	if errors.Is(err, service.ErrInboundDeleteFence) {
+		jsonMsgObj(c, I18nWeb(c, "somethingWentWrong"), gin.H{"deleteFenceBlocked": true}, err)
+		return
+	}
+	jsonMsg(c, I18nWeb(c, "pages.inbounds.toasts.inboundUpdateSuccess"), err)
+}
+
 func (a *InboundController) initRouter(g *gin.RouterGroup) {
 	a.registerMoveRoutes(g)
 	g.GET("/list", a.getInbounds)
+	g.GET("/trafficSnapshot", a.getTrafficSnapshot)
 	g.GET("/list/slim", a.getInboundsSlim)
 	g.GET("/summary", a.getInboundSummaries)
+	g.GET("/:id/info", a.getInboundInfo)
+	g.GET("/:id/clients", a.getInboundBadgeClients)
+	g.GET("/:id/mixedLinks", a.getMixedProxyLinks)
+	g.POST("/:id/guardedRemark", a.reconcileInboundRemark)
+	g.GET(inboundPeerExportRoute, a.exportInboundPeers)
 	g.GET("/options", a.getInboundOptions)
+	g.GET("/catalog", a.getInboundCatalog)
 	g.GET("/allLinks", a.getAllInboundLinks)
 	g.GET("/get/:id", a.getInbound)
 	g.GET("/:id/fallbacks", a.getFallbacks)
@@ -140,7 +183,17 @@ func (a *InboundController) getInboundsSlim(c *gin.Context) {
 // remark template (name-only display part) is applied consistently.
 func (a *InboundController) getAllInboundLinks(c *gin.Context) {
 	user := session.GetLoginUser(c)
-	links, err := a.inboundService.GetAllInboundLinks(resolveHost(c), user.Id)
+	inboundID, ok := inboundIDQuery(c)
+	if !ok {
+		return
+	}
+	var links []string
+	var err error
+	if inboundID > 0 {
+		links, err = a.inboundService.GetInboundLinks(resolveHost(c), user.Id, inboundID)
+	} else {
+		links, err = a.inboundService.GetAllInboundLinks(resolveHost(c), user.Id)
+	}
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "pages.inbounds.toasts.obtain"), err)
 		return
@@ -148,9 +201,98 @@ func (a *InboundController) getAllInboundLinks(c *gin.Context) {
 	jsonObj(c, links, nil)
 }
 
+func inboundIDQuery(c *gin.Context) (int, bool) {
+	values, present := c.GetQueryArray("inboundId")
+	if !present {
+		return 0, true
+	}
+	var id int
+	var err error
+	if len(values) != 1 {
+		err = fmt.Errorf("inboundId given %d times", len(values))
+	} else if id, err = strconv.Atoi(values[0]); err != nil || id < 1 || strconv.Itoa(id) != values[0] {
+		err = fmt.Errorf("invalid inboundId %q", values[0])
+	}
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.inbounds.toasts.obtain"), err)
+		return 0, false
+	}
+	return id, true
+}
+
 // getInboundOptions returns a lightweight projection of the user's inbounds
 // (id, remark, protocol, port, tlsFlowCapable) for pickers in the clients UI.
 // Avoids shipping per-client settings and traffic stats just to fill a dropdown.
+func (a *InboundController) getTrafficSnapshot(c *gin.Context) {
+	user := session.GetLoginUser(c)
+	query := c.Request.URL.Query()
+	if query.Has("structurePart") || query.Has("partToken") {
+		if query.Has("structureMode") || query.Has("revision") || query.Has("structureRevision") || query.Has("omitLastOnline") {
+			writeSnapshotError(c, http.StatusBadRequest, "", "invalid snapshot part parameters")
+			return
+		}
+		inboundID, err := strconv.Atoi(c.Query("structurePart"))
+		if err != nil || inboundID <= 0 || strconv.Itoa(inboundID) != c.Query("structurePart") {
+			writeSnapshotError(c, http.StatusBadRequest, "", "invalid snapshot part parameters")
+			return
+		}
+		partToken := c.Query("partToken")
+		part, err := a.inboundService.GetNodeTrafficSnapshotPart(c.Request.Context(), user.Id, inboundID, partToken)
+		if err != nil {
+			switch {
+			case errors.Is(err, service.ErrSnapshotInvalidRequest):
+				writeSnapshotError(c, http.StatusBadRequest, "", "invalid snapshot part parameters")
+			case errors.Is(err, service.ErrSnapshotPartStale):
+				writeSnapshotError(c, http.StatusConflict, wirecodec.SnapshotPartStaleCode, "snapshot structure part is stale")
+			default:
+				writeSnapshotError(c, http.StatusInternalServerError, "", "failed to load snapshot structure part")
+			}
+			return
+		}
+		c.Header("Cache-Control", "no-store")
+		c.Header(wirecodec.SnapshotPartTokenHeader, partToken)
+		jsonObj(c, part, nil)
+		return
+	}
+	structureMode := c.Query("structureMode")
+	if structureMode != "" && structureMode != "parts-v1" {
+		writeSnapshotError(c, http.StatusBadRequest, "", "invalid snapshot structure mode")
+		return
+	}
+	snapshot, err := a.inboundService.GetNodeTrafficSnapshot(
+		c.Request.Context(), user.Id, c.Query("revision"), c.Query("structureRevision"), c.Query("omitLastOnline") == "1", structureMode,
+	)
+	if err != nil {
+		switch {
+		case errors.Is(err, service.ErrSnapshotInvalidRequest):
+			writeSnapshotError(c, http.StatusBadRequest, "", err.Error())
+		case errors.Is(err, service.ErrSnapshotPartStale):
+			writeSnapshotError(c, http.StatusConflict, wirecodec.SnapshotPartStaleCode, err.Error())
+		default:
+			writeSnapshotError(c, http.StatusInternalServerError, "", "failed to load snapshot")
+		}
+		return
+	}
+	jsonObj(c, snapshot, nil)
+}
+
+func writeSnapshotError(c *gin.Context, status int, code, message string) {
+	payload := gin.H{"success": false, "msg": message, "obj": nil}
+	if code != "" {
+		payload["code"] = code
+	}
+	c.JSON(status, payload)
+}
+
+func (a *InboundController) getInboundCatalog(c *gin.Context) {
+	options, err := a.inboundService.GetInboundCatalog(session.GetLoginUser(c).Id)
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.inbounds.toasts.obtain"), err)
+		return
+	}
+	jsonObj(c, options, nil)
+}
+
 func (a *InboundController) getInboundOptions(c *gin.Context) {
 	user := session.GetLoginUser(c)
 	options, err := a.inboundService.GetInboundOptions(user.Id)

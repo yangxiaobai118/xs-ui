@@ -150,7 +150,7 @@ func (j *NodeTrafficSyncJob) Run() {
 		logger.Warning("node traffic sync: depletion check failed:", err)
 	}
 	if clientsDisabled {
-		if restartOnDisable, settingErr := j.settingService.GetRestartXrayOnClientDisable(); settingErr == nil && restartOnDisable {
+		if restartOnDisable, settingErr := j.settingService.GetRestartXrayOnClientDepleted(); settingErr == nil && restartOnDisable {
 			// Not forced: a client only nodes serve leaves the local config unchanged, and a node
 			// deciding when this tick disables clients must not decide when local users drop.
 			if err := j.xrayService.RestartXray(false); err != nil {
@@ -490,6 +490,11 @@ func (j *NodeTrafficSyncJob) syncOne(mgr *runtime.Manager, n *model.Node, doIpSy
 	ctx, cancel := context.WithTimeout(context.Background(), nodeTrafficSyncRequestTimeout)
 	defer cancel()
 
+	stamp, err := service.ReadNodeMovePollStamp(ctx, n.Id)
+	if err != nil {
+		logger.Warningf("node traffic sync: move stamp for %s failed: %v", n.Name, err)
+		return nil
+	}
 	snap, err := rt.FetchTrafficSnapshot(ctx)
 	if err != nil {
 		logger.Warningf("node traffic sync: fetch from %s failed: %v", n.Name, err)
@@ -514,7 +519,7 @@ func (j *NodeTrafficSyncJob) syncOne(mgr *runtime.Manager, n *model.Node, doIpSy
 			}
 		}
 	}
-	changed, err := j.inboundService.SetRemoteTraffic(n.Id, snap, dirty, justPushed)
+	changed, err := j.inboundService.SetRemoteTrafficWithStamp(n.Id, snap, dirty, justPushed, stamp)
 	if err != nil {
 		logger.Warningf("node traffic sync: merge for %s failed: %v", n.Name, err)
 		return nil

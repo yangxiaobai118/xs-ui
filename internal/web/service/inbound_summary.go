@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
-	"strings"
 	"time"
 
 	"gorm.io/gorm"
@@ -34,6 +33,16 @@ func (s *InboundService) GetInboundSummaries(ctx context.Context, userID int) ([
 	}
 
 	now := database.GetDB().NowFunc()
+	tracked := make([]int, 0, len(inbounds))
+	for _, ib := range inbounds {
+		if ib.Enable && inboundSummaryTracksClients(ib.Protocol) {
+			tracked = append(tracked, ib.Id)
+		}
+	}
+	trafficByInbound, err := indexInboundDisplayTraffic(database.GetDB().WithContext(ctx), tracked, globalTrafficFreshSince(now))
+	if err != nil {
+		return nil, err
+	}
 	onlineByGUID, activeByGUID := s.GetOnlineClientsByGuid(), s.GetActiveInboundsByGuid()
 	onlineSets := make(map[string]map[string]struct{}, len(onlineByGUID))
 	for _, ib := range inbounds {
@@ -69,7 +78,7 @@ func (s *InboundService) GetInboundSummaries(ctx context.Context, userID int) ([
 			counts, onlineCount, next := inboundsummary.ObserveIndexed(
 				ib.Enable,
 				inboundSummaryMemberships(ib.Settings),
-				inboundSummaryTraffic(ib),
+				trafficByInbound[ib.Id],
 				online,
 				now.UnixMilli(),
 				settings.expireDiff,
@@ -231,39 +240,4 @@ func inboundSummaryMetadata(ib *model.Inbound) inboundsummary.Row {
 		}
 	}
 	return row
-}
-
-type inboundSummaryCounter struct {
-	traffic inboundsummary.Traffic
-	own     bool
-	id      int
-}
-
-// inboundSummaryTraffic mirrors the badge SQL: prefer this inbound's own counter,
-// then the newest row when a shared client has several counters.
-func inboundSummaryTraffic(ib *model.Inbound) map[string]inboundsummary.Traffic {
-	selected := make(map[string]inboundSummaryCounter, len(ib.ClientStats))
-	for _, stats := range ib.ClientStats {
-		if stats.Email == "" {
-			continue
-		}
-		key := strings.ToLower(stats.Email)
-		own := stats.InboundId == ib.Id
-		prev, ok := selected[key]
-		if ok && (prev.own && !own || prev.own == own && prev.id > stats.Id) {
-			continue
-		}
-		selected[key] = inboundSummaryCounter{
-			traffic: inboundsummary.Traffic{
-				Email: stats.Email, Up: stats.Up, Down: stats.Down, Total: stats.Total, ExpiryTime: stats.ExpiryTime,
-			},
-			own: own,
-			id:  stats.Id,
-		}
-	}
-	byEmail := make(map[string]inboundsummary.Traffic, len(selected))
-	for key, counter := range selected {
-		byEmail[key] = counter.traffic
-	}
-	return byEmail
 }

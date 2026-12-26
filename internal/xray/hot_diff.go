@@ -741,3 +741,19 @@ func apiTagFromConfig(api json_util.RawMessage) string {
 	}
 	return "api"
 }
+
+// InboundUsesTproxy reports a sockopt.tproxy inbound, whose hot-add binds no listener.
+func InboundUsesTproxy(ib *InboundConfig) bool {
+	if ib == nil || len(ib.StreamSettings) == 0 {
+		return false
+	}
+	var stream struct {
+		Sockopt struct {
+			Tproxy string `json:"tproxy"`
+		} `json:"sockopt"`
+	}
+	if err := json.Unmarshal(ib.StreamSettings, &stream); err != nil {
+		return false
+	}
+	return stream.Sockopt.Tproxy != ""
+}

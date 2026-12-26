@@ -17,6 +17,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "expireDiff": 0,
     "externalSubUserAgent": "",
     "externalTrafficInformEnable": false,
+    "externalTrafficInformInterval": 5,
     "externalTrafficInformURI": "",
     "happLinkEnable": false,
     "inboundListOrder": "id",
@@ -55,6 +56,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "publicIpv6Override": "",
     "realityScanCandidates": "",
     "remarkTemplate": "",
+    "restartXrayOnClientDepleted": null,
     "restartXrayOnClientDisable": false,
     "sessionMaxAge": 1,
     "smtpCpu": 0,
@@ -227,6 +229,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "expireDiff": 0,
     "externalSubUserAgent": "",
     "externalTrafficInformEnable": false,
+    "externalTrafficInformInterval": 5,
     "externalTrafficInformURI": "",
     "happLinkEnable": false,
     "hasApiToken": false,
@@ -275,6 +278,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "publicIpv6Override": "",
     "realityScanCandidates": "",
     "remarkTemplate": "",
+    "restartXrayOnClientDepleted": null,
     "restartXrayOnClientDisable": false,
     "sessionMaxAge": 1,
     "smtpCpu": 0,
@@ -589,6 +593,12 @@ export const EXAMPLES: Record<string, unknown> = {
     "oldValue": "10737418240",
     "source": "panel"
   },
+  "ClientEmailSuggestions": {
+    "emails": [
+      "alice@example.com",
+      "bob@example.com"
+    ]
+  },
   "ClientInbound": {
     "clientId": 0,
     "createdAt": 0,
@@ -766,6 +776,11 @@ export const EXAMPLES: Record<string, unknown> = {
     "traffic": null,
     "updatedAt": 1735100000000
   },
+  "ClientSubLinkIdentity": {
+    "email": "alice@example.com",
+    "id": 1,
+    "subId": "example-sub-id"
+  },
   "ClientTraffic": {
     "down": 2097152,
     "email": "user1",
@@ -845,6 +860,43 @@ export const EXAMPLES: Record<string, unknown> = {
     "onlineCount": 1,
     "total": 2000
   },
+  "DetachCandidate": {
+    "comment": "",
+    "email": "",
+    "enable": false,
+    "id": 0,
+    "inScope": false
+  },
+  "DetachCandidatePage": {
+    "attached": 0,
+    "items": [
+      {
+        "comment": "",
+        "email": "",
+        "enable": false,
+        "id": 0,
+        "inScope": false
+      }
+    ],
+    "total": 0
+  },
+  "DetachJobStatus": {
+    "error": "",
+    "processed": 0,
+    "result": null,
+    "running": false,
+    "total": 0
+  },
+  "DetachScopeSummary": {
+    "scopeToken": "",
+    "total": 0
+  },
+  "DetachSelectionResult": {
+    "detached": 0,
+    "errors": 0,
+    "nodePending": false,
+    "skipped": 0
+  },
   "ExternalLinkInput": {
     "enable": true,
     "expiryTime": 0,
@@ -904,6 +956,42 @@ export const EXAMPLES: Record<string, unknown> = {
     "file": "geosite.dat",
     "reason": "categoryMissing",
     "token": "geosite:blabla"
+  },
+  "GroupClientPage": {
+    "items": [
+      {
+        "comment": "Example client",
+        "email": "alice",
+        "enable": true,
+        "group": "staff",
+        "id": 1,
+        "inScope": true,
+        "subId": "example-sub-id"
+      }
+    ],
+    "maxId": 0,
+    "scopeToken": "",
+    "total": 120
+  },
+  "GroupClientRow": {
+    "comment": "Example client",
+    "email": "alice",
+    "enable": true,
+    "group": "staff",
+    "id": 1,
+    "inScope": true,
+    "subId": "example-sub-id"
+  },
+  "GroupClientSelection": {
+    "clientIds": [
+      0
+    ],
+    "excludedClientIds": [
+      0
+    ],
+    "mode": "allMatching",
+    "scopeToken": "",
+    "search": ""
   },
   "HappLinkResult": {
     "encryptedLink": "happ://crypt5/example"
@@ -1073,6 +1161,26 @@ export const EXAMPLES: Record<string, unknown> = {
     "trafficResetDay": 1,
     "up": 0
   },
+  "InboundBadgeClient": {
+    "comment": "",
+    "email": ""
+  },
+  "InboundBadgePage": {
+    "available": false,
+    "hasMore": false,
+    "items": [
+      {
+        "comment": "",
+        "email": ""
+      }
+    ],
+    "observedAt": 0,
+    "page": 0,
+    "pageSize": 0,
+    "revision": "",
+    "stale": false,
+    "total": 0
+  },
   "InboundClientIps": {
     "clientEmail": "",
     "id": 0,
@@ -1088,6 +1196,11 @@ export const EXAMPLES: Record<string, unknown> = {
     "path": "",
     "sortOrder": 0,
     "xver": 0
+  },
+  "InboundInfoPage": {
+    "inbound": null,
+    "peerOffset": 50,
+    "totalPeers": 120
   },
   "InboundMovePreview": {
     "clientCount": 80,
@@ -1221,6 +1334,56 @@ export const EXAMPLES: Record<string, unknown> = {
   "MasterRoutingAck": {
     "hash": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
   },
+  "MixedProxyAccount": {
+    "number": 1,
+    "pass": "example@pass",
+    "user": "alice"
+  },
+  "MixedProxyEndpoint": {
+    "address": "proxy.example.com:8080",
+    "links": [
+      {
+        "account": 1,
+        "http": "http://alice:example%40pass@proxy.example.com:8080",
+        "plain": "proxy.example.com:8080:alice:example@pass",
+        "socks5": "socks5://alice:example%40pass@proxy.example.com:8080",
+        "socks5h": "socks5h://alice:example%40pass@proxy.example.com:8080",
+        "telegram": "https://t.me/socks?server=proxy.example.com\u0026port=8080\u0026user=alice\u0026pass=example%40pass"
+      }
+    ]
+  },
+  "MixedProxyLink": {
+    "account": 1,
+    "http": "http://alice:example%40pass@proxy.example.com:8080",
+    "plain": "proxy.example.com:8080:alice:example@pass",
+    "socks5": "socks5://alice:example%40pass@proxy.example.com:8080",
+    "socks5h": "socks5h://alice:example%40pass@proxy.example.com:8080",
+    "telegram": "https://t.me/socks?server=proxy.example.com\u0026port=8080\u0026user=alice\u0026pass=example%40pass"
+  },
+  "MixedProxyLinks": {
+    "accounts": [
+      {
+        "number": 1,
+        "pass": "example@pass",
+        "user": "alice"
+      }
+    ],
+    "endpoints": [
+      {
+        "address": "proxy.example.com:8080",
+        "links": [
+          {
+            "account": 1,
+            "http": "http://alice:example%40pass@proxy.example.com:8080",
+            "plain": "proxy.example.com:8080:alice:example@pass",
+            "socks5": "socks5://alice:example%40pass@proxy.example.com:8080",
+            "socks5h": "socks5h://alice:example%40pass@proxy.example.com:8080",
+            "telegram": "https://t.me/socks?server=proxy.example.com\u0026port=8080\u0026user=alice\u0026pass=example%40pass"
+          }
+        ]
+      }
+    ]
+  },
   "Msg": {
     "msg": "",
     "obj": null,
@@ -1288,6 +1451,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "scheme": "https",
     "sharedRouting": false,
     "status": "online",
+    "telemetry": null,
     "tlsVerifyMode": "verify",
     "transitive": false,
     "unavailableMetrics": [
@@ -1298,6 +1462,31 @@ export const EXAMPLES: Record<string, unknown> = {
     "xrayError": "",
     "xrayState": "",
     "xrayVersion": "25.10.31"
+  },
+  "NodeFleetCounts": {
+    "activeCount": 90,
+    "clientCount": 100,
+    "depletedCount": 2,
+    "disabledCount": 8,
+    "inboundCount": 8,
+    "onlineComplete": null,
+    "onlineCount": 20
+  },
+  "NodeMasterView": {
+    "counts": {
+      "activeCount": 90,
+      "clientCount": 100,
+      "depletedCount": 2,
+      "disabledCount": 8,
+      "inboundCount": 8,
+      "onlineComplete": null,
+      "onlineCount": 20
+    },
+    "panelVersion": "v3.12.0",
+    "telemetry": null,
+    "xrayError": "",
+    "xrayState": "running",
+    "xrayVersion": "26.1.1"
   },
   "NodeMutationRequest": {
     "address": "",
@@ -1318,6 +1507,55 @@ export const EXAMPLES: Record<string, unknown> = {
     "remark": "",
     "scheme": "http",
     "tlsVerifyMode": "verify"
+  },
+  "NodeOverview": {
+    "fleet": {
+      "activeCount": 90,
+      "clientCount": 100,
+      "depletedCount": 2,
+      "disabledCount": 8,
+      "inboundCount": 8,
+      "onlineComplete": null,
+      "onlineCount": 20
+    },
+    "master": {
+      "counts": {
+        "activeCount": 90,
+        "clientCount": 100,
+        "depletedCount": 2,
+        "disabledCount": 8,
+        "inboundCount": 8,
+        "onlineComplete": null,
+        "onlineCount": 20
+      },
+      "panelVersion": "v3.12.0",
+      "telemetry": null,
+      "xrayError": "",
+      "xrayState": "running",
+      "xrayVersion": "26.1.1"
+    },
+    "nodes": [
+      null
+    ]
+  },
+  "NodeTelemetry": {
+    "cpuPct": 12.5,
+    "load1": 0.25,
+    "load15": 0.12,
+    "load5": 0.18,
+    "logicalCores": 8,
+    "memAvailableBytes": 1073741824,
+    "memTotalBytes": 4294967296,
+    "memUsedBytes": 2147483648,
+    "netDown": 2048,
+    "netUp": 1024,
+    "physicalCores": 4,
+    "resourceScope": "container",
+    "sampleAgeMillis": 125,
+    "sampledAt": 1700000000000,
+    "tcpCount": 75,
+    "udpCount": 12,
+    "uptimeSecs": 3600
   },
   "NodeView": {
     "activeCount": 20,
@@ -1359,6 +1597,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "scheme": "https",
     "sharedRouting": false,
     "status": "online",
+    "telemetry": null,
     "tlsVerifyMode": "verify",
     "transitive": false,
     "unavailableMetrics": [
@@ -1511,6 +1750,14 @@ export const EXAMPLES: Record<string, unknown> = {
     ],
     "target": "old.example.com:443"
   },
+  "RemoteInboundOption": {
+    "id": 0,
+    "listen": "",
+    "port": 0,
+    "protocol": "",
+    "remark": "",
+    "tag": ""
+  },
   "ServerSettings": {
     "contentPaddingAddition": "",
     "disableCookies": false,
@@ -1577,6 +1824,39 @@ export const EXAMPLES: Record<string, unknown> = {
     "protocol": "",
     "tag": ""
   },
+  "Sponsor": {
+    "enable": true,
+    "from": "2026-10-01T00:00:00Z",
+    "id": "acme-2026-10",
+    "link": "https://acme.example/?utm_source=3x-ui",
+    "logo": "/sponsors/logo/acme.png",
+    "name": "Acme VPS",
+    "slots": [
+      ""
+    ],
+    "text": {},
+    "title": {},
+    "until": "2026-11-01T00:00:00Z"
+  },
+  "SponsorList": {
+    "contact": "https://t.me/example",
+    "sponsors": [
+      {
+        "enable": true,
+        "from": "2026-10-01T00:00:00Z",
+        "id": "acme-2026-10",
+        "link": "https://acme.example/?utm_source=3x-ui",
+        "logo": "/sponsors/logo/acme.png",
+        "name": "Acme VPS",
+        "slots": [
+          ""
+        ],
+        "text": {},
+        "title": {},
+        "until": "2026-11-01T00:00:00Z"
+      }
+    ]
+  },
   "Status": {
     "amneziawg": null,
     "appStats": null,
@@ -1616,10 +1896,16 @@ export const EXAMPLES: Record<string, unknown> = {
       3
     ],
     "memberWeights": {},
+    "observatory": null,
     "remark": "auto-fastest",
     "sortOrder": 1,
     "strategy": "random",
     "updatedAt": 1710000000000
+  },
+  "SubBalancerObservatory": {
+    "destination": "https://www.gstatic.com/generate_204",
+    "interval": "2m",
+    "sampling": 3
   },
   "SubBalancerProblem": {
     "code": "unknown_inbound",
@@ -1638,6 +1924,7 @@ export const EXAMPLES: Record<string, unknown> = {
       3
     ],
     "memberWeights": {},
+    "observatory": null,
     "problems": [
       {
         "code": "unknown_inbound",
@@ -1685,6 +1972,45 @@ export const EXAMPLES: Record<string, unknown> = {
     "sni": "",
     "udp_relay_mode": "",
     "zero_rtt_handshake": false
+  },
+  "UnattachedClientAuditItem": {
+    "classification": "",
+    "createdAt": 0,
+    "enable": false,
+    "hasPendingDelete": false,
+    "hasPendingReplicaRetirement": false,
+    "hasTraffic": false,
+    "id": 0,
+    "reason": "",
+    "syncOrphanedAt": 0
+  },
+  "UnattachedClientAuditReport": {
+    "hasMore": false,
+    "items": [
+      {
+        "classification": "",
+        "createdAt": 0,
+        "enable": false,
+        "hasPendingDelete": false,
+        "hasPendingReplicaRetirement": false,
+        "hasTraffic": false,
+        "id": 0,
+        "reason": "",
+        "syncOrphanedAt": 0
+      }
+    ],
+    "nextCursor": 0,
+    "summary": null
+  },
+  "UnattachedClientAuditSummary": {
+    "countsByClass": {},
+    "countsByReason": {},
+    "enabledCount": 0,
+    "formerPeerTracked": 0,
+    "pendingReplicaRetirements": 0,
+    "quarantinedRetirementsByReason": {},
+    "totalUnattached": 0,
+    "withTrafficCount": 0
   },
   "User": {
     "id": 0,

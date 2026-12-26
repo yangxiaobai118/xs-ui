@@ -146,7 +146,7 @@ describe('outbound-form-adapter: round-trip', () => {
     });
     expect(xdrive.settings).toMatchObject({ flow: '' });
     expect(xdrive.settings).not.toHaveProperty('testpre');
-    expect(xdrive.mux).toMatchObject({ enabled: true });
+    expect(xdrive.settings).toMatchObject({ multiplex: { maxInnerConns: 8 } });
 
     const ws = outbound({ network: 'ws', security: 'tls', wsSettings: { path: '/' } });
     expect(ws.settings).toMatchObject({ flow: '' });
@@ -157,7 +157,7 @@ describe('outbound-form-adapter: round-trip', () => {
       realitySettings: { serverName: 'a.example', publicKey: 'k', fingerprint: 'chrome' },
     });
     expect(reality.settings).toMatchObject({ flow: 'xtls-rprx-vision', testpre: 5 });
-    expect(reality).not.toHaveProperty('mux');
+    expect(reality.settings).not.toHaveProperty('multiplex');
   });
 
   // VLESS encryption carries Vision on any transport; stripping it gets the server's "client flow is empty".
@@ -585,65 +585,60 @@ describe('outbound-form-adapter: round-trip', () => {
     expect((round.settings as { proxyProtocol?: number }).proxyProtocol).toBeUndefined();
   });
 
-  it('mux is only emitted when enabled AND protocol/network/flow allow it', () => {
-    // Disabled mux: omitted
-    const disabled = formValuesToWirePayload(
-      rawOutboundToFormValues({
-        protocol: 'vless',
-        settings: {
-          address: 's',
-          port: 443,
-          id: '11111111-2222-4333-8444-555555555555',
-          flow: '',
-          encryption: 'none',
-        },
-        mux: { enabled: false },
-      }),
-    );
-    expect(disabled).not.toHaveProperty('mux');
+  describe('multiplex', () => {
+    const server = {
+      address: 's',
+      port: 443,
+      id: '11111111-2222-4333-8444-555555555555',
+      flow: '',
+      encryption: 'none',
+    };
+    const save = (raw: Record<string, unknown>) =>
+      formValuesToWirePayload(rawOutboundToFormValues(raw));
 
-    // Enabled mux on vless without flow: emitted
-    const enabled = formValuesToWirePayload(
-      rawOutboundToFormValues({
-        protocol: 'vless',
-        settings: {
-          address: 's',
-          port: 443,
-          id: '11111111-2222-4333-8444-555555555555',
-          flow: '',
-          encryption: 'none',
-        },
-        mux: { enabled: true, concurrency: 8, xudpConcurrency: 16, xudpProxyUDP443: 'reject' },
-      }),
-    );
-    expect(enabled.mux).toMatchObject({ enabled: true });
+    it('keeps every settings.multiplex key', () => {
+      const multiplex = {
+        maxInnerConns: 32,
+        xudpMaxInnerConns: 16,
+        xudpProxyUDP443: 'allow',
+        maxReuseTimes: 256,
+        xudpMaxReuseTimes: 512,
+      };
+      const back = save({ protocol: 'vless', settings: { ...server, multiplex } });
+      expect(back.settings).toEqual({ ...server, multiplex });
+    });
 
-    // Enabled mux on vless with vision flow: gated out
-    const withFlow = formValuesToWirePayload(
-      rawOutboundToFormValues({
-        protocol: 'vless',
-        settings: {
-          address: 's',
-          port: 443,
-          id: '11111111-2222-4333-8444-555555555555',
-          flow: 'xtls-rprx-vision',
-          encryption: 'none',
-        },
-        streamSettings: { network: 'tcp', security: 'reality' },
-        mux: { enabled: true },
-      }),
-    );
-    expect(withFlow).not.toHaveProperty('mux');
+    // xray-core 26.12.22 (#7364) ignores the outbound-level mux that pasted JSON still carries.
+    it.each([
+      [
+        { enabled: true, concurrency: 32, xudpConcurrency: 16, xudpProxyUDP443: 'allow' },
+        { maxInnerConns: 32, xudpMaxInnerConns: 16, xudpProxyUDP443: 'allow' },
+      ],
+      [{ enabled: true }, { maxInnerConns: 8, xudpProxyUDP443: 'reject' }],
+      [
+        { enabled: true, concurrency: -1, xudpConcurrency: 16 },
+        { xudpMaxInnerConns: 16, xudpProxyUDP443: 'reject' },
+      ],
+      [{ enabled: true, concurrency: -1, xudpConcurrency: -1 }, undefined],
+      [{ enabled: false, concurrency: 8 }, undefined],
+    ])('lifts the legacy mux %j', (mux, multiplex) => {
+      const back = save({ protocol: 'vless', settings: server, mux });
+      expect((back.settings as Record<string, unknown>).multiplex).toEqual(multiplex);
+      expect(back).not.toHaveProperty('mux');
+    });
 
-    // Freedom (non-mux protocol): gated out even if enabled
-    const freedom = formValuesToWirePayload(
-      rawOutboundToFormValues({
-        protocol: 'freedom',
-        settings: {},
-        mux: { enabled: true },
-      }),
-    );
-    expect(freedom).not.toHaveProperty('mux');
+    it.each([
+      ['a Vision flow', 'vless', { ...server, flow: 'xtls-rprx-vision' }, 'reality', 'tcp'],
+      ['xhttp', 'vless', server, 'none', 'xhttp'],
+      ['a protocol without it', 'trojan', { address: 's', port: 443, password: 'p' }, 'tls', 'tcp'],
+    ])('leaves it out for %s', (_, protocol, settings, security, network) => {
+      const back = save({
+        protocol,
+        settings: { ...settings, multiplex: { maxInnerConns: 8 } },
+        streamSettings: { network, security },
+      });
+      expect(back.settings).toEqual(expect.not.objectContaining({ multiplex: expect.anything() }));
+    });
   });
 
   it('hysteria preserves address/port/version literal 2', () => {
@@ -959,6 +954,9 @@ describe('outbound-form-adapter: full optional-block round-trip', () => {
     expect((stream.sockopt as Record<string, unknown>).customSockopt).toHaveLength(1);
     expect(stream.finalmask).toMatchObject({ tcp: [{ type: 'fragment' }] });
 
-    expect(back.mux).toMatchObject({ enabled: true });
+    expect((back.settings as Record<string, unknown>).multiplex).toMatchObject({
+      maxInnerConns: 8,
+      xudpMaxInnerConns: 16,
+    });
   });
 });

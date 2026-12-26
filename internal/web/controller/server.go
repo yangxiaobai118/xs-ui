@@ -45,6 +45,7 @@ func NewServerController(g *gin.RouterGroup) *ServerController {
 // initRouter sets up the routes for server status, Xray management, and utility endpoints.
 func (a *ServerController) initRouter(g *gin.RouterGroup) {
 	g.GET("/status", a.status)
+	g.POST("/dropDepletedSessions", a.dropDepletedSessions)
 	g.GET("/cpuHistory/:bucket", a.getCpuHistoryBucket)
 	g.GET("/history/:metric/:bucket", a.getMetricHistoryBucket)
 	g.GET("/overviewHistory/:bucket", a.getOverviewHistoryBucket)
@@ -110,6 +111,28 @@ func (a *ServerController) startTask() {
 }
 
 // status returns the current server status information.
+func (a *ServerController) dropDepletedSessions(c *gin.Context) {
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 1<<20)
+	var payload struct {
+		Guid   string   `json:"guid"`
+		Emails []string `json:"emails"`
+	}
+	if err := c.ShouldBindJSON(&payload); err != nil || len(payload.Emails) == 0 {
+		jsonMsg(c, "", errors.New("invalid depletion cutoff payload"))
+		return
+	}
+	guid, err := a.settingService.GetPanelGuid()
+	if err != nil || payload.Guid == "" || payload.Guid != guid {
+		jsonMsg(c, "", errors.New("depletion cutoff receiver identity mismatch"))
+		return
+	}
+	if err := a.serverService.DropDepletedSessionsContext(c.Request.Context(), payload.Emails); err != nil {
+		jsonMsg(c, "pages.xray.restartError", err)
+		return
+	}
+	jsonObj(c, gin.H{"dropped": true}, nil)
+}
+
 func (a *ServerController) status(c *gin.Context) { jsonObj(c, a.serverService.CurrentStatus(), nil) }
 
 func (a *ServerController) getFail2banStatus(c *gin.Context) {

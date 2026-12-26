@@ -43,6 +43,7 @@ type HeartbeatPatch struct {
 	MemPct             float64
 	UptimeSecs         uint64
 	UnavailableMetrics []string
+	Telemetry          *model.NodeTelemetry
 	// NetUp/NetDown are the node's current interface throughput (bytes/sec),
 	// summed over non-virtual interfaces, read from its status response.
 	NetUp     uint64
@@ -584,6 +585,7 @@ func (s *NodeService) Update(id int, in *model.Node) error {
 	}); err != nil {
 		return err
 	}
+	invalidateNodeHealthEnrollment(id)
 	if mgr := runtime.GetManager(); mgr != nil {
 		mgr.InvalidateNode(id)
 	}
@@ -914,6 +916,7 @@ func (s *NodeService) Delete(id int) error {
 	}); err != nil {
 		return err
 	}
+	invalidateNodeHealthEnrollment(id)
 	removeSharedRoutingFromDeleted(routingHolder)
 	if mgr := runtime.GetManager(); mgr != nil {
 		mgr.InvalidateNode(id)
@@ -932,6 +935,7 @@ func (s *NodeService) SetEnable(id int, enable bool) error {
 	if err := db.Model(model.Node{}).Where("id = ?", id).Update("enable", enable).Error; err != nil {
 		return err
 	}
+	invalidateNodeHealthEnrollment(id)
 	if mgr := runtime.GetManager(); mgr != nil {
 		mgr.InvalidateNode(id)
 	}
@@ -1024,8 +1028,13 @@ func (s *NodeService) UpdateHeartbeat(id int, p HeartbeatPatch) error {
 	if err != nil {
 		return err
 	}
+	telemetry, err := json.Marshal(p.Telemetry)
+	if err != nil {
+		return err
+	}
 	updates := map[string]any{
 		"unavailable_metrics": string(unavailable),
+		"telemetry":           string(telemetry),
 		"status":              p.Status,
 		"last_heartbeat":      p.LastHeartbeat,
 		"latency_ms":          p.LatencyMs,
@@ -1392,12 +1401,7 @@ func (s *NodeService) probe(ctx context.Context, n *model.Node, proxyURL string)
 		Success bool   `json:"success"`
 		Msg     string `json:"msg"`
 		Obj     *struct {
-			CpuPct             float64  `json:"cpu"`
-			UnavailableMetrics []string `json:"unavailableMetrics"`
-			Mem                struct {
-				Current uint64 `json:"current"`
-				Total   uint64 `json:"total"`
-			} `json:"mem"`
+			nodeStatusMetrics
 			Xray struct {
 				Version  string `json:"version"`
 				State    string `json:"state"`
@@ -1405,11 +1409,6 @@ func (s *NodeService) probe(ctx context.Context, n *model.Node, proxyURL string)
 			} `json:"xray"`
 			PanelVersion string `json:"panelVersion"`
 			PanelGuid    string `json:"panelGuid"`
-			Uptime       uint64 `json:"uptime"`
-			NetIO        struct {
-				Up   uint64 `json:"up"`
-				Down uint64 `json:"down"`
-			} `json:"netIO"`
 		} `json:"obj"`
 	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, maxProbeBodyBytes)).Decode(&envelope); err != nil {
@@ -1427,10 +1426,25 @@ func (s *NodeService) probe(ctx context.Context, n *model.Node, proxyURL string)
 		return patch, errors.New(patch.LastError)
 	}
 	o := envelope.Obj
-	patch.CpuPct = o.CpuPct
+	sample := o.telemetry(time.Now())
 	patch.UnavailableMetrics = o.UnavailableMetrics
-	if o.Mem.Total > 0 {
-		patch.MemPct = float64(o.Mem.Current) * 100.0 / float64(o.Mem.Total)
+	patch.Telemetry = sample
+	if sample != nil {
+		if sample.CpuPct != nil {
+			patch.CpuPct = *sample.CpuPct
+		}
+		if sample.MemTotalBytes != nil && sample.MemUsedBytes != nil && *sample.MemTotalBytes > 0 {
+			patch.MemPct = float64(*sample.MemUsedBytes) * 100.0 / float64(*sample.MemTotalBytes)
+		}
+		if sample.UptimeSecs != nil {
+			patch.UptimeSecs = *sample.UptimeSecs
+		}
+		if sample.NetUp != nil {
+			patch.NetUp = *sample.NetUp
+		}
+		if sample.NetDown != nil {
+			patch.NetDown = *sample.NetDown
+		}
 	}
 	patch.XrayVersion = o.Xray.Version
 	patch.XrayState = o.Xray.State
@@ -1441,9 +1455,6 @@ func (s *NodeService) probe(ctx context.Context, n *model.Node, proxyURL string)
 		return patch, errors.New(patch.LastError)
 	}
 	patch.Guid = o.PanelGuid
-	patch.UptimeSecs = o.Uptime
-	patch.NetUp = o.NetIO.Up
-	patch.NetDown = o.NetIO.Down
 	return patch, nil
 }
 

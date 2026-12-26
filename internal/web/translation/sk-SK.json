@@ -132,7 +132,8 @@
     "themeSystem": "Systém",
     "singbox": "Sing-box",
     "nginx": "Nginx",
-    "ops": "Operations"
+    "ops": "Operations",
+    "sponsors": "Sponzori"
   },
   "pages": {
     "login": {
@@ -804,7 +805,9 @@
         "h2MaxFrameSizeHelp": "Najväčší rámec HTTP/2, ktorý server prijme, v bajtoch (16384–16777215). Mnohí klienti si podľa neho vyhradia až 512 KiB na každý odosielací prúd, takže 16384 znižuje ich spotrebu pamäte, najmä na iOS. Menšie rámce mierne zvyšujú réžiu pri odosielaní. Vyžaduje Xray 26.10.31 alebo novší. Nemá účinok pri HTTP/3 ani za reverzným proxy alebo CDN.",
         "h2MaxFrameSizeInvalid": "Zadajte celé číslo od 16384 do 16777215 alebo nechajte pole prázdne.",
         "tunGuid": "GUID adaptéra",
-        "tunGuidTooltip": "Iba pre Windows: GUID, s ktorým sa vytvorí nový adaptér Wintun. Existujúci adaptér s týmto názvom sa použije znova so svojím GUID. Prázdne pole znamená GUID odvodený z názvu."
+        "tunGuidTooltip": "Iba pre Windows: GUID, s ktorým sa vytvorí nový adaptér Wintun. Existujúci adaptér s týmto názvom sa použije znova so svojím GUID. Prázdne pole znamená GUID odvodený z názvu.",
+        "shadowsocksRealityTcpOnly": "Shadowsocks REALITY vyžaduje, aby sieť Shadowsocks bola iba TCP. Natívne UDP nie je chránené REALITY.",
+        "shadowsocksRealityJsonOnly": "Shadowsocks REALITY sa distribuuje iba cez JSON odber Xray. Exporty ss://, QR, Clash/Mihomo a iné URI tento inbound vynechajú namiesto zníženia ochrany."
       },
       "info": {
         "mode": "Režim",
@@ -823,7 +826,10 @@
         "peerNumber": "Peer {n}",
         "peerNumberConfig": "Konfigurácia peeru {n}",
         "showCredentials": "Show credentials",
-        "hideCredentials": "Hide credentials"
+        "hideCredentials": "Hide credentials",
+        "exportAllPeers": "Exportovať všetky uzly",
+        "proxyEndpoint": "Adresa a port proxy",
+        "remoteDnsHint": "V kompatibilných klientoch použite socks5h://, aby proxy server prekladal názvy domén a uplatňoval pravidlá smerovania podľa domény."
       },
       "sniffingDestOverride": "Prepísať cieľ",
       "realityWatch": {
@@ -895,7 +901,9 @@
         "invalid": "Neplatná požiadavka alebo nepodporovaný vstup.",
         "conflict": "Vstup alebo jeho závislosti sú v konflikte s cieľom.",
         "changed": "Vstup sa zmenil alebo sa už presúva."
-      }
+      },
+      "detachNodePending": "Uzol tieto zmeny zosynchronizuje.",
+      "detachSelectAll": "Vybrať všetkých pripojených klientov"
     },
     "clients": {
       "tabBasics": "Základné údaje",
@@ -1214,7 +1222,8 @@
       "fieldGroup": "Skupina",
       "changes": "Zmeny",
       "resetColumnWidths": "Obnoviť šírku stĺpcov",
-      "resizeColumn": "Zmeniť šírku stĺpca {column}"
+      "resizeColumn": "Zmeniť šírku stĺpca {column}",
+      "subLinksUnavailable": "Nepodarilo sa overiť {count} vybraných klientov. Ich odkazy boli vynechané."
     },
     "groups": {
       "name": "Názov",
@@ -1259,7 +1268,9 @@
       "hostRules": "Host rules",
       "hostRulesHint": "Select the host rules every client in this group should receive. These replace the inbound's default host pool for members; other clients are unaffected.",
       "hostRulesPlaceholder": "Select host rules",
-      "hostRulesSaved": "Host rules updated for {name}."
+      "hostRulesSaved": "Host rules updated for {name}.",
+      "selectAllMatching": "Vybrať všetkých zodpovedajúcich klientov",
+      "selectionLimit": "Obmedzte počet vybraných alebo vylúčených klientov na {count}."
     },
     "hosts": {
       "addHost": "Pridať adresu servera",
@@ -1381,7 +1392,13 @@
         "badTag": "Neplatná značka",
         "badVlessRoute": "Zadajte jedno číslo od 0 do 65535"
       },
-      "dragToReorder": "Presunutím zmeníte poradie {name}"
+      "dragToReorder": "Presunutím zmeníte poradie {name}",
+      "addressActions": {
+        "copy": "Kopírovať {address}",
+        "duplicate": "Táto adresa už je v zozname.",
+        "edit": "Upraviť {address}",
+        "single": "Zadajte jednu adresu."
+      }
     },
     "nodes": {
       "restartXray": "Reštartovať Xray",
@@ -1517,7 +1534,8 @@
         "noSyncStateTip": "Stav synchronizácie nebol nahlásený."
       },
       "fleet": {
-        "connectionDetails": "Podrobnosti pripojenia"
+        "connectionDetails": "Podrobnosti pripojenia",
+        "history": "História"
       },
       "routing": {
         "title": "Zdieľané smerovanie",
@@ -1535,7 +1553,10 @@
           "removing": "Odstraňuje sa",
           "failed": "Odmietnuté"
         }
-      }
+      },
+      "apiTokenReplace": "Nahradiť token API",
+      "networkSpeed": "Rýchlosť siete",
+      "onlineIncomplete": "Počet online za všetky uzly je neúplný"
     },
     "settings": {
       "defaultTag": "Predvolené",
@@ -1993,7 +2014,12 @@
           "httpMethod": "Metóda HTTP",
           "httpMethodDesc": "Metóda požiadaviek pri meraní.",
           "note": "Vyvažovanie leastPing/leastLoad vždy obsahuje burst observatory. Tento prepínač umožní vlastné parametre merania. Vypnutý použije vstavané hodnoty. Zmeny sa použijú po reštarte panelu."
-        }
+        },
+        "errObservatoryDestination": "URL sondy musí byť absolútna http(s) adresa",
+        "errObservatoryInterval": "Interval kontrol musí byť trvanie aspoň 60s, napr. 1m",
+        "errObservatorySampling": "Vzorkovanie musí byť celé číslo od 1 do 1000",
+        "observatoryOverride": "Prepísať nastavenia sondy",
+        "observatoryOverrideHelp": "Iba pre Najnižšiu odozvu / Najnižšiu záťaž: nahradí pre tento balancer celopanelové parametre sondy (karta Kontrola dostupnosti). Pole nechajte prázdne, ak chcete ponechať hodnotu panela. Zástupný text zobrazuje aktuálne používanú hodnotu."
       },
       "subCalendarExpireInclusive": "Zobrazenie konca mesačnej platnosti v odbere",
       "subCalendarExpireInclusiveDesc": "Predvolene vypnuté. Pri obnove v 1. deň mesiaca o polnoci v pásme panelu hlási hlavička odberu ako koniec platnosti poslednú sekundu predchádzajúceho mesiaca. Skutočné ukončenie a obnovovanie sa nemení. Klienti používajú vlastné časové pásmo a môžu odber považovať za neplatný o sekundu skôr.",
@@ -2259,7 +2285,9 @@
       "inboundListOrderOptionPort": "Port",
       "inboundListOrderOptionProtocol": "Protokol",
       "inboundListOrderOptionSubSortIndex": "Poradie v predplatnom",
-      "subHappPresetRussia": "Obísť proxy pre Rusko"
+      "subHappPresetRussia": "Obísť proxy pre Rusko",
+      "externalTrafficInformInterval": "Interval externých upozornení o prevádzke (sekundy)",
+      "restartXrayOnClientDepleted": "Reštartovať Xray pri vyčerpaní kvóty alebo vypršaní klienta"
     },
     "xray": {
       "save": "Uložiť",
@@ -2458,7 +2486,14 @@
         "tcpKeepAliveIdleS": "Nečinnosť pred udržiavaním TCP spojenia (s)",
         "masqueWarpDesc": "Pripojiť sa ku Cloudflare WARP cez MASQUE s registrovaným kľúčom ECDSA P-256. Hostiteľ a cesta predvolene používajú koncový bod Cloudflare.",
         "masqueWarpPublicKey": "Verejný kľúč koncového bodu",
-        "masqueWarpAddress": "Adresy tunela"
+        "masqueWarpAddress": "Adresy tunela",
+        "multiplex": "Multiplex",
+        "multiplexHint": "Prenáša viac spojení v jednom tunelovom spojení. Číta ho xray-core 26.12.22 a novšie; staršie jadrá ho ignorujú.",
+        "maxInnerConns": "Max. vnútorných spojení",
+        "maxInnerConnsHint": "Počet spojení, ktoré jeden tunel nesie naraz. 0 ho vypne pre TCP. UDP používa ten istý fond, kým je limit XUDP 0.",
+        "xudpMaxInnerConns": "Max. vnútorných spojení XUDP",
+        "xudpMaxReuseTimes": "Max. opätovných použití XUDP",
+        "pinnedSha256Invalid": "Každý odtlačok musí byť 64-znakový hexadecimálny SHA-256 (dvojbodky sú povolené), oddelený čiarkami."
       },
       "outbound": {
         "tag": "Značka",
@@ -2478,7 +2513,10 @@
         "server": "Server",
         "city": "Mesto",
         "allCities": "Všetky mestá",
-        "moveToTop": "Presunúť na začiatok"
+        "moveToTop": "Presunúť na začiatok",
+        "bulkDelete": "Odstrániť vybrané",
+        "bulkDeleteTitle": "Odstrániť {count} odchádzajúcich pripojení?",
+        "bulkDeleteStale": "Zoznam odchádzajúcich pripojení sa zmenil. Skontrolujte výber a potvrďte znova."
       },
       "outboundSub": {
         "manage": "Odbery konfigurácií",
@@ -2538,7 +2576,15 @@
         "outboundUpdated": "Výstup PIA bol aktualizovaný",
         "addedServers": "Pridané servery",
         "alreadyAdded": "Tento server už je v zozname výstupov. Na obnovenie jeho kľúča použite {reset}.",
-        "provisionFailed": "Nepodarilo sa vytvoriť výstup PIA. Skúste to znova."
+        "provisionFailed": "Nepodarilo sa vytvoriť výstup PIA. Skúste to znova.",
+        "automaticRenewal": "Automatické obnovenie",
+        "clearSavedCredentials": "Vymazať uložené prihlasovacie údaje PIA",
+        "disableRenewal": "Vypnúť automatické obnovenie",
+        "enableAutoRenew": "Zapamätať heslo (šifrované) pre automatické obnovenie tokenu",
+        "renewalDisabled": "Vypnuté (pre zapnutie sa prihláste znova so zaškrtnutým automatickým obnovením)",
+        "renewalEnabled": "Zapnuté (šifrované prihlasovacie údaje)",
+        "renewalNotice": "Správcovské tokeny PIA vypršia po 24 hodinách. Prihlásenie predvolene uloží iba token; pre automatické obnovovanie zaškrtnite možnosť nižšie (vyžaduje NODE_TOKEN_ENCRYPTION) na uloženie šifrovaného hesla, ktoré môžete kedykoľvek vymazať bez odhlásenia.",
+        "renewalUnavailable": "Nedostupné (zapnite NODE_TOKEN_ENCRYPTION na serveri)"
       },
       "tabBalancerSettings": "Nastavenia vyvažovania",
       "tabObservatory": "Kontrola dostupnosti",
@@ -3058,6 +3104,15 @@
       "snapshotRetentionCount": "Snapshots to keep (0 = all)",
       "auditRetentionDaysHint": "Audit entries older than this are deleted every 6 hours. 0 keeps them forever.",
       "snapshotRetentionCountHint": "Only the newest N snapshots are kept; older files are deleted every 6 hours. 0 keeps all."
+    },
+    "sponsors": {
+      "tag": "Sponzor",
+      "visit": "Navštíviť",
+      "title": "Sponzori",
+      "intro": "Spoločnosti podporujúce vývoj 3X-UI. Sponzorované odkazy sa otvoria na novej karte.",
+      "become": "Stať sa sponzorom",
+      "yourBrand": "Miesto pre vašu značku",
+      "yourBrandText": "Predstavte svoju spoločnosť tisícom správcov serverov, ktorí denne otvárajú 3X-UI."
     }
   },
   "tgbot": {
@@ -3448,5 +3503,6 @@
     "title": "Neuložené zmeny",
     "discardMessage": "Máte neuložené zmeny. Opustiť túto stránku a zahodiť ich?",
     "leave": "Opustiť"
-  }
+  },
+  "qrTooLong": "Príliš dlhé na zobrazenie ako QR kód. Skopírujte ho alebo stiahnite súbor."
 }

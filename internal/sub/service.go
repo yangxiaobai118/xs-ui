@@ -1669,6 +1669,9 @@ func (s *SubService) genShadowsocksLink(inbound *model.Inbound, email string) st
 	if inbound.Protocol != model.Shadowsocks {
 		return ""
 	}
+	if state, err := service.ClassifyShadowsocksReality(inbound); err != nil || state != service.ShadowsocksRealityOrdinary {
+		return ""
+	}
 	address := s.resolveInboundAddress(inbound)
 	stream := unmarshalStreamSettings(inbound.StreamSettings)
 	client, ok := s.clientForLink(inbound, email)

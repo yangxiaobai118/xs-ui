@@ -880,8 +880,9 @@ func (s *ClientService) bulkAdjustInboundClients(
 // BulkDeleteResult mirrors BulkAdjustResult: total deleted plus per-email
 // skip reasons when an email could not be processed.
 type BulkDeleteResult struct {
-	Deleted int                `json:"deleted"`
-	Skipped []BulkDeleteReport `json:"skipped,omitempty"`
+	SkippedCount int                `json:"skippedCount,omitempty"`
+	Deleted      int                `json:"deleted"`
+	Skipped      []BulkDeleteReport `json:"skipped,omitempty"`
 }
 
 type BulkDeleteReport struct {
@@ -1005,6 +1006,9 @@ func (s *ClientService) BulkDelete(inboundSvc *InboundService, emails []string, 
 				if e := tx.Where("client_id IN ?", batch).Delete(&model.ClientExternalLink{}).Error; e != nil {
 					return e
 				}
+			}
+			if _, e := promoteClientReplicaRetirementsTx(tx, successIds); e != nil {
+				return e
 			}
 			for _, batch := range chunkInts(successIds, sqlInChunk) {
 				if e := tx.Where("id IN ?", batch).Delete(&model.ClientRecord{}).Error; e != nil {
@@ -1198,6 +1202,15 @@ func (s *ClientService) bulkDelInboundClients(
 			return err
 		}
 		if oldInbound.NodeID != nil {
+			queued := make([]string, 0, len(wantedEmails))
+			for email := range wantedEmails {
+				if _, skip := res.perEmailSkipped[email]; !skip {
+					queued = append(queued, email)
+				}
+			}
+			if _, err := queueNodeClientDeletes(tx, oldInbound.NodeID, queued); err != nil {
+				return err
+			}
 			return (&NodeService{}).MarkNodeDirtyTx(tx, *oldInbound.NodeID)
 		}
 		return nil
