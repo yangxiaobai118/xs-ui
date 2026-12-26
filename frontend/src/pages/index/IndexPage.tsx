@@ -24,7 +24,6 @@ import AppSidebar from '@/layouts/AppSidebar';
 import { LazyMount } from '@/components/utility';
 import { setMessageInstance } from '@/utils/messageBus';
 import OverviewActionBar from './OverviewActionBar';
-import SponsorSlot from '@/components/sponsor/SponsorSlot';
 import VitalTile from './VitalTile';
 import ThroughputCard from './ThroughputCard';
 import ConnectionsCard from './ConnectionsCard';
@@ -225,7 +224,6 @@ export default function IndexPage() {
                 />
               ) : (
                 <div className="ov-page">
-                  <SponsorSlot slot="dashboard" />
                   <OverviewActionBar
                     status={status}
                     isMobile={isMobile}

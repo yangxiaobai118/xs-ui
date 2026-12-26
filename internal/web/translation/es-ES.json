@@ -132,8 +132,7 @@
     "themeSystem": "Sistema",
     "singbox": "Sing-box",
     "nginx": "Nginx",
-    "ops": "Operations",
-    "sponsors": "Patrocinadores"
+    "ops": "Operations"
   },
   "pages": {
     "login": {
@@ -3104,15 +3103,6 @@
       "snapshotRetentionCount": "Snapshots to keep (0 = all)",
       "auditRetentionDaysHint": "Audit entries older than this are deleted every 6 hours. 0 keeps them forever.",
       "snapshotRetentionCountHint": "Only the newest N snapshots are kept; older files are deleted every 6 hours. 0 keeps all."
-    },
-    "sponsors": {
-      "tag": "Patrocinador",
-      "visit": "Visitar",
-      "title": "Patrocinadores",
-      "intro": "Empresas que apoyan el desarrollo de 3X-UI. Los enlaces patrocinados se abren en una pestaña nueva.",
-      "become": "Hazte patrocinador",
-      "yourBrand": "Tu marca aquí",
-      "yourBrandText": "Muestra tu empresa a miles de administradores de servidores que abren 3X-UI cada día."
     }
   },
   "tgbot": {

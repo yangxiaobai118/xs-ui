@@ -132,8 +132,7 @@
     "themeSystem": "سیستم",
     "singbox": "Sing-box",
     "nginx": "Nginx",
-    "ops": "Operations",
-    "sponsors": "اسپانسرها"
+    "ops": "Operations"
   },
   "pages": {
     "login": {
@@ -3104,15 +3103,6 @@
       "snapshotRetentionCount": "Snapshots to keep (0 = all)",
       "auditRetentionDaysHint": "Audit entries older than this are deleted every 6 hours. 0 keeps them forever.",
       "snapshotRetentionCountHint": "Only the newest N snapshots are kept; older files are deleted every 6 hours. 0 keeps all."
-    },
-    "sponsors": {
-      "tag": "اسپانسر",
-      "visit": "مشاهده",
-      "title": "اسپانسرها",
-      "intro": "شرکت‌هایی که از توسعه‌ی 3X-UI حمایت می‌کنند. لینک‌های اسپانسر در تب جدید باز می‌شوند.",
-      "become": "اسپانسر شوید",
-      "yourBrand": "جای برند شما",
-      "yourBrandText": "شرکت خود را جلوی چشم هزاران ادمین سروری بگذارید که هر روز 3X-UI را باز می‌کنند."
     }
   },
   "tgbot": {

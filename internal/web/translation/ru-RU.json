@@ -132,8 +132,7 @@
     "themeSystem": "Системная",
     "singbox": "Sing-box",
     "nginx": "Nginx",
-    "ops": "Operations",
-    "sponsors": "Спонсоры"
+    "ops": "Operations"
   },
   "pages": {
     "login": {
@@ -3104,15 +3103,6 @@
       "snapshotRetentionCount": "Snapshots to keep (0 = all)",
       "auditRetentionDaysHint": "Audit entries older than this are deleted every 6 hours. 0 keeps them forever.",
       "snapshotRetentionCountHint": "Only the newest N snapshots are kept; older files are deleted every 6 hours. 0 keeps all."
-    },
-    "sponsors": {
-      "tag": "Спонсор",
-      "visit": "Перейти",
-      "title": "Спонсоры",
-      "intro": "Компании, поддерживающие разработку 3X-UI. Спонсорские ссылки открываются в новой вкладке.",
-      "become": "Стать спонсором",
-      "yourBrand": "Здесь может быть ваш бренд",
-      "yourBrandText": "Покажите свою компанию тысячам администраторов серверов, которые каждый день открывают 3X-UI."
     }
   },
   "tgbot": {

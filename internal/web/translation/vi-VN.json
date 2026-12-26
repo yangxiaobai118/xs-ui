@@ -132,8 +132,7 @@
     "themeSystem": "Hệ thống",
     "singbox": "Sing-box",
     "nginx": "Nginx",
-    "ops": "Operations",
-    "sponsors": "Nhà tài trợ"
+    "ops": "Operations"
   },
   "pages": {
     "login": {
@@ -3104,15 +3103,6 @@
       "snapshotRetentionCount": "Snapshots to keep (0 = all)",
       "auditRetentionDaysHint": "Audit entries older than this are deleted every 6 hours. 0 keeps them forever.",
       "snapshotRetentionCountHint": "Only the newest N snapshots are kept; older files are deleted every 6 hours. 0 keeps all."
-    },
-    "sponsors": {
-      "tag": "Tài trợ",
-      "visit": "Truy cập",
-      "title": "Nhà tài trợ",
-      "intro": "Các công ty hỗ trợ phát triển 3X-UI. Liên kết tài trợ mở trong tab mới.",
-      "become": "Trở thành nhà tài trợ",
-      "yourBrand": "Thương hiệu của bạn ở đây",
-      "yourBrandText": "Đưa công ty bạn đến hàng nghìn quản trị viên máy chủ mở 3X-UI mỗi ngày."
     }
   },
   "tgbot": {

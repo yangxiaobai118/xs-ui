@@ -132,8 +132,7 @@
     "themeSystem": "跟隨系統",
     "singbox": "Sing-box",
     "nginx": "Nginx",
-    "ops": "运维",
-    "sponsors": "贊助商"
+    "ops": "运维"
   },
   "pages": {
     "login": {
@@ -3104,15 +3103,6 @@
       "snapshotRetentionCount": "快照保留數量（0 = 全部）",
       "auditRetentionDaysHint": "超過該天數的稽核記錄會每 6 小時清理一次，0 表示永久保留。",
       "snapshotRetentionCountHint": "只保留最近 N 個快照，多餘的會每 6 小時刪除，0 表示全部保留。"
-    },
-    "sponsors": {
-      "tag": "贊助",
-      "visit": "造訪",
-      "title": "贊助商",
-      "intro": "支持 3X-UI 開發的公司。贊助連結將在新分頁中開啟。",
-      "become": "成為贊助商",
-      "yourBrand": "您的品牌展示位",
-      "yourBrandText": "讓每天打開 3X-UI 的數千名伺服器管理員看到您的公司。"
     }
   },
   "tgbot": {

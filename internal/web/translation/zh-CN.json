@@ -132,8 +132,7 @@
     "themeSystem": "跟随系统",
     "singbox": "Sing-box",
     "nginx": "Nginx",
-    "ops": "运维",
-    "sponsors": "赞助商"
+    "ops": "运维"
   },
   "pages": {
     "login": {
@@ -3104,15 +3103,6 @@
       "snapshotRetentionCount": "快照保留数量（0 = 全部）",
       "auditRetentionDaysHint": "超过该天数的审计记录会每 6 小时清理一次，0 表示永久保留。",
       "snapshotRetentionCountHint": "只保留最近 N 个快照，多余的会每 6 小时删除，0 表示全部保留。"
-    },
-    "sponsors": {
-      "tag": "赞助",
-      "visit": "访问",
-      "title": "赞助商",
-      "intro": "支持 3X-UI 开发的公司。赞助链接将在新标签页中打开。",
-      "become": "成为赞助商",
-      "yourBrand": "您的品牌展示位",
-      "yourBrandText": "让每天打开 3X-UI 的数千名服务器管理员看到您的公司。"
     }
   },
   "tgbot": {

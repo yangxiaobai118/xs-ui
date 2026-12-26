@@ -2,6 +2,9 @@ package xray
 
 import (
 	"encoding/json"
+	"errors"
+	"io"
+	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -204,6 +207,73 @@ func CheckCertFile(path string) error {
 		return common.NewErrorf("certificate file %q must be a regular file of at most %d bytes", path, maxCertFileBytes)
 	}
 	return nil
+}
+
+// ReadInboundTLSFile resolves a TLS credential as Xray does, with bounded reads.
+func ReadInboundTLSFile(path string) ([]byte, error) {
+	path, err := inboundTLSFilePath(path)
+	if err != nil {
+		return nil, errors.New("file path cannot be resolved on this host")
+	}
+	return readInboundTLSFile(path)
+}
+
+func readInboundTLSFile(path string) ([]byte, error) {
+	info, err := os.Stat(path)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return nil, errors.New("file is missing on this host")
+	case err != nil:
+		return nil, errors.New("file is unreadable on this host")
+	case !boundedCertFile(info):
+		return nil, errors.New("expected a nonempty, bounded regular file")
+	}
+	file, err := openInboundTLSFile(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, errors.New("file is missing on this host")
+	}
+	if err != nil {
+		return nil, errors.New("file is unreadable on this host")
+	}
+	defer file.Close()
+	info, err = file.Stat()
+	if err != nil || !boundedCertFile(info) {
+		return nil, errors.New("expected a nonempty, bounded regular file")
+	}
+	pem, err := io.ReadAll(io.LimitReader(file, maxCertFileBytes+1))
+	if err != nil {
+		return nil, errors.New("file is unreadable on this host")
+	}
+	if len(pem) == 0 || len(pem) > maxCertFileBytes {
+		return nil, errors.New("expected a nonempty, bounded regular file")
+	}
+	return pem, nil
+}
+
+// BoundedInboundTLSContent applies the same per-credential limit to inline PEM.
+func BoundedInboundTLSContent(content string) ([]byte, error) {
+	if len(content) > maxCertFileBytes {
+		return nil, errors.New("inline TLS credential exceeds the size limit")
+	}
+	return []byte(content), nil
+}
+
+func inboundTLSFilePath(path string) (string, error) {
+	if path == "" || filepath.IsAbs(path) {
+		return path, nil
+	}
+	dir := platform.NewEnvFlag(platform.CertLocation).GetValue(func() string {
+		bin := GetBinaryPath()
+		if resolved, err := filepath.EvalSymlinks(bin); err == nil {
+			bin = resolved
+		}
+		return filepath.Dir(bin)
+	})
+	return filepath.Abs(filepath.Join(dir, path))
+}
+
+func boundedCertFile(info fs.FileInfo) bool {
+	return info.Mode().IsRegular() && info.Size() > 0 && info.Size() <= maxCertFileBytes
 }
 
 // checkUntrustedBuildInput runs before every in-process conf.Build(): inbounds arrive from

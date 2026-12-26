@@ -786,64 +786,6 @@ func validateInboundBuildInput(inbound *model.Inbound) error {
 	return xray.CheckConfigCertFiles([]byte(inbound.StreamSettings))
 }
 
-// validateInboundTLSCertificates rejects incomplete TLS credentials before a save
-// can restart Xray. File paths belong to the node, so only presence is checked.
-func validateInboundTLSCertificates(streamSettings string) error {
-	if strings.TrimSpace(streamSettings) == "" {
-		return nil
-	}
-	var stream struct {
-		Security    string          `json:"security"`
-		TLSSettings json.RawMessage `json:"tlsSettings"`
-	}
-	if err := json.Unmarshal([]byte(streamSettings), &stream); err != nil {
-		return common.NewError("Invalid inbound stream settings: ", err)
-	}
-	if !strings.EqualFold(stream.Security, "tls") {
-		return nil
-	}
-	var settings struct {
-		Certificates []struct {
-			CertificateFile string   `json:"certificateFile"`
-			KeyFile         string   `json:"keyFile"`
-			Certificate     []string `json:"certificate"`
-			Key             []string `json:"key"`
-			Usage           string   `json:"usage"`
-		} `json:"certificates"`
-	}
-	if len(stream.TLSSettings) > 0 {
-		if err := json.Unmarshal(stream.TLSSettings, &settings); err != nil {
-			return common.NewError("Invalid inbound TLS settings: ", err)
-		}
-	}
-	hasServerCertificate := false
-	for i, cert := range settings.Certificates {
-		// Match Xray's file-over-inline precedence for each credential.
-		certificate := cert.CertificateFile
-		if certificate == "" {
-			certificate = strings.Join(cert.Certificate, "\n")
-		}
-		if strings.TrimSpace(certificate) == "" {
-			return common.NewErrorf("TLS certificate %d is missing. Configure a certificate file path or certificate content before saving the inbound.", i+1)
-		}
-		if strings.EqualFold(cert.Usage, "verify") {
-			continue
-		}
-		key := cert.KeyFile
-		if key == "" {
-			key = strings.Join(cert.Key, "\n")
-		}
-		if strings.TrimSpace(key) == "" {
-			return common.NewErrorf("TLS certificate %d is missing its private key. Configure a private key file path or private key content before saving the inbound.", i+1)
-		}
-		hasServerCertificate = true
-	}
-	if !hasServerCertificate {
-		return common.NewError("TLS requires a server certificate and private key. Configure an encipherment or issue certificate before saving the inbound.")
-	}
-	return nil
-}
-
 // finalMaskRealityTcpMasks returns the stream's finalmask.tcp masks when the
 // stream uses REALITY security, or nil otherwise. A non-empty result means
 // this stream carries the finalmask+REALITY combination that panics
@@ -1309,7 +1251,7 @@ func (s *InboundService) AddInboundContext(ctx context.Context, inbound *model.I
 	// Normalize streamSettings based on protocol
 	s.normalizeStreamSettings(inbound)
 	if !s.FromNodeSync {
-		if err := validateInboundTLSCertificates(inbound.StreamSettings); err != nil {
+		if err := validateInboundTLSCertificates(inbound.StreamSettings, false); err != nil {
 			return inbound, false, err
 		}
 	} else if err := validatePushedInbound(inbound, nil); err != nil {
@@ -1951,10 +1893,9 @@ func (s *InboundService) SetInboundEnable(id int, enable bool) (bool, error) {
 	// Enabling puts this row's ports into the running config, and the guards ran
 	// only if it was saved: a restored or hand-edited row reaches it unchecked.
 	if enable && inbound.NodeID == nil {
-		if err := validateInboundTLSCertificates(inbound.StreamSettings); err != nil {
-			return false, err
-		}
-		if err := validateInboundTLSCertificateFiles(inbound.StreamSettings); err != nil {
+		check := *inbound
+		check.Enable = true
+		if err := validateEnabledInboundTLS(&check); err != nil {
 			return false, err
 		}
 		conflict, err := checkPortConflictTx(db, inbound, inbound.Id)
@@ -2150,8 +2091,8 @@ func (s *InboundService) UpdateInboundContext(ctx context.Context, inbound *mode
 	// Grandfather a row that was already stored incomplete so it stays editable;
 	// only a save that breaks a previously valid TLS block is refused.
 	if !s.FromNodeSync {
-		if err := validateInboundTLSCertificates(inbound.StreamSettings); err != nil {
-			if validateInboundTLSCertificates(oldInbound.StreamSettings) == nil {
+		if err := validateInboundTLSCertificates(inbound.StreamSettings, false); err != nil {
+			if validateInboundTLSCertificates(oldInbound.StreamSettings, false) == nil {
 				return inbound, false, err
 			}
 		}

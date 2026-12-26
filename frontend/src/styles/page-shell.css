@@ -8,8 +8,7 @@
   .groups-page,
   .hosts-page,
   .singbox-page,
-  .api-docs-page,
-  .sponsors-page
+  .api-docs-page
 ) {
   --bg-page: #e6e8ec;
   --bg-card: #ffffff;

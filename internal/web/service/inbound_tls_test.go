@@ -1,6 +1,11 @@
 package service
 
 import (
+	"crypto/ed25519"
+	"crypto/x509"
+	"encoding/json"
+	"encoding/pem"
+	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -58,7 +63,7 @@ func TestValidateInboundTLSCertificates(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := validateInboundTLSCertificates(tt.streamSettings)
+			err := validateInboundTLSCertificates(tt.streamSettings, false)
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("validateInboundTLSCertificates() error = %v, wantErr %v", err, tt.wantErr)
 			}
@@ -67,7 +72,7 @@ func TestValidateInboundTLSCertificates(t *testing.T) {
 }
 
 func TestValidateInboundTLSCertificatesIdentifiesIncompleteRow(t *testing.T) {
-	err := validateInboundTLSCertificates(`{"security":"tls","tlsSettings":{"certificates":[{"certificateFile":"/node/cert.pem","keyFile":"/node/key.pem"},{"certificateFile":"/node/other.pem"}]}}`)
+	err := validateInboundTLSCertificates(`{"security":"tls","tlsSettings":{"certificates":[{"certificateFile":"/node/cert.pem","keyFile":"/node/key.pem"},{"certificateFile":"/node/other.pem"}]}}`, false)
 	if err == nil || !strings.Contains(err.Error(), "TLS certificate 2") || !strings.Contains(err.Error(), "private key") {
 		t.Fatalf("expected actionable error for the second certificate's private key, got %v", err)
 	}
@@ -281,5 +286,50 @@ func TestUpdateInboundKeepsAHostReachTheNodeAlreadyStores(t *testing.T) {
 	changed.StreamSettings = `{"network":"hysteria","hysteriaSettings":{"masquerade":{"type":"proxy","url":"http://127.0.0.1:2053"}}}`
 	if _, _, err := push.UpdateInbound(&changed); err == nil {
 		t.Fatal("a push moved the masquerade proxy to the panel's own port")
+	}
+}
+
+func TestHostingInboundTLSCredentials(t *testing.T) {
+	certFile, keyFile := writeTestCertificate(t)
+	certPEM, err := os.ReadFile(certFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	keyPEM, err := os.ReadFile(keyFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, otherKey, err := ed25519.GenerateKey(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	otherDER, err := x509.MarshalPKCS8PrivateKey(otherKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	otherPEM := pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: otherDER})
+	t.Setenv("XRAY_LOCATION_CERT", filepath.Dir(certFile))
+	for _, tc := range []struct {
+		name   string
+		fields map[string]any
+		want   string
+	}{
+		{"file pair", map[string]any{"certificateFile": certFile, "keyFile": keyFile}, ""},
+		{"relative file pair", map[string]any{"certificateFile": filepath.Base(certFile), "keyFile": filepath.Base(keyFile)}, ""},
+		{"inline pair", map[string]any{"certificate": []string{string(certPEM)}, "key": []string{string(keyPEM)}}, ""},
+		{"file wins over inline", map[string]any{"certificateFile": filepath.Join(filepath.Dir(certFile), "private-marker"), "certificate": []string{string(certPEM)}, "keyFile": keyFile}, "certificateFile: file is missing"},
+		{"invalid certificate", map[string]any{"certificate": []string{"private-marker"}, "keyFile": keyFile}, "certificate has invalid PEM"},
+		{"mismatched key", map[string]any{"certificateFile": certFile, "key": []string{string(otherPEM)}}, "does not match"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			raw, err := json.Marshal(map[string]any{"security": "tls", "tlsSettings": map[string]any{"certificates": []map[string]any{tc.fields}}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			err = validateInboundTLSCertificates(string(raw), true)
+			if tc.want == "" && err != nil || tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want) || strings.Contains(err.Error(), "private-marker")) {
+				t.Fatalf("validate = %v, want %q", err, tc.want)
+			}
+		})
 	}
 }
