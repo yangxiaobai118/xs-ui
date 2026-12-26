@@ -170,7 +170,7 @@ func RestoreSQLite(dumpPath, dstPath string) error {
 // checkSQLiteIntegrity refuses a database whose pages are damaged.
 func checkSQLiteIntegrity(db *sql.DB) error {
 	var result string
-	if err := db.QueryRow("PRAGMA integrity_check").Scan(&result); err != nil {
+	if err := db.QueryRowContext(context.Background(), "PRAGMA integrity_check").Scan(&result); err != nil {
 		return err
 	}
 	if strings.EqualFold(strings.TrimSpace(result), "ok") {

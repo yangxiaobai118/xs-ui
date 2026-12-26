@@ -3,6 +3,7 @@ package xray
 import (
 	"bytes"
 
+	"github.com/yangxiaobai118/xs-ui/v3/internal/openvpn"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/json_util"
 )
 
@@ -25,6 +26,7 @@ type Config struct {
 	Metrics          json_util.RawMessage `json:"metrics"`
 	Geodata          json_util.RawMessage `json:"geodata,omitempty"`
 	Env              json_util.RawMessage `json:"env,omitempty"`
+	OpenVPN          *openvpn.Plan        `json:"-"`
 }
 
 // Equals compares two Config instances for deep equality.

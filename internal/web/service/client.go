@@ -57,7 +57,21 @@ func (c ClientWithAttachments) MarshalJSON() ([]byte, error) {
 	return out, nil
 }
 
-type ClientService struct{}
+type ClientService struct {
+	FromNodeSync bool
+	MasterGuid   string
+	WriteOrigin  ClientWriteOrigin
+}
+
+// ClientWriteOrigin identifies the writer for move staging and sync operations.
+type ClientWriteOrigin uint8
+
+const (
+	ClientWriteOriginInternal ClientWriteOrigin = iota
+	ClientWriteOriginMasterPush
+	ClientWriteOriginLocalOperator
+	ClientWriteOriginLocalImport
+)
 
 // ErrClientNotInInbound is returned (wrapped) when a client cannot be located
 // in an inbound's settings during deletion. Deletion treats it as non-fatal so

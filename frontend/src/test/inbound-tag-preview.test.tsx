@@ -35,10 +35,9 @@ describe('InboundTagPreview', () => {
     renderWithProviders(
       <InboundTagPreview inboundId={7} originalTag="in-443-tcp" tag="renamed-443" />,
     );
-    await waitFor(
-      () => expect(screen.getByText(/2 local routing rule/)).toBeTruthy(),
-      { timeout: 2000 },
-    );
+    await waitFor(() => expect(screen.getByText(/2 local routing rule/)).toBeTruthy(), {
+      timeout: 2000,
+    });
     expect(screen.getByText(/1 local loopback outbound/)).toBeTruthy();
     expect(HttpUtil.post).toHaveBeenCalledWith(
       '/panel/api/inbounds/checkTag',

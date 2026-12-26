@@ -156,9 +156,12 @@ describe('XHTTP H2 frame size', () => {
     },
   );
 
-  it.each([16384, 16777215, null, undefined])('accepts a stored frame size of %j', async (stored) => {
-    const { onSave } = renderXhttpFrameSize(stored);
-    fireEvent.click(screen.getByText('Save'));
-    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
-  });
+  it.each([16384, 16777215, null, undefined])(
+    'accepts a stored frame size of %j',
+    async (stored) => {
+      const { onSave } = renderXhttpFrameSize(stored);
+      fireEvent.click(screen.getByText('Save'));
+      await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    },
+  );
 });

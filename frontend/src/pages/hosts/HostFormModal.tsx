@@ -267,11 +267,9 @@ export default function HostFormModal({
         const hashes = (msg.obj as string[] | undefined) ?? [];
         if (hashes.length === 0) return;
         const current = methods.getValues('pinnedPeerCertSha256') ?? [];
-        methods.setValue(
-          'pinnedPeerCertSha256',
-          Array.from(new Set([...current, ...hashes])),
-          { shouldDirty: true },
-        );
+        methods.setValue('pinnedPeerCertSha256', Array.from(new Set([...current, ...hashes])), {
+          shouldDirty: true,
+        });
       } finally {
         setFetchingPin(false);
       }

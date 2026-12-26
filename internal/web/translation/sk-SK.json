@@ -869,7 +869,33 @@
       "changeIdLoopbackRefs": "{count} lokálnych loopback outboundov momentálne odkazuje na toto ID.",
       "changeIdReasonTooLong": "prekračuje {max} bajtov UTF-8",
       "changeIdReasonInUse": "už je použité iným inboundom alebo šablónou Xray",
-      "changeIdCheckFailed": "Nepodarilo sa skontrolovať nové ID: {reason}"
+      "changeIdCheckFailed": "Nepodarilo sa skontrolovať nové ID: {reason}",
+      "move": {
+        "reservationExpired": "Panel sa reštartoval po rezervácii presunu. Pred spustením zrušte rezerváciu a vytvorte nový náhľad.",
+        "safeAbort": "Bezpečne zrušiť presun",
+        "aborting": "Zrušenie čaká na dokončenie. Zopakujte bezpečné zrušenie na uvoľnenie rezervácií; dočasnú kópiu neodstraňujte ručne.",
+        "title": "Presunúť na iný uzol",
+        "destination": "Cieľ",
+        "master": "Hlavný panel",
+        "source": "Zdroj",
+        "endpoint": "Zmena adresy pripojenia",
+        "policy": "Vstup sa na zdroji vypne a v cieli zostane vypnutý. Pred ručným zapnutím skontrolujte nastavenia. Prenos počas presunu sa nemusí započítať.",
+        "preview": "Náhľad presunu",
+        "reserve": "Rezervovať presun",
+        "start": "Spustiť presun",
+        "recover": "Skontrolovať obnovu",
+        "progress": "Priebeh presunu",
+        "cleanup": "Čistenie zdroja.",
+        "recovery": "Presun čaká na overenie uzlov.",
+        "completed": "Presunuté na {name}. Pred zapnutím skontrolujte porty, tunely a smerovanie.",
+        "cancelled": "Presun zrušený.",
+        "enroll": "Povoliť presuny na {name}",
+        "new": "Nový presun",
+        "unavailable": "Presun zlyhal. Skontrolujte pripojenie a oprávnenia uzlov.",
+        "invalid": "Neplatná požiadavka alebo nepodporovaný vstup.",
+        "conflict": "Vstup alebo jeho závislosti sú v konflikte s cieľom.",
+        "changed": "Vstup sa zmenil alebo sa už presúva."
+      }
     },
     "clients": {
       "tabBasics": "Základné údaje",
@@ -1492,6 +1518,23 @@
       },
       "fleet": {
         "connectionDetails": "Podrobnosti pripojenia"
+      },
+      "routing": {
+        "title": "Zdieľané smerovanie",
+        "intro": "Tieto pravidlá bežia na každom vybranom serveri, hneď po jeho pravidle štatistík a pred jeho vlastnými pravidlami. Pravidlo nemôže použiť značku vstupu a jeho výstup musí existovať na každom serveri.",
+        "nodes": "Servery, na ktorých bežia tieto pravidlá",
+        "noRules": "Žiadne pravidlá. Vybrané servery používajú len vlastné pravidlá.",
+        "tooMany": "Najviac 200 pravidiel.",
+        "saved": "Zdieľané smerovanie uložené",
+        "unsupported": "Panel tohto servera je príliš starý. Aktualizujte ho.",
+        "forbidden": "API token servera nesmie spravovať smerovanie. Použite token Správca alebo Správca servera.",
+        "refused": "Smerovanie odmietnuté",
+        "state": {
+          "synced": "Synchronizované",
+          "pending": "Čaká sa",
+          "removing": "Odstraňuje sa",
+          "failed": "Odmietnuté"
+        }
       }
     },
     "settings": {
@@ -2755,7 +2798,48 @@
       "importPreviewStats": "Importované: {imported} · Duplicitné: {duplicates} · Spravované pravidlá zachované: {managed} · Spravované pravidlá preskočené: {skipped}",
       "importModeMerge": "Pridať",
       "importModeReplace": "Nahradiť používateľské pravidlá",
-      "importModeHint": "Pridanie zachová existujúce pravidlá. Nahradenie mení iba používateľské pravidlá; spravované pravidlá API, DNS a balancérov sa vždy zachovajú."
+      "importModeHint": "Pridanie zachová existujúce pravidlá. Nahradenie mení iba používateľské pravidlá; spravované pravidlá API, DNS a balancérov sa vždy zachovajú.",
+      "masterRouting": {
+        "title": "Pravidlá z hlavného panela",
+        "desc": "Hlavný panel poslal tieto pravidlá. Bežia po pravidle štatistík a pred ostatnými pravidlami nižšie.",
+        "removeConfirm": "Odstrániť tieto pravidlá? Hlavný panel, ktorý má tento panel stále vybraný, ich o pár minút pošle znova.",
+        "removed": "Pravidlá hlavného panela odstránené"
+      },
+      "openvpnImport": {
+        "wireguardProfileDetected": "Vyzerá to ako konfigurácia WireGuard. Vyberte WireGuard ako odchádzajúci protokol.",
+        "menu": "OpenVPN",
+        "check": "Skontrolovať profil",
+        "valid": "Profil overený",
+        "invalid": "Overenie profilu zlyhalo",
+        "inspected": "Čitateľné direktívy boli skontrolované.",
+        "incomplete": "Kontrolu direktív sa nepodarilo dokončiť.",
+        "truncated": "Správa zobrazí najviac 256 direktív.",
+        "requestFailed": "Profil sa nepodarilo skontrolovať.",
+        "line": "Riadok {count}",
+        "review": "Skontrolujte túto direktívu alebo požadované vložené údaje v exporte poskytovateľa.",
+        "ignored": "Ignorovaná pomôcka. Tunel túto možnosť nepoužije.",
+        "credentials": "Zadajte samostatné meno používateľa a heslo OpenVPN.",
+        "replace": "Nahradiť profil OpenVPN a jeho prihlasovacie údaje?",
+        "rejected": "Odmietnuté",
+        "policyDisabled": "Blokované pravidlami",
+        "serverName": "Názov certifikátu servera (voliteľné)",
+        "serverNameHint": "Potrebné iba vtedy, keď profil používa priamu IP adresu bez verify-x509-name alebo IP SAN.",
+        "invalidServerName": "Zadajte platný názov certifikátu servera bez medzier a riadiacich znakov."
+      },
+      "openvpnInput": "Vstup profilu",
+      "openvpnPaste": "Vložiť profil",
+      "openvpnUpload": "Importovať súbor .ovpn",
+      "openvpnChooseFile": "Vyberte alebo presuňte súbor .ovpn",
+      "openvpnProfile": "Profil OpenVPN",
+      "openvpnInvalidProfile": "Neplatný profil. Použite neprázdny súbor .ovpn v UTF-8 do 128 KiB.",
+      "openvpnInvalidCredentials": "Zadajte oba platné prihlasovacie údaje alebo vymažte obe polia.",
+      "openvpnDisabled": "Zakázané",
+      "openvpnNotApplied": "Nepoužité",
+      "openvpnConnecting": "Pripája sa",
+      "openvpnConnected": "Pripojené",
+      "openvpnReconnecting": "Opätovné pripájanie",
+      "openvpnError": "Chyba tunela",
+      "openvpnReconnect": "Znovu pripojiť OpenVPN"
     },
     "singbox": {
       "tag": "Tag",

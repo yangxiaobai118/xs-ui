@@ -81,7 +81,11 @@ describe('buildClonePayload credential refresh', () => {
     });
     const source = sourceInbound();
     source.protocol = 'wireguard';
-    source.settings = JSON.stringify({ secretKey: 'old-private', publicKey: 'old-public', clients: [] });
+    source.settings = JSON.stringify({
+      secretKey: 'old-private',
+      publicKey: 'old-public',
+      clients: [],
+    });
     const settings = JSON.parse(buildClonePayload(source, 23456, null).settings);
     expect(settings.secretKey).toBe('new-private');
     expect(settings).not.toHaveProperty('publicKey');
@@ -90,10 +94,16 @@ describe('buildClonePayload credential refresh', () => {
   });
 
   it('generates a new Shadowsocks password for the source method', () => {
-    const spy = vi.spyOn(RandomUtil, 'randomShadowsocksPassword').mockReturnValue('new-ss-password');
+    const spy = vi
+      .spyOn(RandomUtil, 'randomShadowsocksPassword')
+      .mockReturnValue('new-ss-password');
     const source = sourceInbound();
     source.protocol = 'shadowsocks';
-    source.settings = JSON.stringify({ method: '2022-blake3-aes-128-gcm', password: 'old', clients: [] });
+    source.settings = JSON.stringify({
+      method: '2022-blake3-aes-128-gcm',
+      password: 'old',
+      clients: [],
+    });
     const settings = JSON.parse(buildClonePayload(source, 23456, null).settings);
     expect(settings.password).toBe('new-ss-password');
     expect(spy).toHaveBeenCalledWith('2022-blake3-aes-128-gcm');

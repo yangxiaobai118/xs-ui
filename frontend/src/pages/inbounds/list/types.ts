@@ -1,5 +1,6 @@
 import type { NodeRecord } from '@/api/queries/useNodesQuery';
 import type { HostRecord } from '@/schemas/api/host';
+import type { InboundSummaryCounts } from '@/generated/types';
 
 export interface StreamHints {
   network: string;
@@ -45,6 +46,9 @@ export interface ClientCountEntry {
   depleted: string[];
   expiring: string[];
   online: string[];
+  summary?: InboundSummaryCounts;
+  onlineTotal?: number | null;
+  onlineAttribution?: string;
 }
 
 export interface InboundSpeedEntry {
@@ -53,6 +57,7 @@ export interface InboundSpeedEntry {
 }
 
 export type RowAction =
+  | 'move'
   | 'edit'
   | 'showInfo'
   | 'export'

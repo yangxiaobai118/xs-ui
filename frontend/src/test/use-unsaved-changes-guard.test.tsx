@@ -79,7 +79,9 @@ describe('useUnsavedChangesGuard', () => {
     expect(dirtyEvent.defaultPrevented).toBe(true);
 
     fireEvent.click(screen.getByRole('button', { name: /Toggle dirty/ }));
-    await waitFor(() => expect(screen.getByRole('button', { name: /Toggle dirty \(clean\)/ })).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /Toggle dirty \(clean\)/ })).toBeTruthy(),
+    );
     const cleanEvent = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(cleanEvent);
     expect(cleanEvent.defaultPrevented).toBe(false);

@@ -127,29 +127,37 @@ export default function InboundStatsModal({
               </div>
             );
           })()}
-          {clientCount[record.id] && (
-            <div className="stat-row">
-              <span className="stat-label">{t('clients')}</span>
-              <Tag color="green" className="client-count-tag">
-                {clientCount[record.id].clients}
-              </Tag>
-              {clientCount[record.id].online.length > 0 && (
-                <Tag color="blue">
-                  {clientCount[record.id].online.length} {t('online')}
-                </Tag>
-              )}
-              {clientCount[record.id].depleted.length > 0 && (
-                <Tag color="red">
-                  {clientCount[record.id].depleted.length} {t('depleted')}
-                </Tag>
-              )}
-              {clientCount[record.id].expiring.length > 0 && (
-                <Tag color="orange">
-                  {clientCount[record.id].expiring.length} {t('depletingSoon')}
-                </Tag>
-              )}
-            </div>
-          )}
+          {clientCount[record.id] &&
+            (() => {
+              const cc = clientCount[record.id];
+              const total = cc.summary?.total ?? cc.clients;
+              const online = cc.summary ? (cc.onlineTotal ?? 0) : cc.online.length;
+              const depleted = cc.summary?.depleted ?? cc.depleted.length;
+              const expiring = cc.summary?.expiring ?? cc.expiring.length;
+              return (
+                <div className="stat-row">
+                  <span className="stat-label">{t('clients')}</span>
+                  <Tag color="green" className="client-count-tag">
+                    {total}
+                  </Tag>
+                  {online > 0 && (
+                    <Tag color="blue">
+                      {online} {t('online')}
+                    </Tag>
+                  )}
+                  {depleted > 0 && (
+                    <Tag color="red">
+                      {depleted} {t('depleted')}
+                    </Tag>
+                  )}
+                  {expiring > 0 && (
+                    <Tag color="orange">
+                      {expiring} {t('depletingSoon')}
+                    </Tag>
+                  )}
+                </div>
+              );
+            })()}
           <div className="stat-row">
             <span className="stat-label">{t('pages.inbounds.expireDate')}</span>
             {record.expiryTime > 0 ? (

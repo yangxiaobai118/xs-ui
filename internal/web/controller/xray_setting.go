@@ -1,15 +1,21 @@
 package controller
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"net/http"
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
+	"github.com/yangxiaobai118/xs-ui/v3/internal/logger"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/openvpn"
 	piaprotocol "github.com/yangxiaobai118/xs-ui/v3/internal/pia"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/common"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/json_util"
@@ -33,6 +39,7 @@ type XraySettingController struct {
 	PiaService                  integration.PiaService
 	OutboundSubscriptionService service.OutboundSubscriptionService
 	GeodataService              service.GeodataService
+	MasterRoutingService        service.MasterRoutingService
 }
 
 // NewXraySettingController creates a new XraySettingController and initializes its routes.
@@ -48,6 +55,7 @@ func (a *XraySettingController) initRouter(g *gin.RouterGroup) {
 	g.GET("/getDefaultJsonConfig", a.getDefaultXrayConfig)
 	g.GET("/getOutboundsTraffic", a.getOutboundsTraffic)
 	g.GET("/getXrayResult", a.getXrayResult)
+	g.GET("/openvpnStatus", a.getOpenVPNStatus)
 
 	g.POST("/", a.getXraySetting)
 	g.POST("/warp/:action", a.warp)
@@ -60,6 +68,11 @@ func (a *XraySettingController) initRouter(g *gin.RouterGroup) {
 	g.POST("/balancerStatus", a.balancerStatus)
 	g.POST("/balancerOverride", a.balancerOverride)
 	g.POST("/routeTest", a.routeTest)
+	g.POST("/openvpnPreflight", a.openVPNPreflight)
+	g.POST("/reconnectOpenVPN", a.reconnectOpenVPN)
+	g.GET("/masterRouting", a.listMasterRouting)
+	g.POST("/masterRouting", a.acceptMasterRouting)
+	g.POST("/masterRouting/remove", a.removeMasterRouting)
 
 	g.GET("/geodata/files", a.geodataFiles)
 	g.GET("/geodata/categories", a.geodataCategories)
@@ -121,6 +134,8 @@ func (a *XraySettingController) getXraySetting(c *gin.Context) {
 		"clientReverseTags": json.RawMessage(clientReverseTags),
 		"outboundTestUrl":   outboundTestUrl,
 		"geodataSources":    service.StandardGeodataSources(),
+		"openvpnEnabled":    openvpn.ExperimentalEnabled(),
+		"openvpnStatuses":   a.XrayService.OpenVPNManager().Statuses(),
 	}
 
 	// Surface subscription outbounds (and their tags) so the frontend can:
@@ -691,4 +706,77 @@ func parseIntSafe(s string) (int, error) {
 	var v int
 	_, err := fmt.Sscanf(s, "%d", &v)
 	return v, err
+}
+
+// sharedRoutingBodyLimit leaves room for the JSON around the 256 KiB rule list.
+const sharedRoutingBodyLimit = 512 << 10
+
+// listMasterRouting shows this panel's admin the rules master panels sent to it.
+func (a *XraySettingController) listMasterRouting(c *gin.Context) {
+	rows, err := a.MasterRoutingService.List()
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "get"), err)
+		return
+	}
+	jsonObj(c, rows, nil)
+}
+
+// acceptMasterRouting takes the rules a master wants this panel to run.
+func (a *XraySettingController) acceptMasterRouting(c *gin.Context) {
+	var req struct {
+		MasterGuid string          `json:"masterGuid"`
+		Rules      json.RawMessage `json:"rules"`
+	}
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, sharedRoutingBodyLimit)
+	if err := c.ShouldBindJSON(&req); err != nil {
+		pureJsonMsg(c, http.StatusOK, false, "invalid routing request: "+err.Error())
+		return
+	}
+	hash, err := a.MasterRoutingService.AcceptContext(c.Request.Context(), req.MasterGuid, req.Rules)
+	if err != nil {
+		logger.Warningf("routing rules from master %q refused: %v", req.MasterGuid, err)
+		pureJsonMsg(c, http.StatusOK, false, err.Error())
+		return
+	}
+	jsonObj(c, service.MasterRoutingAck{Hash: hash}, nil)
+}
+
+// removeMasterRouting lets this panel's own admin drop one master's rules.
+func (a *XraySettingController) removeMasterRouting(c *gin.Context) {
+	var req struct {
+		MasterGuid string `json:"masterGuid" form:"masterGuid"`
+	}
+	if err := c.ShouldBind(&req); err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.xray.masterRouting.removed"), err)
+		return
+	}
+	jsonMsg(c, I18nWeb(c, "pages.xray.masterRouting.removed"), a.MasterRoutingService.Remove(req.MasterGuid))
+}
+
+func (a *XraySettingController) reconnectOpenVPN(c *gin.Context) {
+	err := a.XrayService.OpenVPNManager().Reconnect(c.PostForm("tag"))
+	jsonMsg(c, I18nWeb(c, "pages.xray.openvpnReconnect"), err)
+}
+
+func (a *XraySettingController) getOpenVPNStatus(c *gin.Context) {
+	jsonObj(c, a.XrayService.OpenVPNManager().Statuses(), nil)
+}
+
+func (a *XraySettingController) openVPNPreflight(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	if !openvpn.ExperimentalEnabled() {
+		jsonObj(c, nil, errors.New("managed OpenVPN is disabled"))
+		return
+	}
+	body := http.MaxBytesReader(c.Writer, c.Request.Body, 6*openvpn.MaxProfileBytes+4096)
+	raw, err := io.ReadAll(body)
+	defer clear(raw)
+	var settings openvpn.Settings
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.DisallowUnknownFields()
+	if err != nil || !utf8.Valid(raw) || !json.Valid(raw) || decoder.Decode(&settings) != nil {
+		jsonObj(c, nil, errors.New("invalid OpenVPN preflight request"))
+		return
+	}
+	jsonObj(c, openvpn.Preflight(settings), nil)
 }

@@ -869,7 +869,33 @@
       "changeIdLoopbackRefs": "当前有 {count} 个本地 loopback 出站引用此 ID。",
       "changeIdReasonTooLong": "超过 {max} 个 UTF-8 字节",
       "changeIdReasonInUse": "已被其他入站或 Xray 模板占用",
-      "changeIdCheckFailed": "无法检查新 ID：{reason}"
+      "changeIdCheckFailed": "无法检查新 ID：{reason}",
+      "move": {
+        "reservationExpired": "预留迁移后面板已重启。请先取消预留并重新生成预览，然后再开始迁移。",
+        "safeAbort": "安全取消迁移",
+        "aborting": "取消尚未完成。请重试安全取消以释放预留资源，不要手动删除暂存副本。",
+        "title": "迁移到其他节点",
+        "destination": "目标",
+        "master": "主面板",
+        "source": "源节点",
+        "endpoint": "连接地址变更",
+        "policy": "入站将在源节点停用，并在目标节点保持停用。检查目标设置后再手动启用。迁移期间的用量可能不计入。",
+        "preview": "预览迁移",
+        "reserve": "预留迁移",
+        "start": "开始迁移",
+        "recover": "检查恢复",
+        "progress": "迁移进度",
+        "cleanup": "正在清理源节点。",
+        "recovery": "迁移已暂停，等待验证节点状态。",
+        "completed": "已迁移到 {name}。启用前请检查端口、隧道和路由。",
+        "cancelled": "迁移已取消。",
+        "enroll": "授权 {name} 进行迁移",
+        "new": "新建迁移",
+        "unavailable": "无法迁移。请检查节点连接和迁移权限。",
+        "invalid": "迁移请求无效或入站不受支持。",
+        "conflict": "入站或其依赖项与目标配置冲突。",
+        "changed": "入站已变更，或正在迁移。"
+      }
     },
     "clients": {
       "tabBasics": "基本",
@@ -1370,6 +1396,23 @@
       },
       "fleet": {
         "connectionDetails": "连接详情"
+      },
+      "routing": {
+        "title": "共享路由",
+        "intro": "这些规则在每个选中的节点上运行，紧跟其统计规则之后、节点自身规则之前。规则不能使用入站标签，其出站必须在每个节点上存在。",
+        "nodes": "运行这些规则的节点",
+        "noRules": "没有规则。选中的节点只运行自己的规则。",
+        "tooMany": "最多 200 条规则。",
+        "saved": "共享路由已保存",
+        "unsupported": "此节点的面板版本过旧，请更新。",
+        "forbidden": "该节点的 API 令牌无权管理路由。请使用管理员或节点管理员令牌。",
+        "refused": "路由被拒绝",
+        "state": {
+          "synced": "已同步",
+          "pending": "等待中",
+          "removing": "移除中",
+          "failed": "被拒绝"
+        }
       }
     },
     "settings": {
@@ -2633,7 +2676,48 @@
       "importPreviewStats": "导入：{imported} · 重复：{duplicates} · 保留托管规则：{managed} · 跳过文件中的托管规则：{skipped}",
       "importModeMerge": "追加",
       "importModeReplace": "替换用户规则",
-      "importModeHint": "追加会保留现有规则。替换只替换用户规则；面板管理的 API、DNS 放行和均衡器规则始终保留。"
+      "importModeHint": "追加会保留现有规则。替换只替换用户规则；面板管理的 API、DNS 放行和均衡器规则始终保留。",
+      "masterRouting": {
+        "title": "来自主面板的规则",
+        "desc": "主面板发送了这些规则。它们在统计规则之后、下方其他规则之前运行。",
+        "removeConfirm": "移除这些规则？仍选中此面板的主面板会在几分钟内再次发送。",
+        "removed": "主面板规则已移除"
+      },
+      "openvpnImport": {
+        "wireguardProfileDetected": "这似乎是 WireGuard 配置。请选择 WireGuard 作为出站协议。",
+        "menu": "OpenVPN",
+        "check": "检查配置",
+        "valid": "配置验证通过",
+        "invalid": "配置验证失败",
+        "inspected": "已检查可读取的指令。",
+        "incomplete": "未能完成指令检查。",
+        "truncated": "报告最多显示 256 条指令。",
+        "requestFailed": "未能完成配置检查。",
+        "line": "第 {count} 行",
+        "review": "请在服务商导出的文件中检查此指令或必需的内嵌材料。",
+        "ignored": "已忽略提示。隧道不会应用此选项。",
+        "credentials": "请输入单独提供的 OpenVPN 用户名和密码。",
+        "replace": "要替换此 OpenVPN 配置及其凭据吗？",
+        "rejected": "已拒绝",
+        "policyDisabled": "被策略阻止",
+        "serverName": "服务器证书名称（可选）",
+        "serverNameHint": "仅当配置使用纯 IP 且没有 verify-x509-name 或 IP SAN 时需要填写。",
+        "invalidServerName": "请输入不含空格或控制字符的有效服务器证书名称。"
+      },
+      "openvpnInput": "配置文件输入",
+      "openvpnPaste": "粘贴配置文件",
+      "openvpnUpload": "导入 .ovpn 文件",
+      "openvpnChooseFile": "选择或拖放 .ovpn 文件",
+      "openvpnProfile": "OpenVPN 配置文件",
+      "openvpnInvalidProfile": "配置无效。请使用不超过 128 KiB 的非空 UTF-8 .ovpn 文件。",
+      "openvpnInvalidCredentials": "请填写两项有效凭据，或清空两个字段。",
+      "openvpnDisabled": "已禁用",
+      "openvpnNotApplied": "未应用",
+      "openvpnConnecting": "正在连接",
+      "openvpnConnected": "已连接",
+      "openvpnReconnecting": "正在重新连接",
+      "openvpnError": "隧道错误",
+      "openvpnReconnect": "重新连接 OpenVPN"
     },
     "hosts": {
       "addHost": "添加主机",

@@ -33,17 +33,17 @@ func tokenize(config string) []nginxToken {
 	tokens := make([]nginxToken, 0, len(config)/8)
 	for i := 0; i < len(config); {
 		c := config[i]
-		switch {
-		case c == ' ' || c == '\t' || c == '\r' || c == '\n':
+		switch c {
+		case ' ', '\t', '\r', '\n':
 			i++
-		case c == '#':
+		case '#':
 			for i < len(config) && config[i] != '\n' {
 				i++
 			}
-		case c == '{' || c == '}' || c == ';':
+		case '{', '}', ';':
 			tokens = append(tokens, nginxToken{ch: c, start: i, end: i + 1})
 			i++
-		case c == '"' || c == '\'':
+		case '"', '\'':
 			start := i
 			i++
 			for i < len(config) {

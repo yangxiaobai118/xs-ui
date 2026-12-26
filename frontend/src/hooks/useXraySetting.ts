@@ -78,6 +78,11 @@ export interface UseXraySettingResult {
   clientReverseTags: string[];
   subscriptionOutbounds: unknown[];
   subscriptionOutboundTags: string[];
+  openvpnEnabled: boolean;
+  openvpnStatuses: Record<
+    string,
+    { state: 'connecting' | 'connected' | 'reconnecting' | 'error'; error?: string }
+  >;
   outboundsTraffic: OutboundTrafficRow[];
   outboundTestStates: Record<number, OutboundTestState>;
   subscriptionTestStates: Record<string, OutboundTestState>;
@@ -160,6 +165,8 @@ export function useXraySetting(): UseXraySettingResult {
     [config],
   );
   const subscriptionOutboundTags = useMemo(() => config?.subscriptionOutboundTags || [], [config]);
+  const openvpnEnabled = useMemo(() => config?.openvpnEnabled ?? false, [config]);
+  const openvpnStatuses = useMemo(() => config?.openvpnStatuses ?? {}, [config]);
   const [outboundTestStates, setOutboundTestStates] = useState<Record<number, OutboundTestState>>(
     {},
   );
@@ -524,6 +531,8 @@ export function useXraySetting(): UseXraySettingResult {
       clientReverseTags,
       subscriptionOutbounds,
       subscriptionOutboundTags,
+      openvpnEnabled,
+      openvpnStatuses,
       outboundsTraffic,
       outboundTestStates,
       subscriptionTestStates,
@@ -552,6 +561,8 @@ export function useXraySetting(): UseXraySettingResult {
       clientReverseTags,
       subscriptionOutbounds,
       subscriptionOutboundTags,
+      openvpnEnabled,
+      openvpnStatuses,
       outboundsTraffic,
       outboundTestStates,
       subscriptionTestStates,

@@ -12,6 +12,7 @@ import (
 
 	"github.com/yangxiaobai118/xs-ui/v3/internal/amneziawgkern"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/inboundmove"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/logger"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/common"
@@ -136,7 +137,20 @@ func (s *InboundService) ReconcileNode(ctx context.Context, rt *runtime.Remote, 
 		return nil
 	}
 	nodeID := n.Id
+	turn := reserveNodeConfigTurn(nodeID, 0, nodeFullReconcile)
+	if !turn.wait(ctx) {
+		return ctx.Err()
+	}
+	defer turn.release()
 	db := database.GetDB()
+	fences, err := readNodeMoveFences(db.WithContext(ctx), nodeID)
+	if err != nil {
+		return err
+	}
+	var errs []error
+	if len(fences.inbounds) > 0 {
+		errs = append(errs, inboundmove.ErrReserved)
+	}
 	var inbounds []*model.Inbound
 	if err := db.Model(model.Inbound{}).Where("node_id = ?", nodeID).Find(&inbounds).Error; err != nil {
 		return err
@@ -153,9 +167,16 @@ func (s *InboundService) ReconcileNode(ctx context.Context, rt *runtime.Remote, 
 	}
 	prefix := nodeTagPrefix(&nodeID)
 	desiredTags := make(map[string]struct{}, len(inbounds)*2)
-	var errs []error
+	for _, remoteIb := range remoteInbounds {
+		if fences.protectsRemote(remoteIb) {
+			desiredTags[remoteIb.Tag] = struct{}{}
+		}
+	}
 	for _, ib := range inbounds {
 		desiredTags[ib.Tag] = struct{}{}
+		if fences.protectsInbound(ib) {
+			continue
+		}
 		// existsOnNode: does the node already report this inbound under any of the
 		// tag forms it may be stored as? If so, an unchanged push can be skipped.
 		_, existsOnNode := remoteTagSet[ib.Tag]
@@ -610,6 +631,14 @@ func (s *InboundService) setRemoteTrafficLocked(nodeID int, snap *runtime.Traffi
 		}
 	}
 
+	fences, fencesErr := readNodeMoveFences(db, nodeID)
+	if fencesErr != nil {
+		return false, fencesErr
+	}
+	if len(fences.inbounds) > 0 {
+		snap = fences.filterSnapshot(snap, central, tagToCentral)
+	}
+
 	var centralClientStats []xray.ClientTraffic
 	if len(central) > 0 {
 		ids := make([]int, 0, len(central))
@@ -986,7 +1015,7 @@ func (s *InboundService) setRemoteTrafficLocked(nodeID int, snap *runtime.Traffi
 	}
 
 	for _, c := range central {
-		if dirty {
+		if dirty || fences.protectsInbound(&c) {
 			continue
 		}
 		// A node inbound created disabled is never delivered, so its absence from the snapshot

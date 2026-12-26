@@ -627,6 +627,9 @@ func (s *ClientService) AddInboundClient(inboundSvc *InboundService, data *model
 	// Persist client stats + inbound atomically, serialized against the traffic
 	// poll to avoid the cross-transaction lock-order deadlock (runSerializedTx).
 	if txErr := runSerializedTx(func(tx *gorm.DB) error {
+		if err := checkInboundMoveFence(tx, oldInbound.Id); err != nil {
+			return err
+		}
 		// lockInbound is per-inbound, so the pre-tx cross-inbound checks race
 		// concurrent writers on other inbounds — re-run them in here (#6225).
 		if oldInbound.Protocol == model.WireGuard || oldInbound.Protocol == model.AmneziaWG {

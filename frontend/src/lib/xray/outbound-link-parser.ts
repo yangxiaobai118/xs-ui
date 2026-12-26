@@ -1018,8 +1018,6 @@ export async function parseAmneziaVPNLink(link: string): Promise<Raw | null> {
   }
 }
 
-
-
 const MASQUE_WARP_DEVICE_ADDRESS = '172.16.0.2/32';
 
 function parseMasqueLink(link: string): Raw | null {

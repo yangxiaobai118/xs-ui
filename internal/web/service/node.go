@@ -20,6 +20,7 @@ import (
 
 	"github.com/yangxiaobai118/xs-ui/v3/internal/crypto/nodetoken"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database/inboundmove"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/logger"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/common"
@@ -121,6 +122,20 @@ func decryptToken(n *model.Node) {
 		return
 	}
 	n.ApiToken = pt
+}
+
+func nodeBindingWhere(db *gorm.DB, current model.Node, storedToken string) *gorm.DB {
+	return db.Model(&model.Node{}).
+		Where("id = ? AND created_at = ? AND enable = ?", current.Id, current.CreatedAt, current.Enable).
+		Where("COALESCE(scheme, '') = ? AND COALESCE(address, '') = ? AND port = ? AND COALESCE(base_path, '') = ?",
+			current.Scheme, current.Address, current.Port, current.BasePath).
+		Where("COALESCE(api_token, '') = ? AND COALESCE(allow_private_address, false) = ?", storedToken, current.AllowPrivateAddress).
+		Where("COALESCE(tls_verify_mode, '') = ? AND COALESCE(pinned_cert_sha256, '') = ? AND COALESCE(outbound_tag, '') = ?",
+			current.TlsVerifyMode, current.PinnedCertSha256, current.OutboundTag)
+}
+
+func nodeEnrollmentWhere(db *gorm.DB, current model.Node, storedToken string) *gorm.DB {
+	return nodeBindingWhere(db, current, storedToken).Where("enable = ?", true)
 }
 
 // ListOperational returns nodes ordered by id with decrypted API tokens,
@@ -559,6 +574,9 @@ func (s *NodeService) Update(id int, in *model.Node) error {
 		updates["inbounds_adopted_at"] = 0
 	}
 	if err := db.Transaction(func(tx *gorm.DB) error {
+		if err := inboundmove.GuardNodeMutation(tx, id); err != nil {
+			return err
+		}
 		if err := tx.Model(model.Node{}).Where("id = ?", id).Updates(updates).Error; err != nil {
 			return err
 		}
@@ -622,6 +640,9 @@ func (s *NodeService) UpdateFromRequest(id int, req *NodeMutationRequest) error 
 		updates["inbounds_adopted_at"] = 0
 	}
 	if err := db.Transaction(func(tx *gorm.DB) error {
+		if err := inboundmove.GuardNodeMutation(tx, id); err != nil {
+			return err
+		}
 		if err := tx.Model(model.Node{}).Where("id = ?", id).Updates(updates).Error; err != nil {
 			return err
 		}
@@ -846,6 +867,7 @@ func FilterNodeSnapshot(n *model.Node, snap *runtime.TrafficSnapshot) {
 }
 
 func (s *NodeService) Delete(id int) error {
+	routingHolder := s.sharedRoutingHolder(id)
 	db := database.GetDB()
 	// Refuse to delete a node that still owns inbounds: dropping the node row
 	// while inbounds keep its node_id leaves orphaned, dangling references that
@@ -872,6 +894,9 @@ func (s *NodeService) Delete(id int) error {
 	// the ordering already matches a future ON DELETE constraint. Delete stays
 	// tolerant of a missing node row so it can still clean up orphaned baselines.
 	if err := db.Transaction(func(tx *gorm.DB) error {
+		if err := inboundmove.GuardNodeMutation(tx, id); err != nil {
+			return err
+		}
 		if err := tx.Where("node_id = ?", id).Delete(&model.NodeClientTraffic{}).Error; err != nil {
 			return err
 		}
@@ -889,6 +914,7 @@ func (s *NodeService) Delete(id int) error {
 	}); err != nil {
 		return err
 	}
+	removeSharedRoutingFromDeleted(routingHolder)
 	if mgr := runtime.GetManager(); mgr != nil {
 		mgr.InvalidateNode(id)
 	}
@@ -900,6 +926,9 @@ func (s *NodeService) Delete(id int) error {
 
 func (s *NodeService) SetEnable(id int, enable bool) error {
 	db := database.GetDB()
+	if err := inboundmove.GuardNodeMutation(db, id); err != nil {
+		return err
+	}
 	if err := db.Model(model.Node{}).Where("id = ?", id).Update("enable", enable).Error; err != nil {
 		return err
 	}

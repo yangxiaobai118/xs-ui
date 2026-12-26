@@ -52,7 +52,7 @@ func Detect() (Env, error) {
 	confPath := "/etc/nginx/nginx.conf"
 	if _, err := os.Stat(confPath); err != nil {
 		// The compiled-in prefix wins when the distro keeps nginx elsewhere.
-		if out, cmdErr := exec.Command(binary, "-V").CombinedOutput(); cmdErr == nil {
+		if out, cmdErr := exec.CommandContext(context.Background(), binary, "-V").CombinedOutput(); cmdErr == nil {
 			if found := extractConfPath(string(out)); found != "" {
 				confPath = found
 			}

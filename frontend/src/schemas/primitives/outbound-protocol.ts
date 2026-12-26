@@ -20,6 +20,7 @@ export const OutboundProtocols = Object.freeze({
   AmneziaWG: 'amneziawg',
   Hysteria: 'hysteria',
   Masque: 'masque',
+  OpenVPN: 'openvpn',
   Socks: 'socks',
   HTTP: 'http',
   Loopback: 'loopback',

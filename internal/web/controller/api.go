@@ -112,38 +112,47 @@ var monitorScopeAllow = map[string]struct{}{
 // nodeSyncScopeAllow is the node-sync route/method allowlist relative to
 // /panel/api; Gin patterns prevent concrete parameters broadening authority.
 var nodeSyncScopeAllow = map[string]map[string]struct{}{
-	"/server/status":               {http.MethodGet: {}},
-	"/inbounds/list":               {http.MethodGet: {}},
-	"/inbounds/add":                {http.MethodPost: {}},
-	"/inbounds/del/:id":            {http.MethodPost: {}},
-	"/inbounds/update/:id":         {http.MethodPost: {}},
-	"/inbounds/:id/subSortIndex":   {http.MethodPost: {}},
-	"/clients/add":                 {http.MethodPost: {}},
-	"/clients/del/:email":          {http.MethodPost: {}},
-	"/clients/del":                 {http.MethodPost: {}},
-	"/clients/:email/detach":       {http.MethodPost: {}},
-	"/clients/update/:email":       {http.MethodPost: {}},
-	"/clients/update":              {http.MethodPost: {}},
-	"/server/restartXrayService":   {http.MethodPost: {}},
-	"/server/getWebCertFiles":      {http.MethodGet: {}},
-	"/server/descendants":          {http.MethodGet: {}},
-	"/clients/resetTraffic/:email": {http.MethodPost: {}},
-	"/clients/bulkResetTraffic":    {http.MethodPost: {}},
-	"/inbounds/resetAllTraffics":   {http.MethodPost: {}},
-	"/inbounds/:id/resetTraffic":   {http.MethodPost: {}},
-	"/clients/onlinesByGuid":       {http.MethodPost: {}},
-	"/clients/onlines":             {http.MethodPost: {}},
-	"/clients/lastOnline":          {http.MethodPost: {}},
-	"/clients/activeInbounds":      {http.MethodPost: {}},
-	"/inbounds/pushClientTraffics": {http.MethodPost: {}},
-	"/server/clientIps":            {http.MethodGet: {}, http.MethodPost: {}},
-	"/clients/clientIpsByGuid":     {http.MethodPost: {}},
-	"/hosts/list":                  {http.MethodGet: {}},
+	"/server/status":                  {http.MethodGet: {}},
+	"/inbounds/list":                  {http.MethodGet: {}},
+	"/inbounds/add":                   {http.MethodPost: {}},
+	"/inbounds/del/:id":               {http.MethodPost: {}},
+	"/inbounds/update/:id":            {http.MethodPost: {}},
+	"/inbounds/:id/subSortIndex":      {http.MethodPost: {}},
+	"/clients/add":                    {http.MethodPost: {}},
+	"/clients/del/:email":             {http.MethodPost: {}},
+	"/clients/del":                    {http.MethodPost: {}},
+	"/clients/:email/detach":          {http.MethodPost: {}},
+	"/clients/update/:email":          {http.MethodPost: {}},
+	"/clients/update":                 {http.MethodPost: {}},
+	"/server/restartXrayService":      {http.MethodPost: {}},
+	"/server/getWebCertFiles":         {http.MethodGet: {}},
+	"/server/descendants":             {http.MethodGet: {}},
+	"/clients/resetTraffic/:email":    {http.MethodPost: {}},
+	"/clients/bulkResetTraffic":       {http.MethodPost: {}},
+	"/inbounds/resetAllTraffics":      {http.MethodPost: {}},
+	"/inbounds/:id/resetTraffic":      {http.MethodPost: {}},
+	"/clients/onlinesByGuid":          {http.MethodPost: {}},
+	"/clients/onlines":                {http.MethodPost: {}},
+	"/clients/lastOnline":             {http.MethodPost: {}},
+	"/clients/activeInbounds":         {http.MethodPost: {}},
+	"/inbounds/pushClientTraffics":    {http.MethodPost: {}},
+	"/server/clientIps":               {http.MethodGet: {}, http.MethodPost: {}},
+	"/clients/clientIpsByGuid":        {http.MethodPost: {}},
+	"/hosts/list":                     {http.MethodGet: {}},
+	"/inboundMovePeer/identity":       {http.MethodGet: {}},
+	"/inboundMovePeer/reserve":        {http.MethodPost: {}},
+	"/inboundMovePeer/status":         {http.MethodPost: {}},
+	"/inboundMovePeer/apply":          {http.MethodPost: {}},
+	"/inboundMovePeer/preflight":      {http.MethodPost: {}},
+	"/inboundMovePeer/enroll":         {http.MethodPost: {}},
+	"/inboundMovePeer/recoveryStatus": {http.MethodPost: {}},
 }
 
 var nodeAdminScopeAllow = map[string]map[string]struct{}{
+	"/inbounds/summary":     {http.MethodGet: {}},
 	"/server/updatePanel":   {http.MethodPost: {}},
 	"/setting/restartPanel": {http.MethodPost: {}},
+	"/xray/masterRouting":   {http.MethodPost: {}},
 }
 
 func scopeAllows(allow map[string]map[string]struct{}, path, method string) bool {
@@ -217,6 +226,7 @@ func (a *APIController) initRouter(g *gin.RouterGroup, router http.Handler) {
 	// advertise support, before CSRF/handlers read the body.
 	api.Use(middleware.ConfigEnvelopeMiddleware())
 	api.Use(middleware.CSRFMiddleware(getRemoteIp))
+	a.registerInboundMovePeerRoutes(api)
 
 	api.GET("/openapi.json", ServeOpenAPISpec)
 

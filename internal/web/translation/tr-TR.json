@@ -869,7 +869,33 @@
       "changeIdLoopbackRefs": "{count} yerel loopback çıkışı şu anda bu kimliğe başvuruyor.",
       "changeIdReasonTooLong": "{max} UTF-8 baytını aşıyor",
       "changeIdReasonInUse": "başka bir gelen kuralı veya Xray şablonu tarafından zaten kullanılıyor",
-      "changeIdCheckFailed": "Yeni kimlik kontrol edilemedi: {reason}"
+      "changeIdCheckFailed": "Yeni kimlik kontrol edilemedi: {reason}",
+      "move": {
+        "reservationExpired": "Taşıma rezerve edildikten sonra panel yeniden başlatıldı. Başlamadan önce rezervasyonu iptal edip yeni bir önizleme oluşturun.",
+        "safeAbort": "Taşımayı güvenle iptal et",
+        "aborting": "İptal bekliyor. Rezervasyonları serbest bırakmak için güvenli iptali yeniden deneyin; geçici kopyayı elle silmeyin.",
+        "title": "Başka bir düğüme taşı",
+        "destination": "Hedef",
+        "master": "Ana panel",
+        "source": "Kaynak",
+        "endpoint": "Bağlantı adresi değişikliği",
+        "policy": "Giriş kaynakta devre dışı bırakılır ve hedefte kapalı kalır. Elle açmadan önce ayarları kontrol edin. Taşıma sırasındaki kullanım kaydedilmeyebilir.",
+        "preview": "Taşımayı önizle",
+        "reserve": "Taşımayı ayır",
+        "start": "Taşımayı başlat",
+        "recover": "Kurtarmayı denetle",
+        "progress": "Taşıma ilerlemesi",
+        "cleanup": "Kaynak temizleniyor.",
+        "recovery": "Taşıma, düğümlerin doğrulanmasını bekliyor.",
+        "completed": "{name} düğümüne taşındı. Açmadan önce portları, tünelleri ve yönlendirmeyi kontrol edin.",
+        "cancelled": "Taşıma iptal edildi.",
+        "enroll": "{name} üzerinde taşımaya izin ver",
+        "new": "Yeni taşıma",
+        "unavailable": "Taşıma yapılamadı. Düğüm bağlantılarını ve izinleri kontrol edin.",
+        "invalid": "Geçersiz istek veya desteklenmeyen giriş.",
+        "conflict": "Giriş veya bağımlılıkları hedefle çakışıyor.",
+        "changed": "Giriş değişti ya da taşınıyor."
+      }
     },
     "clients": {
       "tabBasics": "Temel",
@@ -1370,6 +1396,23 @@
       },
       "fleet": {
         "connectionDetails": "Bağlantı ayrıntıları"
+      },
+      "routing": {
+        "title": "Paylaşılan yönlendirme",
+        "intro": "Bu kurallar seçilen her düğümde, istatistik kuralından hemen sonra ve düğümün kendi kurallarından önce çalışır. Bir kural gelen bağlantı etiketi kullanamaz ve giden bağlantısı her düğümde bulunmalıdır.",
+        "nodes": "Bu kuralları çalıştıran düğümler",
+        "noRules": "Kural yok. Seçilen düğümler yalnızca kendi kurallarını çalıştırır.",
+        "tooMany": "En fazla 200 kural.",
+        "saved": "Paylaşılan yönlendirme kaydedildi",
+        "unsupported": "Bu düğümün paneli çok eski. Güncelleyin.",
+        "forbidden": "Düğümün API belirteci yönlendirmeyi yönetemez. Yönetici veya Düğüm yöneticisi belirteci kullanın.",
+        "refused": "Yönlendirme reddedildi",
+        "state": {
+          "synced": "Eşitlendi",
+          "pending": "Bekliyor",
+          "removing": "Kaldırılıyor",
+          "failed": "Reddedildi"
+        }
       }
     },
     "settings": {
@@ -2633,7 +2676,48 @@
       "importPreviewStats": "İçe aktarılan: {imported} · Yinelenen: {duplicates} · Yönetilen kural korundu: {managed} · Yönetilen kural atlandı: {skipped}",
       "importModeMerge": "Ekle",
       "importModeReplace": "Kullanıcı kurallarını değiştir",
-      "importModeHint": "Ekleme mevcut kuralları korur. Değiştirme yalnızca kullanıcı kurallarını değiştirir; panelin yönettiği API, DNS ve dengeleyici kuralları her zaman korunur."
+      "importModeHint": "Ekleme mevcut kuralları korur. Değiştirme yalnızca kullanıcı kurallarını değiştirir; panelin yönettiği API, DNS ve dengeleyici kuralları her zaman korunur.",
+      "masterRouting": {
+        "title": "Ana panelden gelen kurallar",
+        "desc": "Bir ana panel bu kuralları gönderdi. İstatistik kuralından sonra ve aşağıdaki diğer kurallardan önce çalışırlar.",
+        "removeConfirm": "Bu kurallar kaldırılsın mı? Bu paneli hâlâ seçen ana panel birkaç dakika içinde yeniden gönderir.",
+        "removed": "Ana panel kuralları kaldırıldı"
+      },
+      "openvpnImport": {
+        "wireguardProfileDetected": "Bu, bir WireGuard yapılandırmasına benziyor. Giden bağlantı protokolü olarak WireGuard'ı seçin.",
+        "menu": "OpenVPN",
+        "check": "Profili denetle",
+        "valid": "Profil doğrulandı",
+        "invalid": "Profil doğrulanamadı",
+        "inspected": "Okunabilen yönergeler incelendi.",
+        "incomplete": "Yönerge incelemesi tamamlanamadı.",
+        "truncated": "Raporda en fazla 256 yönerge gösterilir.",
+        "requestFailed": "Profil denetimi tamamlanamadı.",
+        "line": "Satır {count}",
+        "review": "Sağlayıcınızın dışa aktarımındaki bu yönergeyi veya gereken satır içi verileri inceleyin.",
+        "ignored": "İpucu atlandı. Tünel bu seçeneği uygulamaz.",
+        "credentials": "Ayrı OpenVPN kullanıcı adını ve parolasını girin.",
+        "replace": "Bu OpenVPN profili ve kimlik bilgileri değiştirilsin mi?",
+        "rejected": "Reddedildi",
+        "policyDisabled": "İlke nedeniyle engellendi",
+        "serverName": "Sunucu sertifika adı (isteğe bağlı)",
+        "serverNameHint": "Yalnızca profil verify-x509-name veya IP SAN olmadan ham IP kullandığında gereklidir.",
+        "invalidServerName": "Boşluk veya kontrol karakteri içermeyen geçerli bir sunucu sertifika adı girin."
+      },
+      "openvpnInput": "Profil girişi",
+      "openvpnPaste": "Profili yapıştır",
+      "openvpnUpload": ".ovpn dosyasını içe aktar",
+      "openvpnChooseFile": "Bir .ovpn dosyası seçin veya sürükleyin",
+      "openvpnProfile": "OpenVPN profili",
+      "openvpnInvalidProfile": "Geçersiz profil. 128 KiB boyutuna kadar boş olmayan bir UTF-8 .ovpn dosyası kullanın.",
+      "openvpnInvalidCredentials": "İki geçerli kimlik bilgisi girin veya iki alanı da temizleyin.",
+      "openvpnDisabled": "Devre dışı",
+      "openvpnNotApplied": "Uygulanmadı",
+      "openvpnConnecting": "Bağlanıyor",
+      "openvpnConnected": "Bağlandı",
+      "openvpnReconnecting": "Yeniden bağlanıyor",
+      "openvpnError": "Tünel hatası",
+      "openvpnReconnect": "OpenVPN'e yeniden bağlan"
     },
     "hosts": {
       "addHost": "Host Ekle",

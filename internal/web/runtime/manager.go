@@ -169,6 +169,21 @@ func sameRemoteIdentity(a, b *model.Node) bool {
 		a.OutboundTag == b.OutboundTag
 }
 
+// SameNodeBinding reports whether b still represents the same node row and remote target.
+func SameNodeBinding(a, b *model.Node) bool {
+	if a == nil || b == nil || a.Enable != b.Enable || a.CreatedAt != b.CreatedAt {
+		return false
+	}
+	sampled := *a
+	sampled.Guid = b.Guid
+	return sameRemoteIdentity(&sampled, b)
+}
+
+// SameNodeEnrollment reports whether b is still the same enabled node enrollment.
+func SameNodeEnrollment(a, b *model.Node) bool {
+	return b != nil && b.Enable && SameNodeBinding(a, b)
+}
+
 // InvalidateNode forgets everything cached for a node, its pooled HTTP client too:
 // only a later call for that node would prune it, and a deleted node never makes one.
 func (m *Manager) InvalidateNode(nodeID int) {

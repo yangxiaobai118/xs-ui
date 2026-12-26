@@ -68,6 +68,8 @@ export default function XrayPage() {
     clientReverseTags,
     subscriptionOutbounds,
     subscriptionOutboundTags,
+    openvpnEnabled,
+    openvpnStatuses,
     outboundsTraffic,
     outboundTestStates,
     subscriptionTestStates,
@@ -247,6 +249,8 @@ export default function XrayPage() {
             inboundTags={inboundTags}
             subscriptionOutbounds={subscriptionOutbounds}
             subscriptionOutboundTags={subscriptionOutboundTags}
+            openvpnEnabled={openvpnEnabled}
+            openvpnStatuses={openvpnStatuses}
             isMobile={isMobile}
             onResetTraffic={resetOutboundsTraffic}
             onTest={onTestOutbound}

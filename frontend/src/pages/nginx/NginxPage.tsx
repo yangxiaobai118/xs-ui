@@ -157,6 +157,7 @@ function FieldLabel({ text, tip }: { text: string; tip?: string }) {
       {tip ? (
         <Tooltip title={tip}>
           <QuestionCircleOutlined
+            aria-hidden
             style={{ marginLeft: 6, color: 'var(--ant-color-text-tertiary)' }}
           />
         </Tooltip>
@@ -174,7 +175,9 @@ export default function NginxPage() {
   const [routeDraft, setRouteDraft] = useState<Partial<NginxRoute> | null>(null);
   const [locations, setLocations] = useState<NginxLocation[]>([]);
   const [udpRows, setUdpRows] = useState<{ port: number; target: string }[]>([]);
-  const [udpInbounds, setUdpInbounds] = useState<{ tag: string; protocol: string; port: number }[]>([]);
+  const [udpInbounds, setUdpInbounds] = useState<{ tag: string; protocol: string; port: number }[]>(
+    [],
+  );
   const [locationsJson, setLocationsJson] = useState('');
   const [preview, setPreview] = useState<{ http?: string; stream?: string } | null>(null);
   const [applyNotice, setApplyNotice] = useState<string | null>(null);
@@ -184,6 +187,7 @@ export default function NginxPage() {
   const [renderedHttp, setRenderedHttp] = useState('');
   const [renderedStream, setRenderedStream] = useState('');
   const { pending, busy, run, actionState } = usePendingAction();
+  const [messageApi, messageContextHolder] = message.useMessage();
 
   // One snapshot for the whole page: the header, the form and the route list
   // must never disagree about which config is live.
@@ -208,11 +212,13 @@ export default function NginxPage() {
   }, []);
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- page data loads asynchronously
     void reload();
   }, [reload]);
 
   useEffect(() => {
     if (!status?.panelCertFile) return;
+    // oxlint-disable-next-line react/set-state-in-effect -- fill defaults when status arrives
     setFront((current) =>
       current.certFile
         ? current
@@ -231,7 +237,10 @@ export default function NginxPage() {
       { silent: true },
     ).then((msg) => {
       if (msg.success) {
-        setUdpInbounds((msg.obj ?? []).filter((row) => row.protocol === 'tuic' || row.protocol === 'hysteria2'));
+        const rows = Array.isArray(msg.obj) ? msg.obj : [];
+        setUdpInbounds(
+          rows.filter((row) => row.protocol === 'tuic' || row.protocol === 'hysteria2'),
+        );
       }
     });
   }, []);
@@ -239,6 +248,7 @@ export default function NginxPage() {
   useEffect(() => {
     try {
       const rows = JSON.parse(front.udpForwards || '[]') as { port?: unknown; target?: unknown }[];
+      // oxlint-disable-next-line react/set-state-in-effect -- mirror the persisted UUID rows
       setUdpRows(
         Array.isArray(rows)
           ? rows.map((row) => ({ port: Number(row.port) || 0, target: String(row.target ?? '') }))
@@ -256,27 +266,29 @@ export default function NginxPage() {
         for (const row of udpRows) {
           const target = row.target.trim();
           if (!Number.isInteger(row.port) || row.port < 1 || row.port > 65535) {
-            message.error(t('pages.nginx.udpInvalid'));
+            messageApi.error(t('pages.nginx.udpInvalid'));
             return;
           }
           if (!target || target.includes(' ') || !target.includes(':')) {
-            message.error(t('pages.nginx.udpInvalid'));
+            messageApi.error(t('pages.nginx.udpInvalid'));
             return;
           }
           if (seen.has(row.port)) {
-            message.error(t('pages.nginx.udpInvalid'));
+            messageApi.error(t('pages.nginx.udpInvalid'));
             return;
           }
           seen.add(row.port);
         }
-        front.udpForwards = JSON.stringify(udpRows.map((row) => ({ port: row.port, target: row.target.trim() })));
+        front.udpForwards = JSON.stringify(
+          udpRows.map((row) => ({ port: row.port, target: row.target.trim() })),
+        );
       }
       const msg = await HttpUtil.post<NginxFront>('/panel/api/nginx/front', front, {
         silent: true,
       });
       if (msg.success) {
         clearApplyError();
-        message.success(t('pages.nginx.saved'));
+        messageApi.success(t('pages.nginx.saved'));
         await reload();
       } else {
         showApplyError(msg.msg || '');
@@ -342,11 +354,11 @@ export default function NginxPage() {
         return;
       }
       if (saved.obj) setFront(saved.obj);
-      if (autoEnabled) message.info(t('pages.nginx.autoEnabled'));
+      if (autoEnabled) messageApi.info(t('pages.nginx.autoEnabled'));
       const msg = await HttpUtil.post('/panel/api/nginx/apply');
       if (msg.success) {
         clearApplyError();
-        message.success(t('pages.nginx.applySuccess'));
+        messageApi.success(t('pages.nginx.applySuccess'));
         // The apply answer names the written files; the modal shows their content.
         const rendered = await HttpUtil.get<Record<string, string>>(
           '/panel/api/nginx/preview',
@@ -378,9 +390,9 @@ export default function NginxPage() {
         };
       });
       setLocations(rows);
-      message.success(t('pages.nginx.locationsJsonApplied'));
+      messageApi.success(t('pages.nginx.locationsJsonApplied'));
     } catch {
-      message.error(t('pages.nginx.locationsJsonInvalid'));
+      messageApi.error(t('pages.nginx.locationsJsonInvalid'));
     }
   };
 
@@ -395,9 +407,9 @@ export default function NginxPage() {
       );
       if (msg.success && msg.obj) {
         setRouteDraft({ ...draft, certFile: msg.obj.certFile, keyFile: msg.obj.keyFile });
-        message.success(t('pages.nginx.saved'));
+        messageApi.success(t('pages.nginx.saved'));
       } else {
-        message.error(msg.msg || t('pages.ops.actionFailed'));
+        messageApi.error(msg.msg || t('pages.ops.actionFailed'));
       }
     });
   };
@@ -431,7 +443,7 @@ export default function NginxPage() {
         setRouteDraft(null);
         await reload();
       } else {
-        message.error(msg.msg || t('pages.ops.actionFailed'));
+        messageApi.error(msg.msg || t('pages.ops.actionFailed'));
       }
     });
   };
@@ -488,8 +500,8 @@ export default function NginxPage() {
   const coreAction = async (action: 'restart' | 'stop') => {
     await run(action, async () => {
       const msg = await HttpUtil.post(`/panel/api/ops/cores/nginx/${action}`);
-      if (msg?.success) message.success(t('pages.ops.actionDone'));
-      else message.error(msg?.msg ?? t('pages.ops.actionFailed'));
+      if (msg?.success) messageApi.success(t('pages.ops.actionDone'));
+      else messageApi.error(msg?.msg ?? t('pages.ops.actionFailed'));
       await reload();
     });
   };
@@ -530,6 +542,7 @@ export default function NginxPage() {
 
   return (
     <ConfigProvider theme={antdThemeConfig}>
+      {messageContextHolder}
       <Layout style={{ minHeight: '100vh' }}>
         <AppSidebar />
         <Layout.Content style={{ padding: 16 }}>
@@ -671,7 +684,7 @@ export default function NginxPage() {
                       <Tooltip title={t('pages.nginx.tips.apply')}>
                         <Button
                           type="primary"
-                          icon={<ReloadOutlined />}
+                          icon={<ReloadOutlined aria-hidden />}
                           {...actionState('apply')}
                           onClick={() => void applyFront()}
                         >
@@ -708,6 +721,7 @@ export default function NginxPage() {
                       <FieldLabel text={t('enable')} tip={t('pages.nginx.tips.enable')} />
                       <div>
                         <Switch
+                          aria-label={t('enable')}
                           checked={front.enable}
                           onChange={(value) => setFront({ ...front, enable: value })}
                         />
@@ -716,6 +730,7 @@ export default function NginxPage() {
                     <Col span={6}>
                       <FieldLabel text={t('pages.nginx.mode')} tip={t('pages.nginx.tips.mode')} />
                       <Select
+                        aria-label={t('pages.nginx.mode')}
                         style={{ width: '100%' }}
                         value={front.mode || 'stream'}
                         options={[
@@ -731,6 +746,7 @@ export default function NginxPage() {
                         tip={t('pages.nginx.tips.httpsPort')}
                       />
                       <InputNumber
+                        aria-label={t('pages.nginx.httpsPort')}
                         style={{ width: '100%' }}
                         value={front.httpsPort}
                         onChange={(value) =>
@@ -750,6 +766,7 @@ export default function NginxPage() {
                       ) : (
                         <Space.Compact style={{ width: '100%' }}>
                           <InputNumber
+                            aria-label={t('pages.nginx.internalPort')}
                             style={{ width: '100%' }}
                             value={front.internalTlsPort}
                             onChange={(value) =>
@@ -757,7 +774,7 @@ export default function NginxPage() {
                             }
                           />
                           <Button
-                            icon={<SyncOutlined />}
+                            icon={<SyncOutlined aria-hidden />}
                             onClick={() =>
                               setFront({
                                 ...front,
@@ -769,21 +786,28 @@ export default function NginxPage() {
                       )}
                     </Col>
                     <Col span={24}>
-                      <FieldLabel text={t('pages.nginx.udpPort')} tip={t('pages.nginx.tips.udpPort')} />
+                      <FieldLabel
+                        text={t('pages.nginx.udpPort')}
+                        tip={t('pages.nginx.tips.udpPort')}
+                      />
                       {udpRows.map((row, index) => (
                         <Space key={index} style={{ width: '100%', marginBottom: 6 }}>
                           <InputNumber
+                            aria-label={t('pages.nginx.udpPort')}
                             style={{ width: 100 }}
                             min={1}
                             max={65535}
                             value={row.port || undefined}
                             onChange={(value) =>
                               setUdpRows((current) =>
-                                current.map((item, i) => (i === index ? { ...item, port: Number(value ?? 0) } : item)),
+                                current.map((item, i) =>
+                                  i === index ? { ...item, port: Number(value ?? 0) } : item,
+                                ),
                               )
                             }
                           />
                           <AutoComplete
+                            aria-label={t('pages.nginx.udpPort')}
                             style={{ flex: 1, minWidth: 260 }}
                             value={row.target}
                             options={udpInbounds.map((ib) => ({
@@ -793,19 +817,28 @@ export default function NginxPage() {
                             placeholder="127.0.0.1:20443"
                             onChange={(value) =>
                               setUdpRows((current) =>
-                                current.map((item, i) => (i === index ? { ...item, target: value } : item)),
+                                current.map((item, i) =>
+                                  i === index ? { ...item, target: value } : item,
+                                ),
                               )
                             }
                           />
                           <Button
                             danger
-                            onClick={() => setUdpRows((current) => current.filter((_, i) => i !== index))}
+                            onClick={() =>
+                              setUdpRows((current) => current.filter((_, i) => i !== index))
+                            }
                           >
                             删除
                           </Button>
                         </Space>
                       ))}
-                      <Button size="small" onClick={() => setUdpRows((current) => [...current, { port: 0, target: '' }])}>
+                      <Button
+                        size="small"
+                        onClick={() =>
+                          setUdpRows((current) => [...current, { port: 0, target: '' }])
+                        }
+                      >
                         + 添加 UDP 转发
                       </Button>
                     </Col>
@@ -813,6 +846,7 @@ export default function NginxPage() {
                       <FieldLabel text={t('pages.nginx.hsts')} tip={t('pages.nginx.tips.hsts')} />
                       <div>
                         <Switch
+                          aria-label={t('pages.nginx.hsts')}
                           checked={front.hsts}
                           onChange={(value) => setFront({ ...front, hsts: value })}
                         />
@@ -822,6 +856,7 @@ export default function NginxPage() {
                       <FieldLabel text={t('pages.nginx.http2')} tip={t('pages.nginx.tips.http2')} />
                       <div>
                         <Switch
+                          aria-label={t('pages.nginx.http2')}
                           checked={front.http2}
                           onChange={(value) => setFront({ ...front, http2: value })}
                         />
@@ -831,6 +866,7 @@ export default function NginxPage() {
                       <FieldLabel text={t('pages.nginx.gzip')} tip={t('pages.nginx.tips.gzip')} />
                       <div>
                         <Switch
+                          aria-label={t('pages.nginx.gzip')}
                           checked={front.gzip}
                           onChange={(value) => setFront({ ...front, gzip: value })}
                         />
@@ -840,6 +876,7 @@ export default function NginxPage() {
                       <FieldLabel text={t('pages.nginx.ocsp')} tip={t('pages.nginx.tips.ocsp')} />
                       <div>
                         <Switch
+                          aria-label={t('pages.nginx.ocsp')}
                           checked={front.ocsp}
                           onChange={(value) => setFront({ ...front, ocsp: value })}
                         />
@@ -851,6 +888,7 @@ export default function NginxPage() {
                         tip={t('pages.nginx.tips.panelDomain')}
                       />
                       <Input
+                        aria-label={t('pages.nginx.panelDomain')}
                         value={front.panelDomain}
                         onChange={(event) =>
                           setFront({ ...front, panelDomain: event.target.value })
@@ -863,6 +901,7 @@ export default function NginxPage() {
                         tip={t('pages.nginx.tips.subDomain')}
                       />
                       <Input
+                        aria-label={t('pages.nginx.subDomain')}
                         value={front.subDomain}
                         onChange={(event) => setFront({ ...front, subDomain: event.target.value })}
                       />
@@ -873,6 +912,7 @@ export default function NginxPage() {
                         tip={t('pages.nginx.tips.certFile')}
                       />
                       <Input
+                        aria-label={t('pages.nginx.certFile')}
                         value={front.certFile}
                         onChange={(event) => setFront({ ...front, certFile: event.target.value })}
                       />
@@ -883,6 +923,7 @@ export default function NginxPage() {
                         tip={t('pages.nginx.tips.keyFile')}
                       />
                       <Input
+                        aria-label={t('pages.nginx.keyFile')}
                         value={front.keyFile}
                         onChange={(event) => setFront({ ...front, keyFile: event.target.value })}
                       />
@@ -908,6 +949,7 @@ export default function NginxPage() {
                         tip={t('pages.nginx.tips.fallbackRoot')}
                       />
                       <Input
+                        aria-label={t('pages.nginx.fallbackRoot')}
                         value={front.fallbackRoot}
                         onChange={(event) =>
                           setFront({ ...front, fallbackRoot: event.target.value })
@@ -921,11 +963,12 @@ export default function NginxPage() {
                       />
                       <Space.Compact style={{ width: '100%' }}>
                         <Input
+                          aria-label={t('pages.nginx.subPath')}
                           value={front.subPath}
                           onChange={(event) => setFront({ ...front, subPath: event.target.value })}
                         />
                         <Button
-                          icon={<SyncOutlined />}
+                          icon={<SyncOutlined aria-hidden />}
                           onClick={() =>
                             setFront({
                               ...front,
@@ -941,6 +984,7 @@ export default function NginxPage() {
                         tip={t('pages.nginx.tips.fallbackUpstream')}
                       />
                       <Input
+                        aria-label={t('pages.nginx.fallbackUpstream')}
                         placeholder="https://www.bing.com"
                         value={front.fallbackUpstream}
                         onChange={(event) =>
@@ -954,6 +998,7 @@ export default function NginxPage() {
                         tip={t('pages.nginx.tips.extraSites')}
                       />
                       <Input.TextArea
+                        aria-label={t('pages.nginx.extraSites')}
                         rows={5}
                         placeholder={
                           'server {\n    server_name example.com;\n    root /var/www/example;\n}'
@@ -977,7 +1022,7 @@ export default function NginxPage() {
                 <Card style={{ marginTop: 16 }} title={t('pages.nginx.routes')}>
                   <Button
                     type="primary"
-                    icon={<PlusOutlined />}
+                    icon={<PlusOutlined aria-hidden />}
                     style={{ marginBottom: 12 }}
                     disabled={busy}
                     onClick={() => {
@@ -1051,17 +1096,20 @@ export default function NginxPage() {
         {routeDraft && (
           <Space direction="vertical" style={{ width: '100%' }}>
             <Input
+              aria-label={t('pages.nginx.domainName')}
               placeholder={t('pages.nginx.domainName')}
               value={routeDraft.domain}
               onChange={(event) => setRouteDraft({ ...routeDraft, domain: event.target.value })}
             />
             <Input
+              aria-label={t('pages.nginx.backend')}
               placeholder={t('pages.nginx.backend')}
               value={routeDraft.backend}
               onChange={(event) => setRouteDraft({ ...routeDraft, backend: event.target.value })}
             />
             <Typography.Text type="secondary">{t('pages.nginx.tips.backend')}</Typography.Text>
             <Select
+              aria-label={t('pages.nginx.kind')}
               value={routeDraft.kind ?? 'http'}
               onChange={(kind) => setRouteDraft({ ...routeDraft, kind })}
               options={[
@@ -1072,11 +1120,13 @@ export default function NginxPage() {
             {routeDraft.kind === 'http' && (
               <>
                 <Input
+                  aria-label={t('pages.nginx.root')}
                   placeholder={t('pages.nginx.root')}
                   value={routeDraft.root}
                   onChange={(event) => setRouteDraft({ ...routeDraft, root: event.target.value })}
                 />
                 <Input
+                  aria-label={t('pages.nginx.certFile')}
                   placeholder={t('pages.nginx.certFile')}
                   value={routeDraft.certFile ?? ''}
                   onChange={(event) =>
@@ -1084,6 +1134,7 @@ export default function NginxPage() {
                   }
                 />
                 <Input
+                  aria-label={t('pages.nginx.keyFile')}
                   placeholder={t('pages.nginx.keyFile')}
                   value={routeDraft.keyFile ?? ''}
                   onChange={(event) =>
@@ -1116,6 +1167,7 @@ export default function NginxPage() {
                 {locations.map((location, index) => (
                   <Space key={index} wrap style={{ width: '100%' }}>
                     <Select
+                      aria-label={t('pages.nginx.kind')}
                       style={{ width: 110 }}
                       value={location.match || 'prefix'}
                       options={[
@@ -1132,6 +1184,7 @@ export default function NginxPage() {
                       }
                     />
                     <Input
+                      aria-label={t('pages.nginx.locationPath')}
                       style={{ width: 130 }}
                       placeholder="/api/"
                       value={location.path}
@@ -1144,6 +1197,7 @@ export default function NginxPage() {
                       }
                     />
                     <Input
+                      aria-label={t('pages.nginx.backend')}
                       style={{ width: 220 }}
                       placeholder="http://127.0.0.1:3000"
                       value={location.target}
@@ -1165,6 +1219,7 @@ export default function NginxPage() {
                       }
                     />
                     <Input
+                      aria-label={t('pages.nginx.root')}
                       style={{ width: 160 }}
                       placeholder={t('pages.nginx.root')}
                       value={location.root}
@@ -1232,7 +1287,7 @@ export default function NginxPage() {
                 ))}
                 <Button
                   size="small"
-                  icon={<PlusOutlined />}
+                  icon={<PlusOutlined aria-hidden />}
                   onClick={() =>
                     setLocations((current) => [
                       ...current,
@@ -1251,6 +1306,7 @@ export default function NginxPage() {
                   {t('pages.nginx.addLocation')}
                 </Button>
                 <Input.TextArea
+                  aria-label="Locations JSON"
                   rows={3}
                   placeholder={t('pages.nginx.locationsJsonPlaceholder')}
                   value={locationsJson}
@@ -1263,6 +1319,7 @@ export default function NginxPage() {
             )}
             <Typography.Text type="secondary">{t('pages.nginx.locationsHint')}</Typography.Text>
             <Input
+              aria-label={t('pages.nginx.note')}
               placeholder={t('pages.nginx.note')}
               value={routeDraft.note}
               onChange={(event) => setRouteDraft({ ...routeDraft, note: event.target.value })}
@@ -1279,9 +1336,9 @@ export default function NginxPage() {
         onCancel={() => setPreview(null)}
       >
         <Typography.Text strong>http</Typography.Text>
-        <Input.TextArea rows={12} readOnly value={preview?.http ?? ''} />
+        <Input.TextArea aria-label="http" rows={12} readOnly value={preview?.http ?? ''} />
         <Typography.Text strong>stream</Typography.Text>
-        <Input.TextArea rows={10} readOnly value={preview?.stream ?? ''} />
+        <Input.TextArea aria-label="stream" rows={10} readOnly value={preview?.stream ?? ''} />
       </Modal>
     </ConfigProvider>
   );

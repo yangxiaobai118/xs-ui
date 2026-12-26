@@ -77,6 +77,13 @@ type envelope struct {
 
 // remoteAPIError is a node-panel envelope failure (HTTP 200, success=false),
 // distinct from transport/HTTP-status errors so callers can trust its message.
+type remoteHTTPError struct {
+	code int
+	err  error
+}
+
+func (e *remoteHTTPError) Error() string { return e.err.Error() }
+
 type remoteAPIError struct{ msg string }
 
 func (e *remoteAPIError) Error() string { return "remote: " + e.msg }
@@ -309,6 +316,10 @@ func (r *Remote) baseURL() (string, error) {
 }
 
 func (r *Remote) do(ctx context.Context, method, path string, body any) (*envelope, error) {
+	return r.doWithTimeout(ctx, method, path, body, remoteHTTPTimeout)
+}
+
+func (r *Remote) doWithTimeout(ctx context.Context, method, path string, body any, timeout time.Duration) (*envelope, error) {
 	// mtls nodes authenticate via the client certificate, so a bearer token is
 	// optional for them; every other mode still requires one.
 	if r.node.ApiToken == "" && r.node.TlsVerifyMode != "mtls" {
@@ -356,7 +367,7 @@ func (r *Remote) do(ctx context.Context, method, path string, body any) (*envelo
 		reqBody = bytes.NewReader(bodyBytes)
 	}
 
-	cctx, cancel := context.WithTimeout(netsafe.ContextWithAllowPrivate(ctx, r.node.AllowPrivateAddress), remoteHTTPTimeout)
+	cctx, cancel := context.WithTimeout(netsafe.ContextWithAllowPrivate(ctx, r.node.AllowPrivateAddress), timeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(cctx, method, target, reqBody)
 	if err != nil {
@@ -400,9 +411,9 @@ func (r *Remote) do(ctx context.Context, method, path string, body any) (*envelo
 		if msg := bytes.TrimSpace(snippet); len(msg) > 0 {
 			// %q quotes/escapes the untrusted node body so control characters or
 			// newlines in it can't garble or inject into the error/log output.
-			return nil, fmt.Errorf("%s %s: HTTP %d: %q", method, path, resp.StatusCode, msg)
+			return nil, &remoteHTTPError{code: resp.StatusCode, err: fmt.Errorf("%s %s: HTTP %d: %q", method, path, resp.StatusCode, msg)}
 		}
-		return nil, fmt.Errorf("%s %s: HTTP %d", method, path, resp.StatusCode)
+		return nil, &remoteHTTPError{code: resp.StatusCode, err: fmt.Errorf("%s %s: HTTP %d", method, path, resp.StatusCode)}
 	}
 
 	// Fast-fail on an honestly-declared oversize body; the LimitReader below is
@@ -1140,4 +1151,53 @@ func (r *Remote) FetchClientIpsByGuid(ctx context.Context) (map[string]map[strin
 		}
 	}
 	return out, nil
+}
+
+const routingPushTimeout = 40 * time.Second
+
+// RoutingRefusedError is the node's own answer to a routing push, as opposed to a
+// transport failure: its token may not manage routing, or it rejected the rules.
+type RoutingRefusedError struct {
+	Forbidden bool
+	Reason    string
+}
+
+func (e *RoutingRefusedError) Error() string {
+	if e.Forbidden {
+		return "the node's API token may not manage routing"
+	}
+	return e.Reason
+}
+
+func (r *Remote) SupportsMasterRouting(ctx context.Context) (bool, error) {
+	return r.nodeSupports(ctx, wirecodec.CapMasterRouting)
+}
+
+// PushRoutingRules makes the node hold exactly these rules for this master (none
+// clears them) and returns the hash the node now holds. Safe to repeat.
+func (r *Remote) PushRoutingRules(ctx context.Context, masterGuid string, rules []map[string]any) (string, error) {
+	if rules == nil {
+		rules = []map[string]any{}
+	}
+	env, err := r.doWithTimeout(ctx, http.MethodPost, "panel/api/xray/masterRouting", map[string]any{
+		"masterGuid": masterGuid,
+		"rules":      rules,
+	}, routingPushTimeout)
+	var refused *remoteAPIError
+	var status *remoteHTTPError
+	switch {
+	case errors.As(err, &refused):
+		return "", &RoutingRefusedError{Reason: refused.msg}
+	case errors.As(err, &status) && status.code == http.StatusForbidden:
+		return "", &RoutingRefusedError{Forbidden: true}
+	case err != nil:
+		return "", err
+	}
+	var held struct {
+		Hash string `json:"hash"`
+	}
+	if err := json.Unmarshal(env.Obj, &held); err != nil {
+		return "", fmt.Errorf("decode routing answer: %w", err)
+	}
+	return held.Hash, nil
 }

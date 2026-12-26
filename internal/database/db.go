@@ -18,6 +18,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/yangxiaobai118/xs-ui/v3/internal/config"
@@ -39,7 +40,12 @@ import (
 
 var db *gorm.DB
 
+var connectionGeneration atomic.Uint64
+
 var backupSQLiteTimeout = 2 * time.Minute
+
+// ConnectionGeneration records each replaced database pool.
+func ConnectionGeneration() uint64 { return connectionGeneration.Load() }
 
 const (
 	DialectSQLite   = "sqlite"
@@ -98,6 +104,12 @@ func allModels() []any {
 		&model.SingboxClient{},
 		&model.NginxFront{},
 		&model.NginxRoute{},
+		&model.MasterRouting{},
+		&model.InboundMoveJob{},
+		&model.InboundMoveCheckpoint{},
+		&model.InboundMoveParticipant{},
+		&model.InboundMovePeer{},
+		&model.InboundMoveParticipantAction{},
 	}
 }
 
@@ -3676,7 +3688,11 @@ func InitDB(dbPath string) error {
 			return err
 		}
 	}
-	return runSeeders(isUsersEmpty)
+	if err := runSeeders(isUsersEmpty); err != nil {
+		return err
+	}
+	connectionGeneration.Add(1)
+	return nil
 }
 
 func normalizeApiTokenCreatedAtSeconds() error {

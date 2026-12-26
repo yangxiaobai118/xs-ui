@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"crypto/tls"
 	_ "embed"
 	"encoding/json"
@@ -499,6 +500,38 @@ func (s *SettingService) getString(key string) (string, error) {
 func (s *SettingService) setString(key string, value string) error {
 	return s.saveSetting(key, value)
 }
+
+// getStringSetting reads one setting row, falling back to the registered default.
+func getStringSetting(db *gorm.DB, key string) (string, error) {
+	var setting model.Setting
+	err := db.Where("key = ?", key).First(&setting).Error
+	if database.IsNotFound(err) {
+		return defaultValueMap[key], nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return setting.Value, nil
+}
+
+// saveSettingOn writes one setting inside the caller's transaction.
+func saveSettingOn(db *gorm.DB, key, value string) error {
+	var setting model.Setting
+	err := db.Where("key = ?", key).First(&setting).Error
+	if database.IsNotFound(err) {
+		return db.Create(&model.Setting{Key: key, Value: value}).Error
+	}
+	if err != nil {
+		return err
+	}
+	if setting.Value == value {
+		return nil
+	}
+	return db.Model(&setting).Update("value", value).Error
+}
+
+// InvalidateSettingKey has no cache behind it in xs-ui; kept for shared helpers.
+func InvalidateSettingKey(string) {}
 
 func effectiveSettingValue(key, stored string) string {
 	if stored == "" {
@@ -2039,7 +2072,8 @@ func checkListenAddressBindable(name, address string) error {
 	if ip.IsUnspecified() {
 		return nil
 	}
-	probe, err := net.Listen("tcp", net.JoinHostPort(address, "0"))
+	var listenConfig net.ListenConfig
+	probe, err := listenConfig.Listen(context.Background(), "tcp", net.JoinHostPort(address, "0"))
 	if err != nil {
 		return common.NewErrorf("%s address %q is not assigned to this server: %v", name, address, err)
 	}

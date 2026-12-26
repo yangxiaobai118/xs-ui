@@ -30,7 +30,7 @@ func (s *v2rayStats) ensure() error {
 	if s.client != nil {
 		return nil
 	}
-	conn, err := grpc.Dial(s.addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := grpc.NewClient(s.addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return err
 	}

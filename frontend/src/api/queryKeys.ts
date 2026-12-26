@@ -7,6 +7,7 @@ export const keys = {
   nodes: {
     root: () => ['nodes'] as const,
     list: () => ['nodes', 'list'] as const,
+    routing: () => ['nodes', 'routing'] as const,
   },
   hosts: {
     root: () => ['hosts'] as const,
@@ -28,6 +29,7 @@ export const keys = {
   inbounds: {
     root: () => ['inbounds'] as const,
     slim: () => ['inbounds', 'slim'] as const,
+    summary: () => ['inbounds', 'summary'] as const,
     options: () => ['inbounds', 'options'] as const,
     amneziawgKernelReadiness: () => ['inbounds', 'amneziawgKernelReadiness'] as const,
   },
@@ -46,6 +48,7 @@ export const keys = {
     root: () => ['xray'] as const,
     config: () => ['xray', 'config'] as const,
     outboundsTraffic: () => ['xray', 'outboundsTraffic'] as const,
+    masterRouting: () => ['xray', 'masterRouting'] as const,
     geodata: {
       root: () => ['xray', 'geodata'] as const,
       files: () => ['xray', 'geodata', 'files'] as const,

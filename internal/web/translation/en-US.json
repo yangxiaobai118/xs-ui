@@ -869,7 +869,33 @@
       "changeIdLoopbackRefs": "{count} local loopback outbound(s) currently reference this ID.",
       "changeIdReasonTooLong": "it exceeds {max} UTF-8 bytes",
       "changeIdReasonInUse": "it is already used by another inbound or the Xray template",
-      "changeIdCheckFailed": "Could not check the new ID: {reason}"
+      "changeIdCheckFailed": "Could not check the new ID: {reason}",
+      "move": {
+        "reservationExpired": "The panel restarted after this move was reserved. Cancel it and create a new preview before starting.",
+        "safeAbort": "Safely cancel move",
+        "aborting": "Cancellation is pending. Retry safe cancellation to release the reservations; do not manually remove the staged copy.",
+        "title": "Move to another node",
+        "destination": "Destination",
+        "master": "Master",
+        "source": "Source",
+        "endpoint": "Endpoint change",
+        "policy": "The inbound is disabled at the source and stays off at the destination. Review the destination settings before enabling it manually. Usage during the move may be skipped.",
+        "preview": "Preview move",
+        "reserve": "Reserve move",
+        "start": "Start move",
+        "recover": "Check recovery",
+        "progress": "Move progress",
+        "cleanup": "Cleaning up the source.",
+        "recovery": "The move is paused pending verified participant evidence.",
+        "completed": "Moved to {name}. Review ports, tunnels and routing before enabling it.",
+        "cancelled": "Move cancelled.",
+        "enroll": "Authorize moves on {name}",
+        "new": "New move",
+        "unavailable": "The move could not proceed. Check connectivity and move authorization on the participating nodes.",
+        "invalid": "Invalid move request or unsupported inbound.",
+        "conflict": "The inbound or its dependencies conflict with the destination.",
+        "changed": "The inbound changed or already has a move in progress."
+      }
     },
     "clients": {
       "tabBasics": "Basics",
@@ -1492,6 +1518,23 @@
       },
       "fleet": {
         "connectionDetails": "Connection details"
+      },
+      "routing": {
+        "title": "Shared routing",
+        "intro": "These rules run on every selected node, right after its stats rule and before its own rules. A rule cannot match an inbound tag, and its outbound must exist on each node.",
+        "nodes": "Nodes that run these rules",
+        "noRules": "No rules. Selected nodes run only their own rules.",
+        "tooMany": "At most 200 rules.",
+        "saved": "Shared routing saved",
+        "unsupported": "This node's panel is too old. Update it.",
+        "forbidden": "The node's API token may not manage routing. Use an Administrator or Node administrator token.",
+        "refused": "Routing refused",
+        "state": {
+          "synced": "In sync",
+          "pending": "Pending",
+          "removing": "Removing",
+          "failed": "Refused"
+        }
       }
     },
     "settings": {
@@ -2755,7 +2798,48 @@
       "importPreviewStats": "Imported: {imported} · Duplicates: {duplicates} · Managed rules kept: {managed} · Managed rules skipped from file: {skipped}",
       "importModeMerge": "Append",
       "importModeReplace": "Replace user rules",
-      "importModeHint": "Append keeps existing rules. Replace swaps only user rules; panel-managed API, DNS allow and balancer rules are always kept."
+      "importModeHint": "Append keeps existing rules. Replace swaps only user rules; panel-managed API, DNS allow and balancer rules are always kept.",
+      "masterRouting": {
+        "title": "Rules from a master panel",
+        "desc": "A master panel sent these rules. They run after the stats rule and before the other rules below.",
+        "removeConfirm": "Remove these rules? A master that still selects this panel sends them again within a few minutes.",
+        "removed": "Master rules removed"
+      },
+      "openvpnImport": {
+        "wireguardProfileDetected": "This looks like a WireGuard configuration. Use the WireGuard outbound protocol.",
+        "menu": "OpenVPN",
+        "check": "Check profile",
+        "valid": "Profile validated",
+        "invalid": "Profile validation failed",
+        "inspected": "Readable directives inspected.",
+        "incomplete": "Directive inspection could not finish.",
+        "truncated": "The report shows at most 256 directives.",
+        "requestFailed": "The profile check could not be completed.",
+        "line": "Line {count}",
+        "review": "Review this directive or the required inline material in your provider’s export.",
+        "ignored": "Ignored hint. The tunnel does not apply this option.",
+        "credentials": "Enter the profile’s separate OpenVPN username and password.",
+        "replace": "Replace this OpenVPN profile and its credentials?",
+        "rejected": "Rejected",
+        "policyDisabled": "Blocked by policy",
+        "serverName": "Server certificate name (optional)",
+        "serverNameHint": "Only needed when a profile uses a raw IP remote without verify-x509-name or an IP SAN.",
+        "invalidServerName": "Enter a valid server certificate name without spaces or control characters."
+      },
+      "openvpnInput": "Profile input",
+      "openvpnPaste": "Paste profile",
+      "openvpnUpload": "Import .ovpn file",
+      "openvpnChooseFile": "Choose or drop an .ovpn file",
+      "openvpnProfile": "OpenVPN profile",
+      "openvpnInvalidProfile": "Invalid profile. Use a nonempty UTF-8 .ovpn file up to 128 KiB.",
+      "openvpnInvalidCredentials": "Enter both valid credentials or clear both fields.",
+      "openvpnDisabled": "Disabled",
+      "openvpnNotApplied": "Not applied",
+      "openvpnConnecting": "Connecting",
+      "openvpnConnected": "Connected",
+      "openvpnReconnecting": "Reconnecting",
+      "openvpnError": "Tunnel error",
+      "openvpnReconnect": "Reconnect OpenVPN"
     },
     "singbox": {
       "tag": "Tag",

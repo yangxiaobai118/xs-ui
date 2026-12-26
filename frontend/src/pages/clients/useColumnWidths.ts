@@ -38,7 +38,12 @@ function readCustomColumnWidths(): CustomColumnWidths {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
     const out: CustomColumnWidths = {};
     for (const [key, value] of Object.entries(raw)) {
-      if (isClientColumnKey(key) && typeof value === 'number' && Number.isFinite(value) && value > 0) {
+      if (
+        isClientColumnKey(key) &&
+        typeof value === 'number' &&
+        Number.isFinite(value) &&
+        value > 0
+      ) {
         out[key] = clampWidth(key, value);
       }
     }

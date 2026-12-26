@@ -488,7 +488,21 @@ type egressUDPSession struct {
 	lastActive atomic.Int64
 }
 
-func (s *egressUDPSession) touch() { s.lastActive.Store(time.Now().UnixNano()) }
+// touch gives every relay a strictly newer stamp, even when the clock does not
+// advance between two calls; the budget evicts by this order, not wall time.
+func (s *egressUDPSession) touch() {
+	for {
+		prev := egressUDPActivity.Load()
+		next := time.Now().UnixNano()
+		if next <= prev {
+			next = prev + 1
+		}
+		if egressUDPActivity.CompareAndSwap(prev, next) {
+			s.lastActive.Store(next)
+			return
+		}
+	}
+}
 
 // egressMaxUDPSessions bounds the sessions of all associations together: each
 // pins a goroutine, a port and 64 KiB, and a Mux frame opens an association.
@@ -500,6 +514,8 @@ type egressUDPBudget struct {
 	mu   sync.Mutex
 	live map[*egressUDPSession]struct{}
 }
+
+var egressUDPActivity atomic.Int64
 
 var egressUDPSessions = egressUDPBudget{live: map[*egressUDPSession]struct{}{}}
 

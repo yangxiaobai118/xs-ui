@@ -76,6 +76,14 @@ describe('migrateXmcSettings', () => {
       { username: 'Dream', uuid: '', texturesValue: '', texturesSignature: '' },
     ]);
   });
+
+  // xray-core 26.12.22: an empty list turns padding off, an absent one plays the preset.
+  it('keeps an explicit empty padding list meaning "no padding"', () => {
+    const yggdrasil = { api: 'https://skin.test' };
+    const { next } = migrateXmcSettings({ yggdrasil, paddings: [] });
+
+    expect(next).toEqual({ yggdrasil, noPadding: true });
+  });
 });
 
 describe('parseGeckoPacketSize', () => {

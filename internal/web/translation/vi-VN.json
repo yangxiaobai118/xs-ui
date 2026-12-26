@@ -869,7 +869,33 @@
       "changeIdLoopbackRefs": "{count} outbound loopback cục bộ hiện đang tham chiếu đến ID này.",
       "changeIdReasonTooLong": "vượt quá {max} byte UTF-8",
       "changeIdReasonInUse": "đã được inbound khác hoặc mẫu Xray sử dụng",
-      "changeIdCheckFailed": "Không thể kiểm tra ID mới: {reason}"
+      "changeIdCheckFailed": "Không thể kiểm tra ID mới: {reason}",
+      "move": {
+        "reservationExpired": "Bảng điều khiển đã khởi động lại sau khi đặt trước việc di chuyển. Hãy hủy đặt trước và tạo bản xem trước mới trước khi bắt đầu.",
+        "safeAbort": "Hủy di chuyển an toàn",
+        "aborting": "Đang chờ hủy. Thử hủy an toàn lại để giải phóng các đặt chỗ; không xóa bản sao tạm thời thủ công.",
+        "title": "Chuyển sang nút khác",
+        "destination": "Đích",
+        "master": "Bảng điều khiển chính",
+        "source": "Nguồn",
+        "endpoint": "Thay đổi địa chỉ kết nối",
+        "policy": "Inbound bị tắt ở nguồn và vẫn tắt ở đích. Kiểm tra cài đặt trước khi bật thủ công. Lưu lượng trong lúc chuyển có thể không được ghi nhận.",
+        "preview": "Xem trước",
+        "reserve": "Đặt chỗ chuyển",
+        "start": "Bắt đầu chuyển",
+        "recover": "Kiểm tra khôi phục",
+        "progress": "Tiến độ chuyển",
+        "cleanup": "Đang dọn dẹp nguồn.",
+        "recovery": "Đang chờ xác minh các nút.",
+        "completed": "Đã chuyển đến {name}. Kiểm tra cổng, đường hầm và định tuyến trước khi bật.",
+        "cancelled": "Đã hủy chuyển.",
+        "enroll": "Cho phép chuyển trên {name}",
+        "new": "Lần chuyển mới",
+        "unavailable": "Không thể chuyển. Kiểm tra kết nối và quyền trên các nút.",
+        "invalid": "Yêu cầu không hợp lệ hoặc inbound không được hỗ trợ.",
+        "conflict": "Inbound hoặc cấu hình phụ thuộc xung đột ở đích.",
+        "changed": "Inbound đã thay đổi hoặc đang được chuyển."
+      }
     },
     "clients": {
       "tabBasics": "Cơ bản",
@@ -1370,6 +1396,23 @@
       },
       "fleet": {
         "connectionDetails": "Chi tiết kết nối"
+      },
+      "routing": {
+        "title": "Định tuyến dùng chung",
+        "intro": "Các quy tắc này chạy trên mọi nút được chọn, ngay sau quy tắc thống kê và trước các quy tắc riêng của nút. Quy tắc không được dùng tag inbound, và outbound của nó phải có trên từng nút.",
+        "nodes": "Các nút chạy những quy tắc này",
+        "noRules": "Chưa có quy tắc. Các nút được chọn chỉ chạy quy tắc riêng của chúng.",
+        "tooMany": "Tối đa 200 quy tắc.",
+        "saved": "Đã lưu định tuyến dùng chung",
+        "unsupported": "Panel của nút này quá cũ. Hãy cập nhật.",
+        "forbidden": "Token API của nút không được quản lý định tuyến. Hãy dùng token Quản trị viên hoặc Quản trị node.",
+        "refused": "Định tuyến bị từ chối",
+        "state": {
+          "synced": "Đã đồng bộ",
+          "pending": "Đang chờ",
+          "removing": "Đang gỡ",
+          "failed": "Bị từ chối"
+        }
       }
     },
     "settings": {
@@ -2633,7 +2676,48 @@
       "importPreviewStats": "Đã nhập: {imported} · Trùng lặp: {duplicates} · Quy tắc quản lý được giữ: {managed} · Quy tắc quản lý bị bỏ qua: {skipped}",
       "importModeMerge": "Thêm",
       "importModeReplace": "Thay thế quy tắc người dùng",
-      "importModeHint": "Thêm sẽ giữ các quy tắc hiện có. Thay thế chỉ thay đổi quy tắc người dùng; các quy tắc do bảng điều khiển quản lý (API, DNS và bộ cân bằng) luôn được giữ."
+      "importModeHint": "Thêm sẽ giữ các quy tắc hiện có. Thay thế chỉ thay đổi quy tắc người dùng; các quy tắc do bảng điều khiển quản lý (API, DNS và bộ cân bằng) luôn được giữ.",
+      "masterRouting": {
+        "title": "Quy tắc từ panel chính",
+        "desc": "Một panel chính đã gửi các quy tắc này. Chúng chạy sau quy tắc thống kê và trước các quy tắc khác bên dưới.",
+        "removeConfirm": "Gỡ các quy tắc này? Panel chính vẫn chọn panel này sẽ gửi lại sau vài phút.",
+        "removed": "Đã gỡ quy tắc của panel chính"
+      },
+      "openvpnImport": {
+        "wireguardProfileDetected": "Đây có vẻ là cấu hình WireGuard. Hãy chọn WireGuard làm giao thức kết nối đi.",
+        "menu": "OpenVPN",
+        "check": "Kiểm tra hồ sơ",
+        "valid": "Hồ sơ đã được xác thực",
+        "invalid": "Không thể xác thực hồ sơ",
+        "inspected": "Đã kiểm tra các chỉ thị đọc được.",
+        "incomplete": "Không thể hoàn tất việc kiểm tra chỉ thị.",
+        "truncated": "Báo cáo hiển thị tối đa 256 chỉ thị.",
+        "requestFailed": "Không thể hoàn tất kiểm tra hồ sơ.",
+        "line": "Dòng {count}",
+        "review": "Kiểm tra chỉ thị này hoặc dữ liệu nhúng bắt buộc trong bản xuất của nhà cung cấp.",
+        "ignored": "Đã bỏ qua gợi ý. Đường hầm không áp dụng tùy chọn này.",
+        "credentials": "Nhập tên người dùng và mật khẩu OpenVPN riêng.",
+        "replace": "Thay thế hồ sơ OpenVPN và thông tin xác thực của hồ sơ này?",
+        "rejected": "Bị từ chối",
+        "policyDisabled": "Bị chặn theo chính sách",
+        "serverName": "Tên chứng chỉ máy chủ (tùy chọn)",
+        "serverNameHint": "Chỉ cần khi hồ sơ dùng IP trực tiếp mà không có verify-x509-name hoặc IP SAN.",
+        "invalidServerName": "Nhập tên chứng chỉ máy chủ hợp lệ không chứa khoảng trắng hoặc ký tự điều khiển."
+      },
+      "openvpnInput": "Nhập hồ sơ",
+      "openvpnPaste": "Dán hồ sơ",
+      "openvpnUpload": "Nhập tệp .ovpn",
+      "openvpnChooseFile": "Chọn hoặc thả tệp .ovpn",
+      "openvpnProfile": "Hồ sơ OpenVPN",
+      "openvpnInvalidProfile": "Hồ sơ không hợp lệ. Dùng tệp .ovpn UTF-8 không rỗng, tối đa 128 KiB.",
+      "openvpnInvalidCredentials": "Nhập cả hai thông tin xác thực hợp lệ hoặc xóa cả hai trường.",
+      "openvpnDisabled": "Đã tắt",
+      "openvpnNotApplied": "Chưa áp dụng",
+      "openvpnConnecting": "Đang kết nối",
+      "openvpnConnected": "Đã kết nối",
+      "openvpnReconnecting": "Đang kết nối lại",
+      "openvpnError": "Lỗi đường hầm",
+      "openvpnReconnect": "Kết nối lại OpenVPN"
     },
     "hosts": {
       "addHost": "Thêm Host",

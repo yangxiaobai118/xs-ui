@@ -181,6 +181,7 @@ export default function OpsPage() {
   const [fetched, setFetched] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const { pending, busy, run, actionState } = usePendingAction();
+  const [messageApi, messageContextHolder] = message.useMessage();
 
   const get = useCallback(async <T,>(url: string): Promise<T | undefined> => {
     const msg = await HttpUtil.get<T>(url, undefined, { silent: true });
@@ -234,6 +235,7 @@ export default function OpsPage() {
   }, [get]);
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- page data loads asynchronously
     void load();
   }, [load]);
 
@@ -284,9 +286,9 @@ export default function OpsPage() {
       { silent: true },
     );
     if (msg.success) {
-      message.success(t('pages.ops.actionDone'));
+      messageApi.success(t('pages.ops.actionDone'));
     } else {
-      message.error(msg.msg ?? t('pages.ops.actionFailed'));
+      messageApi.error(msg.msg ?? t('pages.ops.actionFailed'));
     }
   };
 
@@ -297,7 +299,7 @@ export default function OpsPage() {
       { silent: true },
     );
     if (msg.success) {
-      message.success(t('pages.ops.actionDone'));
+      messageApi.success(t('pages.ops.actionDone'));
       void HttpUtil.get<{ lastOk: boolean; lastAt: string; lastError: string }>(
         '/panel/api/ops/cert/schedule',
         undefined,
@@ -310,7 +312,7 @@ export default function OpsPage() {
         }
       });
     } else {
-      message.error(msg.msg ?? t('pages.ops.actionFailed'));
+      messageApi.error(msg.msg ?? t('pages.ops.actionFailed'));
     }
   };
 
@@ -325,30 +327,31 @@ export default function OpsPage() {
   const coreAction = async (name: string, action: 'restart' | 'stop') => {
     await run(`${action}-${name}`, async () => {
       const msg = await HttpUtil.post(`/panel/api/ops/cores/${name}/${action}`);
-      if (msg?.success) message.success(t('pages.ops.actionDone'));
-      else message.error(msg?.msg ?? t('pages.ops.actionFailed'));
+      if (msg?.success) messageApi.success(t('pages.ops.actionDone'));
+      else messageApi.error(msg?.msg ?? t('pages.ops.actionFailed'));
       await load();
     });
   };
 
-  const loadLogs = async () => {
+  const loadLogs = useCallback(async () => {
     const msg = await HttpUtil.get<string[]>(
       `/panel/api/ops/logs?service=${service}&lines=${logCount}`,
       undefined,
       { silent: true },
     );
     setLogLines((msg?.obj ?? []).join('\n'));
-  };
+  }, [service, logCount]);
 
   useEffect(() => {
     if (activeTab !== 'logs') return;
+    // oxlint-disable-next-line react/set-state-in-effect -- log polling fetches asynchronously
     void loadLogs();
     if (!autoUpdate) return;
     const timer = window.setInterval(() => {
       void loadLogs();
     }, 5000);
     return () => window.clearInterval(timer);
-  }, [activeTab, service, autoUpdate, logCount]);
+  }, [activeTab, autoUpdate, loadLogs]);
 
   useEffect(() => {
     const textarea = document.getElementById('ops-logs') as HTMLElement | null;
@@ -358,8 +361,8 @@ export default function OpsPage() {
   const createSnapshot = async () => {
     await run('snapshot-create', async () => {
       const msg = await HttpUtil.post('/panel/api/ops/snapshots');
-      if (msg?.success) message.success(t('pages.ops.snapshotCreated'));
-      else message.error(msg?.msg ?? t('pages.ops.actionFailed'));
+      if (msg?.success) messageApi.success(t('pages.ops.snapshotCreated'));
+      else messageApi.error(msg?.msg ?? t('pages.ops.actionFailed'));
       await load();
     });
   };
@@ -367,8 +370,8 @@ export default function OpsPage() {
   const restoreSnapshot = async (name: string) => {
     await run(`snapshot-restore-${name}`, async () => {
       const msg = await HttpUtil.post(`/panel/api/ops/snapshots/restore/${name}`);
-      if (msg?.success) message.success(t('pages.ops.actionDone'));
-      else message.error(msg?.msg ?? t('pages.ops.actionFailed'));
+      if (msg?.success) messageApi.success(t('pages.ops.actionDone'));
+      else messageApi.error(msg?.msg ?? t('pages.ops.actionFailed'));
       await load();
     });
   };
@@ -376,8 +379,8 @@ export default function OpsPage() {
   const deleteSnapshot = async (name: string) => {
     await run(`snapshot-delete-${name}`, async () => {
       const msg = await HttpUtil.delete(`/panel/api/ops/snapshots/${name}`);
-      if (msg?.success) message.success(t('pages.ops.actionDone'));
-      else message.error(msg?.msg ?? t('pages.ops.actionFailed'));
+      if (msg?.success) messageApi.success(t('pages.ops.actionDone'));
+      else messageApi.error(msg?.msg ?? t('pages.ops.actionFailed'));
       await load();
     });
   };
@@ -385,16 +388,16 @@ export default function OpsPage() {
   const saveWebhook = async () => {
     await run('webhook-save', async () => {
       const msg = await HttpUtil.post('/panel/api/ops/alerts', { webhook, monitor });
-      if (msg?.success) message.success(t('pages.ops.saved'));
-      else message.error(msg?.msg ?? t('pages.ops.actionFailed'));
+      if (msg?.success) messageApi.success(t('pages.ops.saved'));
+      else messageApi.error(msg?.msg ?? t('pages.ops.actionFailed'));
     });
   };
 
   const testWebhook = async () => {
     await run('webhook-test', async () => {
       const msg = await HttpUtil.post('/panel/api/ops/alerts/test');
-      if (msg?.success) message.success(t('pages.ops.alertSent'));
-      else message.error(msg?.msg ?? t('pages.ops.actionFailed'));
+      if (msg?.success) messageApi.success(t('pages.ops.alertSent'));
+      else messageApi.error(msg?.msg ?? t('pages.ops.actionFailed'));
     });
   };
 
@@ -562,7 +565,7 @@ export default function OpsPage() {
       const mapped = explainCertError(msg?.msg ?? '');
       setCertIssuing(false);
       setCertNotice(mapped);
-      message.error(mapped.text);
+      messageApi.error(mapped.text);
       return;
     }
     window.setTimeout(() => void pollCertStatus(), 1500);
@@ -572,6 +575,7 @@ export default function OpsPage() {
     <>
       <OpsRow title={t('pages.ops.certDomain')}>
         <Input
+          aria-label={t('pages.ops.certDomain')}
           style={{ width: 320 }}
           value={certDomain}
           onChange={(event) => setCertDomain(event.target.value)}
@@ -580,6 +584,7 @@ export default function OpsPage() {
       </OpsRow>
       <OpsRow title={t('pages.ops.certEmail')}>
         <Input
+          aria-label={t('pages.ops.certEmail')}
           style={{ width: 320 }}
           value={certEmail}
           onChange={(event) => setCertEmail(event.target.value)}
@@ -588,6 +593,7 @@ export default function OpsPage() {
       </OpsRow>
       <OpsRow title="验证方式">
         <Select
+          aria-label="验证方式"
           style={{ width: 320 }}
           value={certMode}
           onChange={(value) => {
@@ -602,8 +608,12 @@ export default function OpsPage() {
       </OpsRow>
       {certMode === 'dns' ? (
         <>
-          <OpsRow title="Cloudflare API Token" description="需要 Zone.DNS 编辑权限，仅用于签发与续签。">
+          <OpsRow
+            title="Cloudflare API Token"
+            description="需要 Zone.DNS 编辑权限，仅用于签发与续签。"
+          >
             <Input.Password
+              aria-label="Cloudflare API Token"
               style={{ width: 420 }}
               value={certCfToken}
               onChange={(event) => setCertCfToken(event.target.value)}
@@ -612,6 +622,7 @@ export default function OpsPage() {
           </OpsRow>
           <OpsRow title="Cloudflare Account ID">
             <Input
+              aria-label="Cloudflare Account ID"
               style={{ width: 420 }}
               value={certCfAccount}
               onChange={(event) => setCertCfAccount(event.target.value)}
@@ -627,6 +638,7 @@ export default function OpsPage() {
         }
       >
         <Input
+          aria-label={t('pages.ops.certWebroot')}
           style={{ width: 320 }}
           value={certWebroot}
           disabled={certStandalone}
@@ -635,14 +647,26 @@ export default function OpsPage() {
         />
       </OpsRow>
       <OpsRow title={t('pages.ops.certStaging')}>
-        <Switch checked={certStaging} onChange={setCertStaging} />
+        <Switch
+          aria-label={t('pages.ops.certStaging')}
+          checked={certStaging}
+          onChange={setCertStaging}
+        />
       </OpsRow>
       <OpsRow title={t('pages.ops.certStandalone')} description={t('pages.ops.certStandaloneHint')}>
-        <Switch checked={certStandalone} onChange={setCertStandalone} />
+        <Switch
+          aria-label={t('pages.ops.certStandalone')}
+          checked={certStandalone}
+          onChange={setCertStandalone}
+        />
       </OpsRow>
-      <OpsRow title="自动续签" description="每日检查证书，30 天内到期时自动续签，并重启 Nginx、Sing-box、Xray。">
+      <OpsRow
+        title="自动续签"
+        description="每日检查证书，30 天内到期时自动续签，并重启 Nginx、Sing-box、Xray。"
+      >
         <Space>
           <Switch
+            aria-label="自动续签"
             checked={certRenewEnabled}
             onChange={(checked) => {
               setCertRenewEnabled(checked);
@@ -650,6 +674,7 @@ export default function OpsPage() {
             }}
           />
           <Input
+            aria-label="自动续签"
             style={{ width: 110 }}
             value={certRenewTime}
             placeholder="04:00"
@@ -696,6 +721,7 @@ export default function OpsPage() {
       ) : null}
       {certOutput ? (
         <Input.TextArea
+          aria-label={t('pages.ops.certStatus')}
           style={{ marginTop: 12, fontFamily: 'monospace' }}
           rows={8}
           value={certOutput}
@@ -765,6 +791,7 @@ export default function OpsPage() {
       <OpsRow title={t('pages.ops.tabLogs')}>
         <Space wrap>
           <Select
+            aria-label={t('pages.ops.tabLogs')}
             value={service}
             style={{ width: 140 }}
             onChange={setService}
@@ -774,6 +801,7 @@ export default function OpsPage() {
             }))}
           />
           <Select
+            aria-label={t('pages.ops.tabLogs')}
             value={logLevel}
             style={{ width: 120 }}
             onChange={setLogLevel}
@@ -786,6 +814,7 @@ export default function OpsPage() {
             ]}
           />
           <Select
+            aria-label={t('pages.ops.tabLogs')}
             value={logCount}
             style={{ width: 110 }}
             onChange={setLogCount}
@@ -795,14 +824,14 @@ export default function OpsPage() {
             {t('pages.ops.autoUpdate')}
           </Checkbox>
           <Button
-            icon={<SyncOutlined />}
+            icon={<SyncOutlined aria-hidden />}
             loading={pending === 'logs-refresh'}
             disabled={busy && pending !== 'logs-refresh'}
             onClick={() => void run('logs-refresh', loadLogs)}
           >
             {t('pages.ops.refresh')}
           </Button>
-          <Button icon={<DownloadOutlined />} onClick={downloadLogs}>
+          <Button icon={<DownloadOutlined aria-hidden />} onClick={downloadLogs}>
             {t('pages.ops.downloadLogs')}
           </Button>
         </Space>
@@ -843,7 +872,7 @@ export default function OpsPage() {
     <>
       <OpsRow title={t('pages.ops.tabDoctor')}>
         <Button
-          icon={<ToolOutlined />}
+          icon={<ToolOutlined aria-hidden />}
           {...actionState('doctor')}
           onClick={() => void run('doctor', load)}
         >
@@ -870,7 +899,7 @@ export default function OpsPage() {
     await run('retention-save', async () => {
       const msg = await HttpUtil.post('/panel/api/ops/retention', retention);
       if (msg.success) {
-        message.success(t('pages.ops.saved'));
+        messageApi.success(t('pages.ops.saved'));
       }
     });
   };
@@ -882,13 +911,14 @@ export default function OpsPage() {
           <Space>
             {t('pages.ops.snapshotRetentionCount')}
             <Tooltip title={t('pages.ops.snapshotRetentionCountHint')}>
-              <QuestionCircleOutlined />
+              <QuestionCircleOutlined aria-hidden />
             </Tooltip>
           </Space>
         }
       >
         <Space>
           <InputNumber
+            aria-label={t('pages.ops.snapshotRetentionCount')}
             min={0}
             max={1000}
             value={retention.snapshotKeep}
@@ -904,7 +934,7 @@ export default function OpsPage() {
       <OpsRow title={t('pages.ops.tabSnapshots')}>
         <Button
           type="primary"
-          icon={<CameraOutlined />}
+          icon={<CameraOutlined aria-hidden />}
           {...actionState('snapshot-create')}
           onClick={() => void createSnapshot()}
         >
@@ -952,13 +982,14 @@ export default function OpsPage() {
           <Space>
             {t('pages.ops.auditRetentionDays')}
             <Tooltip title={t('pages.ops.auditRetentionDaysHint')}>
-              <QuestionCircleOutlined />
+              <QuestionCircleOutlined aria-hidden />
             </Tooltip>
           </Space>
         }
       >
         <Space>
           <InputNumber
+            aria-label={t('pages.ops.auditRetentionDays')}
             min={0}
             max={3650}
             value={retention.auditDays}
@@ -988,6 +1019,7 @@ export default function OpsPage() {
       <OpsRow title={t('pages.ops.webhookHint')}>
         <Space.Compact>
           <Input
+            aria-label={t('pages.ops.webhookHint')}
             style={{ width: 320 }}
             value={webhook}
             onChange={(event) => setWebhook(event.target.value)}
@@ -1000,6 +1032,7 @@ export default function OpsPage() {
       </OpsRow>
       <OpsRow title="Monitor URL" description="Probe every 2 minutes; alert on failure or 5xx.">
         <Input
+          aria-label="Monitor URL"
           style={{ width: 320 }}
           value={monitor}
           onChange={(event) => setMonitor(event.target.value)}
@@ -1046,6 +1079,7 @@ export default function OpsPage() {
 
   return (
     <ConfigProvider theme={antdThemeConfig}>
+      {messageContextHolder}
       <Layout style={{ minHeight: '100vh' }}>
         <AppSidebar />
         <Layout.Content style={{ padding: 16 }}>
@@ -1081,19 +1115,19 @@ export default function OpsPage() {
                     {
                       key: 'cores',
                       label: t('pages.ops.tabCores'),
-                      icon: <DashboardOutlined />,
+                      icon: <DashboardOutlined aria-hidden />,
                       children: coresBody,
                     },
                     {
                       key: 'ports',
                       label: t('pages.ops.tabPorts'),
-                      icon: <CloudServerOutlined />,
+                      icon: <CloudServerOutlined aria-hidden />,
                       children: portsBody,
                     },
                     {
                       key: 'certs',
                       label: t('pages.ops.tabCerts'),
-                      icon: <SafetyCertificateOutlined />,
+                      icon: <SafetyCertificateOutlined aria-hidden />,
                       children: (
                         <>
                           {certFormBody}
@@ -1104,37 +1138,37 @@ export default function OpsPage() {
                     {
                       key: 'logs',
                       label: t('pages.ops.tabLogs'),
-                      icon: <FileTextOutlined />,
+                      icon: <FileTextOutlined aria-hidden />,
                       children: logsBody,
                     },
                     {
                       key: 'doctor',
                       label: t('pages.ops.tabDoctor'),
-                      icon: <ToolOutlined />,
+                      icon: <ToolOutlined aria-hidden />,
                       children: doctorBody,
                     },
                     {
                       key: 'snapshots',
                       label: t('pages.ops.tabSnapshots'),
-                      icon: <CameraOutlined />,
+                      icon: <CameraOutlined aria-hidden />,
                       children: snapshotsBody,
                     },
                     {
                       key: 'audit',
                       label: t('pages.ops.tabAudit'),
-                      icon: <AuditOutlined />,
+                      icon: <AuditOutlined aria-hidden />,
                       children: auditBody,
                     },
                     {
                       key: 'alerts',
                       label: t('pages.ops.tabAlerts'),
-                      icon: <BellOutlined />,
+                      icon: <BellOutlined aria-hidden />,
                       children: alertsBody,
                     },
                     {
                       key: 'topology',
                       label: t('pages.ops.tabTopology'),
-                      icon: <ApartmentOutlined />,
+                      icon: <ApartmentOutlined aria-hidden />,
                       children: topologyBody,
                     },
                   ]}

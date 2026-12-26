@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { PortSchema, SniffingSchema, type Sniffing } from '@/schemas/primitives';
+import { OpenVPNOutboundSettingsSchema } from '@/schemas/protocols/outbound/openvpn';
 import { SSMethodSchema } from '@/schemas/protocols/shared/shadowsocks';
 import { VmessSecuritySchema } from '@/schemas/protocols/shared/vmess';
 import { SecuritySettingsSchema } from '@/schemas/protocols/security';
@@ -208,6 +209,7 @@ export const OutboundFormSettingsSchema = z.discriminatedUnion('protocol', [
   z.object({ protocol: z.literal('amneziawg'), settings: AmneziaWGOutboundFormSettingsSchema }),
   z.object({ protocol: z.literal('hysteria'), settings: HysteriaOutboundFormSettingsSchema }),
   z.object({ protocol: z.literal('masque'), settings: MasqueOutboundFormSettingsSchema }),
+  z.object({ protocol: z.literal('openvpn'), settings: OpenVPNOutboundSettingsSchema }),
   z.object({ protocol: z.literal('freedom'), settings: FreedomOutboundFormSettingsSchema }),
   z.object({ protocol: z.literal('blackhole'), settings: BlackholeOutboundFormSettingsSchema }),
   z.object({ protocol: z.literal('dns'), settings: DnsOutboundFormSettingsSchema }),

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { delayedDaysFromExpiry, delayedExpiry, delayedDaysLabel } from '@/lib/clients/delayed-start';
+import {
+  delayedDaysFromExpiry,
+  delayedExpiry,
+  delayedDaysLabel,
+} from '@/lib/clients/delayed-start';
 
 describe('delayed-start helpers', () => {
   it('keeps fractional days and rounds to whole milliseconds', () => {

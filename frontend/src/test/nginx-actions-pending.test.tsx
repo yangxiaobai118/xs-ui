@@ -7,13 +7,13 @@ import { HttpUtil, Msg } from '@/utils';
 import { renderWithProviders } from './test-utils';
 
 vi.mock('@/layouts/AppSidebar', () => ({ default: () => null }));
-// Static message toasts schedule timers outside the React root, which outlive the
-// jsdom teardown; the assertions only need the requests and button states.
+// The assertions only need the requests and button states, not real toasts.
 vi.mock('antd', async (importOriginal) => {
   const actual = await importOriginal<typeof import('antd')>();
+  const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() };
   return {
     ...actual,
-    message: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
+    message: { ...toast, useMessage: () => [toast, null] },
   };
 });
 

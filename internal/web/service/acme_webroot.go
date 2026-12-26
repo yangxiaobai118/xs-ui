@@ -2,6 +2,7 @@ package service
 
 import (
 	"bufio"
+	"context"
 	"os"
 	"os/exec"
 	"strings"
@@ -12,7 +13,7 @@ import (
 // DetectACMEWebroot finds the directory nginx serves ACME challenges from.
 func (s *OpsService) DetectACMEWebroot() string {
 	if env, err := nginx.Detect(); err == nil {
-		if out, err := exec.Command(env.Binary, "-T").CombinedOutput(); err == nil {
+		if out, err := exec.CommandContext(context.Background(), env.Binary, "-T").CombinedOutput(); err == nil {
 			if webroot := webrootFromNginx(string(out)); webroot != "" {
 				return webroot
 			}

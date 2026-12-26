@@ -869,7 +869,33 @@
       "changeIdLoopbackRefs": "{count} saída(s) loopback local(is) referenciam este ID atualmente.",
       "changeIdReasonTooLong": "excede {max} bytes UTF-8",
       "changeIdReasonInUse": "já está em uso por outro inbound ou pelo modelo do Xray",
-      "changeIdCheckFailed": "Não foi possível verificar o novo ID: {reason}"
+      "changeIdCheckFailed": "Não foi possível verificar o novo ID: {reason}",
+      "move": {
+        "reservationExpired": "O painel foi reiniciado após a reserva da migração. Cancele a reserva e gere uma nova prévia antes de iniciar.",
+        "safeAbort": "Cancelar transferência com segurança",
+        "aborting": "Cancelamento pendente. Tente novamente para liberar as reservas; não exclua manualmente a cópia temporária.",
+        "title": "Mover para outro nó",
+        "destination": "Destino",
+        "master": "Principal",
+        "source": "Origem",
+        "endpoint": "Mudança de endereço",
+        "policy": "A entrada é desativada na origem e permanece desativada no destino. Revise as configurações antes de ativá-la manualmente. O consumo durante a transferência pode ser ignorado.",
+        "preview": "Prévia da transferência",
+        "reserve": "Reservar transferência",
+        "start": "Iniciar transferência",
+        "recover": "Verificar recuperação",
+        "progress": "Progresso da transferência",
+        "cleanup": "Limpando a origem.",
+        "recovery": "A transferência aguarda a verificação dos nós.",
+        "completed": "Movida para {name}. Revise portas, túneis e rotas antes de ativá-la.",
+        "cancelled": "Transferência cancelada.",
+        "enroll": "Autorizar transferências em {name}",
+        "new": "Nova transferência",
+        "unavailable": "Não foi possível transferir. Verifique a conexão e as permissões dos nós.",
+        "invalid": "Solicitação inválida ou entrada incompatível.",
+        "conflict": "A entrada ou suas dependências conflitam com o destino.",
+        "changed": "A entrada mudou ou já está sendo movida."
+      }
     },
     "clients": {
       "tabBasics": "Básico",
@@ -1370,6 +1396,23 @@
       },
       "fleet": {
         "connectionDetails": "Detalhes da conexão"
+      },
+      "routing": {
+        "title": "Roteamento compartilhado",
+        "intro": "Estas regras são executadas em cada nó selecionado, logo após a regra de estatísticas e antes das regras do próprio nó. Uma regra não pode usar uma tag de entrada, e a saída dela deve existir em cada nó.",
+        "nodes": "Nós que executam estas regras",
+        "noRules": "Sem regras. Os nós selecionados executam apenas as próprias regras.",
+        "tooMany": "No máximo 200 regras.",
+        "saved": "Roteamento compartilhado salvo",
+        "unsupported": "O painel deste nó é antigo demais. Atualize-o.",
+        "forbidden": "O token de API do nó não pode gerenciar o roteamento. Use um token de Administrador ou Administrador de nó.",
+        "refused": "Roteamento recusado",
+        "state": {
+          "synced": "Sincronizado",
+          "pending": "Pendente",
+          "removing": "Removendo",
+          "failed": "Recusado"
+        }
       }
     },
     "settings": {
@@ -2633,7 +2676,48 @@
       "importPreviewStats": "Importadas: {imported} · Duplicadas: {duplicates} · Regras gerenciadas mantidas: {managed} · Regras gerenciadas ignoradas: {skipped}",
       "importModeMerge": "Adicionar",
       "importModeReplace": "Substituir regras do usuário",
-      "importModeHint": "Adicionar mantém as regras existentes. Substituir altera apenas as regras do usuário; regras gerenciadas de API, DNS e balanceadores são sempre mantidas."
+      "importModeHint": "Adicionar mantém as regras existentes. Substituir altera apenas as regras do usuário; regras gerenciadas de API, DNS e balanceadores são sempre mantidas.",
+      "masterRouting": {
+        "title": "Regras de um painel mestre",
+        "desc": "Um painel mestre enviou estas regras. Elas são executadas depois da regra de estatísticas e antes das demais regras abaixo.",
+        "removeConfirm": "Remover estas regras? Um mestre que ainda selecione este painel as enviará de novo em alguns minutos.",
+        "removed": "Regras do mestre removidas"
+      },
+      "openvpnImport": {
+        "wireguardProfileDetected": "Esta parece ser uma configuração do WireGuard. Use WireGuard como protocolo de saída.",
+        "menu": "OpenVPN",
+        "check": "Verificar perfil",
+        "valid": "Perfil validado",
+        "invalid": "Falha na validação do perfil",
+        "inspected": "As diretivas legíveis foram inspecionadas.",
+        "incomplete": "A inspeção das diretivas não pôde ser concluída.",
+        "truncated": "O relatório exibe até 256 diretivas.",
+        "requestFailed": "Não foi possível verificar o perfil.",
+        "line": "Linha {count}",
+        "review": "Revise esta diretiva ou os dados embutidos exigidos na exportação do provedor.",
+        "ignored": "Opção informativa ignorada. O túnel não a aplica.",
+        "credentials": "Informe o usuário e a senha separados do OpenVPN.",
+        "replace": "Substituir este perfil OpenVPN e suas credenciais?",
+        "rejected": "Rejeitada",
+        "policyDisabled": "Bloqueada pela política",
+        "serverName": "Nome do certificado do servidor (opcional)",
+        "serverNameHint": "Necessário apenas quando o perfil usa um IP direto sem verify-x509-name ou IP SAN.",
+        "invalidServerName": "Informe um nome de certificado de servidor válido sem espaços ou caracteres de controle."
+      },
+      "openvpnInput": "Entrada de perfil",
+      "openvpnPaste": "Colar perfil",
+      "openvpnUpload": "Importar arquivo .ovpn",
+      "openvpnChooseFile": "Escolha ou arraste um arquivo .ovpn",
+      "openvpnProfile": "Perfil OpenVPN",
+      "openvpnInvalidProfile": "Perfil inválido. Use um arquivo .ovpn UTF-8 não vazio de até 128 KiB.",
+      "openvpnInvalidCredentials": "Informe as duas credenciais válidas ou limpe ambos os campos.",
+      "openvpnDisabled": "Desativado",
+      "openvpnNotApplied": "Não aplicado",
+      "openvpnConnecting": "Conectando",
+      "openvpnConnected": "Conectado",
+      "openvpnReconnecting": "Reconectando",
+      "openvpnError": "Erro no túnel",
+      "openvpnReconnect": "Reconectar OpenVPN"
     },
     "hosts": {
       "addHost": "Adicionar Host",

@@ -2,8 +2,10 @@ package controller
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"slices"
 	"strconv"
 	"time"
@@ -30,6 +32,8 @@ func (a *NodeController) initRouter(g *gin.RouterGroup) {
 	g.GET("/list", a.list)
 	g.GET("/get/:id", a.get)
 	g.GET("/webCert/:id", a.webCert)
+	g.GET("/routing", a.sharedRouting)
+	g.POST("/routing", a.saveSharedRouting)
 
 	g.POST("/add", a.add)
 	g.POST("/update/:id", a.update)
@@ -396,4 +400,33 @@ func (a *NodeController) history(c *gin.Context) {
 		return
 	}
 	jsonObj(c, a.nodeService.AggregateNodeMetric(id, metric, bucket, 60), nil)
+}
+
+// sharedRouting returns the routing rules this panel keeps on its selected nodes.
+func (a *NodeController) sharedRouting(c *gin.Context) {
+	shared, err := a.nodeService.GetSharedRouting()
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "get"), err)
+		return
+	}
+	jsonObj(c, shared, nil)
+}
+
+// saveSharedRouting stores the rule list and the set of nodes that must hold it.
+func (a *NodeController) saveSharedRouting(c *gin.Context) {
+	var req struct {
+		Rules   json.RawMessage `json:"rules"`
+		NodeIds []int           `json:"nodeIds"`
+	}
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, sharedRoutingBodyLimit)
+	if err := c.ShouldBindJSON(&req); err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.nodes.routing.saved"), err)
+		return
+	}
+	shared, err := a.nodeService.SaveSharedRouting(req.Rules, req.NodeIds)
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.nodes.routing.saved"), err)
+		return
+	}
+	jsonMsgObj(c, I18nWeb(c, "pages.nodes.routing.saved"), shared, nil)
 }

@@ -126,7 +126,9 @@ export default function HappSettingsContent({
                         aria-label={t('pages.settings.subHappIncludeAdblock')}
                         checked={choice.includeAdblock}
                         disabled={choice.preset === 'off'}
-                        onChange={(includeAdblock) => setChoice((previous) => ({ ...previous, includeAdblock }))}
+                        onChange={(includeAdblock) =>
+                          setChoice((previous) => ({ ...previous, includeAdblock }))
+                        }
                       />
                       <span>{t('pages.settings.subHappIncludeAdblock')}</span>
                     </Space>

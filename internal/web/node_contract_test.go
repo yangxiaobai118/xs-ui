@@ -2,7 +2,12 @@ package web
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -14,6 +19,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/robfig/cron/v3"
 
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
@@ -283,6 +289,125 @@ func TestMasterNodeContract(t *testing.T) {
 				}, nil},
 				{"PushGlobalClientTraffics is accepted", []string{"PushGlobalClientTraffics"}, func() error {
 					return master.PushGlobalClientTraffics(ctx, "master-guid", []*xray.ClientTraffic{{Email: "c0", Up: 1, Down: 2}})
+				}, nil},
+				{"PushRoutingRules reaches the node's own checks only with node-admin authority", []string{"PushRoutingRules", "SupportsMasterRouting"}, func() error {
+					supported, err := master.SupportsMasterRouting(ctx)
+					if err != nil {
+						return err
+					}
+					if !supported {
+						return errors.New("the node does not advertise master routing")
+					}
+					_, err = master.PushRoutingRules(ctx, "master-guid", []map[string]any{{"domain": []string{"a.example"}, "outboundTag": "warp"}})
+					if err == nil {
+						return errors.New("a rule to a missing outbound was accepted")
+					}
+					var refusal *runtime.RoutingRefusedError
+					if !errors.As(err, &refusal) {
+						return fmt.Errorf("push failed before the node's own checks: %w", err)
+					}
+					if scope == model.ApiScopeNodeSync {
+						if refused := node.takeRefused(); !refusal.Forbidden || len(refused) != 1 || refused[0] != "POST /panel/api/xray/masterRouting -> 403" {
+							return fmt.Errorf("node-sync push: forbidden=%t, refused requests = %v", refusal.Forbidden, refused)
+						}
+						return nil
+					}
+					if refusal.Forbidden || refusal.Reason != `outbound "warp" does not exist on this node` {
+						return fmt.Errorf("refusal: forbidden=%t reason=%q, want the missing outbound named", refusal.Forbidden, refusal.Reason)
+					}
+					hash, err := master.PushRoutingRules(ctx, "master-guid", nil)
+					if err != nil {
+						return fmt.Errorf("clearing push: %w", err)
+					}
+					if hash != "" {
+						return fmt.Errorf("clearing push left hash %q", hash)
+					}
+					return nil
+				}, nil},
+				{"inbound move requires enrollment and stores a disabled copy", []string{
+					"IdentifyInboundMovePeer", "CheckInboundMovePeer", "EnrollInboundMovePeer", "ReserveInboundMovePeer",
+					"ApplyInboundMovePeer", "LookupInboundMovePeer", "ReadInboundMoveRecovery", "ResolveInboundMoveSource",
+				}, func() error {
+					srv := httptest.NewTLSServer(node.srv.Config.Handler)
+					defer srv.Close()
+					address := srv.Listener.Addr().(*net.TCPAddr)
+					pin := sha256.Sum256(srv.Certificate().Raw)
+					const token = "move-contract-admin"
+					if err := database.GetDB().Create(&model.ApiToken{
+						Name: "move-master", Token: crypto.HashTokenSHA256(token), Enabled: true, Scope: model.ApiScopeNodeAdmin,
+					}).Error; err != nil {
+						return err
+					}
+					guid, err := (&service.SettingService{}).GetPanelGuid()
+					if err != nil {
+						return err
+					}
+					remote := runtime.NewRemote(&model.Node{
+						Scheme: "https", Address: address.IP.String(), Port: address.Port, Guid: guid,
+						BasePath: "/", ApiToken: token, AllowPrivateAddress: true,
+						TlsVerifyMode: "pin", PinnedCertSha256: hex.EncodeToString(pin[:]),
+					}, nil)
+					peer, err := remote.IdentifyInboundMovePeer(ctx)
+					if err != nil {
+						return err
+					}
+					req := runtime.InboundMovePeerRequest{
+						Peer: peer, CoordinatorGUID: "move-contract-master", CoordinatorIncarnation: strings.Repeat("b", 64),
+					}
+					if err := remote.CheckInboundMovePeer(ctx, req); err == nil {
+						return errors.New("identity negotiation unexpectedly enrolled the peer")
+					} else if !strings.Contains(err.Error(), "HTTP 409") {
+						return fmt.Errorf("expected unenrolled peer rejection: %w", err)
+					}
+					if err := remote.EnrollInboundMovePeer(ctx, req); err != nil {
+						return err
+					}
+					req.OperationID, req.Epoch, req.InboundID = uuid.NewString(), 8, 8
+					req.Role, req.Resource, req.KeepDisabled = "destination", "tag:move-contract", true
+					payload, err := json.Marshal(service.MoveStagePayload{Inbound: model.Inbound{
+						Tag: "move-contract", Port: 51012, Protocol: model.VLESS,
+						Settings: "{\"clients\":[]}", StreamSettings: "{}", Sniffing: "{}",
+					}})
+					if err != nil {
+						return err
+					}
+					digest := sha256.Sum256(payload)
+					req.SnapshotDigest = hex.EncodeToString(digest[:])
+					if _, err := remote.ReserveInboundMovePeer(ctx, req); err != nil {
+						return err
+					}
+					req.Step, req.Stage, req.RequestDigest = "stage_destination", payload, req.SnapshotDigest
+					staged, err := remote.ApplyInboundMovePeer(ctx, req)
+					if err != nil {
+						return err
+					}
+					req.Stage = nil
+					got, err := remote.LookupInboundMovePeer(ctx, req)
+					if err != nil {
+						return err
+					}
+					if got != staged || got.LocalInboundID <= 0 || got.EvidenceDigest != req.RequestDigest {
+						return errors.New("stage evidence was not durable")
+					}
+					option, err := remote.ResolveInboundMoveSource(ctx, &model.Inbound{
+						Tag: "move-contract", Port: 51012, Protocol: model.VLESS,
+					})
+					if err != nil {
+						return err
+					}
+					if option.Id != got.LocalInboundID {
+						return errors.New("source lookup did not return the staged local ID")
+					}
+					state, err := remote.ReadInboundMoveRecovery(ctx, runtime.InboundMovePeerRecoveryRequest{
+						Peer: peer, CoordinatorGUID: req.CoordinatorGUID, InboundID: req.InboundID,
+					})
+					if err != nil {
+						return err
+					}
+					if state.Evidence.HighWaterEpoch != req.Epoch {
+						return errors.New("recovery evidence lost the move epoch")
+					}
+					return nil
 				}, nil},
 				{"client IP sync is accepted both ways", []string{"FetchAllClientIps", "PushAllClientIps", "FetchClientIpsByGuid"}, func() error {
 					ips, err := master.FetchAllClientIps(ctx)

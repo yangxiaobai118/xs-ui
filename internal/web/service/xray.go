@@ -15,8 +15,10 @@ import (
 	"github.com/yangxiaobai118/xs-ui/v3/internal/amneziawg"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/amneziawgnet"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/config"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/logger"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/openvpn"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/tuic"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/json_util"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/maskcompat"
@@ -27,6 +29,11 @@ import (
 	"github.com/xtls/xray-core/app/router"
 	"go.uber.org/atomic"
 )
+
+var panelOpenVPN openvpn.Manager
+
+// OpenVPNManager exposes the managed OpenVPN runtime status and controls.
+func (s *XrayService) OpenVPNManager() *openvpn.Manager { return &panelOpenVPN }
 
 var (
 	lock                sync.Mutex
@@ -176,8 +183,17 @@ func RemoveIndex(s []any, index int) []any {
 	return append(s[:index], s[index+1:]...)
 }
 
-// GetXrayConfig retrieves and builds the Xray configuration from settings and inbounds.
+// GetXrayConfig builds an exportable config without allocating OpenVPN bridges.
 func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
+	return s.buildXrayConfig(false)
+}
+
+// GetEffectiveXrayConfig builds the config with process-local OpenVPN bridges.
+func (s *XrayService) GetEffectiveXrayConfig() (*xray.Config, error) {
+	return s.buildXrayConfig(true)
+}
+
+func (s *XrayService) buildXrayConfig(effectiveOpenVPN bool) (*xray.Config, error) {
 	templateConfig, err := s.settingService.GetXrayConfigTemplate()
 	if err != nil {
 		return nil, err
@@ -410,8 +426,8 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 
 			dropEmptyRandPackets(stream["finalmask"])
 
-			if dropped := stripIncompleteXmcMasks(stream); dropped > 0 {
-				logger.Warningf("Inbound %q: dropping %d XMC finalmask mask(s) without complete Minecraft profiles — reconfigure them to restore the obfuscation (see XTLS/Xray-core#6487)", inbound.Tag, dropped)
+			if dropped, reason := stripRefusedXmcMasks(stream); dropped > 0 {
+				logger.Warningf("Inbound %q: dropping %d XMC finalmask mask(s) Xray-core refuses — reconfigure them to restore the obfuscation: %v", inbound.Tag, dropped, reason)
 			}
 
 			// A row that skipped the save path can still carry an xdns shape older than 26.10.10.
@@ -521,6 +537,28 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 
 	xrayConfig.RouterConfig = dropRefusedScript(xrayConfig.RouterConfig, "routing", routingScriptRefused)
 	xrayConfig.DNSConfig = dropRefusedScript(xrayConfig.DNSConfig, "dns", dnsScriptRefused)
+	masterRouting, err := masterRoutingRows(database.GetDB())
+	if err != nil {
+		return nil, err
+	}
+	xrayConfig.RouterConfig, err = mergeMasterRouting(xrayConfig.RouterConfig, xrayConfig.OutboundConfigs, masterRouting)
+	if err != nil {
+		return nil, err
+	}
+	if effectiveOpenVPN {
+		managed, plan, err := panelOpenVPN.Transform(json.RawMessage(xrayConfig.OutboundConfigs))
+		if err != nil {
+			return nil, err
+		}
+		xrayConfig.OutboundConfigs = json_util.RawMessage(managed)
+		xrayConfig.OpenVPN = plan
+	} else {
+		managed, err := panelOpenVPN.TransformRedacted(json.RawMessage(xrayConfig.OutboundConfigs))
+		if err != nil {
+			return nil, err
+		}
+		xrayConfig.OutboundConfigs = json_util.RawMessage(managed)
+	}
 	if excludedClients > 0 {
 		logger.Infof("Xray config generated: excluded %d disabled client entries across %d inbounds", excludedClients, excludedInbounds)
 	}
@@ -1581,19 +1619,27 @@ func (s *XrayService) RestartXray(isForce bool) error {
 	}
 	isManuallyStopped.Store(false)
 
-	xrayConfig, err := s.GetXrayConfig()
+	xrayConfig, err := s.GetEffectiveXrayConfig()
 	if err != nil {
 		if process := currentXrayProcess(); process != nil && process.IsRunning() {
 			xrayState.holdBack(fmt.Sprintf("config refused: %v", err))
 		}
 		return err
 	}
+	openVPNApplied := false
+	defer func() {
+		if !openVPNApplied {
+			panelOpenVPN.Release(xrayConfig.OpenVPN)
+		}
+	}()
 
 	process := currentXrayProcess()
 	if process != nil && process.IsRunning() {
 		configUnchanged := process.GetConfig().Equals(xrayConfig)
 		if !isForce && configUnchanged && !isNeedXrayRestart.Load() {
 			logger.Debug("It does not need to restart Xray")
+			panelOpenVPN.Apply(xrayConfig.OpenVPN)
+			openVPNApplied = true
 			return repairUnavailableTuicRelays(xrayConfig, process.GetAPIPort())
 		}
 		// A config the core cannot bind never replaces one that works: its failed
@@ -1615,12 +1661,15 @@ func (s *XrayService) RestartXray(isForce bool) error {
 			}
 			if applied {
 				logger.Info("Xray config changes applied through the core API, no restart needed")
+				panelOpenVPN.Apply(xrayConfig.OpenVPN)
+				openVPNApplied = true
 				return nil
 			}
 		}
 		invalidateTuicRelayReadiness(process.GetConfig())
 		invalidateTuicRelayReadiness(xrayConfig)
 		_ = process.Stop()
+		panelOpenVPN.Apply(nil)
 	} else if conflicts := bindConflicts(xrayConfig, nil); len(conflicts) > 0 {
 		// Nothing is running to protect and the core is the authority on what it
 		// can bind: start it and let its own error name the port it lost.
@@ -1634,6 +1683,8 @@ func (s *XrayService) RestartXray(isForce bool) error {
 	if err != nil {
 		return err
 	}
+	panelOpenVPN.Apply(xrayConfig.OpenVPN)
+	openVPNApplied = true
 
 	if err := publishTuicRelayReadiness(xrayConfig); err != nil {
 		return err
@@ -1924,8 +1975,11 @@ func (s *XrayService) StopXray() error {
 	logger.Debug("Attempting to stop Xray...")
 	process := currentXrayProcess()
 	if process != nil && process.IsRunning() {
-		return process.Stop()
+		err := process.Stop()
+		panelOpenVPN.Apply(nil)
+		return err
 	}
+	panelOpenVPN.Apply(nil)
 	return ErrXrayNotRunning
 }
 

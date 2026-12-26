@@ -8,13 +8,7 @@ import type { XraySettingsValue } from '@/hooks/useXraySetting';
 import { renderWithProviders } from './test-utils';
 
 vi.mock('@/components/feedback/PromptModal', () => ({
-  default: ({
-    open,
-    onConfirm,
-  }: {
-    open: boolean;
-    onConfirm: (value: string) => void;
-  }) =>
+  default: ({ open, onConfirm }: { open: boolean; onConfirm: (value: string) => void }) =>
     open ? (
       <button
         type="button"

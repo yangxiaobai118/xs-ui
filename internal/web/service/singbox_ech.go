@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"fmt"
 	"os/exec"
 	"strings"
@@ -14,7 +15,7 @@ func (s *SingboxService) GenerateECHKeyPair(domain string) (map[string]string, e
 	if domain == "" {
 		domain = "example.com"
 	}
-	out, err := exec.Command(singbox.BinPath(), "generate", "ech-keypair", domain).CombinedOutput()
+	out, err := exec.CommandContext(context.Background(), singbox.BinPath(), "generate", "ech-keypair", domain).CombinedOutput()
 	text := strings.TrimSpace(string(out))
 	if err != nil {
 		return nil, fmt.Errorf("generate ECH keypair: %s", text)

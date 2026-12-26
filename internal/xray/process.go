@@ -567,6 +567,9 @@ func (p *Process) GetMergedNodeTrees() map[string][]string {
 	return out
 }
 
+// PartialInboundActivityTag marks a report whose listed tags are known but not complete.
+const PartialInboundActivityTag = "\x00"
+
 // GetLocalActiveInbounds returns a copy of THIS panel's inbound tags that
 // carried traffic within the grace window. The service layer keys these under
 // the panel's own GUID before merging them with remote-node active-inbound

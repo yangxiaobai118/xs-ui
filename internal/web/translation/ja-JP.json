@@ -869,7 +869,33 @@
       "changeIdLoopbackRefs": "{count} 件のローカルloopbackアウトバウンドが現在このIDを参照しています。",
       "changeIdReasonTooLong": "{max} UTF-8バイトを超えています",
       "changeIdReasonInUse": "別のインバウンドまたはXrayテンプレートで既に使用されています",
-      "changeIdCheckFailed": "新しいIDを確認できませんでした：{reason}"
+      "changeIdCheckFailed": "新しいIDを確認できませんでした：{reason}",
+      "move": {
+        "reservationExpired": "移動の予約後にパネルが再起動しました。開始する前に予約を取り消し、新しいプレビューを作成してください。",
+        "safeAbort": "移動を安全にキャンセル",
+        "aborting": "キャンセル処理中です。予約を解放するには安全なキャンセルを再試行してください。一時コピーを手動で削除しないでください。",
+        "title": "別のノードへ移動",
+        "destination": "移動先",
+        "master": "マスター",
+        "source": "移動元",
+        "endpoint": "接続先の変更",
+        "policy": "インバウンドは移動元で無効になり、移動先でも無効のままです。設定を確認してから手動で有効にしてください。移動中の使用量は記録されない場合があります。",
+        "preview": "移動をプレビュー",
+        "reserve": "移動を予約",
+        "start": "移動を開始",
+        "recover": "復旧状況を確認",
+        "progress": "移動の進行状況",
+        "cleanup": "移動元をクリーンアップしています。",
+        "recovery": "ノードを確認するまで移動を停止しています。",
+        "completed": "{name} に移動しました。有効にする前にポート、トンネル、ルーティングを確認してください。",
+        "cancelled": "移動を取り消しました。",
+        "enroll": "{name} で移動を許可",
+        "new": "新しい移動",
+        "unavailable": "移動できませんでした。ノードの接続と移動権限を確認してください。",
+        "invalid": "無効な移動要求、または未対応のインバウンドです。",
+        "conflict": "移動先の構成と競合しています。",
+        "changed": "インバウンドが変更されたか、すでに移動中です。"
+      }
     },
     "clients": {
       "tabBasics": "基本",
@@ -1370,6 +1396,23 @@
       },
       "fleet": {
         "connectionDetails": "接続の詳細"
+      },
+      "routing": {
+        "title": "共有ルーティング",
+        "intro": "これらのルールは、選択した各ノードで統計ルールの直後、ノード自身のルールの前に実行されます。ルールにインバウンドタグは使えず、アウトバウンドは各ノードに存在する必要があります。",
+        "nodes": "これらのルールを実行するノード",
+        "noRules": "ルールはありません。選択したノードは自身のルールだけを実行します。",
+        "tooMany": "ルールは最大 200 件です。",
+        "saved": "共有ルーティングを保存しました",
+        "unsupported": "このノードのパネルは古すぎます。更新してください。",
+        "forbidden": "このノードの API トークンではルーティングを管理できません。管理者またはノード管理者のトークンを使用してください。",
+        "refused": "ルーティング拒否",
+        "state": {
+          "synced": "同期済み",
+          "pending": "保留中",
+          "removing": "削除中",
+          "failed": "拒否"
+        }
       }
     },
     "settings": {
@@ -2633,7 +2676,48 @@
       "importPreviewStats": "インポート: {imported} · 重複: {duplicates} · 管理ルール保持: {managed} · ファイル内の管理ルールをスキップ: {skipped}",
       "importModeMerge": "追加",
       "importModeReplace": "ユーザールールを置換",
-      "importModeHint": "追加は既存ルールを保持します。置換はユーザールールのみを置き換え、パネル管理の API・DNS 許可・バランサールールは常に保持します。"
+      "importModeHint": "追加は既存ルールを保持します。置換はユーザールールのみを置き換え、パネル管理の API・DNS 許可・バランサールールは常に保持します。",
+      "masterRouting": {
+        "title": "マスターパネルからのルール",
+        "desc": "マスターパネルがこれらのルールを送信しました。統計ルールの後、下のほかのルールより先に実行されます。",
+        "removeConfirm": "これらのルールを削除しますか？このパネルを選択したままのマスターは、数分以内に再送信します。",
+        "removed": "マスターのルールを削除しました"
+      },
+      "openvpnImport": {
+        "wireguardProfileDetected": "これは WireGuard の設定のようです。アウトバウンドのプロトコルに WireGuard を選択してください。",
+        "menu": "OpenVPN",
+        "check": "プロファイルを確認",
+        "valid": "プロファイルの検証に成功しました",
+        "invalid": "プロファイルの検証に失敗しました",
+        "inspected": "読み取り可能なディレクティブを確認しました。",
+        "incomplete": "ディレクティブの確認を完了できませんでした。",
+        "truncated": "レポートには最大 256 件のディレクティブが表示されます。",
+        "requestFailed": "プロファイルの確認を完了できませんでした。",
+        "line": "{count} 行目",
+        "review": "プロバイダーのエクスポートでこのディレクティブまたは必要なインラインデータを確認してください。",
+        "ignored": "参考オプションは無視されました。トンネルには適用されません。",
+        "credentials": "OpenVPN 専用のユーザー名とパスワードを別途入力してください。",
+        "replace": "この OpenVPN プロファイルと認証情報を置き換えますか？",
+        "rejected": "拒否",
+        "policyDisabled": "ポリシーによりブロック",
+        "serverName": "サーバー証明書名（任意）",
+        "serverNameHint": "verify-x509-name や IP SAN のない直接 IP リモートを使うプロファイルでのみ必要です。",
+        "invalidServerName": "空白や制御文字を含まない有効なサーバー証明書名を入力してください。"
+      },
+      "openvpnInput": "プロファイル入力",
+      "openvpnPaste": "プロファイルを貼り付け",
+      "openvpnUpload": ".ovpn ファイルを読み込む",
+      "openvpnChooseFile": ".ovpn ファイルを選択またはドロップ",
+      "openvpnProfile": "OpenVPN プロファイル",
+      "openvpnInvalidProfile": "無効なプロファイルです。空でない 128 KiB 以下の UTF-8 .ovpn ファイルを使用してください。",
+      "openvpnInvalidCredentials": "有効なユーザー名とパスワードを両方入力するか、両方を消去してください。",
+      "openvpnDisabled": "無効",
+      "openvpnNotApplied": "未適用",
+      "openvpnConnecting": "接続中",
+      "openvpnConnected": "接続済み",
+      "openvpnReconnecting": "再接続中",
+      "openvpnError": "トンネルエラー",
+      "openvpnReconnect": "OpenVPN を再接続"
     },
     "hosts": {
       "addHost": "ホストを追加",

@@ -2029,7 +2029,7 @@ func unpackBackupBundle(data []byte) ([]byte, map[string][]byte, error) {
 	configs := map[string][]byte{}
 	for {
 		hdr, err := tr.Next()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {

@@ -203,7 +203,7 @@ func xrayCoreVersion() string {
 		if entry.IsDir() || !strings.HasPrefix(entry.Name(), "xray") {
 			continue
 		}
-		out, err := exec.Command(filepath.Join(binDir, entry.Name()), "-version").CombinedOutput()
+		out, err := exec.CommandContext(context.Background(), filepath.Join(binDir, entry.Name()), "-version").CombinedOutput()
 		if err != nil {
 			continue
 		}
@@ -221,7 +221,7 @@ func nginxCoreVersion() string {
 	if err != nil {
 		return ""
 	}
-	out, err := exec.Command(env.Binary, "-v").CombinedOutput()
+	out, err := exec.CommandContext(context.Background(), env.Binary, "-v").CombinedOutput()
 	if err != nil {
 		return ""
 	}
@@ -246,8 +246,8 @@ func (s *OpsService) RestartCore(name string) error {
 		_ = manager.Stop()
 		return manager.EnsureRunning()
 	case "nginx":
-		if err := exec.Command("systemctl", "is-active", "--quiet", "nginx").Run(); err != nil {
-			output, startErr := exec.Command("systemctl", "start", "nginx").CombinedOutput()
+		if err := exec.CommandContext(context.Background(), "systemctl", "is-active", "--quiet", "nginx").Run(); err != nil {
+			output, startErr := exec.CommandContext(context.Background(), "systemctl", "start", "nginx").CombinedOutput()
 			if startErr != nil {
 				return fmt.Errorf("start nginx: %s", strings.TrimSpace(string(output)))
 			}
@@ -270,7 +270,7 @@ func (s *OpsService) StopCore(name string) error {
 	case "sing-box":
 		return singbox.GetManager().Stop()
 	case "nginx":
-		output, err := exec.Command("systemctl", "stop", "nginx").CombinedOutput()
+		output, err := exec.CommandContext(context.Background(), "systemctl", "stop", "nginx").CombinedOutput()
 		if err != nil {
 			return fmt.Errorf("stop nginx: %s", strings.TrimSpace(string(output)))
 		}
@@ -373,15 +373,15 @@ func acmeHome() string {
 }
 
 func nginxActive() bool {
-	return exec.Command("systemctl", "is-active", "--quiet", "nginx").Run() == nil
+	return exec.CommandContext(context.Background(), "systemctl", "is-active", "--quiet", "nginx").Run() == nil
 }
 
 func nginxStop() {
-	_ = exec.Command("systemctl", "stop", "nginx").Run()
+	_ = exec.CommandContext(context.Background(), "systemctl", "stop", "nginx").Run()
 }
 
 func nginxStart() {
-	_ = exec.Command("systemctl", "start", "nginx").Run()
+	_ = exec.CommandContext(context.Background(), "systemctl", "start", "nginx").Run()
 }
 
 func ensureACME(ctx context.Context, email string) (string, string, error) {
@@ -681,7 +681,7 @@ func (s *OpsService) SetCertConfig(config CertConfig) error {
 // RestartCoresForCertificate reloads nginx and restarts sing-box and Xray so
 // every core presents the renewed certificate.
 func (s *OpsService) RestartCoresForCertificate() {
-	_ = exec.Command("systemctl", "reload", "nginx").Run()
+	_ = exec.CommandContext(context.Background(), "systemctl", "reload", "nginx").Run()
 	manager := singbox.GetManager()
 	_ = manager.Stop()
 	_ = manager.EnsureRunning()
@@ -745,7 +745,7 @@ func (s *OpsService) Logs(service string, lines int) ([]string, error) {
 	case "xray":
 		entries := s.serverService.GetLogs(strconv.Itoa(lines), "", "")
 		if len(entries) == 0 {
-			if out, err := exec.Command("journalctl", "-u", "xs-ui", "-n", strconv.Itoa(lines*4), "--no-pager").Output(); err == nil {
+			if out, err := exec.CommandContext(context.Background(), "journalctl", "-u", "xs-ui", "-n", strconv.Itoa(lines*4), "--no-pager").Output(); err == nil {
 				for _, line := range strings.Split(strings.TrimRight(string(out), "\n"), "\n") {
 					if strings.Contains(strings.ToLower(line), "xray") {
 						entries = append(entries, line)
@@ -762,7 +762,7 @@ func (s *OpsService) Logs(service string, lines int) ([]string, error) {
 	case "panel", "sub", "":
 		entries := tailFile(filepath.Join(config.GetLogFolder(), "xs-ui.log"), lines)
 		if len(entries) == 0 {
-			if out, err := exec.Command("journalctl", "-u", "xs-ui", "-n", strconv.Itoa(lines), "--no-pager").Output(); err == nil {
+			if out, err := exec.CommandContext(context.Background(), "journalctl", "-u", "xs-ui", "-n", strconv.Itoa(lines), "--no-pager").Output(); err == nil {
 				entries = strings.Split(strings.TrimRight(string(out), "\n"), "\n")
 			}
 		}
@@ -1027,7 +1027,12 @@ func (s *OpsService) SendAlert(text string) error {
 	}
 	payload, _ := json.Marshal(map[string]string{"text": text})
 	client := &http.Client{Timeout: 10 * time.Second}
-	resp, err := client.Post(url, "application/json", strings.NewReader(string(payload)))
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodPost, url, strings.NewReader(string(payload)))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := client.Do(req)
 	if err != nil {
 		return err
 	}
@@ -1084,7 +1089,12 @@ func (s *OpsService) TestWebhook() error {
 	}
 	payload, _ := json.Marshal(map[string]string{"text": "xs-ui alert test"})
 	client := &http.Client{Timeout: 10 * time.Second}
-	resp, err := client.Post(url, "application/json", strings.NewReader(string(payload)))
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodPost, url, strings.NewReader(string(payload)))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := client.Do(req)
 	if err != nil {
 		return err
 	}
@@ -1183,7 +1193,7 @@ func coreCheck(name, pattern string, running bool) OpsCheck {
 }
 
 func processRunning(pattern string) bool {
-	out, err := exec.Command("ps", "-ef").Output()
+	out, err := exec.CommandContext(context.Background(), "ps", "-ef").Output()
 	if err != nil {
 		return false
 	}

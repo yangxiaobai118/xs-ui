@@ -28,6 +28,7 @@ import type {
 import type { OutboundRow } from './outbounds-tab-types';
 import CountryPill from './CountryPill';
 import TestResultPopover from './TestResultPopover';
+import OpenVPNStatusTag from './OpenVPNStatusTag';
 import {
   effectiveTestMode,
   countryFlag,
@@ -53,6 +54,7 @@ interface OutboundColumnsParams {
   confirmDelete: (idx: number) => void;
   onResetTraffic: (tag: string) => void;
   onTest: (index: number, mode: string) => void;
+  reconnectOpenVPN: (tag: string) => void;
 }
 
 export function useOutboundColumns({
@@ -67,6 +69,7 @@ export function useOutboundColumns({
   confirmDelete,
   onResetTraffic,
   onTest,
+  reconnectOpenVPN,
 }: OutboundColumnsParams): ColumnsType<OutboundRow> {
   const { t, i18n } = useTranslation();
   const [showEgressIp, setShowEgressIp] = useState(false);
@@ -135,6 +138,22 @@ export function useOutboundColumns({
                       ),
                       onClick: () => onResetTraffic(rows[index].tag || ''),
                     },
+                    ...(rows[index].openvpnStatus && rows[index].tag
+                      ? [
+                          {
+                            key: 'openvpn-reconnect',
+                            label: (
+                              <>
+                                <RetweetOutlined aria-hidden /> {t('pages.xray.openvpnReconnect')}
+                              </>
+                            ),
+                            disabled: ['disabled', 'notApplied'].includes(
+                              rows[index].openvpnStatus.state,
+                            ),
+                            onClick: () => reconnectOpenVPN(rows[index].tag || ''),
+                          },
+                        ]
+                      : []),
                     {
                       key: 'del',
                       danger: true,
@@ -170,6 +189,7 @@ export function useOutboundColumns({
             </Tooltip>
             <div className="protocol-line">
               <Tag color="green">{record.protocol}</Tag>
+              {record.openvpnStatus && <OpenVPNStatusTag status={record.openvpnStatus} />}
               {[Protocols.VMess, Protocols.VLESS, Protocols.Trojan, Protocols.Shadowsocks].some(
                 (id) => isOutboundProtocol(record, id),
               ) && (

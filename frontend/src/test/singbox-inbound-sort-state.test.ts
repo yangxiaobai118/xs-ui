@@ -1,8 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  readSingboxInboundSort,
-  writeSingboxInboundSort,
-} from '@/pages/singbox/inboundSortState';
+import { readSingboxInboundSort, writeSingboxInboundSort } from '@/pages/singbox/inboundSortState';
 
 function memoryStorage(): Storage {
   const data = new Map<string, string>();

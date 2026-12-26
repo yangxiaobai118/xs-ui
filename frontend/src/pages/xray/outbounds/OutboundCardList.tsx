@@ -26,6 +26,7 @@ import type {
 import type { OutboundRow } from './outbounds-tab-types';
 import CountryPill from './CountryPill';
 import TestResultPopover from './TestResultPopover';
+import OpenVPNStatusTag from './OpenVPNStatusTag';
 import {
   countryFlag,
   countryName,
@@ -47,6 +48,7 @@ interface OutboundCardListProps {
   onResetTraffic: (tag: string) => void;
   confirmDelete: (idx: number) => void;
   onTest: (index: number, mode: string) => void;
+  reconnectOpenVPN: (tag: string) => void;
 }
 
 export default function OutboundCardList({
@@ -59,6 +61,7 @@ export default function OutboundCardList({
   onResetTraffic,
   confirmDelete,
   onTest,
+  reconnectOpenVPN,
 }: OutboundCardListProps) {
   const { t, i18n } = useTranslation();
   const [showEgressIp, setShowEgressIp] = useState<Record<string, boolean>>({});
@@ -148,6 +151,7 @@ export default function OutboundCardList({
                 <span className="tag-name">{record.tag}</span>
               </Tooltip>
               <Tag color="green">{record.protocol}</Tag>
+              {record.openvpnStatus && <OpenVPNStatusTag status={record.openvpnStatus} />}
               {[Protocols.VMess, Protocols.VLESS, Protocols.Trojan, Protocols.Shadowsocks].includes(
                 record.protocol as never,
               ) && (
@@ -195,6 +199,20 @@ export default function OutboundCardList({
                     ),
                     onClick: () => onResetTraffic(record.tag || ''),
                   },
+                  ...(record.openvpnStatus && record.tag
+                    ? [
+                        {
+                          key: 'openvpn-reconnect',
+                          label: (
+                            <>
+                              <RetweetOutlined aria-hidden /> {t('pages.xray.openvpnReconnect')}
+                            </>
+                          ),
+                          disabled: ['disabled', 'notApplied'].includes(record.openvpnStatus.state),
+                          onClick: () => reconnectOpenVPN(record.tag || ''),
+                        },
+                      ]
+                    : []),
                   {
                     key: 'del',
                     danger: true,

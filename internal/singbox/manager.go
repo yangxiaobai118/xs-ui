@@ -1,6 +1,7 @@
 package singbox
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
@@ -175,7 +176,7 @@ func (m *Manager) startLocked() error {
 	if err != nil {
 		return err
 	}
-	cmd := exec.Command(BinPath(), "run", "-c", ConfigPath())
+	cmd := exec.CommandContext(context.Background(), BinPath(), "run", "-c", ConfigPath())
 	cmd.Stdout = logFile
 	cmd.Stderr = logFile
 	cmd.SysProcAttr = sysProcAttr()
@@ -265,7 +266,7 @@ func (m *Manager) Logs(lines int) ([]string, error) {
 
 // Version asks the installed binary for its version string.
 func Version() (string, error) {
-	out, err := exec.Command(BinPath(), "version").CombinedOutput()
+	out, err := exec.CommandContext(context.Background(), BinPath(), "version").CombinedOutput()
 	if err != nil {
 		return "", fmt.Errorf("sing-box version: %s", strings.TrimSpace(string(out)))
 	}

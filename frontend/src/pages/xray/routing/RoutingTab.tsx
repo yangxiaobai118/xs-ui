@@ -16,6 +16,7 @@ import PromptModal from '@/components/feedback/PromptModal';
 import TextModal from '@/components/feedback/TextModal';
 import { isBalancerLoopbackTag } from '../balancers/balancer-loopback';
 import RoutingBasic from './RoutingBasic';
+import MasterRoutingNotice from './MasterRoutingNotice';
 import RouteTester from './RouteTester';
 import RuleFormModal from './RuleFormModal';
 import type { RoutingRule } from './RuleFormModal';
@@ -354,6 +355,7 @@ export default function RoutingTab({
             ),
             children: (
               <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
+                <MasterRoutingNotice />
                 <Space wrap>
                   <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={openAdd}>
                     {t('pages.xray.Routings')}

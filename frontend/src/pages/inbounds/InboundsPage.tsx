@@ -50,6 +50,7 @@ import { InboundList } from './list';
 import { LazyMount } from '@/components/utility';
 const InboundFormModal = lazy(() => import('./form/InboundFormModal'));
 const CloneInboundModal = lazy(() => import('./CloneInboundModal'));
+const MoveInboundModal = lazy(() => import('./MoveInboundModal'));
 const InboundInfoModal = lazy(() => import('./info/InboundInfoModal'));
 const AttachClientsModal = lazy(() => import('./clients/AttachClientsModal'));
 const AttachExistingClientsModal = lazy(() => import('./clients/AttachExistingClientsModal'));
@@ -57,6 +58,7 @@ const DetachClientsModal = lazy(() => import('./clients/DetachClientsModal'));
 const AddClientsToGroupModal = lazy(() => import('./clients/AddClientsToGroupModal'));
 
 type RowAction =
+  | 'move'
   | 'edit'
   | 'showInfo'
   | 'export'
@@ -79,7 +81,7 @@ interface ClientMatchTarget {
   password?: string;
 }
 
-export default function InboundsPage() {
+export default function InboundsPage({ summaryMode = false }: { summaryMode?: boolean }) {
   const { t } = useTranslation();
   const { isDark, isUltra, antdThemeConfig } = useTheme();
   const { isMobile } = useMediaQuery();
@@ -103,7 +105,7 @@ export default function InboundsPage() {
     hydrateInbound,
     applyTrafficEvent,
     applyClientStatsEvent,
-  } = useInbounds();
+  } = useInbounds(summaryMode);
 
   const [modal, modalContextHolder] = Modal.useModal();
   const [messageApi, messageContextHolder] = message.useMessage();
@@ -177,6 +179,7 @@ export default function InboundsPage() {
 
   const [cloneOpen, setCloneOpen] = useState(false);
   const [cloneSource, setCloneSource] = useState<DBInbound | null>(null);
+  const [moveTarget, setMoveTarget] = useState<DBInbound | null>(null);
 
   const [textOpen, setTextOpen] = useState(false);
   const [textTitle, setTextTitle] = useState('');
@@ -659,6 +662,9 @@ export default function InboundsPage() {
         target = hydrated;
       }
       switch (key) {
+        case 'move':
+          setMoveTarget(target);
+          break;
         case 'edit':
           openEdit(target);
           break;
@@ -901,6 +907,17 @@ export default function InboundsPage() {
             portsInUse={clonePortsInUse}
           />
         </LazyMount>
+
+        {moveTarget && (
+          <LazyMount when>
+            <MoveInboundModal
+              record={moveTarget}
+              nodes={nodesList || []}
+              onMoved={refresh}
+              onClose={() => setMoveTarget(null)}
+            />
+          </LazyMount>
+        )}
 
         <LazyMount when={textOpen}>
           <TextModal

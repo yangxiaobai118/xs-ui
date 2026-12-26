@@ -26,15 +26,26 @@ import {
   Typography,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { PlusOutlined, ReloadOutlined, SearchOutlined, SettingOutlined, SyncOutlined } from '@ant-design/icons';
+import {
+  PlusOutlined,
+  ReloadOutlined,
+  SearchOutlined,
+  SettingOutlined,
+  SyncOutlined,
+} from '@ant-design/icons';
 
 import AppSidebar from '@/layouts/AppSidebar';
+import { selectTagRender } from '@/components/form';
 import { useTheme } from '@/hooks/useTheme';
 import { HttpUtil, SizeFormatter } from '@/utils';
 import { coreVersion } from '@/lib/coreVersion';
 import { usePendingAction } from '@/hooks/usePendingAction';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
-import { readSingboxInboundSort, writeSingboxInboundSort, type SingboxInboundSortState } from './inboundSortState';
+import {
+  readSingboxInboundSort,
+  writeSingboxInboundSort,
+  type SingboxInboundSortState,
+} from './inboundSortState';
 import './SingboxPage.css';
 
 interface ProtocolSpec {
@@ -510,6 +521,7 @@ function InboundForm({
       <Row gutter={12}>
         <Field span={8} label={t('protocol')}>
           <Select
+            aria-label={t('protocol')}
             style={{ width: '100%' }}
             value={draft.protocol}
             options={protocols.map((entry) => ({ value: entry.name, label: entry.name }))}
@@ -518,9 +530,13 @@ function InboundForm({
         </Field>
         <Field span={8} label={t('pages.singbox.tag')}>
           <Space.Compact style={{ width: '100%' }}>
-            <Input value={draft.tag} onChange={(event) => update({ tag: event.target.value })} />
+            <Input
+              aria-label={t('pages.singbox.tag')}
+              value={draft.tag}
+              onChange={(event) => update({ tag: event.target.value })}
+            />
             <Button
-              icon={<SyncOutlined />}
+              icon={<SyncOutlined aria-hidden />}
               title={t('pages.singbox.random')}
               onClick={() => update({ tag: `sb-${randomHex(6)}` })}
             />
@@ -529,12 +545,13 @@ function InboundForm({
         <Field span={4} label={t('pages.singbox.port')}>
           <Space.Compact style={{ width: '100%' }}>
             <InputNumber
+              aria-label={t('pages.singbox.port')}
               style={{ width: '100%' }}
               value={draft.port}
               onChange={(value) => update({ port: Number(value ?? 0) })}
             />
             <Button
-              icon={<SyncOutlined />}
+              icon={<SyncOutlined aria-hidden />}
               title={t('pages.singbox.random')}
               onClick={() => update({ port: 20000 + Math.floor(Math.random() * 40000) })}
             />
@@ -542,6 +559,7 @@ function InboundForm({
         </Field>
         <Field span={4} label={t('pages.singbox.listen')}>
           <Input
+            aria-label={t('pages.singbox.listen')}
             value={draft.listen}
             onChange={(event) => update({ listen: event.target.value })}
           />
@@ -551,12 +569,14 @@ function InboundForm({
       <Row gutter={12}>
         <Field span={8} label={t('pages.singbox.frontDomain')}>
           <Input
+            aria-label={t('pages.singbox.frontDomain')}
             value={draft.frontDomain}
             onChange={(event) => update({ frontDomain: event.target.value })}
           />
         </Field>
         <Field span={8} label="前置端口">
           <InputNumber
+            aria-label="前置端口"
             style={{ width: '100%' }}
             min={0}
             max={65535}
@@ -567,6 +587,7 @@ function InboundForm({
         {layout.transport && (
           <Field span={8} label={t('pages.singbox.network')}>
             <Select
+              aria-label={t('pages.singbox.network')}
               style={{ width: '100%' }}
               value={draft.network}
               options={transports.map((value) => ({ value, label: value }))}
@@ -577,6 +598,7 @@ function InboundForm({
         {layout.security && (
           <Field span={8} label={t('pages.singbox.security')}>
             <Select
+              aria-label={t('pages.singbox.security')}
               style={{ width: '100%' }}
               value={draft.security}
               options={securities.map((value) => ({ value, label: value }))}
@@ -591,6 +613,7 @@ function InboundForm({
             hint={draft.tlsId ? t('pages.singbox.tlsTemplateHint') : undefined}
           >
             <Select
+              aria-label={t('pages.singbox.tls')}
               allowClear
               style={{ width: '100%' }}
               value={draft.tlsId}
@@ -616,6 +639,7 @@ function InboundForm({
         <Row gutter={12}>
           <Field span={8} label="加密方法">
             <Select
+              aria-label="加密方法"
               showSearch
               allowClear
               style={{ width: '100%' }}
@@ -628,6 +652,7 @@ function InboundForm({
           {layout.password && (
             <Field span={8} label={t('pages.singbox.password')}>
               <Input
+                aria-label={t('pages.singbox.password')}
                 value={draft.password}
                 onChange={(event) => update({ password: event.target.value })}
               />
@@ -644,6 +669,7 @@ function InboundForm({
             hint={layout.socksAuth ? SOCKS_AUTH_HINT : undefined}
           >
             <Input
+              aria-label={t('pages.singbox.password')}
               value={draft.password}
               onChange={(event) => update({ password: event.target.value })}
             />
@@ -655,6 +681,7 @@ function InboundForm({
         <Row gutter={12}>
           <Field span={8} label="上行速率（Mbps）">
             <InputNumber
+              aria-label="上行速率（Mbps）"
               min={0}
               style={{ width: '100%' }}
               value={draft.upMbps}
@@ -663,6 +690,7 @@ function InboundForm({
           </Field>
           <Field span={8} label="下行速率（Mbps）">
             <InputNumber
+              aria-label="下行速率（Mbps）"
               min={0}
               style={{ width: '100%' }}
               value={draft.downMbps}
@@ -676,6 +704,7 @@ function InboundForm({
         <Row gutter={12}>
           <Field span={8} label="混淆类型">
             <Select
+              aria-label="混淆类型"
               allowClear
               style={{ width: '100%' }}
               placeholder="salamander"
@@ -686,6 +715,7 @@ function InboundForm({
           </Field>
           <Field span={8} label="混淆密码" hint="填写混淆密码后才会在配置中生成 obfs 段。">
             <Input
+              aria-label="混淆密码"
               value={draft.obfsPassword}
               onChange={(event) => update({ obfsPassword: event.target.value })}
             />
@@ -698,6 +728,7 @@ function InboundForm({
           {layout.congestion && (
             <Field span={8} label="拥塞控制">
               <Select
+                aria-label="拥塞控制"
                 allowClear
                 style={{ width: '100%' }}
                 placeholder="cubic"
@@ -710,6 +741,7 @@ function InboundForm({
           {layout.zeroRtt && (
             <Field span={8} label="0-RTT 握手">
               <Switch
+                aria-label="0-RTT 握手"
                 checked={draft.zeroRtt}
                 onChange={(checked) => update({ zeroRtt: checked })}
               />
@@ -722,6 +754,7 @@ function InboundForm({
         <Row gutter={12}>
           <Field span={4} label="版本">
             <Select
+              aria-label="版本"
               style={{ width: '100%' }}
               placeholder="3"
               value={draft.version || undefined}
@@ -732,6 +765,7 @@ function InboundForm({
           {layout.password && (
             <Field span={8} label={t('pages.singbox.password')}>
               <Input
+                aria-label={t('pages.singbox.password')}
                 value={draft.password}
                 onChange={(event) => update({ password: event.target.value })}
               />
@@ -744,6 +778,7 @@ function InboundForm({
         <Row gutter={12}>
           <Field span={8} label="握手服务器">
             <Input
+              aria-label="握手服务器"
               placeholder="www.bing.com"
               value={draft.handshakeServer}
               onChange={(event) => update({ handshakeServer: event.target.value })}
@@ -751,6 +786,7 @@ function InboundForm({
           </Field>
           <Field span={4} label="握手端口">
             <InputNumber
+              aria-label="握手端口"
               min={1}
               max={65535}
               style={{ width: '100%' }}
@@ -765,9 +801,13 @@ function InboundForm({
         <Row gutter={12}>
           <Field span={8} label={t('pages.singbox.sni')}>
             <Space.Compact style={{ width: '100%' }}>
-              <Input value={draft.sni} onChange={(event) => update({ sni: event.target.value })} />
+              <Input
+                aria-label={t('pages.singbox.sni')}
+                value={draft.sni}
+                onChange={(event) => update({ sni: event.target.value })}
+              />
               <Button
-                icon={<SyncOutlined />}
+                icon={<SyncOutlined aria-hidden />}
                 title={t('pages.singbox.random')}
                 onClick={() => update({ sni: `${randomHex(8)}.com` })}
               />
@@ -775,7 +815,9 @@ function InboundForm({
           </Field>
           <Field span={8} label={t('pages.singbox.alpn')}>
             <Select
+              aria-label={t('pages.singbox.alpn')}
               mode="multiple"
+              tagRender={selectTagRender}
               style={{ width: '100%' }}
               placeholder="h3, h2, http/1.1"
               value={
@@ -797,6 +839,7 @@ function InboundForm({
         <Row gutter={12}>
           <Field span={8} label={t('pages.singbox.certFile')}>
             <Input
+              aria-label={t('pages.singbox.certFile')}
               placeholder={status?.panelCertFile ?? ''}
               value={draft.certFile}
               onChange={(event) => update({ certFile: event.target.value })}
@@ -804,6 +847,7 @@ function InboundForm({
           </Field>
           <Field span={8} label={t('pages.singbox.keyFile')}>
             <Input
+              aria-label={t('pages.singbox.keyFile')}
               placeholder={status?.panelKeyFile ?? ''}
               value={draft.keyFile}
               onChange={(event) => update({ keyFile: event.target.value })}
@@ -830,6 +874,7 @@ function InboundForm({
           <Row gutter={12}>
             <Field span={8} label={t('pages.singbox.realityDest')}>
               <Input
+                aria-label={t('pages.singbox.realityDest')}
                 placeholder="www.bing.com:443"
                 value={draft.realityDest}
                 onChange={(event) => update({ realityDest: event.target.value })}
@@ -838,11 +883,12 @@ function InboundForm({
             <Field span={8} label={t('pages.singbox.realityPrivateKey')}>
               <Space.Compact style={{ width: '100%' }}>
                 <Input
+                  aria-label={t('pages.singbox.realityPrivateKey')}
                   value={draft.realityPrivateKey}
                   onChange={(event) => update({ realityPrivateKey: event.target.value })}
                 />
                 <Button
-                  icon={<SyncOutlined />}
+                  icon={<SyncOutlined aria-hidden />}
                   title={t('pages.singbox.generateKeys')}
                   onClick={onGenerateRealityKeys}
                 />
@@ -851,11 +897,12 @@ function InboundForm({
             <Field span={8} label={t('pages.singbox.realityShortIds')}>
               <Space.Compact style={{ width: '100%' }}>
                 <Input
+                  aria-label={t('pages.singbox.realityShortIds')}
                   value={draft.realityShortIds}
                   onChange={(event) => update({ realityShortIds: event.target.value })}
                 />
                 <Button
-                  icon={<SyncOutlined />}
+                  icon={<SyncOutlined aria-hidden />}
                   title={t('pages.singbox.random')}
                   onClick={() => update({ realityShortIds: randomHex(16) })}
                 />
@@ -864,7 +911,12 @@ function InboundForm({
           </Row>
           <Row gutter={12}>
             <Field span={8} label={t('pages.singbox.realityPublicKey')}>
-              <Input readOnly value={realityPublic} placeholder={t('pages.singbox.generateKeys')} />
+              <Input
+                aria-label={t('pages.singbox.realityPublicKey')}
+                readOnly
+                value={realityPublic}
+                placeholder={t('pages.singbox.generateKeys')}
+              />
             </Field>
           </Row>
         </>
@@ -877,10 +929,15 @@ function InboundForm({
             label={t('path')}
             hint={draft.network === 'grpc' ? 'gRPC 服务名，留空时使用 grpc。' : undefined}
           >
-            <Input value={draft.path} onChange={(event) => update({ path: event.target.value })} />
+            <Input
+              aria-label={t('path')}
+              value={draft.path}
+              onChange={(event) => update({ path: event.target.value })}
+            />
           </Field>
           <Field span={8} label={t('host')}>
             <Input
+              aria-label={t('host')}
               value={draft.hostHeader}
               onChange={(event) => update({ hostHeader: event.target.value })}
             />
@@ -892,6 +949,7 @@ function InboundForm({
         <Row gutter={12}>
           <Field span={8} label="WS Max Early Data">
             <InputNumber
+              aria-label="WS Max Early Data"
               style={{ width: '100%' }}
               min={0}
               value={draft.wsMaxEarlyData}
@@ -900,6 +958,7 @@ function InboundForm({
           </Field>
           <Field span={8} label="WS Early Data Header">
             <Input
+              aria-label="WS Early Data Header"
               value={draft.wsEarlyDataHeader}
               onChange={(event) => update({ wsEarlyDataHeader: event.target.value })}
             />
@@ -910,6 +969,7 @@ function InboundForm({
         <Row gutter={12}>
           <Field span={8} label="gRPC Service Name">
             <Input
+              aria-label="gRPC Service Name"
               value={draft.grpcServiceName}
               onChange={(event) => update({ grpcServiceName: event.target.value })}
             />
@@ -919,6 +979,7 @@ function InboundForm({
       <Row gutter={12}>
         <Field span={8} label="Multiplex">
           <Switch
+            aria-label="Multiplex"
             checked={draft.multiplex}
             onChange={(checked) => update({ multiplex: checked })}
           />
@@ -927,6 +988,7 @@ function InboundForm({
           <>
             <Field span={8} label="Multiplex Protocol">
               <Select
+                aria-label="Multiplex Protocol"
                 style={{ width: '100%' }}
                 value={draft.multiplexProtocol}
                 options={['smux', 'yamux', 'h2mux'].map((value) => ({ value, label: value }))}
@@ -935,6 +997,7 @@ function InboundForm({
             </Field>
             <Field span={8} label="Multiplex Max Streams">
               <InputNumber
+                aria-label="Multiplex Max Streams"
                 style={{ width: '100%' }}
                 min={0}
                 value={draft.multiplexMaxStreams}
@@ -947,16 +1010,22 @@ function InboundForm({
 
       <Row gutter={12}>
         <Field span={6} label={t('pages.singbox.sniff')}>
-          <Switch checked={draft.sniff} onChange={(checked) => update({ sniff: checked })} />
+          <Switch
+            aria-label={t('pages.singbox.sniff')}
+            checked={draft.sniff}
+            onChange={(checked) => update({ sniff: checked })}
+          />
         </Field>
         <Field span={6} label={t('pages.singbox.sniffOverride')}>
           <Switch
+            aria-label={t('pages.singbox.sniffOverride')}
             checked={draft.sniffOverrideDestination}
             onChange={(checked) => update({ sniffOverrideDestination: checked })}
           />
         </Field>
         <Field span={6} label={t('pages.singbox.domainStrategy')}>
           <Select
+            aria-label={t('pages.singbox.domainStrategy')}
             style={{ width: '100%' }}
             allowClear
             value={draft.domainStrategy || undefined}
@@ -969,6 +1038,7 @@ function InboundForm({
         </Field>
         <Field span={6} label="Detour">
           <Input
+            aria-label="Detour"
             value={draft.detour}
             onChange={(event) => update({ detour: event.target.value })}
           />
@@ -978,6 +1048,7 @@ function InboundForm({
         <Row gutter={12}>
           <Field span={12} label={t('pages.singbox.masquerade')}>
             <Input
+              aria-label={t('pages.singbox.masquerade')}
               value={draft.masquerade}
               placeholder="https://example.com"
               onChange={(event) => update({ masquerade: event.target.value })}
@@ -990,6 +1061,7 @@ function InboundForm({
         <Row gutter={12}>
           <Field span={8} label="AnyTLS idle check interval">
             <Input
+              aria-label="AnyTLS idle check interval"
               value={draft.idleCheckInterval}
               placeholder="30s"
               onChange={(event) => update({ idleCheckInterval: event.target.value })}
@@ -997,6 +1069,7 @@ function InboundForm({
           </Field>
           <Field span={8} label="AnyTLS idle timeout">
             <Input
+              aria-label="AnyTLS idle timeout"
               value={draft.idleTimeout}
               placeholder="30s"
               onChange={(event) => update({ idleTimeout: event.target.value })}
@@ -1004,6 +1077,7 @@ function InboundForm({
           </Field>
           <Field span={8} label="AnyTLS min idle session">
             <InputNumber
+              aria-label="AnyTLS min idle session"
               style={{ width: '100%' }}
               min={0}
               value={draft.minIdleSession}
@@ -1016,6 +1090,7 @@ function InboundForm({
         <Row gutter={12}>
           <Field span={8} label="AnyTLS padding">
             <Select
+              aria-label="AnyTLS padding"
               style={{ width: '100%' }}
               allowClear
               value={draft.paddingMode || undefined}
@@ -1030,6 +1105,7 @@ function InboundForm({
           {draft.paddingMode === 'custom' && (
             <Field span={16} label="Padding scheme (JSON array)">
               <Input.TextArea
+                aria-label="Padding scheme (JSON array)"
                 rows={4}
                 value={draft.paddingScheme}
                 placeholder='["stop=8", "0=30-30"]'
@@ -1043,6 +1119,7 @@ function InboundForm({
         <Row gutter={12}>
           <Field span={8} label="TUIC heartbeat">
             <Input
+              aria-label="TUIC heartbeat"
               value={draft.heartbeat}
               placeholder="10s"
               onChange={(event) => update({ heartbeat: event.target.value })}
@@ -1053,6 +1130,7 @@ function InboundForm({
 
       <Typography.Text type="secondary">{t('pages.singbox.settingsJson')}</Typography.Text>
       <Input.TextArea
+        aria-label={t('pages.singbox.settingsJson')}
         rows={4}
         value={draft.settings}
         onChange={(event) => update({ settings: event.target.value })}
@@ -1084,9 +1162,12 @@ export default function SingboxPage() {
   const [protocolFilter, setProtocolFilter] = useState('all');
   const [enableFilter, setEnableFilter] = useState<'all' | 'enabled' | 'disabled'>('all');
   const [selectedRowKeys, setSelectedRowKeys] = useState<number[]>([]);
-  const [sortState, setSortState] = useState<SingboxInboundSortState | null>(readSingboxInboundSort);
+  const [sortState, setSortState] = useState<SingboxInboundSortState | null>(
+    readSingboxInboundSort,
+  );
   const [modal, modalContextHolder] = Modal.useModal();
   const { pending, busy, run, actionState } = usePendingAction();
+  const [messageApi, messageContextHolder] = message.useMessage();
   const pageClass = `singbox-page ${isDark ? 'is-dark' : ''} ${isUltra ? 'is-ultra' : ''}`.trim();
 
   const loadStatus = useCallback(async () => {
@@ -1169,7 +1250,7 @@ export default function SingboxPage() {
       });
       setTlsListOpen(false);
     } catch {
-      message.error(t('pages.ops.actionFailed'));
+      messageApi.error(t('pages.ops.actionFailed'));
     }
   };
 
@@ -1181,7 +1262,7 @@ export default function SingboxPage() {
       tlsForm.certMode === 'path' &&
       (!tlsForm.certFile.trim() || !tlsForm.keyFile.trim())
     ) {
-      message.warning(t('pages.singbox.certMissing'));
+      messageApi.warning(t('pages.singbox.certMissing'));
       return;
     }
     const shortIds = tlsForm.shortIds
@@ -1246,7 +1327,7 @@ export default function SingboxPage() {
         await loadTemplates();
         await loadInbounds();
       } else {
-        message.error(msg.msg ?? t('pages.ops.actionFailed'));
+        messageApi.error(msg.msg ?? t('pages.ops.actionFailed'));
       }
     });
   };
@@ -1278,9 +1359,9 @@ export default function SingboxPage() {
           echKey: msg.obj.key,
           echConfig: msg.obj.config,
         });
-        message.success(t('pages.singbox.generateEchDone'));
+        messageApi.success(t('pages.singbox.generateEchDone'));
       } else {
-        message.error(msg.msg || t('pages.ops.actionFailed'));
+        messageApi.error(msg.msg || t('pages.ops.actionFailed'));
       }
     });
   };
@@ -1303,9 +1384,9 @@ export default function SingboxPage() {
           keyContent: msg.obj.key,
           sni: tlsForm.sni || domain,
         });
-        message.success(t('pages.singbox.selfSignedDone'));
+        messageApi.success(t('pages.singbox.selfSignedDone'));
       } else {
-        message.error(msg.msg || t('pages.ops.actionFailed'));
+        messageApi.error(msg.msg || t('pages.ops.actionFailed'));
       }
     });
   };
@@ -1332,7 +1413,7 @@ export default function SingboxPage() {
     await run(`tls-del-${row.id}`, async () => {
       const msg = await HttpUtil.post(`/panel/api/singbox/tls/del/${row.id}`);
       if (msg.success) await loadTemplates();
-      else message.error(msg.msg ?? t('pages.ops.actionFailed'));
+      else messageApi.error(msg.msg ?? t('pages.ops.actionFailed'));
     });
   };
 
@@ -1346,10 +1427,12 @@ export default function SingboxPage() {
   }, []);
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- page data loads asynchronously
     void reload();
   }, [reload]);
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- client list loads asynchronously
     if (clientInbound) void loadClients(clientInbound.id);
   }, [clientInbound, loadClients]);
 
@@ -1374,7 +1457,7 @@ export default function SingboxPage() {
         await loadInbounds();
         await loadStatus();
       } else {
-        message.error(msg.msg ?? t('pages.ops.actionFailed'));
+        messageApi.error(msg.msg ?? t('pages.ops.actionFailed'));
       }
     });
   };
@@ -1401,6 +1484,7 @@ export default function SingboxPage() {
   };
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- clear selection when filters change
     setSelectedRowKeys([]);
   }, [search, protocolFilter, enableFilter]);
 
@@ -1427,9 +1511,14 @@ export default function SingboxPage() {
       if (protocolFilter !== 'all' && row.protocol !== protocolFilter) return false;
       if (enableFilter !== 'all' && row.enable !== (enableFilter === 'enabled')) return false;
       if (!query) return true;
-      return [row.tag, row.protocol, row.listen, String(row.port), row.frontDomain, tlsNameFor(row)].some(
-        (value) => value.toLowerCase().includes(query),
-      );
+      return [
+        row.tag,
+        row.protocol,
+        row.listen,
+        String(row.port),
+        row.frontDomain,
+        tlsNameFor(row),
+      ].some((value) => value.toLowerCase().includes(query));
     });
   }, [inbounds, search, protocolFilter, enableFilter, tlsNameFor]);
 
@@ -1482,10 +1571,17 @@ export default function SingboxPage() {
   const bulkSetEnable = (enable: boolean) => {
     if (selectedRowKeys.length === 0) return;
     modal.confirm({
-      title: t(enable ? 'pages.singbox.bulkEnableConfirmTitle' : 'pages.singbox.bulkDisableConfirmTitle', {
-        count: selectedRowKeys.length,
-      }),
-      content: t(enable ? 'pages.singbox.bulkEnableConfirmContent' : 'pages.singbox.bulkDisableConfirmContent'),
+      title: t(
+        enable ? 'pages.singbox.bulkEnableConfirmTitle' : 'pages.singbox.bulkDisableConfirmTitle',
+        {
+          count: selectedRowKeys.length,
+        },
+      ),
+      content: t(
+        enable
+          ? 'pages.singbox.bulkEnableConfirmContent'
+          : 'pages.singbox.bulkDisableConfirmContent',
+      ),
       onOk: async () => {
         await run('inbound-bulk-enable', async () => {
           const msg = await HttpUtil.post('/panel/api/singbox/inbounds/bulk/enable', {
@@ -1497,10 +1593,10 @@ export default function SingboxPage() {
             setSelectedRowKeys([]);
             await loadInbounds();
             if (result?.missing?.length) {
-              message.warning(t('pages.singbox.bulkMissing', { count: result.missing.length }));
+              messageApi.warning(t('pages.singbox.bulkMissing', { count: result.missing.length }));
             }
           } else {
-            message.error(msg.msg ?? t('pages.ops.actionFailed'));
+            messageApi.error(msg.msg ?? t('pages.ops.actionFailed'));
           }
         });
       },
@@ -1523,10 +1619,10 @@ export default function SingboxPage() {
             setSelectedRowKeys([]);
             await loadInbounds();
             if (result?.missing?.length) {
-              message.warning(t('pages.singbox.bulkMissing', { count: result.missing.length }));
+              messageApi.warning(t('pages.singbox.bulkMissing', { count: result.missing.length }));
             }
           } else {
-            message.error(msg.msg ?? t('pages.ops.actionFailed'));
+            messageApi.error(msg.msg ?? t('pages.ops.actionFailed'));
           }
         });
       },
@@ -1585,6 +1681,7 @@ export default function SingboxPage() {
       dataIndex: 'enable',
       render: (value: boolean, row) => (
         <Switch
+          aria-label={`${t('enable')} ${row.tag}`}
           checked={value}
           loading={pending === `inbound-toggle-${row.id}`}
           disabled={busy && pending !== `inbound-toggle-${row.id}`}
@@ -1631,6 +1728,7 @@ export default function SingboxPage() {
       dataIndex: 'flow',
       render: (value: string, row: SingboxClient) => (
         <Select
+          aria-label={`${t('pages.inbounds.flow')} ${row.name}`}
           size="small"
           value={value || ''}
           style={{ width: 160 }}
@@ -1700,8 +1798,8 @@ export default function SingboxPage() {
   const coreAction = async (action: 'restart' | 'stop') => {
     await run(action, async () => {
       const msg = await HttpUtil.post(`/panel/api/ops/cores/sing-box/${action}`);
-      if (msg?.success) message.success(t('pages.ops.actionDone'));
-      else message.error(msg?.msg ?? t('pages.ops.actionFailed'));
+      if (msg?.success) messageApi.success(t('pages.ops.actionDone'));
+      else messageApi.error(msg?.msg ?? t('pages.ops.actionFailed'));
       await loadStatus();
     });
   };
@@ -1712,8 +1810,8 @@ export default function SingboxPage() {
         version: installVersion,
         force: false,
       });
-      if (msg?.success) message.success(t('pages.ops.actionDone'));
-      else message.error(msg?.msg ?? t('pages.ops.actionFailed'));
+      if (msg?.success) messageApi.success(t('pages.ops.actionDone'));
+      else messageApi.error(msg?.msg ?? t('pages.ops.actionFailed'));
       await loadStatus();
       await loadInbounds();
     });
@@ -1722,8 +1820,8 @@ export default function SingboxPage() {
   const applyConfig = async () => {
     await run('apply', async () => {
       const msg = await HttpUtil.post('/panel/api/singbox/apply');
-      if (msg?.success) message.success(t('pages.ops.actionDone'));
-      else message.error(msg?.msg ?? t('pages.ops.actionFailed'));
+      if (msg?.success) messageApi.success(t('pages.ops.actionDone'));
+      else messageApi.error(msg?.msg ?? t('pages.ops.actionFailed'));
       await loadStatus();
     });
   };
@@ -1756,315 +1854,329 @@ export default function SingboxPage() {
   return (
     <ConfigProvider theme={antdThemeConfig}>
       {modalContextHolder}
+      {messageContextHolder}
       <Layout className={pageClass}>
         <AppSidebar />
         <Layout className="content-shell">
           <Layout.Content className="content-area">
-          <div className="card-toolbar" style={{ marginBottom: 12 }}>
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                border: '1px solid var(--ant-color-border)',
-                borderRadius: 999,
-                padding: '2px 10px',
-              }}
-            >
+            <div className="card-toolbar" style={{ marginBottom: 12 }}>
               <span
                 style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: '50%',
-                  background: status?.running ? '#52c41a' : '#ff4d4f',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  border: '1px solid var(--ant-color-border)',
+                  borderRadius: 999,
+                  padding: '2px 10px',
                 }}
-              />
-              Sing-box ·{' '}
-              {status?.running ? t('pages.ops.runningState') : t('pages.ops.stoppedState')}
-              {coreVersion(status?.version) ? ` v${coreVersion(status?.version)}` : ''}
-            </span>
-            <Button
-              size="small"
-              {...actionState('restart')}
-              onClick={() => void coreAction('restart')}
-            >
-              {t('pages.ops.restart')}
-            </Button>
-            <Button
-              size="small"
-              danger
-              {...actionState('stop')}
-              onClick={() => void coreAction('stop')}
-            >
-              {t('pages.ops.stop')}
-            </Button>
-          </div>
-          <Card
-            size="small"
-            title={t('menu.singbox')}
-            extra={
-              <Space>
-                <Input
-                  style={{ width: 130 }}
-                  placeholder={t('pages.singbox.version')}
-                  value={installVersion}
-                  onChange={(event) => setInstallVersion(event.target.value)}
+              >
+                <span
+                  style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: '50%',
+                    background: status?.running ? '#52c41a' : '#ff4d4f',
+                  }}
                 />
-                <Button
-                  icon={<ReloadOutlined />}
-                  {...actionState('install')}
-                  onClick={() => void installCore()}
-                >
-                  {t('install')}
-                </Button>
-                <Button
-                  icon={<SettingOutlined />}
-                  {...actionState('apply')}
-                  onClick={() => void applyConfig()}
-                >
-                  {t('pages.singbox.apply')}
-                </Button>
-                <Button {...actionState('config')} onClick={() => void openConfig()}>
-                  {t('pages.singbox.config')}
-                </Button>
-                <Button {...actionState('logs')} onClick={() => void openLogs()}>
-                  {t('pages.singbox.logs')}
-                </Button>
-              </Space>
-            }
-          >
-            <Spin
-              aria-live="off"
-              spinning={!fetched || busy}
-              delay={200}
-              description={t('loading')}
-              size="large"
+                Sing-box ·{' '}
+                {status?.running ? t('pages.ops.runningState') : t('pages.ops.stoppedState')}
+                {coreVersion(status?.version) ? ` v${coreVersion(status?.version)}` : ''}
+              </span>
+              <Button
+                size="small"
+                {...actionState('restart')}
+                onClick={() => void coreAction('restart')}
+              >
+                {t('pages.ops.restart')}
+              </Button>
+              <Button
+                size="small"
+                danger
+                {...actionState('stop')}
+                onClick={() => void coreAction('stop')}
+              >
+                {t('pages.ops.stop')}
+              </Button>
+            </div>
+            <Card
+              size="small"
+              title={t('menu.singbox')}
+              extra={
+                <Space>
+                  <Input
+                    aria-label={t('pages.singbox.version')}
+                    style={{ width: 130 }}
+                    placeholder={t('pages.singbox.version')}
+                    value={installVersion}
+                    onChange={(event) => setInstallVersion(event.target.value)}
+                  />
+                  <Button
+                    icon={<ReloadOutlined aria-hidden />}
+                    {...actionState('install')}
+                    onClick={() => void installCore()}
+                  >
+                    {t('install')}
+                  </Button>
+                  <Button
+                    icon={<SettingOutlined aria-hidden />}
+                    {...actionState('apply')}
+                    onClick={() => void applyConfig()}
+                  >
+                    {t('pages.singbox.apply')}
+                  </Button>
+                  <Button {...actionState('config')} onClick={() => void openConfig()}>
+                    {t('pages.singbox.config')}
+                  </Button>
+                  <Button {...actionState('logs')} onClick={() => void openLogs()}>
+                    {t('pages.singbox.logs')}
+                  </Button>
+                </Space>
+              }
             >
-              {!fetched ? (
-                <div className="loading-spacer" />
-              ) : loadFailed ? (
-                <Result
-                  status="error"
-                  title={t('somethingWentWrong')}
-                  extra={
-                    <Button
-                      type="primary"
-                      {...actionState('reload')}
-                      onClick={() => void run('reload', reload)}
-                    >
-                      {t('refresh')}
-                    </Button>
-                  }
-                />
-              ) : (
-                <>
-                  {status && (
-                    <Alert
-                      style={{ marginBottom: 16 }}
-                      type={status.running ? 'success' : 'warning'}
-                      showIcon
-                      message={
-                        status.running
-                          ? `${t('pages.singbox.running')} · ${status.version || 'sing-box'} · pid ${status.pid}`
-                          : status.installed
-                            ? status.configured === false
-                              ? t('pages.singbox.configMissing')
-                              : t('pages.singbox.stopped')
-                            : t('pages.singbox.notInstalled')
-                      }
-                      description={
-                        <Space direction="vertical" size={0}>
-                          <Typography.Text type="secondary">{status.configPath}</Typography.Text>
-                          {status.lastError && (
-                            <Typography.Text type="danger">{status.lastError}</Typography.Text>
-                          )}
-                        </Space>
-                      }
-                    />
-                  )}
-                  <div className="card-toolbar" style={{ marginBottom: 12 }}>
-                    <Button
-                      type="primary"
-                      icon={<PlusOutlined />}
-                      onClick={() => setDraft(emptyDraft())}
-                    >
-                      {t('pages.singbox.addInbound')}
-                    </Button>
-                    <Button icon={<SettingOutlined />} onClick={() => setTlsListOpen(true)}>
-                      {t('pages.singbox.tls')}
-                    </Button>
-                    <Input
-                      allowClear
-                      prefix={<SearchOutlined aria-hidden />}
-                      placeholder={t('search')}
-                      value={search}
-                      onChange={(event) => setSearch(event.target.value)}
-                      style={{ maxWidth: isMobile ? 140 : 220 }}
-                      aria-label={t('search')}
-                    />
-                    <Select
-                      value={protocolFilter}
-                      onChange={setProtocolFilter}
-                      style={{ minWidth: isMobile ? 100 : 140 }}
-                      aria-label={t('pages.singbox.protocolFilter')}
-                      options={[
-                        { value: 'all', label: t('pages.singbox.allProtocols') },
-                        ...protocolFilterOptions.map((name) => ({ value: name, label: name })),
-                      ]}
-                    />
-                    <Select
-                      value={enableFilter}
-                      onChange={(value) => setEnableFilter(value)}
-                      style={{ minWidth: isMobile ? 100 : 130 }}
-                      aria-label={t('pages.singbox.enableFilter')}
-                      options={[
-                        { value: 'all', label: t('pages.singbox.allStatuses') },
-                        { value: 'enabled', label: t('enable') },
-                        { value: 'disabled', label: t('pages.singbox.disabled') },
-                      ]}
-                    />
-                    {sortState !== null && (
+              <Spin
+                aria-live="off"
+                spinning={!fetched || busy}
+                delay={200}
+                description={t('loading')}
+                size="large"
+              >
+                {!fetched ? (
+                  <div className="loading-spacer" />
+                ) : loadFailed ? (
+                  <Result
+                    status="error"
+                    title={t('somethingWentWrong')}
+                    extra={
                       <Button
-                        size="small"
-                        icon={<ReloadOutlined aria-hidden />}
-                        onClick={resetSort}
+                        type="primary"
+                        {...actionState('reload')}
+                        onClick={() => void run('reload', reload)}
                       >
-                        {t('pages.inbounds.resetSortOrder')}
+                        {t('refresh')}
                       </Button>
-                    )}
-                    {selectedRowKeys.length > 0 && (
-                      <>
-                        <Tag color="blue" style={{ marginInlineEnd: 0 }}>
-                          {t('pages.inbounds.selectedCount', { count: selectedRowKeys.length })}
-                        </Tag>
-                        <Button
-                          size="small"
-                          {...actionState('inbound-bulk-enable')}
-                          onClick={() => bulkSetEnable(true)}
-                        >
-                          {t('pages.singbox.bulkEnable')}
-                        </Button>
-                        <Button
-                          size="small"
-                          {...actionState('inbound-bulk-enable')}
-                          onClick={() => bulkSetEnable(false)}
-                        >
-                          {t('pages.singbox.bulkDisable')}
-                        </Button>
-                        <Button
-                          size="small"
-                          danger
-                          {...actionState('inbound-bulk-del')}
-                          onClick={bulkDelete}
-                        >
-                          {t('pages.singbox.bulkDelete')}
-                        </Button>
-                      </>
-                    )}
-                  </div>
-                  {isMobile ? (
-                    <div className="inbound-cards">
-                      {visibleInbounds.length === 0 ? (
-                        <div className="card-empty">{t('noData')}</div>
-                      ) : (
-                        <>
-                          <div className="card-bulk-bar">
-                            <Checkbox
-                              checked={allSelected}
-                              indeterminate={someSelected}
-                              onChange={(event) => selectAll(event.target.checked)}
-                            >
-                              {t('pages.inbounds.selectAll')}
-                            </Checkbox>
-                            {selectedRowKeys.length > 0 && (
-                              <span className="bulk-count">{selectedRowKeys.length}</span>
+                    }
+                  />
+                ) : (
+                  <>
+                    {status && (
+                      <Alert
+                        style={{ marginBottom: 16 }}
+                        type={status.running ? 'success' : 'warning'}
+                        showIcon
+                        message={
+                          status.running
+                            ? `${t('pages.singbox.running')} · ${status.version || 'sing-box'} · pid ${status.pid}`
+                            : status.installed
+                              ? status.configured === false
+                                ? t('pages.singbox.configMissing')
+                                : t('pages.singbox.stopped')
+                              : t('pages.singbox.notInstalled')
+                        }
+                        description={
+                          <Space direction="vertical" size={0}>
+                            <Typography.Text type="secondary">{status.configPath}</Typography.Text>
+                            {status.lastError && (
+                              <Typography.Text type="danger">{status.lastError}</Typography.Text>
                             )}
-                          </div>
-                          {sortedInbounds.map((row) => (
-                            <div
-                              className={`inbound-card${selectedRowKeys.includes(row.id) ? ' is-selected' : ''}`}
-                              key={row.id}
-                            >
-                              <div className="card-head">
-                                <Checkbox
-                                  checked={selectedRowKeys.includes(row.id)}
-                                  onChange={(event) =>
-                                    setSelectedRowKeys((current) =>
-                                      event.target.checked
-                                        ? [...current, row.id]
-                                        : current.filter((id) => id !== row.id),
-                                    )
-                                  }
-                                />
-                                <span className="card-id">#{row.id}</span>
-                                <span className="tag-name">
-                                  <span className="inbound-remark">{row.tag}</span>
-                                </span>
-                                <div className="card-actions">
-                                  <Switch
-                                    checked={row.enable}
-                                    loading={pending === `inbound-toggle-${row.id}`}
-                                    disabled={busy && pending !== `inbound-toggle-${row.id}`}
-                                    onChange={(checked) => void toggleInbound(row, checked)}
-                                  />
-                                </div>
-                              </div>
-                              <div className="singbox-inbound-meta">
-                                <Tag>{row.protocol}</Tag>
-                                <span>{`${row.listen || '0.0.0.0'}:${row.port}`}</span>
-                                <span>{row.frontDomain || '—'}</span>
-                                <span>{tlsNameFor(row) || '—'}</span>
-                                <span>↑ {SizeFormatter.sizeFormat(row.up)} / ↓ {SizeFormatter.sizeFormat(row.down)}</span>
-                                <span>{t('clients')}: {row.clientCount}</span>
-                              </div>
-                              <div className="singbox-inbound-actions">
-                                <Button size="small" onClick={() => setClientInbound(row)}>
-                                  {t('clients')}
-                                </Button>
-                                <Button size="small" onClick={() => setDraft({ ...emptyDraft(), ...row })}>
-                                  {t('edit')}
-                                </Button>
-                                <Button
-                                  size="small"
-                                  danger
-                                  {...actionState(`inbound-del-${row.id}`)}
-                                  onClick={() => void removeInbound(row)}
-                                >
-                                  {t('delete')}
-                                </Button>
-                              </div>
-                            </div>
-                          ))}
+                          </Space>
+                        }
+                      />
+                    )}
+                    <div className="card-toolbar" style={{ marginBottom: 12 }}>
+                      <Button
+                        type="primary"
+                        icon={<PlusOutlined aria-hidden />}
+                        onClick={() => setDraft(emptyDraft())}
+                      >
+                        {t('pages.singbox.addInbound')}
+                      </Button>
+                      <Button
+                        icon={<SettingOutlined aria-hidden />}
+                        onClick={() => setTlsListOpen(true)}
+                      >
+                        {t('pages.singbox.tls')}
+                      </Button>
+                      <Input
+                        allowClear
+                        prefix={<SearchOutlined aria-hidden />}
+                        placeholder={t('search')}
+                        value={search}
+                        onChange={(event) => setSearch(event.target.value)}
+                        style={{ maxWidth: isMobile ? 140 : 220 }}
+                        aria-label={t('search')}
+                      />
+                      <Select
+                        value={protocolFilter}
+                        onChange={setProtocolFilter}
+                        style={{ minWidth: isMobile ? 100 : 140 }}
+                        aria-label={t('pages.singbox.protocolFilter')}
+                        options={[
+                          { value: 'all', label: t('pages.singbox.allProtocols') },
+                          ...protocolFilterOptions.map((name) => ({ value: name, label: name })),
+                        ]}
+                      />
+                      <Select
+                        value={enableFilter}
+                        onChange={(value) => setEnableFilter(value)}
+                        style={{ minWidth: isMobile ? 100 : 130 }}
+                        aria-label={t('pages.singbox.enableFilter')}
+                        options={[
+                          { value: 'all', label: t('pages.singbox.allStatuses') },
+                          { value: 'enabled', label: t('enable') },
+                          { value: 'disabled', label: t('pages.singbox.disabled') },
+                        ]}
+                      />
+                      {sortState !== null && (
+                        <Button
+                          size="small"
+                          icon={<ReloadOutlined aria-hidden />}
+                          onClick={resetSort}
+                        >
+                          {t('pages.inbounds.resetSortOrder')}
+                        </Button>
+                      )}
+                      {selectedRowKeys.length > 0 && (
+                        <>
+                          <Tag color="blue" style={{ marginInlineEnd: 0 }}>
+                            {t('pages.inbounds.selectedCount', { count: selectedRowKeys.length })}
+                          </Tag>
+                          <Button
+                            size="small"
+                            {...actionState('inbound-bulk-enable')}
+                            onClick={() => bulkSetEnable(true)}
+                          >
+                            {t('pages.singbox.bulkEnable')}
+                          </Button>
+                          <Button
+                            size="small"
+                            {...actionState('inbound-bulk-enable')}
+                            onClick={() => bulkSetEnable(false)}
+                          >
+                            {t('pages.singbox.bulkDisable')}
+                          </Button>
+                          <Button
+                            size="small"
+                            danger
+                            {...actionState('inbound-bulk-del')}
+                            onClick={bulkDelete}
+                          >
+                            {t('pages.singbox.bulkDelete')}
+                          </Button>
                         </>
                       )}
                     </div>
-                  ) : (
-                    <Table
-                      rowKey="id"
-                      size="small"
-                      columns={tableColumns}
-                      dataSource={visibleInbounds}
-                      rowSelection={{
-                        selectedRowKeys,
-                        onChange: (keys) => setSelectedRowKeys(keys.map(Number)),
-                      }}
-                      onChange={(_pagination, _filters, sorter, extra) => {
-                        if (extra.action !== 'sort') return;
-                        const one = Array.isArray(sorter) ? sorter[0] : sorter;
-                        const next =
-                          one?.order && one.columnKey != null
-                            ? { columnKey: String(one.columnKey), order: one.order }
-                            : null;
-                        setSortState(next);
-                        writeSingboxInboundSort(next);
-                      }}
-                      pagination={false}
-                    />
-                  )}
-                </>
-              )}
-            </Spin>
-          </Card>
+                    {isMobile ? (
+                      <div className="inbound-cards">
+                        {visibleInbounds.length === 0 ? (
+                          <div className="card-empty">{t('noData')}</div>
+                        ) : (
+                          <>
+                            <div className="card-bulk-bar">
+                              <Checkbox
+                                checked={allSelected}
+                                indeterminate={someSelected}
+                                onChange={(event) => selectAll(event.target.checked)}
+                              >
+                                {t('pages.inbounds.selectAll')}
+                              </Checkbox>
+                              {selectedRowKeys.length > 0 && (
+                                <span className="bulk-count">{selectedRowKeys.length}</span>
+                              )}
+                            </div>
+                            {sortedInbounds.map((row) => (
+                              <div
+                                className={`inbound-card${selectedRowKeys.includes(row.id) ? ' is-selected' : ''}`}
+                                key={row.id}
+                              >
+                                <div className="card-head">
+                                  <Checkbox
+                                    checked={selectedRowKeys.includes(row.id)}
+                                    onChange={(event) =>
+                                      setSelectedRowKeys((current) =>
+                                        event.target.checked
+                                          ? [...current, row.id]
+                                          : current.filter((id) => id !== row.id),
+                                      )
+                                    }
+                                  />
+                                  <span className="card-id">#{row.id}</span>
+                                  <span className="tag-name">
+                                    <span className="inbound-remark">{row.tag}</span>
+                                  </span>
+                                  <div className="card-actions">
+                                    <Switch
+                                      aria-label={`${t('enable')} ${row.tag}`}
+                                      checked={row.enable}
+                                      loading={pending === `inbound-toggle-${row.id}`}
+                                      disabled={busy && pending !== `inbound-toggle-${row.id}`}
+                                      onChange={(checked) => void toggleInbound(row, checked)}
+                                    />
+                                  </div>
+                                </div>
+                                <div className="singbox-inbound-meta">
+                                  <Tag>{row.protocol}</Tag>
+                                  <span>{`${row.listen || '0.0.0.0'}:${row.port}`}</span>
+                                  <span>{row.frontDomain || '—'}</span>
+                                  <span>{tlsNameFor(row) || '—'}</span>
+                                  <span>
+                                    ↑ {SizeFormatter.sizeFormat(row.up)} / ↓{' '}
+                                    {SizeFormatter.sizeFormat(row.down)}
+                                  </span>
+                                  <span>
+                                    {t('clients')}: {row.clientCount}
+                                  </span>
+                                </div>
+                                <div className="singbox-inbound-actions">
+                                  <Button size="small" onClick={() => setClientInbound(row)}>
+                                    {t('clients')}
+                                  </Button>
+                                  <Button
+                                    size="small"
+                                    onClick={() => setDraft({ ...emptyDraft(), ...row })}
+                                  >
+                                    {t('edit')}
+                                  </Button>
+                                  <Button
+                                    size="small"
+                                    danger
+                                    {...actionState(`inbound-del-${row.id}`)}
+                                    onClick={() => void removeInbound(row)}
+                                  >
+                                    {t('delete')}
+                                  </Button>
+                                </div>
+                              </div>
+                            ))}
+                          </>
+                        )}
+                      </div>
+                    ) : (
+                      <Table
+                        rowKey="id"
+                        size="small"
+                        columns={tableColumns}
+                        dataSource={visibleInbounds}
+                        rowSelection={{
+                          selectedRowKeys,
+                          onChange: (keys) => setSelectedRowKeys(keys.map(Number)),
+                        }}
+                        onChange={(_pagination, _filters, sorter, extra) => {
+                          if (extra.action !== 'sort') return;
+                          const one = Array.isArray(sorter) ? sorter[0] : sorter;
+                          const next =
+                            one?.order && one.columnKey != null
+                              ? { columnKey: String(one.columnKey), order: one.order }
+                              : null;
+                          setSortState(next);
+                          writeSingboxInboundSort(next);
+                        }}
+                        pagination={false}
+                      />
+                    )}
+                  </>
+                )}
+              </Spin>
+            </Card>
           </Layout.Content>
         </Layout>
       </Layout>
@@ -2118,7 +2230,12 @@ export default function SingboxPage() {
         footer={null}
         onCancel={() => setConfigText(null)}
       >
-        <Input.TextArea rows={24} value={configText ?? ''} readOnly />
+        <Input.TextArea
+          aria-label={t('pages.singbox.config')}
+          rows={24}
+          value={configText ?? ''}
+          readOnly
+        />
       </Modal>
 
       <Modal
@@ -2128,7 +2245,12 @@ export default function SingboxPage() {
         footer={null}
         onCancel={() => setLogs(null)}
       >
-        <Input.TextArea rows={24} value={(logs ?? []).join('\n')} readOnly />
+        <Input.TextArea
+          aria-label={t('pages.singbox.logs')}
+          rows={24}
+          value={(logs ?? []).join('\n')}
+          readOnly
+        />
       </Modal>
       <Modal
         open={tlsListOpen}
@@ -2138,7 +2260,7 @@ export default function SingboxPage() {
         onCancel={() => setTlsListOpen(false)}
       >
         <Space direction="vertical" style={{ width: '100%' }}>
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => openTemplate()}>
+          <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={() => openTemplate()}>
             {t('pages.singbox.addInbound')}
           </Button>
           <Table
@@ -2185,6 +2307,7 @@ export default function SingboxPage() {
         {tlsForm && (
           <Space direction="vertical" style={{ width: '100%' }}>
             <Input
+              aria-label={t('pages.singbox.name')}
               placeholder={t('pages.singbox.name')}
               value={tlsForm.name}
               onChange={(event) => setTlsForm({ ...tlsForm, name: event.target.value })}
@@ -2200,6 +2323,7 @@ export default function SingboxPage() {
                     <Space direction="vertical" style={{ width: '100%' }}>
                       <Space.Compact style={{ width: '100%' }}>
                         <Input
+                          aria-label={t('pages.singbox.sni')}
                           placeholder={t('pages.singbox.sni')}
                           value={tlsForm.sni}
                           onChange={(event) => setTlsForm({ ...tlsForm, sni: event.target.value })}
@@ -2207,7 +2331,9 @@ export default function SingboxPage() {
                         <Button onClick={randomSni}>{t('pages.singbox.randomSni')}</Button>
                       </Space.Compact>
                       <Select
+                        aria-label={t('pages.singbox.alpn')}
                         mode="multiple"
+                        tagRender={selectTagRender}
                         style={{ width: '100%' }}
                         placeholder={t('pages.singbox.alpn')}
                         value={tlsForm.alpn}
@@ -2215,6 +2341,7 @@ export default function SingboxPage() {
                         onChange={(values) => setTlsForm({ ...tlsForm, alpn: values })}
                       />
                       <Select
+                        aria-label="Certificate source"
                         style={{ width: '100%' }}
                         value={
                           tlsForm.certMode === 'content'
@@ -2236,7 +2363,7 @@ export default function SingboxPage() {
                         onChange={(value) => {
                           if (value === 'panel') {
                             if (!status?.panelCertFile) {
-                              message.warning(t('pages.singbox.noPanelCert'));
+                              messageApi.warning(t('pages.singbox.noPanelCert'));
                               return;
                             }
                             setTlsForm({
@@ -2263,6 +2390,7 @@ export default function SingboxPage() {
                       {tlsForm.certMode === 'path' ? (
                         <>
                           <Input
+                            aria-label={t('pages.singbox.certFile')}
                             placeholder={t('pages.singbox.certFile')}
                             value={tlsForm.certFile}
                             onChange={(event) =>
@@ -2270,6 +2398,7 @@ export default function SingboxPage() {
                             }
                           />
                           <Input
+                            aria-label={t('pages.singbox.keyFile')}
                             placeholder={t('pages.singbox.keyFile')}
                             value={tlsForm.keyFile}
                             onChange={(event) =>
@@ -2292,6 +2421,7 @@ export default function SingboxPage() {
                       ) : (
                         <>
                           <Input.TextArea
+                            aria-label={t('pages.singbox.certContent')}
                             rows={4}
                             placeholder={t('pages.singbox.certContent')}
                             value={tlsForm.certContent}
@@ -2300,6 +2430,7 @@ export default function SingboxPage() {
                             }
                           />
                           <Input.TextArea
+                            aria-label={t('pages.singbox.keyContent')}
                             rows={4}
                             placeholder={t('pages.singbox.keyContent')}
                             value={tlsForm.keyContent}
@@ -2325,6 +2456,7 @@ export default function SingboxPage() {
                               <Space direction="vertical" style={{ width: '100%' }}>
                                 <Space>
                                   <Switch
+                                    aria-label={t('pages.singbox.disableSni')}
                                     checked={tlsForm.disableSni}
                                     onChange={(checked) =>
                                       setTlsForm({ ...tlsForm, disableSni: checked })
@@ -2334,6 +2466,7 @@ export default function SingboxPage() {
                                 </Space>
                                 <Space>
                                   <Switch
+                                    aria-label={t('pages.singbox.allowInsecure')}
                                     checked={tlsForm.allowInsecure}
                                     onChange={(checked) =>
                                       setTlsForm({ ...tlsForm, allowInsecure: checked })
@@ -2345,6 +2478,7 @@ export default function SingboxPage() {
                                 </Space>
                                 <Space>
                                   <Switch
+                                    aria-label={t('pages.singbox.ech')}
                                     checked={tlsForm.echEnabled}
                                     onChange={(checked) =>
                                       setTlsForm({ ...tlsForm, echEnabled: checked })
@@ -2357,6 +2491,7 @@ export default function SingboxPage() {
                                     {t('pages.singbox.tlsMinVersion')}
                                   </Typography.Text>
                                   <Select
+                                    aria-label={t('pages.singbox.tlsMinVersion')}
                                     style={{ width: 120 }}
                                     value={tlsForm.minVersion}
                                     options={['1.0', '1.1', '1.2', '1.3'].map((value) => ({
@@ -2373,6 +2508,7 @@ export default function SingboxPage() {
                                     {t('pages.singbox.tlsMaxVersion')}
                                   </Typography.Text>
                                   <Select
+                                    aria-label={t('pages.singbox.tlsMaxVersion')}
                                     style={{ width: 120 }}
                                     value={tlsForm.maxVersion}
                                     options={['1.0', '1.1', '1.2', '1.3'].map((value) => ({
@@ -2389,7 +2525,9 @@ export default function SingboxPage() {
                                     {t('pages.singbox.cipherSuites')}
                                   </Typography.Text>
                                   <Select
+                                    aria-label={t('pages.singbox.cipherSuites')}
                                     mode="multiple"
+                                    tagRender={selectTagRender}
                                     style={{ width: '100%' }}
                                     value={tlsForm.cipherSuites}
                                     options={[
@@ -2410,6 +2548,7 @@ export default function SingboxPage() {
                                     {t('pages.singbox.fingerprint')}
                                   </Typography.Text>
                                   <Select
+                                    aria-label={t('pages.singbox.fingerprint')}
                                     style={{ width: 160 }}
                                     value={tlsForm.fingerprint}
                                     options={['chrome', 'firefox', 'safari', 'edge', 'random'].map(
@@ -2426,6 +2565,7 @@ export default function SingboxPage() {
                                 {tlsForm.echEnabled && (
                                   <>
                                     <Input.TextArea
+                                      aria-label={t('pages.singbox.echServerKey')}
                                       rows={3}
                                       placeholder={t('pages.singbox.echServerKey')}
                                       value={tlsForm.echKey}
@@ -2434,6 +2574,7 @@ export default function SingboxPage() {
                                       }
                                     />
                                     <Input.TextArea
+                                      aria-label={t('pages.singbox.echClientConfig')}
                                       rows={3}
                                       placeholder={t('pages.singbox.echClientConfig')}
                                       value={tlsForm.echConfig}
@@ -2463,12 +2604,14 @@ export default function SingboxPage() {
                   children: (
                     <Space direction="vertical" style={{ width: '100%' }}>
                       <Input
+                        aria-label={t('pages.singbox.sni')}
                         placeholder={t('pages.singbox.sni')}
                         value={tlsForm.sni}
                         onChange={(event) => setTlsForm({ ...tlsForm, sni: event.target.value })}
                       />
                       <Space.Compact style={{ width: '100%' }}>
                         <Input
+                          aria-label={t('pages.singbox.realityDest')}
                           placeholder={t('pages.singbox.realityDest')}
                           value={tlsForm.handshakeServer}
                           onChange={(event) =>
@@ -2476,6 +2619,7 @@ export default function SingboxPage() {
                           }
                         />
                         <InputNumber
+                          aria-label="Handshake port"
                           style={{ width: 120 }}
                           value={tlsForm.handshakePort}
                           onChange={(value) =>
@@ -2485,6 +2629,7 @@ export default function SingboxPage() {
                       </Space.Compact>
                       <Space.Compact style={{ width: '100%' }}>
                         <Input
+                          aria-label={t('pages.singbox.realityPrivateKey')}
                           placeholder={t('pages.singbox.realityPrivateKey')}
                           value={tlsForm.privateKey}
                           onChange={(event) =>
@@ -2492,18 +2637,20 @@ export default function SingboxPage() {
                           }
                         />
                         <Button
-                          icon={<SyncOutlined />}
+                          icon={<SyncOutlined aria-hidden />}
                           {...actionState('tls-reality-keys')}
                           onClick={() => void generateTLSRealityKeys()}
                         />
                       </Space.Compact>
                       <Input
+                        aria-label={t('pages.singbox.realityPublicKey')}
                         readOnly
                         placeholder={t('pages.singbox.realityPublicKey')}
                         value={tlsForm.publicKey}
                       />
                       <Space.Compact style={{ width: '100%' }}>
                         <Input
+                          aria-label={t('pages.singbox.realityShortIds')}
                           placeholder={t('pages.singbox.realityShortIds')}
                           value={tlsForm.shortIds}
                           onChange={(event) =>
@@ -2511,11 +2658,12 @@ export default function SingboxPage() {
                           }
                         />
                         <Button
-                          icon={<SyncOutlined />}
+                          icon={<SyncOutlined aria-hidden />}
                           onClick={() => setTlsForm({ ...tlsForm, shortIds: randomHex(16) })}
                         />
                       </Space.Compact>
                       <Select
+                        aria-label={t('pages.singbox.fingerprint')}
                         style={{ width: '100%' }}
                         value={tlsForm.fingerprint}
                         options={['chrome', 'firefox', 'safari', 'edge', 'random'].map((value) => ({

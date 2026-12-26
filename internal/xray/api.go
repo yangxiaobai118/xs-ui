@@ -233,11 +233,16 @@ func (x *XrayAPI) AddInbound(inbound []byte) error {
 
 // DelInbound removes an inbound configuration from the Xray core by tag.
 func (x *XrayAPI) DelInbound(tag string) error {
+	return x.DelInboundContext(context.Background(), tag)
+}
+
+// DelInboundContext removes an inbound while respecting the caller's deadline.
+func (x *XrayAPI) DelInboundContext(ctx context.Context, tag string) error {
 	if x.HandlerServiceClient == nil {
 		return common.NewError("xray HandlerServiceClient is not initialized")
 	}
 	client := *x.HandlerServiceClient
-	ctx, cancel := context.WithTimeout(context.Background(), handlerRPCTimeout)
+	ctx, cancel := context.WithTimeout(ctx, handlerRPCTimeout)
 	defer cancel()
 	_, err := client.RemoveInbound(ctx, &command.RemoveInboundRequest{
 		Tag: tag,
@@ -289,6 +294,16 @@ func ValidateOutboundConfig(outbound []byte) (err error) {
 		return err
 	}
 	return validateHandlerSettings(built.ProxySettings)
+}
+
+// ValidateXMCMask builds the xmc mask settings through the core's loader.
+func ValidateXMCMask(settings []byte) error {
+	mask := new(conf.XMC)
+	if err := json.Unmarshal(settings, mask); err != nil {
+		return err
+	}
+	_, err := mask.Build()
+	return err
 }
 
 // ValidateTunWfpBlockLeak runs the core's own check of a TUN inbound's autoSystemWfpBlockLeak,

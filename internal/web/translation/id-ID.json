@@ -869,7 +869,33 @@
       "changeIdLoopbackRefs": "{count} outbound loopback lokal saat ini merujuk ke ID ini.",
       "changeIdReasonTooLong": "melebihi {max} byte UTF-8",
       "changeIdReasonInUse": "sudah digunakan oleh inbound lain atau templat Xray",
-      "changeIdCheckFailed": "Tidak dapat memeriksa ID baru: {reason}"
+      "changeIdCheckFailed": "Tidak dapat memeriksa ID baru: {reason}",
+      "move": {
+        "reservationExpired": "Panel dimulai ulang setelah pemindahan dicadangkan. Batalkan reservasi dan buat pratinjau baru sebelum memulai.",
+        "safeAbort": "Batalkan pemindahan dengan aman",
+        "aborting": "Pembatalan tertunda. Ulangi pembatalan aman untuk melepas reservasi; jangan hapus salinan sementara secara manual.",
+        "title": "Pindahkan ke node lain",
+        "destination": "Tujuan",
+        "master": "Master",
+        "source": "Sumber",
+        "endpoint": "Perubahan endpoint",
+        "policy": "Inbound dinonaktifkan di sumber dan tetap nonaktif di tujuan. Periksa pengaturan sebelum mengaktifkannya secara manual. Pemakaian saat pemindahan mungkin tidak tercatat.",
+        "preview": "Pratinjau pemindahan",
+        "reserve": "Cadangkan pemindahan",
+        "start": "Mulai pemindahan",
+        "recover": "Periksa pemulihan",
+        "progress": "Kemajuan pemindahan",
+        "cleanup": "Membersihkan sumber.",
+        "recovery": "Pemindahan menunggu verifikasi node.",
+        "completed": "Dipindahkan ke {name}. Periksa port, tunnel, dan rute sebelum mengaktifkan.",
+        "cancelled": "Pemindahan dibatalkan.",
+        "enroll": "Izinkan pemindahan pada {name}",
+        "new": "Pemindahan baru",
+        "unavailable": "Pemindahan gagal. Periksa koneksi dan izin node.",
+        "invalid": "Permintaan tidak valid atau inbound tidak didukung.",
+        "conflict": "Inbound atau dependensinya bentrok dengan tujuan.",
+        "changed": "Inbound berubah atau sedang dipindahkan."
+      }
     },
     "clients": {
       "tabBasics": "Dasar",
@@ -1370,6 +1396,23 @@
       },
       "fleet": {
         "connectionDetails": "Detail koneksi"
+      },
+      "routing": {
+        "title": "Perutean bersama",
+        "intro": "Aturan ini berjalan di setiap node yang dipilih, tepat setelah aturan statistiknya dan sebelum aturannya sendiri. Aturan tidak boleh memakai tag inbound, dan outbound-nya harus ada di setiap node.",
+        "nodes": "Node yang menjalankan aturan ini",
+        "noRules": "Tidak ada aturan. Node yang dipilih hanya menjalankan aturannya sendiri.",
+        "tooMany": "Paling banyak 200 aturan.",
+        "saved": "Perutean bersama disimpan",
+        "unsupported": "Panel node ini terlalu lama. Perbarui.",
+        "forbidden": "Token API node tidak boleh mengelola perutean. Gunakan token Administrator atau Administrator node.",
+        "refused": "Perutean ditolak",
+        "state": {
+          "synced": "Sinkron",
+          "pending": "Menunggu",
+          "removing": "Menghapus",
+          "failed": "Ditolak"
+        }
       }
     },
     "settings": {
@@ -2633,7 +2676,48 @@
       "importPreviewStats": "Diimpor: {imported} · Duplikat: {duplicates} · Aturan terkelola dipertahankan: {managed} · Aturan terkelola dilewati: {skipped}",
       "importModeMerge": "Tambahkan",
       "importModeReplace": "Ganti aturan pengguna",
-      "importModeHint": "Menambahkan mempertahankan aturan yang ada. Mengganti hanya mengganti aturan pengguna; aturan terkelola API, DNS, dan balancer selalu dipertahankan."
+      "importModeHint": "Menambahkan mempertahankan aturan yang ada. Mengganti hanya mengganti aturan pengguna; aturan terkelola API, DNS, dan balancer selalu dipertahankan.",
+      "masterRouting": {
+        "title": "Aturan dari panel master",
+        "desc": "Sebuah panel master mengirim aturan ini. Aturan ini berjalan setelah aturan statistik dan sebelum aturan lain di bawah.",
+        "removeConfirm": "Hapus aturan ini? Master yang masih memilih panel ini akan mengirimnya lagi dalam beberapa menit.",
+        "removed": "Aturan master dihapus"
+      },
+      "openvpnImport": {
+        "wireguardProfileDetected": "Ini tampaknya konfigurasi WireGuard. Gunakan WireGuard sebagai protokol keluar.",
+        "menu": "OpenVPN",
+        "check": "Periksa profil",
+        "valid": "Profil tervalidasi",
+        "invalid": "Validasi profil gagal",
+        "inspected": "Direktif yang dapat dibaca telah diperiksa.",
+        "incomplete": "Pemeriksaan direktif belum selesai.",
+        "truncated": "Laporan memuat maksimal 256 direktif.",
+        "requestFailed": "Pemeriksaan profil tidak dapat diselesaikan.",
+        "line": "Baris {count}",
+        "review": "Tinjau direktif ini atau data sebaris yang diperlukan dalam ekspor penyedia.",
+        "ignored": "Petunjuk diabaikan. Terowongan tidak menerapkan opsi ini.",
+        "credentials": "Masukkan nama pengguna dan kata sandi OpenVPN secara terpisah.",
+        "replace": "Ganti profil OpenVPN ini beserta kredensialnya?",
+        "rejected": "Ditolak",
+        "policyDisabled": "Diblokir oleh kebijakan",
+        "serverName": "Nama sertifikat server (opsional)",
+        "serverNameHint": "Hanya diperlukan jika profil menggunakan IP langsung tanpa verify-x509-name atau IP SAN.",
+        "invalidServerName": "Masukkan nama sertifikat server yang valid tanpa spasi atau karakter kontrol."
+      },
+      "openvpnInput": "Input profil",
+      "openvpnPaste": "Tempel profil",
+      "openvpnUpload": "Impor file .ovpn",
+      "openvpnChooseFile": "Pilih atau seret file .ovpn",
+      "openvpnProfile": "Profil OpenVPN",
+      "openvpnInvalidProfile": "Profil tidak valid. Gunakan file .ovpn UTF-8 yang tidak kosong hingga 128 KiB.",
+      "openvpnInvalidCredentials": "Masukkan kedua kredensial yang valid atau kosongkan kedua kolom.",
+      "openvpnDisabled": "Nonaktif",
+      "openvpnNotApplied": "Belum diterapkan",
+      "openvpnConnecting": "Menghubungkan",
+      "openvpnConnected": "Terhubung",
+      "openvpnReconnecting": "Menghubungkan kembali",
+      "openvpnError": "Kesalahan terowongan",
+      "openvpnReconnect": "Hubungkan ulang OpenVPN"
     },
     "hosts": {
       "addHost": "Tambah Host",

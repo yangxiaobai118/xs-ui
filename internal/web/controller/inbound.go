@@ -76,8 +76,10 @@ func (a *InboundController) inboundServiceFor(c *gin.Context) *service.InboundSe
 
 // initRouter initializes the routes for inbound-related operations.
 func (a *InboundController) initRouter(g *gin.RouterGroup) {
+	a.registerMoveRoutes(g)
 	g.GET("/list", a.getInbounds)
 	g.GET("/list/slim", a.getInboundsSlim)
+	g.GET("/summary", a.getInboundSummaries)
 	g.GET("/options", a.getInboundOptions)
 	g.GET("/allLinks", a.getAllInboundLinks)
 	g.GET("/get/:id", a.getInbound)
@@ -108,6 +110,17 @@ func (a *InboundController) getInbounds(c *gin.Context) {
 		return
 	}
 	jsonObj(c, inbounds, nil)
+}
+
+// getInboundSummaries returns compact counters for the inbound list page.
+func (a *InboundController) getInboundSummaries(c *gin.Context) {
+	user := session.GetLoginUser(c)
+	rows, err := a.inboundService.GetInboundSummaries(c.Request.Context(), user.Id)
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.inbounds.toasts.obtain"), err)
+		return
+	}
+	jsonObj(c, rows, nil)
 }
 
 // getInboundsSlim is the list-page variant that strips full client

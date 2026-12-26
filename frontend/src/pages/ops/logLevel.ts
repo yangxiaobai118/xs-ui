@@ -27,8 +27,10 @@ const BRACKETED =
 const BARE =
   /\b(EMERG|ALERT|CRIT|CRITICAL|FATAL|PANIC|ERR|ERROR|WARN|WARNING|NOTICE|INFO|DEBUG|TRACE|VERBOSE)\b/;
 
+const ANSI_COLOR = new RegExp(String.fromCharCode(27) + '\\[[0-9;]*m', 'g');
+
 export function detectLogTone(line: string): OpsLogTone | null {
-  const clean = line.replace(/\u001b\[[0-9;]*m/g, '');
+  const clean = line.replace(ANSI_COLOR, '');
   const bracketed = BRACKETED.exec(clean);
   const bare = BARE.exec(clean);
   const first = !bracketed

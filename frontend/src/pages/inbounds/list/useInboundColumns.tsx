@@ -122,6 +122,7 @@ export function useInboundColumns({
           <RowActionsCell
             record={record}
             subEnable={subEnable}
+            canMove={nodesById.size > 0}
             hasClients={(clientCount[record.id]?.clients || 0) > 0}
             onClick={(key) => onRowAction({ key, dbInbound: record })}
           />
@@ -294,101 +295,100 @@ export function useInboundColumns({
         render: (_, record) => {
           const cc = clientCount[record.id] || fallbackClientCount(record);
           if (!cc) return null;
+          const summary = cc.summary;
+          const total = summary?.total ?? cc.clients;
+          const active = summary?.active ?? cc.active.length;
+          const disabled = summary?.disabled ?? cc.deactive.length;
+          const depleted = summary?.depleted ?? cc.depleted.length;
+          const online = summary ? (cc.onlineTotal ?? 0) : cc.online.length;
+          const countTag = (value: number, color?: string) => (
+            <Tag
+              color={color}
+              className="client-count-tag"
+              style={{ margin: 0, marginRight: 4, padding: '0 2px' }}
+            >
+              {value}
+            </Tag>
+          );
           return (
             <>
               <Tag
                 className="client-count-tag"
                 style={{ margin: 0, marginRight: 4, padding: '0 2px' }}
               >
-                <TeamOutlined aria-hidden /> {cc.clients}
+                <TeamOutlined aria-hidden /> {total}
               </Tag>
-              {cc.active.length > 0 ? (
-                <Popover
-                  title={t('subscription.active')}
-                  content={
-                    <div className="client-email-list">
-                      {cc.active.map((e) => (
-                        <div key={e}>{e}</div>
-                      ))}
-                    </div>
-                  }
-                >
-                  <Tag
-                    color="green"
-                    className="client-count-tag"
-                    style={{ margin: 0, marginRight: 4, padding: '0 2px' }}
+              {active > 0 ? (
+                summary ? (
+                  countTag(active, 'green')
+                ) : (
+                  <Popover
+                    title={t('subscription.active')}
+                    content={
+                      <div className="client-email-list">
+                        {cc.active.map((e) => (
+                          <div key={e}>{e}</div>
+                        ))}
+                      </div>
+                    }
                   >
-                    {cc.active.length}
-                  </Tag>
-                </Popover>
+                    {countTag(active, 'green')}
+                  </Popover>
+                )
               ) : (
-                <Tag
-                  color="green"
-                  className="client-count-tag"
-                  style={{ margin: 0, marginRight: 4, padding: '0 2px' }}
-                >
-                  0
-                </Tag>
+                countTag(0, 'green')
               )}
-              {cc.deactive.length > 0 && (
-                <Popover
-                  title={t('disabled')}
-                  content={
-                    <div className="client-email-list">
-                      {cc.deactive.map((e) => (
-                        <div key={e}>{e}</div>
-                      ))}
-                    </div>
-                  }
-                >
-                  <Tag
-                    className="client-count-tag"
-                    style={{ margin: 0, marginRight: 4, padding: '0 2px' }}
+              {disabled > 0 &&
+                (summary ? (
+                  countTag(disabled)
+                ) : (
+                  <Popover
+                    title={t('disabled')}
+                    content={
+                      <div className="client-email-list">
+                        {cc.deactive.map((e) => (
+                          <div key={e}>{e}</div>
+                        ))}
+                      </div>
+                    }
                   >
-                    {cc.deactive.length}
-                  </Tag>
-                </Popover>
-              )}
-              {cc.depleted.length > 0 && (
-                <Popover
-                  title={t('depleted')}
-                  content={
-                    <div className="client-email-list">
-                      {cc.depleted.map((e) => (
-                        <div key={e}>{e}</div>
-                      ))}
-                    </div>
-                  }
-                >
-                  <Tag
-                    color="red"
-                    className="client-count-tag"
-                    style={{ margin: 0, marginRight: 4, padding: '0 2px' }}
+                    {countTag(disabled)}
+                  </Popover>
+                ))}
+              {depleted > 0 &&
+                (summary ? (
+                  countTag(depleted, 'red')
+                ) : (
+                  <Popover
+                    title={t('depleted')}
+                    content={
+                      <div className="client-email-list">
+                        {cc.depleted.map((e) => (
+                          <div key={e}>{e}</div>
+                        ))}
+                      </div>
+                    }
                   >
-                    {cc.depleted.length}
-                  </Tag>
-                </Popover>
-              )}
-              {cc.online.length > 0 && (
-                <Popover
-                  title={t('online')}
-                  content={
-                    <div className="client-email-list">
-                      {cc.online.map((e) => (
-                        <div key={e}>{e}</div>
-                      ))}
-                    </div>
-                  }
-                >
-                  <Tag
-                    color="blue"
-                    className="client-count-tag"
-                    style={{ margin: 0, padding: '0 2px' }}
+                    {countTag(depleted, 'red')}
+                  </Popover>
+                ))}
+              {online > 0 &&
+                (summary ? (
+                  countTag(online, 'blue')
+                ) : (
+                  <Popover
+                    title={t('online')}
+                    content={
+                      <div className="client-email-list">
+                        {cc.online.map((e) => (
+                          <div key={e}>{e}</div>
+                        ))}
+                      </div>
+                    }
                   >
-                    {cc.online.length}
-                  </Tag>
-                </Popover>
-              )}
+                    {countTag(online, 'blue')}
+                  </Popover>
+                ))}
             </>
           );
         },

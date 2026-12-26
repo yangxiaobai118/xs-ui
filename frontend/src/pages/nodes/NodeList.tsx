@@ -15,6 +15,7 @@ import {
   EyeOutlined,
   InfoCircleOutlined,
   MoreOutlined,
+  NodeIndexOutlined,
   PlusOutlined,
   ReloadOutlined,
   RightOutlined,
@@ -24,6 +25,7 @@ import {
 } from '@ant-design/icons';
 
 import NodeHistoryPanel from './NodeHistoryPanel';
+import { routingRefusalText } from './sharedRouting';
 import type { NodeRecord } from '@/api/queries/useNodesQuery';
 import { isPanelUpdateAvailable } from '@/lib/panel-version';
 import { activateOnKey } from '@/utils/a11y';
@@ -38,6 +40,7 @@ interface NodeListProps {
   onSelectionChange: (ids: number[]) => void;
   onAdd: () => void;
   onMtls: () => void;
+  onRouting?: () => void;
   onEdit: (node: NodeRecord) => void;
   onDelete: (node: NodeRecord) => void;
   onProbe: (node: NodeRecord) => void;
@@ -411,6 +414,7 @@ export default function NodeList({
   onSelectionChange,
   onAdd,
   onMtls,
+  onRouting,
   onEdit,
   onDelete,
   onProbe,
@@ -837,6 +841,11 @@ export default function NodeList({
         <Button icon={<SafetyCertificateOutlined aria-hidden />} onClick={onMtls}>
           {t('pages.nodes.mtls.title')}
         </Button>
+        {nodes.length > 0 && onRouting && (
+          <Button icon={<NodeIndexOutlined aria-hidden />} onClick={onRouting}>
+            {t('pages.nodes.routing.title')}
+          </Button>
+        )}
         {selectedIds.length > 0 && (
           <Button icon={<CloudDownloadOutlined aria-hidden />} onClick={onUpdateSelected}>
             {t('pages.nodes.updateSelected', { count: selectedIds.length })}
@@ -864,6 +873,11 @@ export default function NodeList({
                       <ApartmentOutlined aria-hidden style={{ opacity: 0.6 }} />
                       <StatusText node={record} />
                       <span className="node-name">{record.name}</span>
+                      {record.routingError && (
+                        <Tooltip title={routingRefusalText(record.routingError, t)}>
+                          <Tag color="red">{t('pages.nodes.routing.refused')}</Tag>
+                        </Tooltip>
+                      )}
                       <div className="card-actions">
                         <Tag icon={<ApartmentOutlined aria-hidden />} style={{ margin: 0 }}>
                           {t('pages.nodes.subNode')}
@@ -891,6 +905,11 @@ export default function NodeList({
                       />
                       <StatusText node={record} />
                       <span className="node-name">{record.name}</span>
+                      {record.routingError && (
+                        <Tooltip title={routingRefusalText(record.routingError, t)}>
+                          <Tag color="red">{t('pages.nodes.routing.refused')}</Tag>
+                        </Tooltip>
+                      )}
                       <div className="card-actions">
                         <Tooltip title={t('info')}>
                           <InfoCircleOutlined

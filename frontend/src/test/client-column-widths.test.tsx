@@ -267,5 +267,4 @@ describe('clients resizable column widths', () => {
     fireEvent.keyDown(rtlHandle, { key: 'ArrowLeft' });
     expect(screen.getByTestId('email-width').textContent).toBe('336');
   });
-
 });

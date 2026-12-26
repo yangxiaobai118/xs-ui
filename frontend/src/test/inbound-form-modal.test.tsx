@@ -494,6 +494,62 @@ describe('InboundFormModal', () => {
     expect(JSON.parse(payload.streamSettings).finalmask.udp).toEqual([filter]);
   });
 
+  // xray-core 26.12.22 (#6769, #7416, #7456, #7593) extended xmc; an unregistered key is lost on save.
+  it('saves every xmc key across an edit', async () => {
+    const post = vi.mocked(HttpUtil.post);
+    post.mockClear();
+    const settings = {
+      hostname: 'mc.test',
+      yggdrasil: {
+        api: 'https://skin.test/api/yggdrasil',
+        username: 'u',
+        password: 'p',
+        player: 'Notch',
+        allow: [{ uuid: '069a79f4-44e9-4726-a5be-fca90e38aaf5', name: 'Notch' }],
+      },
+      paddings: [
+        { direction: 'c2s', length: '44' },
+        { direction: 's2c', length: '64-128', delay: '50-150' },
+      ],
+      dataChannel: 'acme:a',
+      paddingChannel: 'acme:b',
+      protocolVersion: 775,
+    };
+    const vless = new DBInbound({
+      id: 46,
+      port: 443,
+      listen: '',
+      protocol: 'vless',
+      remark: 'mc',
+      enable: true,
+      settings: { clients: [], decryption: 'none', fallbacks: [] },
+      streamSettings: {
+        network: 'tcp',
+        security: 'none',
+        tcpSettings: { header: { type: 'none' } },
+        finalmask: { tcp: [{ type: 'xmc', settings }] },
+      },
+      sniffing: { enabled: false },
+      nodeId: null,
+      shareAddrStrategy: 'listen',
+      shareAddr: '',
+    });
+    await renderCloneLikeEdit(vless);
+    fireEvent.change(await screen.findByLabelText('Hostname'), { target: { value: 'mc2.test' } });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+
+    fireEvent.click(primaryButton());
+
+    const isUpdate = ([url]: unknown[]) => url === '/panel/api/inbounds/update/46';
+    await waitFor(() => expect(post.mock.calls.some(isUpdate)).toBe(true));
+    const payload = post.mock.calls.find(isUpdate)![1] as { streamSettings: string };
+    expect(JSON.parse(payload.streamSettings).finalmask.tcp).toEqual([
+      { type: 'xmc', settings: { ...settings, hostname: 'mc2.test' } },
+    ]);
+  });
+
   // xray-core 26.9: the Wintun adapter type (desc) and the TUN auto-system leak guards.
   it('saves the TUN adapter type and auto-system options set in the form', async () => {
     const post = vi.mocked(HttpUtil.post);

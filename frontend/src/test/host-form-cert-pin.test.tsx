@@ -108,7 +108,9 @@ describe('Host form certificate pin fetch', () => {
     fireEvent.click(await screen.findByRole('tab', { name: /Security/ }));
     fireEvent.click(await screen.findByRole('button', { name: FETCH_BUTTON }));
     await waitFor(() =>
-      expect((screen.getByRole('button', { name: FETCH_BUTTON }) as HTMLButtonElement).disabled).toBe(false),
+      expect(
+        (screen.getByRole('button', { name: FETCH_BUTTON }) as HTMLButtonElement).disabled,
+      ).toBe(false),
     );
     expect(post).not.toHaveBeenCalledWith(
       '/panel/api/server/getRemoteCertHash',

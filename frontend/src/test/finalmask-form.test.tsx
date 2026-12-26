@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 
 import { FinalMaskField } from '@/lib/xray/forms/fields';
@@ -163,5 +163,59 @@ describe('FinalMaskForm turn and proxy-protocol masks', () => {
       />,
     );
     expect(listSelectOptions('finalmask_udp_0_type')).not.toContain('TURN relay');
+  });
+});
+
+describe('FinalMaskForm xmc mask', () => {
+  // The player whitelist acts on the listener, and a client must not be asked for one.
+  it('asks for allowed players on the server side only', () => {
+    const value = {
+      tcp: [{ type: 'xmc' as const, settings: { yggdrasil: { api: 'https://skin.test' } } }],
+      udp: [],
+    };
+    const client = renderWithProviders(
+      <FinalMaskField network="tcp" protocol="vless" side="client" value={value} />,
+    );
+    expect(screen.getByText('Yggdrasil API')).toBeTruthy();
+    expect(screen.queryByText('Allowed Players')).toBeNull();
+    client.unmount();
+
+    renderWithProviders(
+      <FinalMaskField network="tcp" protocol="vless" side="server" value={value} />,
+    );
+    expect(screen.getByText('Allowed Players')).toBeTruthy();
+  });
+
+  it('drops the padding schedule and says so when padding is turned off', async () => {
+    const onChange = vi.fn();
+    renderWithProviders(
+      <FinalMaskField
+        network="tcp"
+        protocol="vless"
+        value={{
+          tcp: [
+            {
+              type: 'xmc',
+              settings: {
+                yggdrasil: { api: 'https://skin.test' },
+                paddings: [{ direction: 'c2s', length: '44' }],
+              },
+            },
+          ],
+          udp: [],
+        }}
+        onChange={onChange}
+      />,
+    );
+
+    chooseSelectOption(screen.getByLabelText('Startup Padding').id, 'Off');
+
+    await waitFor(() => {
+      const settings = onChange.mock.lastCall?.[0].tcp[0].settings;
+      expect(JSON.parse(JSON.stringify(settings))).toEqual({
+        yggdrasil: { api: 'https://skin.test' },
+        noPadding: true,
+      });
+    });
   });
 });

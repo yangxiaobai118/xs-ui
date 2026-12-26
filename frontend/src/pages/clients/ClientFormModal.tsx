@@ -795,10 +795,7 @@ export default function ClientFormModal({
     const expiryTime = values.delayedStart
       ? delayedExpiry(Number(values.delayedDays))
       : values.expiryDate || 0;
-    const totalBytes = resolveTotalBytes(
-      (client ?? cloneOf)?.totalGB ?? null,
-      values.totalGB,
-    );
+    const totalBytes = resolveTotalBytes((client ?? cloneOf)?.totalGB ?? null, values.totalGB);
     const clientPayload: Record<string, unknown> = {
       email: values.email.trim(),
       subId: values.subId,
@@ -923,9 +920,7 @@ export default function ClientFormModal({
             {
               name: targetEmail,
               previousName: isEdit && client ? client.email : '',
-              inboundIds: (values.inboundIds || [])
-                .filter((id) => id < 0)
-                .map((id) => -id),
+              inboundIds: (values.inboundIds || []).filter((id) => id < 0).map((id) => -id),
             },
             { silent: true, headers: { 'Content-Type': 'application/json' } },
           );
@@ -955,9 +950,13 @@ export default function ClientFormModal({
       }
     });
     if (isEdit && client?.email) {
-      void HttpUtil.get<number[]>('/panel/api/singbox/clients/inbounds', { name: client.email }, {
-        silent: true,
-      }).then((msg) => {
+      void HttpUtil.get<number[]>(
+        '/panel/api/singbox/clients/inbounds',
+        { name: client.email },
+        {
+          silent: true,
+        },
+      ).then((msg) => {
         if (!msg.success) return;
         const current = methods.getValues('inboundIds');
         const positives = Array.isArray(current) ? current.filter((id) => id > 0) : [];

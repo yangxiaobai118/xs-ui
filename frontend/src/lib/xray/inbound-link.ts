@@ -226,9 +226,10 @@ const KCP_MASK_TO_HEADER_TYPE: Record<string, string> = Object.fromEntries(
 );
 
 // Mirrors extractKcpShareFields in internal/sub: an empty-header mask carries the seed.
-function kcpLegacyShareFields(
-  finalmask: FinalMaskStreamSettings | undefined,
-): { headerType: string; seed: string } {
+function kcpLegacyShareFields(finalmask: FinalMaskStreamSettings | undefined): {
+  headerType: string;
+  seed: string;
+} {
   const fields = { headerType: '', seed: '' };
   const udp: unknown[] = Array.isArray(finalmask?.udp) ? finalmask.udp : [];
   for (const raw of udp) {

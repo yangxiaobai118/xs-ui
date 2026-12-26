@@ -3,6 +3,9 @@ import { z } from 'zod';
 export const BlockerCodeSchema = z.string();
 export type BlockerCode = z.infer<typeof BlockerCodeSchema>;
 
+export const CountsSchema = z.lazy(() => InboundSummaryCountsSchema);
+export type Counts = z.infer<typeof CountsSchema>;
+
 export const GeoKindSchema = z.string();
 export type GeoKind = z.infer<typeof GeoKindSchema>;
 
@@ -11,6 +14,9 @@ export type ProcessState = z.infer<typeof ProcessStateSchema>;
 
 export const ProtocolSchema = z.string();
 export type Protocol = z.infer<typeof ProtocolSchema>;
+
+export const RowSchema = z.lazy(() => InboundSummaryRowSchema);
+export type Row = z.infer<typeof RowSchema>;
 
 export const AllSettingSchema = z.object({
   clientTrafficAlertMB: z.number().int().min(0).max(104857600),
@@ -973,6 +979,31 @@ export const InboundFallbackSchema = z.object({
 });
 export type InboundFallback = z.infer<typeof InboundFallbackSchema>;
 
+export const InboundMovePreviewSchema = z.object({
+  clientCount: z.number().int(),
+  inboundId: z.number().int(),
+  port: z.number().int(),
+  snapshotDigest: z.string(),
+  sourceAddress: z.string(),
+  sourceName: z.string(),
+  sourceNodeId: z.number().int(),
+  targetAddress: z.string(),
+  targetName: z.string(),
+  targetNodeId: z.number().int(),
+  wasEnabled: z.boolean(),
+});
+export type InboundMovePreview = z.infer<typeof InboundMovePreviewSchema>;
+
+export const InboundMoveStatusSchema = z.object({
+  inboundId: z.number().int(),
+  operationId: z.string(),
+  phase: z.string(),
+  sourceNodeId: z.number().int(),
+  step: z.string(),
+  targetNodeId: z.number().int(),
+});
+export type InboundMoveStatus = z.infer<typeof InboundMoveStatusSchema>;
+
 export const InboundOptionSchema = z.object({
   awgServer: z.lazy(() => ServerSettingsSchema).nullable().optional(),
   enable: z.boolean(),
@@ -997,6 +1028,54 @@ export const InboundOptionSchema = z.object({
   wgPublicKey: z.string().optional(),
 });
 export type InboundOption = z.infer<typeof InboundOptionSchema>;
+
+export const InboundSummaryCountsSchema = z.object({
+  active: z.number().int(),
+  depleted: z.number().int(),
+  disabled: z.number().int(),
+  expiring: z.number().int(),
+  total: z.number().int(),
+});
+export type InboundSummaryCounts = z.infer<typeof InboundSummaryCountsSchema>;
+
+export const InboundSummaryFallbackSchema = z.object({
+  masterId: z.number().int(),
+  path: z.string(),
+});
+export type InboundSummaryFallback = z.infer<typeof InboundSummaryFallbackSchema>;
+
+export const InboundSummaryRowSchema = z.object({
+  counts: z.lazy(() => InboundSummaryCountsSchema),
+  down: z.number().int(),
+  enable: z.boolean(),
+  excludeFromSub: z.boolean(),
+  expiryTime: z.number().int(),
+  fallbackParent: z.lazy(() => InboundSummaryFallbackSchema).nullable().optional(),
+  id: z.number().int(),
+  lastTrafficResetTime: z.number().int(),
+  listen: z.string(),
+  network: z.string(),
+  nextRefreshAt: z.number().int().optional(),
+  nodeId: z.number().int().nullable().optional(),
+  observedAt: z.number().int().optional(),
+  online: z.number().int().nullable().optional(),
+  onlineAttribution: z.string(),
+  originNodeGuid: z.string(),
+  port: z.number().int(),
+  protocol: z.string(),
+  remark: z.string(),
+  security: z.string(),
+  shareAddr: z.string(),
+  shareAddrStrategy: z.string(),
+  subSortIndex: z.number().int(),
+  tag: z.string(),
+  total: z.number().int(),
+  trafficReset: z.string(),
+  trafficResetDay: z.number().int(),
+  udpSupported: z.boolean(),
+  up: z.number().int(),
+});
+export type InboundSummaryRow = z.infer<typeof InboundSummaryRowSchema>;
 
 export const InboundTagChangeCheckSchema = z.object({
   loopbackRefs: z.number().int(),
@@ -1038,6 +1117,19 @@ export const MLKEM768ResponseSchema = z.object({
   seed: z.string(),
 });
 export type MLKEM768Response = z.infer<typeof MLKEM768ResponseSchema>;
+
+export const MasterRoutingSchema = z.object({
+  hash: z.string(),
+  masterGuid: z.string(),
+  rules: z.string(),
+  updatedAt: z.number().int(),
+});
+export type MasterRouting = z.infer<typeof MasterRoutingSchema>;
+
+export const MasterRoutingAckSchema = z.object({
+  hash: z.string(),
+});
+export type MasterRoutingAck = z.infer<typeof MasterRoutingAckSchema>;
 
 export const MsgSchema = z.object({
   msg: z.string(),
@@ -1104,7 +1196,10 @@ export const NodeSchema = z.object({
   pinnedCertSha256: z.string(),
   port: z.number().int().min(1).max(65535),
   remark: z.string(),
+  routingError: z.string(),
+  routingHash: z.string(),
   scheme: z.enum(['http', 'https']),
+  sharedRouting: z.boolean(),
   status: z.string(),
   tlsVerifyMode: z.enum(['verify', 'skip', 'pin', 'mtls']),
   transitive: z.boolean().optional(),
@@ -1170,7 +1265,10 @@ export const NodeViewSchema = z.object({
   pinnedCertSha256: z.string(),
   port: z.number().int(),
   remark: z.string(),
+  routingError: z.string(),
+  routingHash: z.string(),
   scheme: z.string(),
+  sharedRouting: z.boolean(),
   status: z.string(),
   tlsVerifyMode: z.string(),
   transitive: z.boolean().optional(),
@@ -1182,6 +1280,23 @@ export const NodeViewSchema = z.object({
   xrayVersion: z.string(),
 });
 export type NodeView = z.infer<typeof NodeViewSchema>;
+
+export const OpenVPNFindingSchema = z.object({
+  capability: z.string(),
+  code: z.string().optional(),
+  directive: z.string().optional(),
+  line: z.number().int(),
+});
+export type OpenVPNFinding = z.infer<typeof OpenVPNFindingSchema>;
+
+export const OpenVPNPreflightReportSchema = z.object({
+  entries: z.array(z.lazy(() => OpenVPNFindingSchema)),
+  inspected: z.boolean(),
+  terminal: z.lazy(() => OpenVPNFindingSchema).nullable().optional(),
+  truncated: z.boolean(),
+  validated: z.boolean(),
+});
+export type OpenVPNPreflightReport = z.infer<typeof OpenVPNPreflightReportSchema>;
 
 export const OpsRetentionSchema = z.object({
   auditDays: z.number().int(),
@@ -1352,6 +1467,13 @@ export const SettingSchema = z.object({
   value: z.string(),
 });
 export type Setting = z.infer<typeof SettingSchema>;
+
+export const SharedRoutingSchema = z.object({
+  hash: z.string(),
+  nodeIds: z.array(z.number().int()),
+  rules: z.unknown(),
+});
+export type SharedRouting = z.infer<typeof SharedRoutingSchema>;
 
 export const SingboxInboundTagSchema = z.object({
   protocol: z.string(),

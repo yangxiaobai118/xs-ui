@@ -30,6 +30,7 @@ func run(root, outDir string) error {
 				"OutboundTraffics",
 				"InboundClientIps",
 				"ApiToken",
+				"MasterRouting",
 				"HistoryOfSeeders",
 				"Setting",
 				"Node",
@@ -98,10 +99,20 @@ func run(root, outDir string) error {
 			AliasAllow: setOf("GeoKind"),
 		},
 		{
+			Path:        resolveRel(root, "internal/openvpn"),
+			StructAllow: setOf("OpenVPNFinding", "OpenVPNPreflightReport"),
+		},
+		{
+			Path:        resolveRel(root, "internal/web/inboundsummary"),
+			StructAllow: setOf("InboundSummaryRow", "InboundSummaryCounts", "InboundSummaryFallback"),
+		},
+		{
 			Path: resolveRel(root, "internal/web/service"),
 			StructAllow: setOf(
 				"InboundOption",
 				"InboundTagChangeCheck",
+				"InboundMovePreview",
+				"InboundMoveStatus",
 				"NetworkInterfaceOption",
 				"NetworkInterfacesResponse",
 				"NetworkTrafficSelection",
@@ -127,6 +138,8 @@ func run(root, outDir string) error {
 				"MLKEM768Response",
 				"NodeMutationRequest",
 				"NodeView",
+				"SharedRouting",
+				"MasterRoutingAck",
 				"ProbeResultUI",
 				"RealityScanResult",
 				"RealityWatchEntry",

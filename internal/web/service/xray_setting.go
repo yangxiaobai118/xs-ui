@@ -17,6 +17,7 @@ import (
 
 	"github.com/yangxiaobai118/xs-ui/v3/internal/amneziawg"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/openvpn"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/common"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/outboundcompat"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
@@ -178,11 +179,19 @@ func (s *XraySettingService) checkXrayConfig(XrayTemplateConfig, previous string
 		if err := json.Unmarshal(xrayConfig.OutboundConfigs, &outbounds); err != nil {
 			return common.NewError("xray template config invalid: outbounds is not an array:", err)
 		}
+		if slices.ContainsFunc(outbounds, openvpn.IsOutbound) {
+			if err := openvpn.ValidateOutbounds(outbounds); err != nil {
+				return common.NewError("xray template config invalid:", err)
+			}
+		}
 		coreVersion := "Unknown"
 		if process := currentXrayProcess(); process != nil {
 			coreVersion = process.GetXrayVersion()
 		}
 		for _, outbound := range outbounds {
+			if openvpn.IsOutbound(outbound) {
+				continue
+			}
 			// Panel pseudo-protocol: validated panel-side because the core's
 			// loader would reject it outright.
 			if amneziawg.IsAmneziaWGOutbound(outbound) {

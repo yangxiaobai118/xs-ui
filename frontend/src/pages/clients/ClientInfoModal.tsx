@@ -572,13 +572,27 @@ export default function ClientInfoModal({
                     })()}
                   </td>
                 </tr>
-                {((client as unknown as { singboxInbounds?: { tag: string; protocol: string }[] }).singboxInbounds ?? []).length > 0 && (
+                {(
+                  (client as unknown as { singboxInbounds?: { tag: string; protocol: string }[] })
+                    .singboxInbounds ?? []
+                ).length > 0 && (
                   <tr>
                     <td>{t('pages.clients.attachedInbounds')} (Sing-box)</td>
                     <td>
                       <div className="chips">
-                        {((client as unknown as { singboxInbounds?: { tag: string; protocol: string }[] }).singboxInbounds ?? []).map((inbound) => (
-                          <Tag key={inbound.tag} color={INBOUND_PROTOCOL_COLORS[inbound.protocol.toLowerCase()] ?? 'default'}>
+                        {(
+                          (
+                            client as unknown as {
+                              singboxInbounds?: { tag: string; protocol: string }[];
+                            }
+                          ).singboxInbounds ?? []
+                        ).map((inbound) => (
+                          <Tag
+                            key={inbound.tag}
+                            color={
+                              INBOUND_PROTOCOL_COLORS[inbound.protocol.toLowerCase()] ?? 'default'
+                            }
+                          >
                             {inbound.tag}
                           </Tag>
                         ))}

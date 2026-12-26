@@ -1,7 +1,14 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Divider, Modal, Space, Tabs, Tag, Tooltip } from 'antd';
-import { CopyOutlined, SyncOutlined, DeleteOutlined, DownloadOutlined, EyeInvisibleOutlined, EyeOutlined } from '@ant-design/icons';
+import {
+  CopyOutlined,
+  SyncOutlined,
+  DeleteOutlined,
+  DownloadOutlined,
+  EyeInvisibleOutlined,
+  EyeOutlined,
+} from '@ant-design/icons';
 
 import { HttpUtil, IntlUtil, SizeFormatter, ColorUtils, Wireguard } from '@/utils';
 import { activateOnKey } from '@/utils/a11y';
@@ -991,12 +998,28 @@ export default function InboundInfoModal({
                       <Tag color="green" className="value-tag">
                         {showMixedCredentials ? `${account.user}:${account.pass}` : '••••:••••'}
                       </Tag>
-                      <Tooltip title={showMixedCredentials ? t('pages.inbounds.info.hideCredentials') : t('pages.inbounds.info.showCredentials')}>
+                      <Tooltip
+                        title={
+                          showMixedCredentials
+                            ? t('pages.inbounds.info.hideCredentials')
+                            : t('pages.inbounds.info.showCredentials')
+                        }
+                      >
                         <Button
                           size="small"
                           type="text"
-                          icon={showMixedCredentials ? <EyeInvisibleOutlined aria-hidden /> : <EyeOutlined aria-hidden />}
-                          aria-label={showMixedCredentials ? t('pages.inbounds.info.hideCredentials') : t('pages.inbounds.info.showCredentials')}
+                          icon={
+                            showMixedCredentials ? (
+                              <EyeInvisibleOutlined aria-hidden />
+                            ) : (
+                              <EyeOutlined aria-hidden />
+                            )
+                          }
+                          aria-label={
+                            showMixedCredentials
+                              ? t('pages.inbounds.info.hideCredentials')
+                              : t('pages.inbounds.info.showCredentials')
+                          }
                           onClick={() => setShowMixedCredentials((visible) => !visible)}
                         />
                       </Tooltip>

@@ -261,12 +261,114 @@ export const sections: readonly Section[] = [
         responseSchemaArray: true,
       },
       {
+        method: 'POST',
+        path: '/panel/api/inbounds/move/:id/preview',
+        summary:
+          'Check a disabled inbound move and return the endpoints, client count and confirmation digest.',
+        requestSchema: {
+          type: 'object',
+          required: ['destinationId'],
+          properties: { destinationId: { type: 'integer', minimum: 0 } },
+        },
+        responseSchema: 'InboundMovePreview',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/inbounds/move/:id/reserve',
+        summary:
+          'Reserve an inbound using the confirmed preview digest. Destination ID zero selects the master.',
+        requestSchema: {
+          type: 'object',
+          required: ['destinationId', 'snapshotDigest'],
+          properties: {
+            destinationId: { type: 'integer', minimum: 0 },
+            snapshotDigest: { type: 'string' },
+          },
+        },
+        responseSchema: 'InboundMoveStatus',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/inbounds/move/:id/status',
+        summary: 'Read the latest move of an inbound owned by the signed-in user.',
+        responseSchema: 'InboundMoveStatus',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/inbounds/move/operation/:operation/start',
+        summary: 'Queue a reserved move. The resulting inbound remains disabled.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/inbounds/move/operation/:operation/cancel',
+        summary: 'Cancel a reservation or safely abort before source quiescence.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/inbounds/move/operation/:operation/recover',
+        summary:
+          'Check the bound participant evidence and resume a move when the uncertain step is verified.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/inbounds/move/enroll/:id',
+        summary:
+          'Use the configured node-admin credential to enroll this panel as a move coordinator on the selected node.',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/inboundMovePeer/identity',
+        summary:
+          'Internal node protocol. Read the participant ID, incarnation, and protocol version.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/inboundMovePeer/enroll',
+        summary: 'Internal node protocol. Enroll a coordinator using a node-admin credential.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/inboundMovePeer/preflight',
+        summary:
+          'Internal node protocol. Check that the authenticated participant can stage or release the inbound.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/inboundMovePeer/reserve',
+        summary: 'Internal node protocol. Bind a move to an exact local resource.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/inboundMovePeer/apply',
+        summary: 'Internal node protocol. Apply one bound disabled move step and return evidence.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/inboundMovePeer/status',
+        summary: 'Internal node protocol. Read the receipt of an authenticated operation.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/inboundMovePeer/recoveryStatus',
+        summary: 'Internal node protocol. Read authenticated epoch and recovery evidence.',
+      },
+      {
         method: 'GET',
         path: '/panel/api/inbounds/list/slim',
         summary:
           'Same shape as /list but with settings.clients[] stripped down to {email, enable, comment} and ClientStats not enriched with UUID/SubId. Use this for list pages; fetch /get/:id when you need the full per-client payload (uuid, password, flow, ...).',
         response:
           '{\n  "success": true,\n  "obj": [\n    {\n      "id": 1,\n      "remark": "VLESS-443",\n      "settings": {\n        "clients": [\n          { "email": "alice", "enable": true }\n        ],\n        "decryption": "none"\n      },\n      "clientStats": []\n    }\n  ]\n}',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/inbounds/summary',
+        summary:
+          'List inbound counters and compact client counts for the authenticated panel user.',
+        description:
+          'Returns no per-client data. Protocols outside the client badge projection, such as Mixed/SOCKS, do not have meaningful client counts. A null online count indicates unavailable or partial coverage. A node-attributed count is based on a legacy node-wide report. observedAt and optional nextRefreshAt are Unix milliseconds and describe the client expiry thresholds for this observation. Admin and node-admin tokens and panel sessions can access this endpoint.',
+        responseSchema: 'InboundSummaryRow',
+        responseSchemaArray: true,
       },
       {
         method: 'GET',
@@ -2167,6 +2269,35 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'GET',
+        path: '/panel/api/nodes/routing',
+        summary:
+          'Read the shared routing rules this panel keeps on its selected nodes. rules is the list as edited, including disabled rules and comments. hash names the enabled rules: a node is in sync when its routingHash equals it and its routingError is empty.',
+        responseSchema: 'SharedRouting',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/nodes/routing',
+        summary:
+          'Replace the shared routing rules and the set of nodes that must hold them. The node sync job delivers the enabled rules to every selected node, retries nodes that are offline or refuse them, and removes the rules from nodes that left the set. On a node the rules run right after its stats rule and before its own rules. A rule cannot use inboundTag, and its outboundTag or balancerTag must exist on each selected node. Delivery needs an admin or node-admin token on the node. Each node reports the outcome in routingHash and routingError.',
+        body: '{\n  "rules": [\n    {\n      "type": "field",\n      "comment": "Block ads",\n      "domain": ["geosite:category-ads-all"],\n      "outboundTag": "blocked"\n    }\n  ],\n  "nodeIds": [1, 2]\n}',
+        params: [
+          {
+            name: 'rules',
+            in: 'body (json)',
+            type: 'object[]',
+            desc: 'Xray routing rules. At most 200 rules and 256 KiB. A rule with "enabled": false is kept here but not sent.',
+          },
+          {
+            name: 'nodeIds',
+            in: 'body (json)',
+            type: 'integer[]',
+            desc: 'IDs of the nodes that must hold the rules. Nodes left out lose them.',
+          },
+        ],
+        responseSchema: 'SharedRouting',
+      },
+      {
+        method: 'GET',
         path: '/panel/api/nodes/history/:id/:metric/:bucket',
         summary:
           'Aggregated metric history for a node — same shape as /server/history, scoped to one node.',
@@ -2840,6 +2971,112 @@ export const sections: readonly Section[] = [
         body: 'tag=b1&target=proxy',
       },
       {
+        method: 'GET',
+        path: '/panel/api/xray/masterRouting',
+        summary:
+          'List the routing rules that master panels sent to this panel, one entry per master. They run right after the stats rule and before the rules of the Xray template.',
+        responseSchema: 'MasterRouting',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/xray/masterRouting',
+        summary:
+          'Internal node protocol. Make this panel hold exactly the given routing rules for one master; an empty list removes them. The rules are stored only when every outboundTag or balancerTag exists here and the installed Xray accepts them; otherwise success is false and msg is the reason. Repeating the same rules changes nothing. Requires an admin or node-admin token.',
+        body: '{\n  "masterGuid": "6f0c2f0e-8a52-4b0e-9d5e-3f1c2a7b9e10",\n  "rules": [\n    {\n      "type": "field",\n      "domain": ["geosite:category-ads-all"],\n      "outboundTag": "blocked"\n    }\n  ]\n}',
+        params: [
+          {
+            name: 'masterGuid',
+            in: 'body (json)',
+            type: 'string',
+            desc: 'panelGuid of the master that owns these rules.',
+          },
+          {
+            name: 'rules',
+            in: 'body (json)',
+            type: 'object[]',
+            desc: 'Xray routing rules without inboundTag. At most 200 rules and 256 KiB.',
+          },
+        ],
+        responseSchema: 'MasterRoutingAck',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/xray/masterRouting/remove',
+        summary:
+          'Remove the routing rules one master sent to this panel. A master that still selects this panel sends them again within a few minutes.',
+        params: [
+          {
+            name: 'masterGuid',
+            in: 'body (form)',
+            type: 'string',
+            desc: 'panelGuid of the master whose rules are removed.',
+          },
+        ],
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/xray/openvpnPreflight',
+        summary:
+          'Inspect and validate one managed OpenVPN profile without saving it or opening a tunnel. The report contains redacted findings. Save validates the profile again.',
+        requestSchema: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['profile'],
+          properties: {
+            profile: {
+              type: 'string',
+              description: 'Complete UTF-8 .ovpn profile, up to 128 KiB.',
+            },
+            username: {
+              type: 'string',
+              description: 'Separate OpenVPN username, up to 255 bytes.',
+            },
+            password: {
+              type: 'string',
+              writeOnly: true,
+              description: 'Separate OpenVPN password, up to 255 bytes.',
+            },
+            serverName: {
+              type: 'string',
+              description:
+                'Optional server certificate common name for raw-IP profiles without verify-x509-name or IP SAN.',
+            },
+            profileMode: {
+              type: 'string',
+              enum: ['', 'expressvpn-manual'],
+              default: '',
+              deprecated: true,
+              description: 'Deprecated. Compatibility hints are enabled automatically.',
+            },
+            disabled: {
+              type: 'boolean',
+              description: 'Stored outbound state, ignored by preflight.',
+            },
+          },
+        },
+        responseSchema: 'OpenVPNPreflightReport',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/xray/reconnectOpenVPN',
+        summary: 'Reconnect an applied, panel-managed OpenVPN outbound by tag.',
+        params: [
+          {
+            name: 'tag',
+            in: 'body (form)',
+            type: 'string',
+            desc: 'Existing managed outbound tag.',
+          },
+        ],
+        body: 'tag=openvpn-de-01',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/xray/openvpnStatus',
+        summary: 'Read sanitized runtime status by tag for applied local OpenVPN outbounds.',
+      },
+      {
         method: 'POST',
         path: '/panel/api/xray/routeTest',
         summary:
@@ -3289,13 +3526,13 @@ export const sections: readonly Section[] = [
   {
     id: 'singbox',
     title: 'Sing-box',
-    description: 'Manage the sing-box sidecar core: inbounds, client credentials, config generation and traffic.',
+    description:
+      'Manage the sing-box sidecar core: inbounds, client credentials, config generation and traffic.',
     endpoints: [
       {
         method: 'GET',
         path: '/panel/api/singbox/status',
-        summary:
-          'Report the sing-box sidecar binary, process, version and config paths.',
+        summary: 'Report the sing-box sidecar binary, process, version and config paths.',
       },
       {
         method: 'GET',
@@ -3326,120 +3563,93 @@ export const sections: readonly Section[] = [
         method: 'POST',
         path: '/panel/api/singbox/tls/del/:id',
         summary: 'Delete a TLS template that no inbound references.',
-        params: [
-          { name: 'id', in: 'path', type: 'integer', desc: 'Template ID.' },
-        ],
+        params: [{ name: 'id', in: 'path', type: 'integer', desc: 'Template ID.' }],
       },
       {
         method: 'GET',
         path: '/panel/api/singbox/protocols',
-        summary:
-          'List the sing-box protocol matrix with allowed transports and securities.',
+        summary: 'List the sing-box protocol matrix with allowed transports and securities.',
       },
       {
         method: 'GET',
         path: '/panel/api/singbox/config',
-        summary:
-          'Render the sing-box config.json without touching the running core.',
+        summary: 'Render the sing-box config.json without touching the running core.',
       },
       {
         method: 'POST',
         path: '/panel/api/singbox/apply',
-        summary:
-          'Render the config and restart the sidecar when its content changed.',
+        summary: 'Render the config and restart the sidecar when its content changed.',
       },
       {
         method: 'GET',
         path: '/panel/api/singbox/logs',
-        summary:
-          'Return the tail of the sing-box log.',
+        summary: 'Return the tail of the sing-box log.',
       },
       {
         method: 'POST',
         path: '/panel/api/singbox/install',
-        summary:
-          'Download and install a sing-box release, then re-apply the config.',
+        summary: 'Download and install a sing-box release, then re-apply the config.',
       },
       {
         method: 'GET',
         path: '/panel/api/singbox/traffic',
-        summary:
-          'Read the live per-inbound and per-user counters from the v2ray stats API.',
+        summary: 'Read the live per-inbound and per-user counters from the v2ray stats API.',
       },
       {
         method: 'GET',
         path: '/panel/api/singbox/inbounds',
-        summary:
-          'List every sing-box inbound with its client count and traffic.',
+        summary: 'List every sing-box inbound with its client count and traffic.',
       },
       {
         method: 'POST',
         path: '/panel/api/singbox/inbounds/add',
-        summary:
-          'Validate, save and apply a new sing-box inbound.',
+        summary: 'Validate, save and apply a new sing-box inbound.',
       },
       {
         method: 'POST',
         path: '/panel/api/singbox/inbounds/update/:id',
-        summary:
-          'Replace the editable fields of a sing-box inbound and re-apply the core.',
-        params: [
-          { name: 'id', in: 'path', type: 'integer', desc: 'Inbound ID.' },
-        ],
+        summary: 'Replace the editable fields of a sing-box inbound and re-apply the core.',
+        params: [{ name: 'id', in: 'path', type: 'integer', desc: 'Inbound ID.' }],
       },
       {
         method: 'POST',
         path: '/panel/api/singbox/inbounds/del/:id',
-        summary:
-          'Delete a sing-box inbound and its clients, then re-apply the core.',
-        params: [
-          { name: 'id', in: 'path', type: 'integer', desc: 'Inbound ID.' },
-        ],
+        summary: 'Delete a sing-box inbound and its clients, then re-apply the core.',
+        params: [{ name: 'id', in: 'path', type: 'integer', desc: 'Inbound ID.' }],
       },
       {
         method: 'POST',
         path: '/panel/api/singbox/inbounds/enable/:id',
-        summary:
-          'Enable or disable one sing-box inbound.',
-        params: [
-          { name: 'id', in: 'path', type: 'integer', desc: 'Inbound ID.' },
-        ],
+        summary: 'Enable or disable one sing-box inbound.',
+        params: [{ name: 'id', in: 'path', type: 'integer', desc: 'Inbound ID.' }],
       },
       {
         method: 'POST',
         path: '/panel/api/singbox/inbounds/bulk/enable',
-        summary:
-          'Enable or disable several sing-box inbounds with one core re-apply.',
+        summary: 'Enable or disable several sing-box inbounds with one core re-apply.',
       },
       {
         method: 'POST',
         path: '/panel/api/singbox/inbounds/bulk/del',
-        summary:
-          'Delete several sing-box inbounds and their clients with one core re-apply.',
+        summary: 'Delete several sing-box inbounds and their clients with one core re-apply.',
       },
       {
         method: 'GET',
         path: '/panel/api/singbox/inbounds/:id/clients',
-        summary:
-          'List the client credentials of one sing-box inbound.',
-        params: [
-          { name: 'id', in: 'path', type: 'integer', desc: 'Inbound ID.' },
-        ],
+        summary: 'List the client credentials of one sing-box inbound.',
+        params: [{ name: 'id', in: 'path', type: 'integer', desc: 'Inbound ID.' }],
       },
       {
         method: 'GET',
         path: '/panel/api/singbox/inbounds/:id/links',
         summary:
           'Render the share URI (or sing-box outbound JSON) for every enabled client of an inbound.',
-        params: [
-          { name: 'id', in: 'path', type: 'integer', desc: 'Inbound ID.' },
-        ],
+        params: [{ name: 'id', in: 'path', type: 'integer', desc: 'Inbound ID.' }],
       },
       {
         method: 'POST',
         path: '/panel/api/singbox/clients/add',
-        summary:
-          'Add one client credential row and re-apply the core.',
+        summary: 'Add one client credential row and re-apply the core.',
       },
       {
         method: 'GET',
@@ -3455,84 +3665,68 @@ export const sections: readonly Section[] = [
       {
         method: 'POST',
         path: '/panel/api/singbox/clients/update/:id',
-        summary:
-          'Replace one client credential row and re-apply the core.',
-        params: [
-          { name: 'id', in: 'path', type: 'integer', desc: 'Client ID.' },
-        ],
+        summary: 'Replace one client credential row and re-apply the core.',
+        params: [{ name: 'id', in: 'path', type: 'integer', desc: 'Client ID.' }],
       },
       {
         method: 'POST',
         path: '/panel/api/singbox/clients/del/:id',
-        summary:
-          'Delete one client credential row and re-apply the core.',
-        params: [
-          { name: 'id', in: 'path', type: 'integer', desc: 'Client ID.' },
-        ],
+        summary: 'Delete one client credential row and re-apply the core.',
+        params: [{ name: 'id', in: 'path', type: 'integer', desc: 'Client ID.' }],
       },
       {
         method: 'POST',
         path: '/panel/api/singbox/clients/enable/:id',
-        summary:
-          'Enable or disable one client credential row.',
-        params: [
-          { name: 'id', in: 'path', type: 'integer', desc: 'Client ID.' },
-        ],
+        summary: 'Enable or disable one client credential row.',
+        params: [{ name: 'id', in: 'path', type: 'integer', desc: 'Client ID.' }],
       },
     ],
   },
   {
     id: 'nginx',
     title: 'Nginx',
-    description: 'Manage the optional nginx 443 SNI front: front settings, explicit routes and reload lifecycle.',
+    description:
+      'Manage the optional nginx 443 SNI front: front settings, explicit routes and reload lifecycle.',
     endpoints: [
       {
         method: 'GET',
         path: '/panel/api/nginx/status',
-        summary:
-          'Report the nginx binary, version, config test result and managed file paths.',
+        summary: 'Report the nginx binary, version, config test result and managed file paths.',
       },
       {
         method: 'GET',
         path: '/panel/api/nginx/front',
-        summary:
-          'Read the single 443 front row (ports, domains, certificate, fallback).',
+        summary: 'Read the single 443 front row (ports, domains, certificate, fallback).',
       },
       {
         method: 'POST',
         path: '/panel/api/nginx/front',
-        summary:
-          'Validate and save the 443 front row; applies it when enabled.',
+        summary: 'Validate and save the 443 front row; applies it when enabled.',
       },
       {
         method: 'GET',
         path: '/panel/api/nginx/preview',
-        summary:
-          'Render the managed http and stream files without writing them.',
+        summary: 'Render the managed http and stream files without writing them.',
       },
       {
         method: 'POST',
         path: '/panel/api/nginx/apply',
-        summary:
-          'Write the managed files, run nginx -t and reload nginx.',
+        summary: 'Write the managed files, run nginx -t and reload nginx.',
       },
       {
         method: 'POST',
         path: '/panel/api/nginx/remove',
-        summary:
-          'Delete the managed files and the stream include, then reload nginx.',
+        summary: 'Delete the managed files and the stream include, then reload nginx.',
       },
       {
         method: 'GET',
         path: '/panel/api/nginx/routes',
-        summary:
-          'List the explicit SNI routes.',
+        summary: 'List the explicit SNI routes.',
       },
       {
         method: 'POST',
         path: '/panel/api/nginx/routes/add',
-        summary:
-          'Create one explicit SNI route and reload nginx when the front is enabled.',
+        summary: 'Create one explicit SNI route and reload nginx when the front is enabled.',
       },
       {
         method: 'POST',
@@ -3542,71 +3736,55 @@ export const sections: readonly Section[] = [
       {
         method: 'POST',
         path: '/panel/api/nginx/routes/update/:id',
-        summary:
-          'Update one explicit SNI route.',
-        params: [
-          { name: 'id', in: 'path', type: 'integer', desc: 'Route ID.' },
-        ],
+        summary: 'Update one explicit SNI route.',
+        params: [{ name: 'id', in: 'path', type: 'integer', desc: 'Route ID.' }],
       },
       {
         method: 'POST',
         path: '/panel/api/nginx/routes/del/:id',
-        summary:
-          'Delete one explicit SNI route.',
-        params: [
-          { name: 'id', in: 'path', type: 'integer', desc: 'Route ID.' },
-        ],
+        summary: 'Delete one explicit SNI route.',
+        params: [{ name: 'id', in: 'path', type: 'integer', desc: 'Route ID.' }],
       },
       {
         method: 'POST',
         path: '/panel/api/nginx/routes/enable/:id',
-        summary:
-          'Enable or disable one explicit SNI route.',
-        params: [
-          { name: 'id', in: 'path', type: 'integer', desc: 'Route ID.' },
-        ],
+        summary: 'Enable or disable one explicit SNI route.',
+        params: [{ name: 'id', in: 'path', type: 'integer', desc: 'Route ID.' }],
       },
     ],
   },
   {
     id: 'ops',
     title: 'Operations',
-    description: 'Operational views for cores, ports, certificates, logs, snapshots and the SNI topology.',
+    description:
+      'Operational views for cores, ports, certificates, logs, snapshots and the SNI topology.',
     endpoints: [
       {
         method: 'GET',
         path: '/panel/api/ops/cores',
-        summary:
-          'Report the panel, xray, sing-box and nginx core states.',
+        summary: 'Report the panel, xray, sing-box and nginx core states.',
       },
       {
         method: 'POST',
         path: '/panel/api/ops/cores/:name/stop',
         summary: 'Stop one core: xray, sing-box or nginx.',
-        params: [
-          { name: 'name', in: 'path', type: 'string', desc: 'Core name.' },
-        ],
+        params: [{ name: 'name', in: 'path', type: 'string', desc: 'Core name.' }],
       },
       {
         method: 'POST',
         path: '/panel/api/ops/cores/:name/restart',
-        summary:
-          'Restart one core: xray, sing-box or nginx.',
-        params: [
-          { name: 'name', in: 'path', type: 'string', desc: 'Core name.' },
-        ],
+        summary: 'Restart one core: xray, sing-box or nginx.',
+        params: [{ name: 'name', in: 'path', type: 'string', desc: 'Core name.' }],
       },
       {
         method: 'GET',
         path: '/panel/api/ops/ports',
-        summary:
-          'List every listening port grouped by owner and flag conflicts.',
+        summary: 'List every listening port grouped by owner and flag conflicts.',
       },
       {
         method: 'GET',
         path: '/panel/api/ops/certs',
-        summary:
-          'Parse the certificates in use and report expiry.',
+        summary: 'Parse the certificates in use and report expiry.',
       },
       {
         method: 'POST',
@@ -3646,8 +3824,7 @@ export const sections: readonly Section[] = [
       {
         method: 'GET',
         path: '/panel/api/ops/logs',
-        summary:
-          'Tail the panel, xray, sing-box or nginx log.',
+        summary: 'Tail the panel, xray, sing-box or nginx log.',
         params: [
           { name: 'service', in: 'path', type: 'string', desc: 'panel, xray, sing-box or nginx.' },
         ],
@@ -3655,8 +3832,7 @@ export const sections: readonly Section[] = [
       {
         method: 'GET',
         path: '/panel/api/ops/doctor',
-        summary:
-          'Run the operational checks: cores, nginx config, certs, ports and database.',
+        summary: 'Run the operational checks: cores, nginx config, certs, ports and database.',
       },
       {
         method: 'GET',
@@ -3671,71 +3847,55 @@ export const sections: readonly Section[] = [
       {
         method: 'GET',
         path: '/panel/api/ops/snapshots',
-        summary:
-          'List the configuration snapshots.',
+        summary: 'List the configuration snapshots.',
       },
       {
         method: 'POST',
         path: '/panel/api/ops/snapshots',
-        summary:
-          'Capture xray, sing-box and nginx configuration into a snapshot.',
+        summary: 'Capture xray, sing-box and nginx configuration into a snapshot.',
       },
       {
         method: 'POST',
         path: '/panel/api/ops/snapshots/restore/:name',
-        summary:
-          'Restore one snapshot.',
-        params: [
-          { name: 'name', in: 'path', type: 'string', desc: 'Snapshot file name.' },
-        ],
+        summary: 'Restore one snapshot.',
+        params: [{ name: 'name', in: 'path', type: 'string', desc: 'Snapshot file name.' }],
       },
       {
         method: 'DELETE',
         path: '/panel/api/ops/snapshots/:name',
-        summary:
-          'Delete one snapshot.',
-        params: [
-          { name: 'name', in: 'path', type: 'string', desc: 'Snapshot file name.' },
-        ],
+        summary: 'Delete one snapshot.',
+        params: [{ name: 'name', in: 'path', type: 'string', desc: 'Snapshot file name.' }],
       },
       {
         method: 'GET',
         path: '/panel/api/ops/snapshots/:name/download',
-        summary:
-          'Download one snapshot JSON.',
-        params: [
-          { name: 'name', in: 'path', type: 'string', desc: 'Snapshot file name.' },
-        ],
+        summary: 'Download one snapshot JSON.',
+        params: [{ name: 'name', in: 'path', type: 'string', desc: 'Snapshot file name.' }],
       },
       {
         method: 'GET',
         path: '/panel/api/ops/audit',
-        summary:
-          'List recent operator actions recorded by the ops page.',
+        summary: 'List recent operator actions recorded by the ops page.',
       },
       {
         method: 'GET',
         path: '/panel/api/ops/alerts',
-        summary:
-          'Read the alert webhook configuration.',
+        summary: 'Read the alert webhook configuration.',
       },
       {
         method: 'POST',
         path: '/panel/api/ops/alerts',
-        summary:
-          'Save the alert webhook URL.',
+        summary: 'Save the alert webhook URL.',
       },
       {
         method: 'POST',
         path: '/panel/api/ops/alerts/test',
-        summary:
-          'Send a test payload to the configured webhook.',
+        summary: 'Send a test payload to the configured webhook.',
       },
       {
         method: 'GET',
         path: '/panel/api/ops/topology',
-        summary:
-          'List the SNI routes that feed the 443 front.',
+        summary: 'List the SNI routes that feed the 443 front.',
       },
     ],
   },

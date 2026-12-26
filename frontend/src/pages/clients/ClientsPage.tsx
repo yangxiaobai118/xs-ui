@@ -77,10 +77,7 @@ import AppSidebar from '@/layouts/AppSidebar';
 import { IntlUtil, SizeFormatter } from '@/utils';
 import { setMessageInstance } from '@/utils/messageBus';
 import { LazyMount } from '@/components/utility';
-import {
-  SPEED_TAG_CLASS_NAME,
-  SPEED_TAG_STYLE,
-} from '@/components/utility/speedTagStyle';
+import { SPEED_TAG_CLASS_NAME, SPEED_TAG_STYLE } from '@/components/utility/speedTagStyle';
 const ClientFormModal = lazy(() => import('./ClientFormModal'));
 const ClientInfoModal = lazy(() => import('./ClientInfoModal'));
 const ClientQrModal = lazy(() => import('./ClientQrModal'));
@@ -656,7 +653,8 @@ export default function ClientsPage() {
 
   function expiryLabel(row: ClientRecord) {
     if (!row.expiryTime) return '∞';
-    if (row.expiryTime < 0) return delayedStartText(t('pages.clients.delayedStart'), row.expiryTime);
+    if (row.expiryTime < 0)
+      return delayedStartText(t('pages.clients.delayedStart'), row.expiryTime);
     return IntlUtil.formatDate(row.expiryTime, datepicker);
   }
 
@@ -1227,7 +1225,10 @@ export default function ClientsPage() {
               inboundsById={inboundsById}
               protocolColors={INBOUND_PROTOCOL_COLORS}
               chipLimit={INBOUND_CHIP_LIMIT}
-              singbox={(record as unknown as { singboxInbounds?: { tag: string; protocol: string }[] }).singboxInbounds}
+              singbox={
+                (record as unknown as { singboxInbounds?: { tag: string; protocol: string }[] })
+                  .singboxInbounds
+              }
             />
           );
         },
