@@ -166,6 +166,8 @@ type process struct {
 	// two signals stay aligned — an email within grace always has the
 	// inbound it used within grace too.
 	localInboundLastActive map[string]int64
+	// extraLocalOnline holds active emails reported by non-Xray local cores, keyed by source.
+	extraLocalOnline map[string]map[string]int64
 	// nodeOnlineTrees holds, per direct remote node (keyed by that node's
 	// panel-local id), the GUID-keyed online-emails subtree that node
 	// reported — its own clients under its panelGuid plus every descendant
@@ -490,12 +492,35 @@ func (p *Process) GetOnlineClients() []string {
 	p.onlineMu.RLock()
 	defer p.onlineMu.RUnlock()
 
+	local := p.localOnlineLocked()
 	if len(p.nodeOnlineTrees) == 0 {
-		// Hot path for single-panel deployments: avoid the map+dedupe
-		// work entirely and return the local slice as-is.
-		return p.onlineClients
+		return local
 	}
 
+	seen := make(map[string]struct{}, len(local))
+	out := make([]string, 0, len(local))
+	add := func(emails []string) {
+		for _, email := range emails {
+			if _, dup := seen[email]; dup {
+				continue
+			}
+			seen[email] = struct{}{}
+			out = append(out, email)
+		}
+	}
+	add(local)
+	for _, tree := range p.nodeOnlineTrees {
+		for _, emails := range tree {
+			add(emails)
+		}
+	}
+	return out
+}
+
+func (p *Process) localOnlineLocked() []string {
+	if len(p.extraLocalOnline) == 0 {
+		return p.onlineClients
+	}
 	seen := make(map[string]struct{}, len(p.onlineClients))
 	out := make([]string, 0, len(p.onlineClients))
 	add := func(emails []string) {
@@ -508,9 +533,13 @@ func (p *Process) GetOnlineClients() []string {
 		}
 	}
 	add(p.onlineClients)
-	for _, tree := range p.nodeOnlineTrees {
-		for _, emails := range tree {
-			add(emails)
+	for _, emails := range p.extraLocalOnline {
+		for email := range emails {
+			if _, dup := seen[email]; dup {
+				continue
+			}
+			seen[email] = struct{}{}
+			out = append(out, email)
 		}
 	}
 	return out
@@ -522,11 +551,12 @@ func (p *Process) GetOnlineClients() []string {
 func (p *Process) GetLocalOnlineClients() []string {
 	p.onlineMu.RLock()
 	defer p.onlineMu.RUnlock()
-	if len(p.onlineClients) == 0 {
+	local := p.localOnlineLocked()
+	if len(local) == 0 {
 		return nil
 	}
-	out := make([]string, len(p.onlineClients))
-	copy(out, p.onlineClients)
+	out := make([]string, len(local))
+	copy(out, local)
 	return out
 }
 
@@ -662,6 +692,31 @@ func (p *Process) RefreshLocalOnline(activeEmails, activeInboundTags []string, n
 		}
 	}
 	p.localActiveInbounds = activeInbounds
+}
+
+// RefreshExtraLocalOnline records emails active on a non-Xray local core and prunes by grace.
+func (p *Process) RefreshExtraLocalOnline(source string, activeEmails []string, now, graceMs int64) {
+	p.onlineMu.Lock()
+	defer p.onlineMu.Unlock()
+	if p.extraLocalOnline == nil {
+		p.extraLocalOnline = make(map[string]map[string]int64)
+	}
+	last := p.extraLocalOnline[source]
+	if last == nil {
+		last = make(map[string]int64)
+		p.extraLocalOnline[source] = last
+	}
+	for _, email := range activeEmails {
+		last[email] = now
+	}
+	for email, ts := range last {
+		if now-ts >= graceMs {
+			delete(last, email)
+		}
+	}
+	if len(last) == 0 {
+		delete(p.extraLocalOnline, source)
+	}
 }
 
 // SetNodeOnlineTree records the GUID-keyed online subtree one direct remote

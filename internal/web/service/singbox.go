@@ -301,7 +301,7 @@ func (s *SingboxService) DeleteInbound(id int) error {
 // source, so sing-box usage participates in the normal client quota and
 // subscription traffic reporting instead of living only on the sidecar.
 func (s *SingboxService) CollectTraffic() {
-	deltas := singbox.CollectClashTraffic(singboxStatsAddress())
+	deltas, online := singbox.CollectClashTrafficAndOnline(singboxStatsAddress())
 	shared := make(map[string][2]int64)
 	db := database.GetDB()
 	for key, delta := range deltas {
@@ -372,7 +372,40 @@ func (s *SingboxService) CollectTraffic() {
 			logger.Warningf("sync sing-box traffic for %s: %v", name, err)
 		}
 	}
+	s.recordOnline(db, online)
 	s.reconcileClientQuotas()
+}
+
+func (s *SingboxService) recordOnline(db *gorm.DB, online []string) {
+	emails := make(map[string]struct{}, len(online))
+	for _, key := range online {
+		if tag, ok := strings.CutPrefix(key, "inbound:"); ok {
+			var inbound model.SingboxInbound
+			if err := db.Where("tag = ?", tag).First(&inbound).Error; err != nil {
+				continue
+			}
+			var clients []model.SingboxClient
+			if err := db.Where("inbound_id = ? AND enable = ?", inbound.Id, true).Find(&clients).Error; err != nil {
+				continue
+			}
+			for _, client := range clients {
+				if name := strings.TrimSpace(client.Name); name != "" {
+					emails[name] = struct{}{}
+				}
+			}
+			continue
+		}
+		if key = strings.TrimSpace(key); key != "" {
+			emails[key] = struct{}{}
+		}
+	}
+	list := make([]string, 0, len(emails))
+	for email := range emails {
+		list = append(list, email)
+	}
+	if process := currentXrayProcess(); process != nil {
+		process.RefreshExtraLocalOnline("singbox", list, time.Now().UnixMilli(), onlineGracePeriodMs)
+	}
 }
 
 // addTrafficToSharedClient adds a sing-box delta to the panel's shared

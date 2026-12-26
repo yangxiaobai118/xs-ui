@@ -59,3 +59,103 @@ func TestSingboxCollectTrafficRecordsSingboxInboundType(t *testing.T) {
 		t.Fatalf("shared client traffic = %d/%d, want 10/20", gotShared.Up, gotShared.Down)
 	}
 }
+
+func TestSingboxCollectTrafficMarksOnlineClients(t *testing.T) {
+	initSingboxServiceTest(t)
+	previousProcess, previousResult := xrayState.snapshot()
+	xrayState.replace(xray.NewTestProcess(nil, ""))
+	t.Cleanup(func() {
+		xrayState.mu.Lock()
+		xrayState.process = previousProcess
+		xrayState.result = previousResult
+		xrayState.mu.Unlock()
+	})
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"connections":[{
+			"id":"conn-online",
+			"metadata":{"user":"online@example.com"},
+			"upload":0,
+			"download":0
+		}]}`))
+	}))
+	defer server.Close()
+	t.Setenv("XSUI_SINGBOX_STATS_LISTEN", strings.TrimPrefix(server.URL, "http://"))
+
+	db := database.GetDB()
+	rec := model.ClientRecord{Email: "online@example.com", Enable: true}
+	if err := db.Create(&rec).Error; err != nil {
+		t.Fatalf("seed client record: %v", err)
+	}
+	inbound := model.SingboxInbound{Tag: "sb-online", Protocol: "vless", Port: 21213, Enable: true}
+	if err := db.Create(&inbound).Error; err != nil {
+		t.Fatalf("seed inbound: %v", err)
+	}
+	if err := db.Create(&model.SingboxClient{InboundId: inbound.Id, Name: rec.Email, Enable: true}).Error; err != nil {
+		t.Fatalf("seed singbox client: %v", err)
+	}
+
+	(&SingboxService{}).CollectTraffic()
+
+	online := (&InboundService{}).GetOnlineClients()
+	found := false
+	for _, email := range online {
+		if email == rec.Email {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatalf("sing-box online client not reported: %v", online)
+	}
+}
+
+func TestSingboxCollectTrafficMapsInboundFallbackOnlineClients(t *testing.T) {
+	initSingboxServiceTest(t)
+	previousProcess, previousResult := xrayState.snapshot()
+	xrayState.replace(xray.NewTestProcess(nil, ""))
+	t.Cleanup(func() {
+		xrayState.mu.Lock()
+		xrayState.process = previousProcess
+		xrayState.result = previousResult
+		xrayState.mu.Unlock()
+	})
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"connections":[{
+			"id":"conn-fallback",
+			"metadata":{"type":"vless/sb-fallback"},
+			"upload":0,
+			"download":0
+		}]}`))
+	}))
+	defer server.Close()
+	t.Setenv("XSUI_SINGBOX_STATS_LISTEN", strings.TrimPrefix(server.URL, "http://"))
+
+	db := database.GetDB()
+	rec := model.ClientRecord{Email: "fallback@example.com", Enable: true}
+	if err := db.Create(&rec).Error; err != nil {
+		t.Fatalf("seed client record: %v", err)
+	}
+	inbound := model.SingboxInbound{Tag: "sb-fallback", Protocol: "vless", Port: 21214, Enable: true}
+	if err := db.Create(&inbound).Error; err != nil {
+		t.Fatalf("seed inbound: %v", err)
+	}
+	if err := db.Create(&model.SingboxClient{InboundId: inbound.Id, Name: rec.Email, Enable: true}).Error; err != nil {
+		t.Fatalf("seed singbox client: %v", err)
+	}
+
+	(&SingboxService{}).CollectTraffic()
+
+	online := (&InboundService{}).GetOnlineClients()
+	found := false
+	for _, email := range online {
+		if email == rec.Email {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatalf("sing-box inbound fallback online client not reported: %v", online)
+	}
+}

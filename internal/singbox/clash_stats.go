@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -38,27 +39,34 @@ type clashConnections struct {
 
 // Sample accumulates per-user deltas from the Clash connection list.
 func (t *clashTracker) Sample(ctx context.Context, addr string) (map[string][2]int64, error) {
+	out, _, err := t.SampleWithOnline(ctx, addr)
+	return out, err
+}
+
+// SampleWithOnline also reports every user with a live connection.
+func (t *clashTracker) SampleWithOnline(ctx context.Context, addr string) (map[string][2]int64, []string, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+addr+"/connections", nil)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	client := &http.Client{Timeout: 10 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("clash api returned %d", resp.StatusCode)
+		return nil, nil, fmt.Errorf("clash api returned %d", resp.StatusCode)
 	}
 	var payload clashConnections
 	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	seen := make(map[string]bool, len(payload.Connections))
+	online := make(map[string]struct{}, len(payload.Connections))
 	out := make(map[string][2]int64)
 	for _, conn := range payload.Connections {
 		seen[conn.ID] = true
@@ -71,6 +79,9 @@ func (t *clashTracker) Sample(ctx context.Context, addr string) (map[string][2]i
 			if tag := conn.Metadata.inboundTag(); tag != "" {
 				user = "inbound:" + tag
 			}
+		}
+		if user != "" {
+			online[user] = struct{}{}
 		}
 		if !ok {
 			// First sighting counts bytes already transferred.
@@ -98,5 +109,10 @@ func (t *clashTracker) Sample(ctx context.Context, addr string) (map[string][2]i
 			delete(t.conns, id)
 		}
 	}
-	return out, nil
+	users := make([]string, 0, len(online))
+	for user := range online {
+		users = append(users, user)
+	}
+	sort.Strings(users)
+	return out, users, nil
 }

@@ -43,3 +43,29 @@ func TestClashTrackerReadsSingboxInboundType(t *testing.T) {
 		t.Fatalf("second sample = %v, want inbound:vless-in delta 5/5", second)
 	}
 }
+
+func TestClashTrackerReportsActiveUsersWithoutTraffic(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"connections":[{
+			"id":"idle-conn",
+			"metadata":{"user":"alice@example.com"},
+			"upload":0,
+			"download":0
+		}]}`))
+	}))
+	defer server.Close()
+
+	sample, online, err := newClashTracker().SampleWithOnline(
+		context.Background(),
+		strings.TrimPrefix(server.URL, "http://"),
+	)
+	if err != nil {
+		t.Fatalf("sample: %v", err)
+	}
+	if len(sample) != 0 {
+		t.Fatalf("idle connection produced traffic deltas: %v", sample)
+	}
+	if len(online) != 1 || online[0] != "alice@example.com" {
+		t.Fatalf("online users = %v, want [alice@example.com]", online)
+	}
+}

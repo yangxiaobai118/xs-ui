@@ -186,3 +186,19 @@ func TestOnlineAPISupportTriState(t *testing.T) {
 		t.Fatalf("expected OnlineAPIUnsupported, got %v", got)
 	}
 }
+
+func TestExtraLocalOnlineUnionsAndPrunes(t *testing.T) {
+	p := newOnlineTestProcess()
+	const grace = 20000
+	p.RefreshLocalOnline([]string{"xray@test"}, nil, 1000, grace)
+	p.RefreshExtraLocalOnline("singbox", []string{"singbox@test", "xray@test"}, 1000, grace)
+
+	assertSameSet(t, "union", p.GetOnlineClients(), []string{"xray@test", "singbox@test"})
+	assertSameSet(t, "local", p.GetLocalOnlineClients(), []string{"xray@test", "singbox@test"})
+
+	p.RefreshLocalOnline(nil, nil, 22000, grace)
+	p.RefreshExtraLocalOnline("singbox", nil, 22000, grace)
+	if got := p.GetOnlineClients(); len(got) != 0 {
+		t.Fatalf("stale extra-local users were not pruned: %v", got)
+	}
+}
