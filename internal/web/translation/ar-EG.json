@@ -1427,7 +1427,11 @@
       },
       "apiTokenReplace": "استبدال توكن API",
       "networkSpeed": "سرعة الشبكة",
-      "onlineIncomplete": "عدد المتصلين على مستوى المجموعة غير مكتمل"
+      "onlineIncomplete": "عدد المتصلين على مستوى المجموعة غير مكتمل",
+      "clientDeleteProtocol": "حذف العميل",
+      "boundDeleteSupported": "حذف مرتبط",
+      "legacyDeleteFallback": "الوضع القديم",
+      "legacyDeleteFallbackHint": "هذا العقدة لا تعلن عن bound-client-delete-v1؛ تستخدم عمليات الحذف المعلقة المسار القديم."
     },
     "settings": {
       "defaultTag": "افتراضي",

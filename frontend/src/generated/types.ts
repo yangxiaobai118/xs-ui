@@ -1241,6 +1241,7 @@ export interface Node {
   name: string;
   netDown: number;
   netUp: number;
+  nodeCaps?: string[];
   onlineCount: number;
   outboundTag: string;
   panelVersion: string;
@@ -1362,6 +1363,7 @@ export interface NodeView {
   name: string;
   netDown: number;
   netUp: number;
+  nodeCaps?: string[];
   onlineCount: number;
   onlineObservation?: NodeOnlineObservation | null;
   onlineTotalCount: number;
@@ -1376,6 +1378,7 @@ export interface NodeView {
   scheme: string;
   sharedRouting: boolean;
   status: string;
+  supportsBoundClientDelete: boolean;
   telemetry?: NodeTelemetry | null;
   tlsVerifyMode: string;
   transitive?: boolean;
@@ -1449,6 +1452,7 @@ export interface ProbeResultUI {
   memPct: number;
   panelVersion: string;
   status: string;
+  supportsBoundClientDelete: boolean;
   unavailableMetrics?: string[];
   uptimeSecs: number;
   xrayError: string;

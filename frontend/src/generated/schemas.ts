@@ -5310,6 +5310,12 @@ export const SCHEMAS: Record<string, unknown> = {
         "format": "int64",
         "type": "integer"
       },
+      "nodeCaps": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
       "onlineCount": {
         "example": 3,
         "type": "integer"
@@ -5890,6 +5896,15 @@ export const SCHEMAS: Record<string, unknown> = {
         "format": "int64",
         "type": "integer"
       },
+      "nodeCaps": {
+        "example": [
+          "bound-client-delete-v1"
+        ],
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
       "onlineCount": {
         "example": 5,
         "type": "integer"
@@ -5945,6 +5960,10 @@ export const SCHEMAS: Record<string, unknown> = {
       "status": {
         "example": "online",
         "type": "string"
+      },
+      "supportsBoundClientDelete": {
+        "example": true,
+        "type": "boolean"
       },
       "telemetry": {
         "allOf": [
@@ -6028,6 +6047,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "scheme",
       "sharedRouting",
       "status",
+      "supportsBoundClientDelete",
       "tlsVerifyMode",
       "updatedAt",
       "uptimeSecs",
@@ -6284,6 +6304,10 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": "online",
         "type": "string"
       },
+      "supportsBoundClientDelete": {
+        "example": true,
+        "type": "boolean"
+      },
       "unavailableMetrics": {
         "items": {
           "type": "string"
@@ -6314,6 +6338,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "memPct",
       "panelVersion",
       "status",
+      "supportsBoundClientDelete",
       "uptimeSecs",
       "xrayError",
       "xrayState",

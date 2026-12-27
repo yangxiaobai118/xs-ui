@@ -1427,7 +1427,11 @@
       },
       "apiTokenReplace": "Замінити токен API",
       "networkSpeed": "Швидкість мережі",
-      "onlineIncomplete": "Кількість онлайн для всіх вузлів неповна"
+      "onlineIncomplete": "Кількість онлайн для всіх вузлів неповна",
+      "clientDeleteProtocol": "Видалення клієнта",
+      "boundDeleteSupported": "Прив'язане",
+      "legacyDeleteFallback": "Старий режим",
+      "legacyDeleteFallbackHint": "Цей вузол не оголошує bound-client-delete-v1; відкладені видалення використовують старий шлях."
     },
     "settings": {
       "defaultTag": "Типово",

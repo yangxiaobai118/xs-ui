@@ -1427,7 +1427,11 @@
       },
       "apiTokenReplace": "جایگزینی توکن API",
       "networkSpeed": "سرعت شبکه",
-      "onlineIncomplete": "شمارش کاربران آنلاین در کل نودها ناقص است"
+      "onlineIncomplete": "شمارش کاربران آنلاین در کل نودها ناقص است",
+      "clientDeleteProtocol": "حذف کلاینت",
+      "boundDeleteSupported": "حذف پیوندی",
+      "legacyDeleteFallback": "حالت قدیمی",
+      "legacyDeleteFallbackHint": "این گره bound-client-delete-v1 را اعلام نمی‌کند؛ حذف‌های در انتظار از مسیر قدیمی استفاده می‌کنند."
     },
     "settings": {
       "defaultTag": "پیش‌فرض",

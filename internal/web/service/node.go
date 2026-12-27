@@ -26,6 +26,7 @@ import (
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/common"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/json_util"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/netsafe"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/wirecodec"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/web/runtime"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
 
@@ -38,6 +39,8 @@ type HeartbeatPatch struct {
 	LatencyMs          int
 	XrayVersion        string
 	PanelVersion       string
+	NodeCaps           []string
+	CapsObserved       bool
 	Guid               string
 	CpuPct             float64
 	MemPct             float64
@@ -1052,6 +1055,13 @@ func (s *NodeService) UpdateHeartbeat(id int, p HeartbeatPatch) error {
 		"xray_state":          p.XrayState,
 		"xray_error":          p.XrayError,
 	}
+	if p.CapsObserved {
+		caps, err := json.Marshal(p.NodeCaps)
+		if err != nil {
+			return err
+		}
+		updates["node_caps"] = string(caps)
+	}
 	// Only learn the GUID; never clear a known one if an old-build node (or a
 	// failed probe) reports none, so the stable identity survives blips.
 	if p.Guid != "" {
@@ -1484,6 +1494,8 @@ func (s *NodeService) probe(ctx context.Context, n *model.Node, proxyURL string,
 	patch.XrayState = o.Xray.State
 	patch.XrayError = o.Xray.ErrorMsg
 	patch.PanelVersion = o.PanelVersion
+	patch.NodeCaps = parseNodeCapsHeader(resp.Header.Get(wirecodec.CapsHeader))
+	patch.CapsObserved = true
 	if len(o.PanelGuid) > maxPanelGuidLen {
 		patch.LastError = fmt.Sprintf("remote panel reported a %d-byte panelGuid", len(o.PanelGuid))
 		return patch, errors.New(patch.LastError)
@@ -1492,16 +1504,31 @@ func (s *NodeService) probe(ctx context.Context, n *model.Node, proxyURL string,
 	return patch, nil
 }
 
+func parseNodeCapsHeader(raw string) []string {
+	if strings.TrimSpace(raw) == "" {
+		return nil
+	}
+	parts := strings.Split(raw, ",")
+	caps := make([]string, 0, len(parts))
+	for _, part := range parts {
+		if part = strings.TrimSpace(part); part != "" {
+			caps = append(caps, part)
+		}
+	}
+	return caps
+}
+
 type ProbeResultUI struct {
-	Status             string   `json:"status" example:"online"`
-	LatencyMs          int      `json:"latencyMs" example:"42"`
-	XrayVersion        string   `json:"xrayVersion" example:"25.10.31"`
-	PanelVersion       string   `json:"panelVersion" example:"v3.x.x"`
-	CpuPct             float64  `json:"cpuPct" example:"12.5"`
-	MemPct             float64  `json:"memPct" example:"45.2"`
-	UptimeSecs         uint64   `json:"uptimeSecs" example:"86400"`
-	UnavailableMetrics []string `json:"unavailableMetrics,omitempty"`
-	Error              string   `json:"error"`
+	Status                    string   `json:"status" example:"online"`
+	LatencyMs                 int      `json:"latencyMs" example:"42"`
+	XrayVersion               string   `json:"xrayVersion" example:"25.10.31"`
+	PanelVersion              string   `json:"panelVersion" example:"v3.x.x"`
+	SupportsBoundClientDelete bool     `json:"supportsBoundClientDelete" example:"true"`
+	CpuPct                    float64  `json:"cpuPct" example:"12.5"`
+	MemPct                    float64  `json:"memPct" example:"45.2"`
+	UptimeSecs                uint64   `json:"uptimeSecs" example:"86400"`
+	UnavailableMetrics        []string `json:"unavailableMetrics,omitempty"`
+	Error                     string   `json:"error"`
 	// XrayState/XrayError are populated on successful probes even when the node's
 	// Xray core is not healthy. The UI uses them for a distinct "panel ok, xray failed" indicator.
 	XrayState string `json:"xrayState"`
@@ -1510,16 +1537,17 @@ type ProbeResultUI struct {
 
 func (p HeartbeatPatch) ToUI(ok bool) ProbeResultUI {
 	r := ProbeResultUI{
-		LatencyMs:          p.LatencyMs,
-		XrayVersion:        p.XrayVersion,
-		PanelVersion:       p.PanelVersion,
-		CpuPct:             p.CpuPct,
-		MemPct:             p.MemPct,
-		UptimeSecs:         p.UptimeSecs,
-		UnavailableMetrics: p.UnavailableMetrics,
-		Error:              FriendlyProbeError(p.LastError),
-		XrayState:          p.XrayState,
-		XrayError:          p.XrayError,
+		LatencyMs:                 p.LatencyMs,
+		XrayVersion:               p.XrayVersion,
+		PanelVersion:              p.PanelVersion,
+		SupportsBoundClientDelete: slices.Contains(p.NodeCaps, wirecodec.CapBoundClientDelete),
+		CpuPct:                    p.CpuPct,
+		MemPct:                    p.MemPct,
+		UptimeSecs:                p.UptimeSecs,
+		UnavailableMetrics:        p.UnavailableMetrics,
+		Error:                     FriendlyProbeError(p.LastError),
+		XrayState:                 p.XrayState,
+		XrayError:                 p.XrayError,
 	}
 	if ok {
 		r.Status = "online"

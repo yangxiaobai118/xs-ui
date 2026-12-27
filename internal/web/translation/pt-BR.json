@@ -1427,7 +1427,11 @@
       },
       "apiTokenReplace": "Substituir token da API",
       "networkSpeed": "Velocidade de rede",
-      "onlineIncomplete": "A contagem online da frota está incompleta"
+      "onlineIncomplete": "A contagem online da frota está incompleta",
+      "clientDeleteProtocol": "Exclusão de cliente",
+      "boundDeleteSupported": "Vinculada",
+      "legacyDeleteFallback": "Modo legado",
+      "legacyDeleteFallbackHint": "Este nó não anuncia bound-client-delete-v1; exclusões pendentes usam o caminho legado."
     },
     "settings": {
       "defaultTag": "Padrão",

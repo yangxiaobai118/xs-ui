@@ -1439,6 +1439,9 @@ export const EXAMPLES: Record<string, unknown> = {
     "name": "de-fra-1",
     "netDown": 2097152,
     "netUp": 1048576,
+    "nodeCaps": [
+      ""
+    ],
     "onlineCount": 3,
     "outboundTag": "",
     "panelVersion": "v3.x.x",
@@ -1592,6 +1595,9 @@ export const EXAMPLES: Record<string, unknown> = {
     "name": "edge-1",
     "netDown": 1048576,
     "netUp": 2097152,
+    "nodeCaps": [
+      "bound-client-delete-v1"
+    ],
     "onlineCount": 5,
     "onlineObservation": null,
     "onlineTotalCount": 5,
@@ -1606,6 +1612,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "scheme": "https",
     "sharedRouting": false,
     "status": "online",
+    "supportsBoundClientDelete": true,
     "telemetry": null,
     "tlsVerifyMode": "verify",
     "transitive": false,
@@ -1680,6 +1687,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "memPct": 45.2,
     "panelVersion": "v3.x.x",
     "status": "online",
+    "supportsBoundClientDelete": true,
     "unavailableMetrics": [
       ""
     ],

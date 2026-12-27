@@ -1427,7 +1427,11 @@
       },
       "apiTokenReplace": "Reemplazar token de API",
       "networkSpeed": "Velocidad de red",
-      "onlineIncomplete": "El recuento en línea de la flota está incompleto"
+      "onlineIncomplete": "El recuento en línea de la flota está incompleto",
+      "clientDeleteProtocol": "Eliminación de cliente",
+      "boundDeleteSupported": "Vinculada",
+      "legacyDeleteFallback": "Compatibilidad heredada",
+      "legacyDeleteFallbackHint": "Este nodo no anuncia bound-client-delete-v1; las eliminaciones pendientes usan la ruta heredada."
     },
     "settings": {
       "defaultTag": "Predeterminado",

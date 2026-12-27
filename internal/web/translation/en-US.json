@@ -1555,7 +1555,11 @@
       },
       "apiTokenReplace": "Replace API Token",
       "networkSpeed": "Network speed",
-      "onlineIncomplete": "Fleet online count is incomplete"
+      "onlineIncomplete": "Fleet online count is incomplete",
+      "clientDeleteProtocol": "Client delete",
+      "boundDeleteSupported": "Bound",
+      "legacyDeleteFallback": "Legacy fallback",
+      "legacyDeleteFallbackHint": "This node does not advertise bound-client-delete-v1; pending deletes use the legacy path."
     },
     "settings": {
       "defaultTag": "Default",

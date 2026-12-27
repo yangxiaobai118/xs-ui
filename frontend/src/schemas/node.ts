@@ -19,6 +19,8 @@ export const NodeRecordSchema = z
     memPct: z.number().optional(),
     xrayVersion: z.string().optional(),
     panelVersion: z.string().optional(),
+    nodeCaps: z.array(z.string()).optional(),
+    supportsBoundClientDelete: z.boolean().optional(),
     uptimeSecs: z.number().optional(),
     unavailableMetrics: z.array(z.string()).optional(),
     telemetry: NodeTelemetrySchema.optional(),
@@ -72,6 +74,7 @@ export const ProbeResultSchema = z
     unavailableMetrics: z.array(z.string()).optional(),
     latencyMs: z.number().optional(),
     xrayVersion: z.string().optional(),
+    supportsBoundClientDelete: z.boolean().optional(),
     error: z.string().optional(),
     // Present on successful probe; used to surface "connected to panel, but xray failed on node".
     xrayState: z.string().optional(),

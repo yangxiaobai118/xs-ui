@@ -1427,7 +1427,11 @@
       },
       "apiTokenReplace": "Ganti Token API",
       "networkSpeed": "Kecepatan jaringan",
-      "onlineIncomplete": "Jumlah daring seluruh node belum lengkap"
+      "onlineIncomplete": "Jumlah daring seluruh node belum lengkap",
+      "clientDeleteProtocol": "Hapus klien",
+      "boundDeleteSupported": "Terikat",
+      "legacyDeleteFallback": "Mode lama",
+      "legacyDeleteFallbackHint": "Node ini tidak mengiklankan bound-client-delete-v1; penghapusan tertunda memakai jalur lama."
     },
     "settings": {
       "defaultTag": "Bawaan",

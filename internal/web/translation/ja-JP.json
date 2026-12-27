@@ -1427,7 +1427,11 @@
       },
       "apiTokenReplace": "APIトークンを置き換える",
       "networkSpeed": "ネットワーク速度",
-      "onlineIncomplete": "全ノードのオンライン数は未集計です"
+      "onlineIncomplete": "全ノードのオンライン数は未集計です",
+      "clientDeleteProtocol": "クライアント削除",
+      "boundDeleteSupported": "バインド削除",
+      "legacyDeleteFallback": "旧方式",
+      "legacyDeleteFallbackHint": "このノードは bound-client-delete-v1 を通知していません。保留中の削除は旧方式を使用します。"
     },
     "settings": {
       "defaultTag": "デフォルト",

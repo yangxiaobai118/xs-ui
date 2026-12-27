@@ -1427,7 +1427,11 @@
       },
       "apiTokenReplace": "Thay thế token API",
       "networkSpeed": "Tốc độ mạng",
-      "onlineIncomplete": "Số trực tuyến của cả cụm chưa đầy đủ"
+      "onlineIncomplete": "Số trực tuyến của cả cụm chưa đầy đủ",
+      "clientDeleteProtocol": "Xóa máy khách",
+      "boundDeleteSupported": "Liên kết",
+      "legacyDeleteFallback": "Chế độ cũ",
+      "legacyDeleteFallbackHint": "Nút này không công bố bound-client-delete-v1; các thao tác xóa đang chờ dùng đường dẫn cũ."
     },
     "settings": {
       "defaultTag": "Mặc định",

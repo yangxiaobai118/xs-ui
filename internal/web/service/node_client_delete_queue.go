@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -11,10 +12,14 @@ import (
 
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/logger"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/wirecodec"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/web/runtime"
 )
 
 const nodeClientDeletePage = 200
+
+var legacyClientDeleteWarned sync.Map
 
 var ErrNodeClientDeletePending = errors.New("node client deletes are still pending")
 
@@ -72,7 +77,7 @@ type boundClientDeleteRuntime interface {
 	DeleteBoundClient(context.Context, string, string, int) error
 }
 
-func deleteNodeClientBound(ctx context.Context, rt runtime.Runtime, email, identity string) error {
+func deleteNodeClientBound(ctx context.Context, nodeID int, rt runtime.Runtime, email, identity string) error {
 	if rt == nil {
 		return errors.New("node runtime is unavailable")
 	}
@@ -83,9 +88,13 @@ func deleteNodeClientBound(ctx context.Context, rt runtime.Runtime, email, ident
 				return err
 			}
 			if supported {
+				legacyClientDeleteWarned.Delete(nodeID)
 				return bound.DeleteBoundClient(ctx, email, version, recordID)
 			}
 		}
+	}
+	if _, loaded := legacyClientDeleteWarned.LoadOrStore(nodeID, struct{}{}); !loaded {
+		logger.Warningf("node %d: client delete falls back to the legacy protocol; node does not advertise %s (first affected client: %q)", nodeID, wirecodec.CapBoundClientDelete, email)
 	}
 	return rt.DeleteClient(ctx, email)
 }
@@ -105,7 +114,7 @@ func applyNodeClientDelete(ctx context.Context, rt runtime.Runtime, row model.No
 		return err
 	}
 	if !desired {
-		if err := deleteNodeClientBound(ctx, rt, row.Email, row.Identity); err != nil {
+		if err := deleteNodeClientBound(ctx, row.NodeId, rt, row.Email, row.Identity); err != nil {
 			_ = db.Model(&model.NodePendingClientDelete{}).
 				Where("node_id = ? AND email = ? AND generation = ?", row.NodeId, row.Email, row.Generation).
 				Update("last_attempt_at", time.Now().UnixNano()).Error

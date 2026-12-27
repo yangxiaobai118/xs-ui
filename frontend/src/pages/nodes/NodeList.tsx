@@ -74,6 +74,12 @@ function isUpdateEligible(n: NodeRecord): boolean {
   return !!n.enable && n.status === 'online';
 }
 
+function deleteProtocolState(record: NodeRecord): 'bound' | 'legacy' | 'unknown' {
+  if (record.supportsBoundClientDelete) return 'bound';
+  if (record.status === 'online' || (record.nodeCaps?.length ?? 0) > 0) return 'legacy';
+  return 'unknown';
+}
+
 interface NodeRow extends NodeRecord {
   url: string;
   key: string | number;
@@ -730,6 +736,25 @@ export default function NodeList({
                 </Tooltip>
               )}
             </Space>
+          );
+        },
+      },
+      {
+        title: t('pages.nodes.clientDeleteProtocol'),
+        dataIndex: 'supportsBoundClientDelete',
+        align: 'center',
+        render: (_value, record) => {
+          const state = deleteProtocolState(record);
+          if (state === 'unknown') return '-';
+          const bound = state === 'bound';
+          return (
+            <Tooltip title={bound ? undefined : t('pages.nodes.legacyDeleteFallbackHint')}>
+              <Tag color={bound ? 'green' : 'default'}>
+                {bound
+                  ? t('pages.nodes.boundDeleteSupported')
+                  : t('pages.nodes.legacyDeleteFallback')}
+              </Tag>
+            </Tooltip>
           );
         },
       },

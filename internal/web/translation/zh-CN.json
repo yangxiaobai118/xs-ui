@@ -1427,7 +1427,11 @@
       },
       "apiTokenReplace": "替换 API 令牌",
       "networkSpeed": "网络速率",
-      "onlineIncomplete": "所有节点的在线人数统计不完整"
+      "onlineIncomplete": "所有节点的在线人数统计不完整",
+      "clientDeleteProtocol": "客户端删除",
+      "boundDeleteSupported": "绑定删除",
+      "legacyDeleteFallback": "旧版兼容",
+      "legacyDeleteFallbackHint": "该节点未声明 bound-client-delete-v1，待删队列会回退到旧删除路径。"
     },
     "settings": {
       "defaultTag": "默认",

@@ -5336,6 +5336,12 @@
             "format": "int64",
             "type": "integer"
           },
+          "nodeCaps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "onlineCount": {
             "example": 3,
             "type": "integer"
@@ -5916,6 +5922,15 @@
             "format": "int64",
             "type": "integer"
           },
+          "nodeCaps": {
+            "example": [
+              "bound-client-delete-v1"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "onlineCount": {
             "example": 5,
             "type": "integer"
@@ -5971,6 +5986,10 @@
           "status": {
             "example": "online",
             "type": "string"
+          },
+          "supportsBoundClientDelete": {
+            "example": true,
+            "type": "boolean"
           },
           "telemetry": {
             "allOf": [
@@ -6054,6 +6073,7 @@
           "scheme",
           "sharedRouting",
           "status",
+          "supportsBoundClientDelete",
           "tlsVerifyMode",
           "updatedAt",
           "uptimeSecs",
@@ -6310,6 +6330,10 @@
             "example": "online",
             "type": "string"
           },
+          "supportsBoundClientDelete": {
+            "example": true,
+            "type": "boolean"
+          },
           "unavailableMetrics": {
             "items": {
               "type": "string"
@@ -6340,6 +6364,7 @@
           "memPct",
           "panelVersion",
           "status",
+          "supportsBoundClientDelete",
           "uptimeSecs",
           "xrayError",
           "xrayState",
@@ -16933,6 +16958,9 @@
                       "name": "edge-1",
                       "netDown": 1048576,
                       "netUp": 2097152,
+                      "nodeCaps": [
+                        "bound-client-delete-v1"
+                      ],
                       "onlineCount": 5,
                       "onlineObservation": null,
                       "onlineTotalCount": 5,
@@ -16947,6 +16975,7 @@
                       "scheme": "https",
                       "sharedRouting": false,
                       "status": "online",
+                      "supportsBoundClientDelete": true,
                       "telemetry": null,
                       "tlsVerifyMode": "verify",
                       "transitive": false,
@@ -17143,6 +17172,9 @@
                     "name": "edge-1",
                     "netDown": 1048576,
                     "netUp": 2097152,
+                    "nodeCaps": [
+                      "bound-client-delete-v1"
+                    ],
                     "onlineCount": 5,
                     "onlineObservation": null,
                     "onlineTotalCount": 5,
@@ -17157,6 +17189,7 @@
                     "scheme": "https",
                     "sharedRouting": false,
                     "status": "online",
+                    "supportsBoundClientDelete": true,
                     "telemetry": null,
                     "tlsVerifyMode": "verify",
                     "transitive": false,
@@ -17302,6 +17335,9 @@
                     "name": "edge-1",
                     "netDown": 1048576,
                     "netUp": 2097152,
+                    "nodeCaps": [
+                      "bound-client-delete-v1"
+                    ],
                     "onlineCount": 5,
                     "onlineObservation": null,
                     "onlineTotalCount": 5,
@@ -17316,6 +17352,7 @@
                     "scheme": "https",
                     "sharedRouting": false,
                     "status": "online",
+                    "supportsBoundClientDelete": true,
                     "telemetry": null,
                     "tlsVerifyMode": "verify",
                     "transitive": false,
@@ -17545,6 +17582,7 @@
                     "memPct": 45.2,
                     "panelVersion": "v3.x.x",
                     "status": "online",
+                    "supportsBoundClientDelete": true,
                     "unavailableMetrics": [
                       ""
                     ],
@@ -23664,6 +23702,9 @@
                   "name": "edge-1",
                   "netDown": 1048576,
                   "netUp": 2097152,
+                  "nodeCaps": [
+                    "bound-client-delete-v1"
+                  ],
                   "onlineCount": 5,
                   "onlineObservation": null,
                   "onlineTotalCount": 5,
@@ -23678,6 +23719,7 @@
                   "scheme": "https",
                   "sharedRouting": false,
                   "status": "online",
+                  "supportsBoundClientDelete": true,
                   "telemetry": null,
                   "tlsVerifyMode": "verify",
                   "transitive": false,

@@ -918,6 +918,7 @@ type Node struct {
 	LatencyMs     int            `json:"latencyMs" example:"42"`
 	XrayVersion   string         `json:"xrayVersion" example:"25.10.31"`
 	PanelVersion  string         `json:"panelVersion" gorm:"column:panel_version" example:"v3.x.x"`
+	NodeCaps      []string       `json:"nodeCaps,omitempty" gorm:"serializer:json;column:node_caps"`
 	CpuPct        float64        `json:"cpuPct" example:"23.5"`
 	MemPct        float64        `json:"memPct" example:"45.1"`
 	UptimeSecs    uint64         `json:"uptimeSecs" example:"86400"`

@@ -1427,7 +1427,11 @@
       },
       "apiTokenReplace": "替換 API 權杖",
       "networkSpeed": "網路速率",
-      "onlineIncomplete": "所有節點的上線人數統計不完整"
+      "onlineIncomplete": "所有節點的上線人數統計不完整",
+      "clientDeleteProtocol": "用戶端刪除",
+      "boundDeleteSupported": "綁定刪除",
+      "legacyDeleteFallback": "舊版相容",
+      "legacyDeleteFallbackHint": "該節點未宣告 bound-client-delete-v1，待刪佇列會回退到舊刪除路徑。"
     },
     "settings": {
       "defaultTag": "預設",

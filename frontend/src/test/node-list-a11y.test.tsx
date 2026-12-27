@@ -61,6 +61,24 @@ describe('NodeList screen-reader names', () => {
   });
 });
 
+describe('NodeList client delete protocol', () => {
+  it('labels a node that advertises bound-client-delete', () => {
+    renderList({
+      ...online,
+      nodeCaps: ['bound-client-delete-v1'],
+      supportsBoundClientDelete: true,
+    });
+
+    expect(screen.getByText('Bound')).toBeInTheDocument();
+  });
+
+  it('labels an online node without the capability as legacy fallback', () => {
+    renderList({ ...online, nodeCaps: ['zstd'], supportsBoundClientDelete: false });
+
+    expect(screen.getByText('Legacy fallback')).toBeInTheDocument();
+  });
+});
+
 describe('NodeList configuration status tooltip', () => {
   it.each([
     {

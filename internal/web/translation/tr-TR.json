@@ -1427,7 +1427,11 @@
       },
       "apiTokenReplace": "API token’ını değiştir",
       "networkSpeed": "Ağ hızı",
-      "onlineIncomplete": "Tüm düğümlerin çevrimiçi sayısı eksik"
+      "onlineIncomplete": "Tüm düğümlerin çevrimiçi sayısı eksik",
+      "clientDeleteProtocol": "İstemci silme",
+      "boundDeleteSupported": "Bağlı",
+      "legacyDeleteFallback": "Eski yöntem",
+      "legacyDeleteFallbackHint": "Bu düğüm bound-client-delete-v1 bildirmiyor; bekleyen silmeler eski yolu kullanır."
     },
     "settings": {
       "defaultTag": "Varsayılan",

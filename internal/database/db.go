@@ -173,6 +173,14 @@ func migrateClientKeepAliveRangeColumn() error {
 	return migrator.AddColumn(&model.ClientRecord{}, "KeepAliveRange")
 }
 
+func migrateNodeCapsColumn() error {
+	migrator := db.Migrator()
+	if !migrator.HasTable(&model.Node{}) || migrator.HasColumn(&model.Node{}, "node_caps") {
+		return nil
+	}
+	return migrator.AddColumn(&model.Node{}, "NodeCaps")
+}
+
 func initModels() error {
 	if err := dropSQLiteClientInboundOwnerGuard(); err != nil {
 		return err
@@ -202,6 +210,9 @@ func initModels() error {
 		return err
 	}
 	if err := migrateNodeRenewalColumns(db); err != nil {
+		return err
+	}
+	if err := migrateNodeCapsColumn(); err != nil {
 		return err
 	}
 	models := allModels()

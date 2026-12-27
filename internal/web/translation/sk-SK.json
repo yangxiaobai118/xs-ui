@@ -1555,7 +1555,11 @@
       },
       "apiTokenReplace": "Nahradiť token API",
       "networkSpeed": "Rýchlosť siete",
-      "onlineIncomplete": "Počet online za všetky uzly je neúplný"
+      "onlineIncomplete": "Počet online za všetky uzly je neúplný",
+      "clientDeleteProtocol": "Odstránenie klienta",
+      "boundDeleteSupported": "Zviazané",
+      "legacyDeleteFallback": "Starý spôsob",
+      "legacyDeleteFallbackHint": "Tento uzol neoznamuje bound-client-delete-v1; čakajúce odstránenia používajú starú cestu."
     },
     "settings": {
       "defaultTag": "Predvolené",
