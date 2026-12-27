@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
@@ -85,14 +86,31 @@ func pendingNodeResetEmails(tx *gorm.DB, nodeID int) (map[string]struct{}, error
 	return out, nil
 }
 
+type nodeResetDelivery struct {
+	gate  chan struct{}
+	epoch atomic.Uint64
+}
+
 var nodeResetDeliveryLocks sync.Map
+
+func resetDeliveryFor(nodeID int) *nodeResetDelivery {
+	if lock, ok := nodeResetDeliveryLocks.Load(nodeID); ok {
+		return lock.(*nodeResetDelivery)
+	}
+	lock, _ := nodeResetDeliveryLocks.LoadOrStore(nodeID, &nodeResetDelivery{gate: make(chan struct{}, 1)})
+	return lock.(*nodeResetDelivery)
+}
 
 // DeliverNodeResets sends the node every reset it has not confirmed. A row is
 // dropped only after the node accepted it and only if nothing re-queued it since.
 func (s *InboundService) DeliverNodeResets(ctx context.Context, nodeID int, rt runtime.Runtime) error {
-	lock, _ := nodeResetDeliveryLocks.LoadOrStore(nodeID, &sync.Mutex{})
-	lock.(*sync.Mutex).Lock()
-	defer lock.(*sync.Mutex).Unlock()
+	delivery := resetDeliveryFor(nodeID)
+	select {
+	case delivery.gate <- struct{}{}:
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+	defer func() { <-delivery.gate }()
 	db := database.GetDB()
 	var rows []model.NodePendingReset
 	if err := db.Where("node_id = ?", nodeID).Order("queued_at, id").Find(&rows).Error; err != nil {
@@ -101,6 +119,8 @@ func (s *InboundService) DeliverNodeResets(ctx context.Context, nodeID int, rt r
 	if len(rows) == 0 {
 		return nil
 	}
+	delivery.epoch.Add(1)
+	defer delivery.epoch.Add(1)
 	var failed error
 	bulk, canBulk := rt.(nodeBulkResetter)
 	for start := 0; start < len(rows); start += sqlInChunk {

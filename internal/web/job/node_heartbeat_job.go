@@ -15,6 +15,7 @@ import (
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/common"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/web/websocket"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
 )
 
 const (
@@ -102,6 +103,8 @@ func (j *NodeHeartbeatJob) probeOne(n *model.Node) service.HeartbeatPatch {
 	defer release()
 	ctx, cancel := context.WithTimeout(baseCtx, nodeHeartbeatRequestTimeout)
 	defer cancel()
+	inbound := &service.InboundService{}
+	source, sourceErr := inbound.CaptureNodePresenceSource(ctx, n.Id)
 	patch, err := j.nodeService.ProbePresence(ctx, n)
 	if err != nil {
 		patch.Status = "offline"
@@ -111,12 +114,20 @@ func (j *NodeHeartbeatJob) probeOne(n *model.Node) service.HeartbeatPatch {
 	if updErr := j.nodeService.UpdateHeartbeat(n.Id, patch); updErr != nil {
 		logger.Warning("node heartbeat: update node", n.Id, "failed:", updErr)
 	}
-	if err == nil && patch.SupportsOnline && patch.Online != nil {
-		inbound := &service.InboundService{}
-		poll := inbound.BeginNodePresencePoll(n.Id)
+	if err == nil {
 		pctx, pcancel := context.WithTimeout(context.Background(), 5*time.Second)
-		if perr := inbound.PublishNodePresence(pctx, n, poll, patch.Guid, patch.Online, time.Now()); perr != nil {
-			logger.Debug("node heartbeat: publish node", n.Id, "presence failed:", perr)
+		if patch.SupportsOnline {
+			poll, pollErr := inbound.BeginNodePresencePoll(pctx, n.Id)
+			if pollErr == nil {
+				if attempt, publishErr := inbound.PublishNodePresence(pctx, n, poll, patch.Guid, patch.Online, time.Now()); publishErr != nil {
+					logger.Debug("node heartbeat: publish node", n.Id, "presence failed:", publishErr, "outcome:", attempt.Outcome)
+				}
+			}
+		} else if sourceErr == nil {
+			attempt := inbound.AllowLegacyNodePresence(pctx, n, source, patch.Guid)
+			if attempt.Outcome != xray.PresenceLegacyNoFence && attempt.Outcome != xray.PresenceLegacyAllowed {
+				logger.Debug("node heartbeat: node", n.Id, "legacy presence not accepted:", attempt.Outcome)
+			}
 		}
 		pcancel()
 	}

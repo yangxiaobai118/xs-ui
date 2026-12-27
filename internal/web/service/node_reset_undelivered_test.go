@@ -332,10 +332,9 @@ func endStalledResetDelivery(t *testing.T, rt *stallingResetRuntime, nodeID int)
 	t.Helper()
 	t.Cleanup(func() {
 		close(rt.testOver)
-		lock, _ := nodeResetDeliveryLocks.LoadOrStore(nodeID, &sync.Mutex{})
-		mu := lock.(*sync.Mutex)
-		mu.Lock()
-		defer mu.Unlock()
+		delivery := resetDeliveryFor(nodeID)
+		delivery.gate <- struct{}{}
+		<-delivery.gate
 	})
 }
 

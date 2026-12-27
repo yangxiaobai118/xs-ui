@@ -953,7 +953,9 @@ type TrafficSnapshot struct {
 	// old build without the endpoint; the master then falls back to email-only
 	// online attribution for that node.
 	ActiveInboundTree map[string][]string
-	LastOnlineMap     map[string]int64
+	// LegacyInboundActivity marks nodes whose active-inbound endpoint is unavailable.
+	LegacyInboundActivity bool
+	LastOnlineMap         map[string]int64
 	// HostGroups carries the node's per-inbound host overrides (TLS/SNI/
 	// fingerprint), fetched only when the snapshot holds a not-yet-adopted tag.
 	HostGroups []*entity.HostGroup
@@ -1064,6 +1066,9 @@ func (r *Remote) fetchTrafficSnapshotLegacy(ctx context.Context) (*TrafficSnapsh
 
 	envActiveInbounds, err := r.do(ctx, http.MethodPost, "panel/api/clients/activeInbounds", nil)
 	if err != nil {
+		if strings.Contains(err.Error(), "HTTP 404") || strings.Contains(err.Error(), "HTTP 405") {
+			snap.LegacyInboundActivity = true
+		}
 		logger.Debugf("remote %s active inbounds fetch failed: %v", r.node.Name, err)
 	} else if len(envActiveInbounds.Obj) > 0 {
 		_ = decodeCappedValues(envActiveInbounds.Obj, &snap.ActiveInboundTree, maxNodeMapValues)

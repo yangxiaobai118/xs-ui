@@ -41,6 +41,8 @@ type NodeTrafficSyncJob struct {
 	inboundService service.InboundService
 	settingService service.SettingService
 	xrayService    service.XrayService
+	fencesMu       sync.Mutex
+	fences         map[int]*service.NodeConfigFence
 	running        sync.Mutex
 	structural     atomicBool
 	ipSyncMu       sync.Mutex
@@ -86,6 +88,34 @@ func NewNodeTrafficSyncJob() *NodeTrafficSyncJob {
 	return &NodeTrafficSyncJob{}
 }
 
+func (j *NodeTrafficSyncJob) configFence(nodeID int) *service.NodeConfigFence {
+	j.fencesMu.Lock()
+	defer j.fencesMu.Unlock()
+	if j.fences == nil {
+		j.fences = make(map[int]*service.NodeConfigFence)
+	}
+	if j.fences[nodeID] == nil {
+		j.fences[nodeID] = &service.NodeConfigFence{}
+	}
+	return j.fences[nodeID]
+}
+
+func (j *NodeTrafficSyncJob) pruneFences(nodes []*model.Node) {
+	alive := make(map[int]struct{}, len(nodes))
+	for _, n := range nodes {
+		if n != nil {
+			alive[n.Id] = struct{}{}
+		}
+	}
+	j.fencesMu.Lock()
+	defer j.fencesMu.Unlock()
+	for id := range j.fences {
+		if _, ok := alive[id]; !ok {
+			delete(j.fences, id)
+		}
+	}
+}
+
 func (j *NodeTrafficSyncJob) Run() {
 	if !j.running.TryLock() {
 		return
@@ -103,6 +133,7 @@ func (j *NodeTrafficSyncJob) Run() {
 		return
 	}
 	j.inboundService.RetainSyncedNodeOnlineClients(nodes)
+	j.pruneFences(nodes)
 	if err := j.inboundService.RetainNodeSnapshotCaches(nodes); err != nil {
 		logger.Warning("node traffic sync: prune snapshot caches failed:", err)
 	}
@@ -456,31 +487,28 @@ func (j *NodeTrafficSyncJob) maybePushGlobals(mgr *runtime.Manager, nodes []*mod
 // emails online on that node this tick, feeding the delta broadcast above the
 // snapshot threshold; nil on any failure path.
 func (j *NodeTrafficSyncJob) syncOne(mgr *runtime.Manager, n *model.Node, doIpSync bool) []string {
-	rt, err := mgr.RemoteFor(n)
-	if err != nil {
-		logger.Warningf("node traffic sync: remote lookup failed for %s: %v", n.Name, err)
-		return nil
-	}
-
-	justPushed := false
+	fence := j.configFence(n.Id)
 	if n.ConfigDirty {
 		reconcileCtx, reconcileCancel := context.WithTimeout(context.Background(), nodeReconcileTimeout)
-		reconcileErr := j.inboundService.ReconcileNode(reconcileCtx, rt, n)
+		cleared, dirtyAt, reconcileErr := j.inboundService.ReconcileScheduledNode(reconcileCtx, mgr, n, fence)
 		reconcileCancel()
 		if reconcileErr != nil {
 			// The dirty flag stays set so reconcile retries next tick, but traffic
 			// accounting must keep flowing: one rejected inbound used to starve the
 			// whole node's traffic/online sync forever (#5685).
 			logger.Warningf("node traffic sync: reconcile for %s failed, continuing with traffic pull: %v", n.Name, reconcileErr)
-		} else {
-			if clearErr := j.nodeService.ClearNodeDirty(n.Id, n.ConfigDirtyAt); clearErr != nil {
-				logger.Warningf("node traffic sync: clear dirty for %s failed: %v", n.Name, clearErr)
-			}
+		} else if cleared {
+			logger.Debugf("node traffic sync: reconciled %s (dirty_at=%d)", n.Name, dirtyAt)
 			j.structural.set()
-			// The snapshot below may still predate the push we just made, so its
-			// lagging lifecycle values must not merge back this tick (#6228).
-			justPushed = true
 		}
+	}
+
+	lookupCtx, lookupCancel := context.WithTimeout(context.Background(), nodeTrafficSyncRequestTimeout)
+	rt, err := service.ScheduledRemote(lookupCtx, mgr, n)
+	lookupCancel()
+	if err != nil {
+		logger.Warningf("node traffic sync: remote lookup failed for %s: %v", n.Name, err)
+		return nil
 	}
 
 	// Before the snapshot, so counters a reset just zeroed are what gets merged.
@@ -498,17 +526,25 @@ func (j *NodeTrafficSyncJob) syncOne(mgr *runtime.Manager, n *model.Node, doIpSy
 		logger.Warningf("node traffic sync: move stamp for %s failed: %v", n.Name, err)
 		return nil
 	}
+	authority, err := fence.Capture(ctx, n)
+	if err != nil {
+		logger.Warningf("node traffic sync: authority capture for %s failed: %v", n.Name, err)
+		return nil
+	}
+	onlinePoll := j.inboundService.BeginNodeOnlinePoll(n.Id)
+	failPoll := func(reason string) {
+		j.inboundService.FailNodeOnlinePoll(onlinePoll, reason)
+	}
 	snap, err := rt.FetchTrafficSnapshot(ctx)
 	if err != nil {
 		logger.Warningf("node traffic sync: fetch from %s failed: %v", n.Name, err)
-		j.inboundService.ClearNodeOnlineClients(n.Id)
+		failPoll("fetch")
 		return nil
 	}
 	snap.ManagedAliases = rt.AdoptedInboundAliases()
 	syncCanAdopt := syncCanAdoptInbounds(n, snap.ManagedAliases)
 	service.FilterNodeSnapshot(n, snap)
-	_, _, dirty, _, _ := j.nodeService.NodeSyncState(n.Id)
-	if !dirty {
+	if authority.MayAdopt() {
 		if pending, checkErr := j.inboundService.SnapshotHasUnadoptedInbounds(n.Id, snap); checkErr != nil {
 			logger.Warningf("node traffic sync: unadopted-inbound check for %s failed: %v", n.Name, checkErr)
 		} else if pending {
@@ -522,24 +558,27 @@ func (j *NodeTrafficSyncJob) syncOne(mgr *runtime.Manager, n *model.Node, doIpSy
 			}
 		}
 	}
-	changed, err := j.inboundService.SetRemoteTrafficWithStamp(n.Id, snap, dirty, justPushed, stamp)
+	var published *runtime.TrafficSnapshot
+	changed, err := j.inboundService.MergeScheduledNodeTraffic(ctx, n, snap, onlinePoll, time.Now(), stamp, authority, syncCanAdopt, func(metrics *runtime.TrafficSnapshot) {
+		published = metrics
+		j.recordNodeClientSpeed(n.Id, metrics)
+	})
 	if err != nil {
+		failPoll("merge")
 		logger.Warningf("node traffic sync: merge for %s failed: %v", n.Name, err)
 		return nil
 	}
 	if changed {
 		j.structural.set()
 	}
-	j.recordNodeClientSpeed(n.Id, snap)
-	if !dirty && n.InboundsAdoptedAt == 0 && syncCanAdopt {
-		if markErr := j.nodeService.MarkNodeInboundsAdopted(n.Id); markErr != nil {
-			logger.Warningf("node traffic sync: mark inbounds adopted for %s failed: %v", n.Name, markErr)
-		}
-	}
 
-	active := make([]string, 0, len(snap.OnlineEmails))
-	active = append(active, snap.OnlineEmails...)
-	for _, emails := range snap.OnlineTree {
+	onlineSnap := snap
+	if published != nil {
+		onlineSnap = published
+	}
+	active := make([]string, 0, len(onlineSnap.OnlineEmails))
+	active = append(active, onlineSnap.OnlineEmails...)
+	for _, emails := range onlineSnap.OnlineTree {
 		active = append(active, emails...)
 	}
 

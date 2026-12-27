@@ -3,6 +3,8 @@ package service
 import (
 	"context"
 	"errors"
+	"maps"
+	"slices"
 	"strings"
 
 	"gorm.io/gorm"
@@ -156,6 +158,27 @@ func (f nodeMoveFences) protects(tag string, port int, protocol model.Protocol, 
 func (f nodeMoveFences) protectsInbound(ib *model.Inbound) bool {
 	_, byID := f.inbounds[ib.Id]
 	return byID || f.protects(ib.Tag, ib.Port, ib.Protocol, ib.Listen)
+}
+
+func (f nodeMoveFences) clientEmails(db *gorm.DB) (map[string]struct{}, error) {
+	if len(f.inbounds) == 0 {
+		return nil, nil
+	}
+	var emails []string
+	if err := f.clientMemberships(db).Distinct("client.email").Pluck("client.email", &emails).Error; err != nil {
+		return nil, err
+	}
+	result := make(map[string]struct{}, len(emails))
+	for _, email := range emails {
+		result[strings.ToLower(email)] = struct{}{}
+	}
+	return result, nil
+}
+
+func (f nodeMoveFences) clientMemberships(db *gorm.DB) *gorm.DB {
+	return db.Table("client_inbounds AS membership").
+		Joins("JOIN clients AS client ON client.id = membership.client_id").
+		Where("membership.inbound_id IN ?", slices.Collect(maps.Keys(f.inbounds)))
 }
 
 // Without central ownership, a fenced remote copy is either disabled staging

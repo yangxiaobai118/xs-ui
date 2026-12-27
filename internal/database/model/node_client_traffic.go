@@ -6,4 +6,8 @@ type NodeClientTraffic struct {
 	Email  string `json:"email" gorm:"uniqueIndex:idx_node_email,priority:2;not null"`
 	Up     int64  `json:"up"`
 	Down   int64  `json:"down"`
+	// The node counter fell below this baseline while lifecycle was frozen.
+	DippedWhileFrozen bool `json:"dippedWhileFrozen" gorm:"not null;default:false"`
+	// ResetCount is the node's own renewal count, which may lag the master's.
+	ResetCount int `json:"resetCount" gorm:"not null;default:0"`
 }

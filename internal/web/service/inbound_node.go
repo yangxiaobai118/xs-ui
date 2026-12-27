@@ -136,20 +136,32 @@ func (s *InboundService) ReconcileNode(ctx context.Context, rt *runtime.Remote, 
 	if rt == nil || n == nil || n.Id <= 0 {
 		return nil
 	}
-	nodeID := n.Id
-	turn := reserveNodeConfigTurn(nodeID, 0, nodeFullReconcile)
+	turn := reserveNodeConfigTurn(n.Id, 0, nodeFullReconcile)
 	if !turn.wait(ctx) {
 		return ctx.Err()
 	}
 	defer turn.release()
-	db := database.GetDB()
-	fences, err := readNodeMoveFences(db.WithContext(ctx), nodeID)
+	return s.reconcileNode(ctx, rt, n, nil)
+}
+
+func (s *InboundService) reconcileNode(ctx context.Context, rt *runtime.Remote, n *model.Node, recheck func() error) error {
+	if rt == nil || n == nil || n.Id <= 0 {
+		return nil
+	}
+	nodeID := n.Id
+	db := database.GetDB().WithContext(ctx)
+	fences, err := readNodeMoveFences(db, nodeID)
 	if err != nil {
 		return err
 	}
 	var errs []error
 	if len(fences.inbounds) > 0 {
 		errs = append(errs, inboundmove.ErrReserved)
+	}
+	if recheck != nil {
+		if err := recheck(); err != nil {
+			return errors.Join(append(errs, err)...)
+		}
 	}
 	if err := deliverNodeClientDeletes(ctx, nodeID, rt, fences); err != nil {
 		return errors.Join(append(errs, err, s.reconcilePendingInboundRemarks(ctx, rt, n, fences))...)
@@ -227,6 +239,11 @@ func (s *InboundService) ReconcileNode(ctx context.Context, rt *runtime.Remote, 
 				continue
 			}
 		}
+		if recheck != nil {
+			if err := recheck(); err != nil {
+				return errors.Join(append(errs, err)...)
+			}
+		}
 		if _, err := rt.ReconcileInbound(ctx, runtimeIb, existsOnNode); err != nil {
 			errs = append(errs, fmt.Errorf("reconcile inbound %q: %w", ib.Tag, err))
 		}
@@ -240,6 +257,11 @@ func (s *InboundService) ReconcileNode(ctx context.Context, rt *runtime.Remote, 
 	// rest were never imported, so their absence from the local DB must not
 	// delete them from the node. Only a selected tag missing locally (the
 	// panel deleted it while the node was unreachable) may be swept.
+	if recheck != nil {
+		if err := recheck(); err != nil {
+			return errors.Join(append(errs, err)...)
+		}
+	}
 	selected := nodeSelectedTagSet(n)
 	for _, tag := range remoteTags {
 		if _, want := desiredTags[tag]; want {
@@ -604,10 +626,14 @@ func snapshotAttachedEmails(settings string) (map[string]struct{}, bool) {
 }
 
 func (s *InboundService) setRemoteTrafficLocked(nodeID int, snap *runtime.TrafficSnapshot, dirty, justPushed bool) (bool, error) {
+	return s.setRemoteTrafficObserved(context.Background(), nodeID, snap, dirty, justPushed, nil)
+}
+
+func (s *InboundService) setRemoteTrafficObserved(ctx context.Context, nodeID int, snap *runtime.TrafficSnapshot, dirty, justPushed bool, poll *xray.NodeOnlinePoll) (bool, error) {
 	if snap == nil || nodeID <= 0 {
 		return false, nil
 	}
-	db := database.GetDB()
+	db := database.GetDB().WithContext(ctx)
 	now := time.Now().UnixMilli()
 
 	// originGuidFor attributes a synced inbound to the panel that physically
@@ -1661,7 +1687,10 @@ func (s *InboundService) setRemoteTrafficLocked(nodeID int, snap *runtime.Traffi
 		if len(activeTree) > 0 {
 			activeTree = filterGuidTreeKeys(activeTree, hostedGuids)
 		}
-		poll := process.BeginNodeOnlinePoll(nodeID)
+		if poll == nil {
+			begin := process.BeginNodeOnlinePoll(nodeID)
+			poll = &begin
+		}
 		poll.Publish(process, filteredTree, activeTree, selfKey, len(snap.OnlineEmails), time.Now(), "")
 	}
 

@@ -2,6 +2,8 @@ package runtime
 
 import (
 	"errors"
+	"maps"
+	"slices"
 	"sync"
 
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
@@ -110,6 +112,16 @@ func (m *Manager) RuntimeFor(nodeID *int) (Runtime, error) {
 
 func (m *Manager) Local() Runtime { return m.local }
 
+// RemoteForVerified re-checks the node scope before reusing or creating a remote.
+func (m *Manager) RemoteForVerified(node *model.Node, verify func() error) (*Remote, error) {
+	if verify != nil {
+		if err := verify(); err != nil {
+			return nil, err
+		}
+	}
+	return m.RemoteFor(node)
+}
+
 func (m *Manager) RemoteFor(node *model.Node) (*Remote, error) {
 	if node == nil {
 		return nil, errors.New("node is nil")
@@ -182,6 +194,32 @@ func SameNodeBinding(a, b *model.Node) bool {
 // SameNodeEnrollment reports whether b is still the same enabled node enrollment.
 func SameNodeEnrollment(a, b *model.Node) bool {
 	return b != nil && b.Enable && SameNodeBinding(a, b)
+}
+
+// SameNodeSnapshotScope reports whether a snapshot sampled from a still matches b.
+func SameNodeSnapshotScope(a, b *model.Node) bool {
+	return a != nil && b != nil && sameRemoteIdentity(a, b) && a.Guid == b.Guid &&
+		(b.UptimeSecs == 0 || b.UptimeSecs >= a.UptimeSecs) &&
+		a.InboundSyncMode == b.InboundSyncMode && slices.Equal(a.InboundTags, b.InboundTags)
+}
+
+// NodeOnlineTagAliases returns the deployed tag bindings learned for this peer.
+func (m *Manager) NodeOnlineTagAliases(node *model.Node) map[string]string {
+	if node == nil {
+		return nil
+	}
+	m.mu.RLock()
+	remote := m.remotes[node.Id]
+	m.mu.RUnlock()
+	if remote == nil {
+		return nil
+	}
+	remote.mu.RLock()
+	defer remote.mu.RUnlock()
+	if !sameRemoteIdentity(remote.node, node) {
+		return nil
+	}
+	return maps.Clone(remote.adoptedAliases)
 }
 
 // InvalidateNode forgets everything cached for a node, its pooled HTTP client too:
