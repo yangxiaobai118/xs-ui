@@ -84,6 +84,15 @@ jobs:
             exit 1
           fi
 
+      - name: PostgreSQL node accounting retry
+        run: |
+          set -o pipefail
+          go test ./internal/web/service -run '^TestNodeAccountingRetriesRealPostgresSerializationConflict$' -count=1 -v | tee /tmp/postgres-node-accounting-retry.log
+          if ! grep -q -- '^--- PASS: TestNodeAccountingRetriesRealPostgresSerializationConflict ' /tmp/postgres-node-accounting-retry.log; then
+            echo "expected the PostgreSQL node accounting retry test to pass" >&2
+            exit 1
+          fi
+
       - name: PostgreSQL inbound add orphan cleanup
         run: |
           set -o pipefail

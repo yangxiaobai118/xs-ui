@@ -1,7 +1,9 @@
 package service
 
 import (
+	"context"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
 
@@ -61,4 +63,28 @@ func publishNodeAccountingInput(snap, merged *runtime.TrafficSnapshot) {
 func isNodeAccountingConflict(err error) bool {
 	var conflict *nodeAccountingConflict
 	return errors.As(err, &conflict) || isNodeSerializationFailure(err)
+}
+
+// runNodeAccountingAttempts replays the whole attempt on explicit server rejection;
+// a new attempt reads a fresh snapshot and never reuses a partial in-memory merge.
+func runNodeAccountingAttempts(ctx context.Context, fn func() error) error {
+	var err error
+	for attempt := 0; attempt < nodeAccountingAttempts; attempt++ {
+		err = fn()
+		if !isNodeAccountingConflict(err) || attempt == nodeAccountingAttempts-1 {
+			return err
+		}
+		timer := time.NewTimer(time.Duration(attempt+1) * 15 * time.Millisecond)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return ctx.Err()
+		case <-timer.C:
+		}
+		timer.Stop()
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+	}
+	return err
 }

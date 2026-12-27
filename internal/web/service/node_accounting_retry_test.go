@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -30,5 +31,20 @@ func TestNodeAccountingCommitClassification(t *testing.T) {
 				t.Fatalf("commit result %v, retry=%t", got, retry != nil)
 			}
 		})
+	}
+}
+
+func TestNodeAccountingAttemptsStopAtLimit(t *testing.T) {
+	attempts := 0
+	conflict := &pgconn.PgError{Code: "40001"}
+	err := runNodeAccountingAttempts(context.Background(), func() error {
+		attempts++
+		return conflict
+	})
+	if attempts != nodeAccountingAttempts {
+		t.Fatalf("attempts = %d, want %d", attempts, nodeAccountingAttempts)
+	}
+	if !errors.Is(err, conflict) {
+		t.Fatalf("final error = %v, want the last serialization failure", err)
 	}
 }

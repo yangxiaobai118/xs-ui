@@ -17,11 +17,10 @@ func (s *InboundService) mergeNodeTrafficWithAuthority(ctx context.Context, node
 ) (bool, error) {
 	var changed bool
 	generation := database.ConnectionGeneration()
-	var err error
-	for attempt := 0; attempt < nodeAccountingAttempts; attempt++ {
+	err := runNodeAccountingAttempts(ctx, func() error {
 		attemptSnapshot := cloneNodeAccountingInput(snap)
 		changed = false
-		err = submitTrafficWriteContext(ctx, func() error {
+		return submitTrafficWriteContext(ctx, func() error {
 			if database.ConnectionGeneration() != generation {
 				return ErrDatabaseRestoring
 			}
@@ -44,21 +43,7 @@ func (s *InboundService) mergeNodeTrafficWithAuthority(ctx context.Context, node
 			}
 			return mergeErr
 		})
-		if !isNodeAccountingConflict(err) || attempt == nodeAccountingAttempts-1 {
-			break
-		}
-		timer := time.NewTimer(time.Duration(attempt+1) * 15 * time.Millisecond)
-		select {
-		case <-ctx.Done():
-			err = ctx.Err()
-		case <-timer.C:
-		}
-		timer.Stop()
-		if ctx.Err() != nil {
-			err = ctx.Err()
-			break
-		}
-	}
+	})
 	return changed, err
 }
 
