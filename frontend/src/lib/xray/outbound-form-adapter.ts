@@ -3,6 +3,7 @@ import { liftLegacyXDriveService } from '@/schemas/protocols/stream/xdrive';
 import { OutboundDomainStrategySchema } from '@/schemas/protocols/outbound';
 import { AmneziaWGOutboundSettingsSchema } from '@/schemas/protocols/outbound';
 import { normalizeOpenVPNServerName } from '@/schemas/protocols/outbound/openvpn';
+import { flatServerSettings } from '@/lib/xray/flat-server';
 import { MULTIPLEX_PROTOCOLS, multiplexFromWire, multiplexToWire } from '@/lib/xray/multiplex';
 import { canEnableTlsFlow } from '@/lib/xray/protocol-capabilities';
 import {
@@ -126,15 +127,12 @@ function sniffingFromWire(raw: unknown): Sniffing {
 }
 
 function vmessFromWire(raw: Raw): VmessOutboundFormSettings {
-  const vnext = asArray(raw.vnext);
-  const v = asObject(vnext[0]);
-  const u = asObject(asArray(v.users)[0]);
   return {
-    address: asString(v.address),
-    port: asPort(v.port, 443),
-    id: asString(u.id),
+    address: asString(raw.address),
+    port: asPort(raw.port, 443),
+    id: asString(raw.id),
     security: ((): VmessOutboundFormSettings['security'] => {
-      const s = asString(u.security);
+      const s = asString(raw.security);
       const allowed = ['aes-128-gcm', 'chacha20-poly1305', 'auto'];
       return (allowed.includes(s) ? s : 'auto') as VmessOutboundFormSettings['security'];
     })(),
@@ -142,21 +140,6 @@ function vmessFromWire(raw: Raw): VmessOutboundFormSettings {
 }
 
 function vlessFromWire(raw: Raw): VlessOutboundFormSettings {
-  let address = asString(raw.address);
-  let port = asPort(raw.port, 443);
-  let id = asString(raw.id);
-  let flow = asString(raw.flow);
-  let encryption = asString(raw.encryption, 'none');
-  const vnext = asArray(raw.vnext);
-  if (vnext.length > 0) {
-    const v = asObject(vnext[0]);
-    const u = asObject(asArray(v.users)[0]);
-    address = asString(v.address);
-    port = asPort(v.port, 443);
-    id = asString(u.id);
-    flow = asString(u.flow);
-    encryption = asString(u.encryption, 'none');
-  }
   const reverse = asObject(raw.reverse);
   const reverseTag = asString(reverse.tag);
   const reverseSniffing = reverseTag ? sniffingFromWire(reverse.sniffing) : SNIFFING_DEFAULT;
@@ -166,11 +149,11 @@ function vlessFromWire(raw: Raw): VlessOutboundFormSettings {
       ? (savedSeed as number[])
       : [900, 500, 900, 256];
   return {
-    address,
-    port,
-    id,
-    flow,
-    encryption: encryption || 'none',
+    address: asString(raw.address),
+    port: asPort(raw.port, 443),
+    id: asString(raw.id),
+    flow: asString(raw.flow),
+    encryption: asString(raw.encryption) || 'none',
     reverseTag,
     reverseSniffing,
     testpre: asNumber(raw.testpre, 0),
@@ -179,26 +162,24 @@ function vlessFromWire(raw: Raw): VlessOutboundFormSettings {
 }
 
 function trojanFromWire(raw: Raw): TrojanOutboundFormSettings {
-  const s = asObject(asArray(raw.servers)[0]);
   return {
-    address: asString(s.address),
-    port: asPort(s.port, 443),
-    password: asString(s.password),
+    address: asString(raw.address),
+    port: asPort(raw.port, 443),
+    password: asString(raw.password),
   };
 }
 
 function shadowsocksFromWire(raw: Raw): ShadowsocksOutboundFormSettings {
-  const s = asObject(asArray(raw.servers)[0]);
   return {
-    address: asString(s.address),
-    port: asPort(s.port, 443),
-    password: asString(s.password),
+    address: asString(raw.address),
+    port: asPort(raw.port, 443),
+    password: asString(raw.password),
     method: asString(
-      s.method,
+      raw.method,
       '2022-blake3-aes-128-gcm',
     ) as ShadowsocksOutboundFormSettings['method'],
-    uot: asBool(s.uot),
-    UoTVersion: asNumber(s.UoTVersion, 1),
+    uot: asBool(raw.uot),
+    UoTVersion: asNumber(raw.UoTVersion, 1),
   };
 }
 
@@ -210,13 +191,11 @@ interface SimpleAuthFormSettings {
 }
 
 function simpleAuthFromWire(raw: Raw, defaultPort: number): SimpleAuthFormSettings {
-  const s = asObject(asArray(raw.servers)[0]);
-  const u = asObject(asArray(s.users)[0]);
   return {
-    address: asString(s.address),
-    port: asPort(s.port, defaultPort),
-    user: asString(u.user),
-    pass: asString(u.pass),
+    address: asString(raw.address),
+    port: asPort(raw.port, defaultPort),
+    user: asString(raw.user),
+    pass: asString(raw.pass),
   };
 }
 
@@ -592,7 +571,7 @@ export function rawOutboundToFormValues(raw: RawOutboundRow): OutboundFormValues
   // The core lowercases a protocol id before it looks the handler up, so a
   // template pasted as "Freedom" must not fall through to the vless default.
   const protocol = asString(raw.protocol, 'vless').toLowerCase();
-  const settings = asObject(raw.settings);
+  const settings = flatServerSettings(asObject(raw.settings));
   const tag = asString(raw.tag);
   const sendThrough = asString(raw.sendThrough);
   const targetStrategy = targetStrategyFromWire(raw.targetStrategy);
@@ -689,15 +668,7 @@ export function rawOutboundToFormValues(raw: RawOutboundRow): OutboundFormValues
 // --- Form values -> wire payload --------------------------------------
 
 function vmessToWire(s: VmessOutboundFormSettings) {
-  return {
-    vnext: [
-      {
-        address: s.address,
-        port: s.port,
-        users: [{ id: s.id, security: s.security }],
-      },
-    ],
-  };
+  return { address: s.address, port: s.port, id: s.id, security: s.security };
 }
 
 function sniffingToWire(s: Sniffing) {
@@ -737,34 +708,23 @@ function vlessToWire(s: VlessOutboundFormSettings) {
 }
 
 function trojanToWire(s: TrojanOutboundFormSettings) {
-  return { servers: [{ address: s.address, port: s.port, password: s.password }] };
+  return { address: s.address, port: s.port, password: s.password };
 }
 
 function shadowsocksToWire(s: ShadowsocksOutboundFormSettings) {
   return {
-    servers: [
-      {
-        address: s.address,
-        port: s.port,
-        password: s.password,
-        method: s.method,
-        uot: s.uot,
-        UoTVersion: s.UoTVersion,
-      },
-    ],
+    address: s.address,
+    port: s.port,
+    password: s.password,
+    method: s.method,
+    uot: s.uot,
+    UoTVersion: s.UoTVersion,
   };
 }
 
 function simpleAuthToWire(s: SimpleAuthFormSettings) {
-  return {
-    servers: [
-      {
-        address: s.address,
-        port: s.port,
-        users: s.user ? [{ user: s.user, pass: s.pass }] : [],
-      },
-    ],
-  };
+  const server = { address: s.address, port: s.port };
+  return s.user ? { ...server, user: s.user, pass: s.pass } : server;
 }
 
 function httpToWire(s: HttpOutboundFormSettings): Raw {

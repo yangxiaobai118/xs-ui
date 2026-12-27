@@ -52,8 +52,11 @@ type HeartbeatPatch struct {
 	// XrayState and XrayError come from the remote /panel/api/server/status when the
 	// panel API is reachable. They allow distinguishing panel connectivity from
 	// Xray core health on the node.
-	XrayState string
-	XrayError string
+	XrayState         string
+	XrayError         string
+	SupportsOnline    bool
+	Online            *xray.NodeOnlineReport
+	OnlineReportBytes int
 }
 
 type NodeService struct{}
@@ -1186,7 +1189,17 @@ func (s *NodeService) Probe(ctx context.Context, n *model.Node) (HeartbeatPatch,
 			proxyURL = mgr.NodeEgressProxyURL(n.Id)
 		}
 	}
-	return s.probe(ctx, n, proxyURL)
+	return s.probe(ctx, n, proxyURL, false)
+}
+
+func (s *NodeService) ProbePresence(ctx context.Context, n *model.Node) (HeartbeatPatch, error) {
+	proxyURL := ""
+	if n.OutboundTag != "" {
+		if mgr := runtime.GetManager(); mgr != nil {
+			proxyURL = mgr.NodeEgressProxyURL(n.Id)
+		}
+	}
+	return s.probe(ctx, n, proxyURL, true)
 }
 
 func (s *NodeService) ProbeWithOutbound(ctx context.Context, n *model.Node, outboundTag string) (HeartbeatPatch, error) {
@@ -1200,7 +1213,7 @@ func (s *NodeService) ProbeWithOutbound(ctx context.Context, n *model.Node, outb
 			patch, err = s.Probe(ctx, n)
 			return
 		}
-		patch, err = s.probe(ctx, n, proxyURL)
+		patch, err = s.probe(ctx, n, proxyURL, false)
 	})
 	return patch, err
 }
@@ -1338,7 +1351,7 @@ const maxProbeBodyBytes = 1 << 20 // 1 MiB
 // value is copied into every inbound row and indexed columns.
 const maxPanelGuidLen = 64
 
-func (s *NodeService) probe(ctx context.Context, n *model.Node, proxyURL string) (HeartbeatPatch, error) {
+func (s *NodeService) probe(ctx context.Context, n *model.Node, proxyURL string, online bool) (HeartbeatPatch, error) {
 	patch := HeartbeatPatch{LastHeartbeat: time.Now().Unix()}
 
 	addr, err := netsafe.NormalizeHost(n.Address)
@@ -1376,6 +1389,9 @@ func (s *NodeService) probe(ctx context.Context, n *model.Node, proxyURL string)
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
 	req.Header.Set("Accept", "application/json")
+	if online {
+		req.Header.Set(xray.NodeOnlineHeader, xray.NodeOnlineVersion)
+	}
 
 	client, err := runtime.HTTPClientForNode(n, proxyURL)
 	if err != nil {
@@ -1396,10 +1412,12 @@ func (s *NodeService) probe(ctx context.Context, n *model.Node, proxyURL string)
 		patch.LastError = fmt.Sprintf("HTTP %d from remote panel", resp.StatusCode)
 		return patch, errors.New(patch.LastError)
 	}
+	patch.SupportsOnline = resp.Header.Get(xray.NodeOnlineHeader) == xray.NodeOnlineVersion
 
 	var envelope struct {
-		Success bool   `json:"success"`
-		Msg     string `json:"msg"`
+		Online  json.RawMessage `json:"nodeOnline"`
+		Success bool            `json:"success"`
+		Msg     string          `json:"msg"`
 		Obj     *struct {
 			nodeStatusMetrics
 			Xray struct {
@@ -1424,6 +1442,22 @@ func (s *NodeService) probe(ctx context.Context, n *model.Node, proxyURL string)
 	if envelope.Obj == nil {
 		patch.LastError = "remote panel reported no status yet; it may still be starting up"
 		return patch, errors.New(patch.LastError)
+	}
+	if online && patch.SupportsOnline {
+		patch.OnlineReportBytes = len(envelope.Online)
+		if patch.OnlineReportBytes > xray.NodeOnlineMaxReportBytes {
+			return patch, ErrNodePresenceReportTooLarge
+		}
+		if len(envelope.Online) != 0 {
+			var report *xray.NodeOnlineReport
+			if err := json.Unmarshal(envelope.Online, &report); err != nil {
+				return patch, ErrNodePresenceReportMalformed
+			}
+			patch.Online = report
+		}
+		if patch.Online == nil {
+			return patch, ErrNodePresenceReportUnavailable
+		}
 	}
 	o := envelope.Obj
 	sample := o.telemetry(time.Now())

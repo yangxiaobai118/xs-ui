@@ -8,6 +8,7 @@ import (
 
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
 	wgutil "github.com/yangxiaobai118/xs-ui/v3/internal/util/wireguard"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
 )
 
 func hasDirectOutOutbound(svc *SubJsonService) bool {
@@ -321,33 +322,35 @@ func TestSubJsonServiceVmessFlattened(t *testing.T) {
 	}
 }
 
-// Shadowsocks/Trojan outbounds must use the standard "servers" array so older
-// bundled xray-cores (e.g. v2rayN) parse them; the flat top-level form only
-// works on very recent xray-core.
-func TestSubJsonServiceServerUsesServersArray(t *testing.T) {
-	trojan := &model.Inbound{Listen: "1.2.3.4", Port: 443, Protocol: model.Trojan, Settings: `{}`}
+// Xray 26.12.22 refuses the nested "servers"/"vnext" lists (#7505), so every
+// password protocol goes out flat, and the core itself must accept the result.
+func TestSubJsonServicePasswordOutboundsAreFlat(t *testing.T) {
 	client := model.Client{Password: "p4ss"}
-
-	settings := outboundSettings(t, NewSubJsonService("", "", "", "", nil).genServer(&SubService{}, trojan, nil, client, ""))
-	server := firstServer(settings)
-	if server == nil {
-		t.Fatalf("trojan outbound must use a servers array, got: %#v", settings)
-	}
-	if server["password"] != "p4ss" || server["address"] != "1.2.3.4" {
-		t.Fatalf("trojan server entry wrong: %#v", server)
-	}
-	if _, ok := server["method"]; ok {
-		t.Fatalf("trojan must not carry method: %#v", server)
-	}
-
-	ss := &model.Inbound{Listen: "1.2.3.4", Port: 443, Protocol: model.Shadowsocks, Settings: `{"method":"aes-256-gcm"}`}
-	ssSettings := outboundSettings(t, NewSubJsonService("", "", "", "", nil).genServer(&SubService{}, ss, nil, client, ""))
-	ssServer := firstServer(ssSettings)
-	if ssServer == nil {
-		t.Fatalf("shadowsocks outbound must use a servers array, got: %#v", ssSettings)
-	}
-	if ssServer["method"] != "aes-256-gcm" {
-		t.Fatalf("shadowsocks server entry must carry method: %#v", ssServer)
+	for _, tc := range []struct {
+		name    string
+		inbound *model.Inbound
+		want    map[string]any
+	}{
+		{
+			"trojan",
+			&model.Inbound{Listen: "10.0.0.4", Port: 443, Protocol: model.Trojan, Settings: `{}`},
+			map[string]any{"address": "10.0.0.4", "port": float64(443), "level": float64(8), "password": "p4ss"},
+		},
+		{
+			"shadowsocks",
+			&model.Inbound{Listen: "10.0.0.4", Port: 443, Protocol: model.Shadowsocks, Settings: `{"method":"aes-256-gcm"}`},
+			map[string]any{"address": "10.0.0.4", "port": float64(443), "level": float64(8), "password": "p4ss", "method": "aes-256-gcm"},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			raw := NewSubJsonService("", "", "", "", nil).genServer(&SubService{}, tc.inbound, nil, client, "")
+			if settings := outboundSettings(t, raw); !reflect.DeepEqual(settings, tc.want) {
+				t.Fatalf("settings = %#v, want %#v", settings, tc.want)
+			}
+			if err := xray.ValidateOutboundConfig(raw); err != nil {
+				t.Fatalf("core refuses the outbound: %v\n%s", err, raw)
+			}
+		})
 	}
 }
 

@@ -158,6 +158,9 @@ func migrateClientKeepAliveRangeColumn() error {
 }
 
 func initModels() error {
+	if err := dropSnapshotRevisionTriggers(db); err != nil {
+		return err
+	}
 	if err := migrateClientInboundIncarnationColumn(); err != nil {
 		return err
 	}
@@ -265,7 +268,7 @@ func initModels() error {
 			return err
 		}
 	}
-	return nil
+	return migrateSnapshotRevisions(db)
 }
 
 func postgresModelSettled(mdl any) bool {

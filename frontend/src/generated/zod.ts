@@ -1401,6 +1401,15 @@ export const NodeMutationRequestSchema = z.object({
 });
 export type NodeMutationRequest = z.infer<typeof NodeMutationRequestSchema>;
 
+export const NodeOnlineObservationSchema = z.object({
+  failure: z.string().optional(),
+  observedAt: z.number().int().optional(),
+  status: z.string(),
+  synced: z.number().int(),
+  total: z.number().int(),
+});
+export type NodeOnlineObservation = z.infer<typeof NodeOnlineObservationSchema>;
+
 export const NodeOverviewSchema = z.object({
   fleet: z.lazy(() => NodeFleetCountsSchema),
   master: z.lazy(() => NodeMasterViewSchema),
@@ -1456,6 +1465,8 @@ export const NodeViewSchema = z.object({
   netDown: z.number().int(),
   netUp: z.number().int(),
   onlineCount: z.number().int(),
+  onlineObservation: z.lazy(() => NodeOnlineObservationSchema).nullable().optional(),
+  onlineTotalCount: z.number().int(),
   outboundTag: z.string(),
   panelVersion: z.string(),
   parentGuid: z.string().optional(),

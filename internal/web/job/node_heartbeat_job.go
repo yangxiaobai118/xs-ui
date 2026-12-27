@@ -102,7 +102,7 @@ func (j *NodeHeartbeatJob) probeOne(n *model.Node) service.HeartbeatPatch {
 	defer release()
 	ctx, cancel := context.WithTimeout(baseCtx, nodeHeartbeatRequestTimeout)
 	defer cancel()
-	patch, err := j.nodeService.Probe(ctx, n)
+	patch, err := j.nodeService.ProbePresence(ctx, n)
 	if err != nil {
 		patch.Status = "offline"
 	} else {
@@ -110,6 +110,15 @@ func (j *NodeHeartbeatJob) probeOne(n *model.Node) service.HeartbeatPatch {
 	}
 	if updErr := j.nodeService.UpdateHeartbeat(n.Id, patch); updErr != nil {
 		logger.Warning("node heartbeat: update node", n.Id, "failed:", updErr)
+	}
+	if err == nil && patch.SupportsOnline && patch.Online != nil {
+		inbound := &service.InboundService{}
+		poll := inbound.BeginNodePresencePoll(n.Id)
+		pctx, pcancel := context.WithTimeout(context.Background(), 5*time.Second)
+		if perr := inbound.PublishNodePresence(pctx, n, poll, patch.Guid, patch.Online, time.Now()); perr != nil {
+			logger.Debug("node heartbeat: publish node", n.Id, "presence failed:", perr)
+		}
+		pcancel()
 	}
 	// Learn the nodes this node manages so the panel can surface them as
 	// transitive sub-nodes (#4983). Fresh context — the probe budget above may

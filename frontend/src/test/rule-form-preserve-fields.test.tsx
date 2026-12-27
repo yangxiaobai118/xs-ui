@@ -3,10 +3,9 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import RuleFormModal from '@/pages/xray/routing/RuleFormModal';
-import { keys } from '@/api/queryKeys';
 import { HttpUtil, Msg } from '@/utils';
 
-import { chooseSelectOption, renderWithProviders } from './test-utils';
+import { renderWithProviders } from './test-utils';
 
 describe('RuleFormModal edit preserves unsurfaced fields', () => {
   afterEach(() => vi.restoreAllMocks());
@@ -37,12 +36,18 @@ describe('RuleFormModal edit preserves unsurfaced fields', () => {
   });
 
   it('selects existing clients for the user criterion', async () => {
-    vi.spyOn(HttpUtil, 'get').mockResolvedValue(
-      new Msg(true, '', [
-        { id: 1, email: 'alice@example.com' },
-        { id: 2, email: 'bob@example.com' },
-      ]),
-    );
+    const get = vi
+      .spyOn(HttpUtil, 'get')
+      .mockImplementation(
+        async (path) =>
+          new Msg(
+            true,
+            '',
+            path === '/panel/api/clients/userSuggestions'
+              ? { emails: ['alice@example.com', 'bob@example.com'] }
+              : [],
+          ),
+      );
     const onConfirm = vi.fn();
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
@@ -59,16 +64,19 @@ describe('RuleFormModal edit preserves unsurfaced fields', () => {
       { queryClient },
     );
 
-    await waitFor(() =>
-      expect(HttpUtil.get).toHaveBeenCalledWith('/panel/api/clients/list', undefined, {
-        silent: true,
-      }),
-    );
-    await waitFor(() => expect(queryClient.getQueryData(keys.clients.all())).toHaveLength(2));
-    const userField = screen.getByLabelText('User');
+    const userField = screen.getByRole('combobox', { name: 'User' });
     expect(screen.getByText('Select users')).toBeTruthy();
-    chooseSelectOption(userField.id, 'alice@example.com');
-    chooseSelectOption(userField.id, 'bob@example.com');
+    fireEvent.mouseDown(userField);
+    for (const email of ['alice@example.com', 'bob@example.com']) {
+      fireEvent.click(
+        await screen.findByText(email, { selector: '.ant-select-item-option-content' }),
+      );
+    }
+    expect(get).toHaveBeenCalledWith(
+      '/panel/api/clients/userSuggestions',
+      { search: '' },
+      expect.objectContaining({ silent: true }),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Create' }));
 
     expect(onConfirm).toHaveBeenCalledWith(

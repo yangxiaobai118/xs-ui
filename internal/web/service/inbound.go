@@ -35,6 +35,7 @@ import (
 )
 
 type InboundService struct {
+	snapshotMerges  map[int]*nodeMergeCache
 	clientService   ClientService
 	fallbackService FallbackService
 	// FromNodeSync marks a master push: the row was validated where the operator

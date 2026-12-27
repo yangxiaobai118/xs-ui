@@ -1508,6 +1508,13 @@ export const EXAMPLES: Record<string, unknown> = {
     "scheme": "http",
     "tlsVerifyMode": "verify"
   },
+  "NodeOnlineObservation": {
+    "failure": "fetch",
+    "observedAt": 1735689600000,
+    "status": "fresh",
+    "synced": 5,
+    "total": 9
+  },
   "NodeOverview": {
     "fleet": {
       "activeCount": 90,
@@ -1586,6 +1593,8 @@ export const EXAMPLES: Record<string, unknown> = {
     "netDown": 1048576,
     "netUp": 2097152,
     "onlineCount": 5,
+    "onlineObservation": null,
+    "onlineTotalCount": 5,
     "outboundTag": "direct",
     "panelVersion": "v3.x.x",
     "parentGuid": "",

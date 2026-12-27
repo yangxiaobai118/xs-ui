@@ -638,11 +638,37 @@ func (s *InboundService) setRemoteTrafficLocked(nodeID int, snap *runtime.Traffi
 		return selfKey
 	}
 
+	fences, fencesErr := readNodeMoveFences(db, nodeID)
+	if fencesErr != nil {
+		return false, fencesErr
+	}
+	masterRevision, versions, trustedMembership, revisionErr := masterSnapshotRevision(db, nodeID, snap, &nodeRow, selfKey)
+	if revisionErr != nil {
+		return false, revisionErr
+	}
+	cached := s.snapshotMerges[nodeID]
+	skipStructure := len(fences.inbounds) == 0 && trustedMembership && !dirty && !justPushed &&
+		masterRevision != "" && cached != nil && cached.db == db && cached.revision == masterRevision
 	var central []model.Inbound
-	if err := db.Model(model.Inbound{}).
-		Where("node_id = ?", nodeID).
-		Find(&central).Error; err != nil {
-		return false, err
+	if skipStructure {
+		central = append([]model.Inbound(nil), cached.central...)
+		totals := make(map[int]snapshotInboundVersion, len(versions))
+		for _, v := range versions {
+			totals[v.ID] = v
+		}
+		for i := range central {
+			central[i].Up = totals[central[i].Id].Up
+			central[i].Down = totals[central[i].Id].Down
+		}
+	} else {
+		if err := db.Model(model.Inbound{}).
+			Where("node_id = ?", nodeID).
+			Find(&central).Error; err != nil {
+			return false, err
+		}
+		if masterRevision != "" {
+			delete(s.snapshotMerges, nodeID)
+		}
 	}
 	// Index under the stored tag and its prefix-flipped form so a snap matches
 	// whether the n<id>- prefix lives on the node side, the central side, or
@@ -658,11 +684,6 @@ func (s *InboundService) setRemoteTrafficLocked(nodeID int, snap *runtime.Traffi
 				tagToCentral[prefix+central[i].Tag] = &central[i]
 			}
 		}
-	}
-
-	fences, fencesErr := readNodeMoveFences(db, nodeID)
-	if fencesErr != nil {
-		return false, fencesErr
 	}
 	if len(fences.inbounds) > 0 {
 		snap = fences.filterSnapshot(snap, central, tagToCentral)
@@ -1629,7 +1650,7 @@ func (s *InboundService) setRemoteTrafficLocked(nodeID int, snap *runtime.Traffi
 				tree = remapGuidTreeKey(tree, nodeRow.Guid, selfKey)
 			}
 		}
-		process.SetNodeOnlineTree(nodeID, filterGuidTreeKeys(tree, hostedGuids))
+		filteredTree := filterGuidTreeKeys(tree, hostedGuids)
 
 		activeTree := normalizeActiveInboundTreeTags(snap.ActiveInboundTree, tagToCentral)
 		if guidShared && len(activeTree) > 0 {
@@ -1640,9 +1661,19 @@ func (s *InboundService) setRemoteTrafficLocked(nodeID int, snap *runtime.Traffi
 		if len(activeTree) > 0 {
 			activeTree = filterGuidTreeKeys(activeTree, hostedGuids)
 		}
-		process.SetNodeActiveInboundTree(nodeID, activeTree)
+		poll := process.BeginNodeOnlinePoll(nodeID)
+		poll.Publish(process, filteredTree, activeTree, selfKey, len(snap.OnlineEmails), time.Now(), "")
 	}
 
+	if masterRevision != "" {
+		var current []model.Inbound
+		if err := db.Model(model.Inbound{}).Where("node_id = ?", nodeID).Find(&current).Error; err == nil {
+			if s.snapshotMerges == nil {
+				s.snapshotMerges = make(map[int]*nodeMergeCache)
+			}
+			s.snapshotMerges[nodeID] = &nodeMergeCache{db: db, revision: masterRevision, central: current}
+		}
+	}
 	return structuralChange, nil
 }
 

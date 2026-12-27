@@ -1301,6 +1301,14 @@ export interface NodeMutationRequest {
   tlsVerifyMode: string;
 }
 
+export interface NodeOnlineObservation {
+  failure?: string;
+  observedAt?: number;
+  status: string;
+  synced: number;
+  total: number;
+}
+
 export interface NodeOverview {
   fleet: NodeFleetCounts;
   master: NodeMasterView;
@@ -1354,6 +1362,8 @@ export interface NodeView {
   netDown: number;
   netUp: number;
   onlineCount: number;
+  onlineObservation?: NodeOnlineObservation | null;
+  onlineTotalCount: number;
   outboundTag: string;
   panelVersion: string;
   parentGuid?: string;

@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -17,6 +18,7 @@ import (
 	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service/panel"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/web/websocket"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
 
 	"github.com/gin-gonic/gin"
 )
@@ -133,7 +135,23 @@ func (a *ServerController) dropDepletedSessions(c *gin.Context) {
 	jsonObj(c, gin.H{"dropped": true}, nil)
 }
 
-func (a *ServerController) status(c *gin.Context) { jsonObj(c, a.serverService.CurrentStatus(), nil) }
+func (a *ServerController) status(c *gin.Context) {
+	status := a.serverService.CurrentStatus()
+	c.Header(xray.NodeOnlineHeader, xray.NodeOnlineVersion)
+	if c.GetHeader(xray.NodeOnlineHeader) == xray.NodeOnlineVersion && status != nil && status.PanelGuid != "" {
+		report := (&service.InboundService{}).HeartbeatOnlineReport(status.PanelGuid, time.Now())
+		data, err := json.Marshal(report)
+		if err != nil || len(data) > xray.NodeOnlineMaxReportBytes {
+			data = []byte("null")
+		}
+		c.JSON(http.StatusOK, struct {
+			entity.Msg
+			Online json.RawMessage `json:"nodeOnline"`
+		}{entity.Msg{Success: true, Obj: status}, data})
+		return
+	}
+	jsonObj(c, status, nil)
+}
 
 func (a *ServerController) getFail2banStatus(c *gin.Context) {
 	jsonObj(c, a.serverService.GetFail2banStatus(), nil)

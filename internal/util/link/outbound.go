@@ -192,6 +192,8 @@ func parseLinkByScheme(link string, inflateBudget *int) (*ParseResult, error) {
 		return parseHysteria2(link)
 	case strings.HasPrefix(link, "wireguard://"), strings.HasPrefix(link, "wg://"):
 		return parseWireguard(link)
+	case strings.HasPrefix(link, "masque://"):
+		return parseMasque(link)
 	case strings.HasPrefix(link, "vpn://"):
 		return parseAmneziaVPN(link, inflateBudget)
 	default:
@@ -1366,6 +1368,18 @@ func canonicalQuery(p url.Values) string {
 		}
 	}
 	return strings.Join(parts, "&")
+}
+
+func parseShareURL(link string) (*url.URL, string, error) {
+	rest, fragment, _ := strings.Cut(link, "#")
+	u, err := url.Parse(rest)
+	remark := fragment
+	if fragment != "" {
+		if decoded, decodeErr := url.PathUnescape(fragment); decodeErr == nil {
+			remark = decoded
+		}
+	}
+	return u, remark, err
 }
 
 func decodeHash(h string) string {

@@ -5,6 +5,7 @@ import (
 
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
 )
 
 type NodeFleetCounts struct {
@@ -41,10 +42,25 @@ func (s *NodeService) GetNodeOverview(local *Status) (*NodeOverview, error) {
 	}
 	views := make([]*NodeView, 0, len(nodes))
 	fleet := NodeFleetCounts{}
+	process := currentXrayProcess()
+	var observations map[int]xray.NodeOnlineObservation
+	var totals map[int]int
+	if process != nil {
+		observations = process.GetNodeOnlineObservations(time.Now())
+		totals = process.GetNodeOnlineTotals()
+	}
 	for _, node := range nodes {
 		view := toNodeView(node)
 		if view == nil {
 			continue
+		}
+		if node.Id > 0 {
+			view.OnlineTotalCount = totals[node.Id]
+			observation := xray.NodeOnlineObservation{Status: "unknown"}
+			if sample, ok := observations[node.Id]; ok && node.Enable && node.Status == "online" {
+				observation = sample
+			}
+			view.OnlineObservation = &observation
 		}
 		views = append(views, view)
 		fleet.InboundCount += view.InboundCount

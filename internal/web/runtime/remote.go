@@ -938,9 +938,10 @@ func (r *Remote) ResetInboundTraffic(ctx context.Context, ib *model.Inbound) err
 }
 
 type TrafficSnapshot struct {
-	Inbounds       []*model.Inbound
-	OnlineEmails   []string
-	ManagedAliases []string
+	StructuralRevision string
+	Inbounds           []*model.Inbound
+	OnlineEmails       []string
+	ManagedAliases     []string
 	// OnlineTree is the node's GUID-keyed online subtree (its own clients under
 	// its panelGuid plus every descendant under theirs). Preferred over the flat
 	// OnlineEmails so the master can attribute deeply nested clients to the real
@@ -992,10 +993,11 @@ func (r *Remote) fetchTrafficSnapshotV1(ctx context.Context) (*TrafficSnapshot, 
 		return nil, errors.New("invalid node traffic snapshot")
 	}
 	snap := &TrafficSnapshot{
-		OnlineEmails:      wire.OnlineEmails,
-		OnlineTree:        wire.OnlineTree,
-		ActiveInboundTree: wire.ActiveInboundTree,
-		LastOnlineMap:     wire.LastOnlineMap,
+		StructuralRevision: wire.StructureRevision,
+		OnlineEmails:       wire.OnlineEmails,
+		OnlineTree:         wire.OnlineTree,
+		ActiveInboundTree:  wire.ActiveInboundTree,
+		LastOnlineMap:      wire.LastOnlineMap,
 	}
 	if snap.LastOnlineMap == nil {
 		snap.LastOnlineMap = map[string]int64{}

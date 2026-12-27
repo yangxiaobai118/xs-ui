@@ -4,47 +4,63 @@ import { formValuesToWirePayload, rawOutboundToFormValues } from '@/lib/xray/out
 
 // Round-trip parity: wire → form → wire should preserve the legacy
 // Outbound.fromJson(...).toJson() output shape for each protocol's quirks.
-// Spot-checking the cases the modal exercised in v0.x — vmess vnext flatten,
+// Spot-checking the cases the modal exercised in v0.x — nested server flatten,
 // vless reverse-wrap, wireguard address csv ↔ array, freedom finalRules
 // emission, blackhole type wrap, dns rule normalization, mux gating.
 
 describe('outbound-form-adapter: round-trip', () => {
-  it('vmess flattens vnext to address/port/id/security and re-nests', () => {
-    const wire = {
-      protocol: 'vmess',
-      tag: 'outbound-vmess',
-      settings: {
-        vnext: [
-          {
-            address: '1.2.3.4',
-            port: 443,
-            users: [{ id: '11111111-2222-4333-8444-555555555555', security: 'auto' }],
-          },
-        ],
-      },
+  it('vmess keeps the flat server', () => {
+    const settings = {
+      address: '1.2.3.4',
+      port: 443,
+      id: '11111111-2222-4333-8444-555555555555',
+      security: 'chacha20-poly1305',
     };
-    const form = rawOutboundToFormValues(wire);
-    expect(form.protocol).toBe('vmess');
-    if (form.protocol === 'vmess') {
-      expect(form.settings.address).toBe('1.2.3.4');
-      expect(form.settings.port).toBe(443);
-      expect(form.settings.id).toBe('11111111-2222-4333-8444-555555555555');
-      expect(form.settings.security).toBe('auto');
-    }
-    const back = formValuesToWirePayload(form);
-    expect(back).toMatchObject({
-      protocol: 'vmess',
-      tag: 'outbound-vmess',
-      settings: {
+    const form = rawOutboundToFormValues({ protocol: 'vmess', tag: 'outbound-vmess', settings });
+    expect(form.settings).toEqual(settings);
+    expect(formValuesToWirePayload(form)).toMatchObject({ protocol: 'vmess', settings });
+  });
+
+  it.each([
+    [
+      'vmess',
+      { vnext: [{ address: 'a.example', port: 8443, users: [{ id: 'u', security: 'auto' }] }] },
+      { address: 'a.example', port: 8443, id: 'u', security: 'auto' },
+    ],
+    [
+      'vless',
+      {
         vnext: [
           {
-            address: '1.2.3.4',
-            port: 443,
-            users: [{ id: '11111111-2222-4333-8444-555555555555', security: 'auto' }],
+            address: 'a.example',
+            port: 8443,
+            users: [{ id: 'u', encryption: 'none' }],
           },
         ],
       },
-    });
+      { address: 'a.example', port: 8443, id: 'u', flow: '', encryption: 'none' },
+    ],
+    [
+      'trojan',
+      { servers: [{ address: 'a.example', port: 8443, password: 'pw' }] },
+      { address: 'a.example', port: 8443, password: 'pw' },
+    ],
+    [
+      'socks',
+      { servers: [{ address: 'a.example', port: 1081, users: [{ user: 'u', pass: 'p' }] }] },
+      { address: 'a.example', port: 1081, user: 'u', pass: 'p' },
+    ],
+    [
+      'http',
+      {
+        servers: [{ address: 'a.example', port: 8081, users: [{ user: 'u', pass: 'p' }] }],
+        headers: { Host: 'b.example' },
+      },
+      { address: 'a.example', port: 8081, user: 'u', pass: 'p', headers: { Host: 'b.example' } },
+    ],
+  ])('%s reads the removed nested server and saves it flat', (protocol, nested, flat) => {
+    const form = rawOutboundToFormValues({ protocol, settings: nested });
+    expect(formValuesToWirePayload(form).settings).toEqual(flat);
   });
 
   it('vless preserves flat shape and emits reverse only when reverseTag is set', () => {
@@ -196,60 +212,25 @@ describe('outbound-form-adapter: round-trip', () => {
     expect(back.settings).not.toHaveProperty('testseed');
   });
 
-  it('trojan flattens servers[0] and re-nests', () => {
-    const wire = {
-      protocol: 'trojan',
-      settings: { servers: [{ address: 's', port: 443, password: 'pw' }] },
-    };
-    const form = rawOutboundToFormValues(wire);
-    if (form.protocol === 'trojan') {
-      expect(form.settings).toEqual({ address: 's', port: 443, password: 'pw' });
-    }
-    expect(formValuesToWirePayload(form).settings).toEqual({
-      servers: [{ address: 's', port: 443, password: 'pw' }],
-    });
-  });
-
   it('shadowsocks preserves uot + UoTVersion', () => {
-    const wire = {
-      protocol: 'shadowsocks',
-      settings: {
-        servers: [
-          {
-            address: 's',
-            port: 443,
-            password: 'pw',
-            method: '2022-blake3-aes-128-gcm',
-            uot: true,
-            UoTVersion: 2,
-          },
-        ],
-      },
+    const settings = {
+      address: 's',
+      port: 443,
+      password: 'pw',
+      method: '2022-blake3-aes-128-gcm',
+      uot: true,
+      UoTVersion: 2,
     };
-    const back = formValuesToWirePayload(rawOutboundToFormValues(wire));
-    expect(back.settings).toMatchObject({
-      servers: [{ uot: true, UoTVersion: 2 }],
-    });
+    const back = formValuesToWirePayload(
+      rawOutboundToFormValues({ protocol: 'shadowsocks', settings }),
+    );
+    expect(back.settings).toEqual(settings);
   });
 
-  it('socks emits users:[] when user is empty, users:[{...}] when set', () => {
-    const noUser = formValuesToWirePayload(
-      rawOutboundToFormValues({
-        protocol: 'socks',
-        settings: { servers: [{ address: 's', port: 1080 }] },
-      }),
-    );
-    expect(noUser.settings).toMatchObject({ servers: [{ users: [] }] });
-
-    const withUser = formValuesToWirePayload(
-      rawOutboundToFormValues({
-        protocol: 'socks',
-        settings: { servers: [{ address: 's', port: 1080, users: [{ user: 'u', pass: 'p' }] }] },
-      }),
-    );
-    expect(withUser.settings).toMatchObject({
-      servers: [{ users: [{ user: 'u', pass: 'p' }] }],
-    });
+  it('socks omits the credentials when the user is empty', () => {
+    const settings = { address: 's', port: 1080 };
+    const back = formValuesToWirePayload(rawOutboundToFormValues({ protocol: 'socks', settings }));
+    expect(back.settings).toEqual(settings);
   });
 
   it('http preserves top-level settings.headers across wire → form → wire (#5519)', () => {
@@ -257,7 +238,7 @@ describe('outbound-form-adapter: round-trip', () => {
     const form = rawOutboundToFormValues({
       protocol: 'http',
       tag: 'h',
-      settings: { servers: [{ address: 'a', port: 443, users: [] }], headers },
+      settings: { address: 'a', port: 443, headers },
     });
     expect(form.protocol).toBe('http');
     if (form.protocol === 'http') {
@@ -271,7 +252,7 @@ describe('outbound-form-adapter: round-trip', () => {
     const back = formValuesToWirePayload(
       rawOutboundToFormValues({
         protocol: 'http',
-        settings: { servers: [{ address: 'a', port: 8080, users: [] }] },
+        settings: { address: 'a', port: 8080 },
       }),
     );
     expect(back.settings).not.toHaveProperty('headers');
