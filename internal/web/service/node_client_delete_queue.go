@@ -24,22 +24,24 @@ func queueNodeClientDeletes(tx *gorm.DB, nodeID *int, emails []string) ([]model.
 	if nodeID == nil || len(emails) == 0 {
 		return nil, nil
 	}
-	ids := make(map[string]int, len(emails))
+	clients := make(map[string]model.ClientRecord, len(emails))
 	for _, batch := range chunkStrings(emails, sqlInChunk) {
 		var records []model.ClientRecord
-		if err := tx.Select("id", "email").Where("email IN ?", batch).Find(&records).Error; err != nil {
+		if err := tx.Select("id", "email", "created_at", "sub_id").Where("email IN ?", batch).Find(&records).Error; err != nil {
 			return nil, err
 		}
 		for _, record := range records {
-			ids[record.Email] = record.Id
+			clients[record.Email] = record
 		}
 	}
 	generation := uuid.NewString()
 	queuedAt := time.Now().UnixMilli()
 	rows := make([]model.NodePendingClientDelete, 0, len(emails))
 	for _, email := range emails {
+		client := clients[email]
 		rows = append(rows, model.NodePendingClientDelete{
-			NodeId: *nodeID, Email: email, ClientId: ids[email], Generation: generation, QueuedAt: queuedAt,
+			NodeId: *nodeID, Email: email, ClientId: client.Id, Generation: generation,
+			Identity: client.ClientDeleteIdentity(), QueuedAt: queuedAt,
 		})
 	}
 	err := tx.Clauses(clause.OnConflict{
@@ -64,14 +66,46 @@ func nodeClientDeleteDesired(db *gorm.DB, nodeID int, email string) (bool, error
 	return desired, err
 }
 
+type boundClientDeleteRuntime interface {
+	SupportsBoundClientDelete() bool
+	BindClientDelete(context.Context, string, string) (int, string, bool, error)
+	DeleteBoundClient(context.Context, string, string, int) error
+}
+
+func deleteNodeClientBound(ctx context.Context, rt runtime.Runtime, email, identity string) error {
+	if rt == nil {
+		return errors.New("node runtime is unavailable")
+	}
+	if identity != "" {
+		if bound, ok := rt.(boundClientDeleteRuntime); ok && bound.SupportsBoundClientDelete() {
+			recordID, version, supported, err := bound.BindClientDelete(ctx, email, identity)
+			if err != nil {
+				return err
+			}
+			if supported {
+				return bound.DeleteBoundClient(ctx, email, version, recordID)
+			}
+		}
+	}
+	return rt.DeleteClient(ctx, email)
+}
+
 func applyNodeClientDelete(ctx context.Context, rt runtime.Runtime, row model.NodePendingClientDelete) error {
 	db := database.GetDB().WithContext(ctx)
+	var current model.NodePendingClientDelete
+	res := db.Where("node_id = ? AND email = ? AND generation = ?", row.NodeId, row.Email, row.Generation).Limit(1).Find(&current)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return nil
+	}
 	desired, err := nodeClientDeleteDesired(db, row.NodeId, row.Email)
 	if err != nil {
 		return err
 	}
 	if !desired {
-		if err := rt.DeleteClient(ctx, row.Email); err != nil {
+		if err := deleteNodeClientBound(ctx, rt, row.Email, row.Identity); err != nil {
 			_ = db.Model(&model.NodePendingClientDelete{}).
 				Where("node_id = ? AND email = ? AND generation = ?", row.NodeId, row.Email, row.Generation).
 				Update("last_attempt_at", time.Now().UnixNano()).Error

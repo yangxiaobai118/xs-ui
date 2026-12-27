@@ -2140,6 +2140,13 @@ func (s *ServerService) importDBFile(file multipart.File, keepHostSettings bool)
 			logger.Warning("release database restore lock:", releaseErr)
 		}
 	}()
+	history, err := database.ReadInboundMoveRestoreHistory(database.GetDB())
+	if err != nil {
+		return err
+	}
+	if err := history.CheckSQLite(tempPath); err != nil {
+		return err
+	}
 	if errStop := s.StopXrayService(); errStop != nil {
 		logger.Warningf("Failed to stop Xray before DB import: %v", errStop)
 	}
@@ -2369,6 +2376,41 @@ func parsePgToolVersion(versionOutput string) string {
 	return pgToolVersionPattern.FindString(versionOutput)
 }
 
+func supportsRestrictedPgRestore(version string) bool {
+	majorText, minorText, _ := strings.Cut(version, ".")
+	major, majorErr := strconv.Atoi(majorText)
+	minor, minorErr := strconv.Atoi(minorText)
+	if majorErr != nil || minorErr != nil {
+		return false
+	}
+	minimum := map[int]int{14: 24, 15: 19, 16: 15, 17: 11, 18: 6}
+	required, known := minimum[major]
+	return major > 18 || (known && minor >= required)
+}
+
+func checkRestrictedRestoreSQL(path string) error {
+	file, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	scanner := bufio.NewScanner(io.LimitReader(file, 8<<10))
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" || strings.HasPrefix(line, "--") {
+			continue
+		}
+		if strings.HasPrefix(line, `\restrict `) {
+			return nil
+		}
+		break
+	}
+	if err := scanner.Err(); err != nil {
+		return fmt.Errorf("read rendered PostgreSQL restore: %w", err)
+	}
+	return errors.New("pg_restore did not produce a restricted SQL script")
+}
+
 const (
 	importKindUnknown = iota
 	importKindPgDump
@@ -2449,6 +2491,7 @@ func (s *ServerService) restorePostgresDump(file multipart.File, keepHostSetting
 		return err
 	}
 
+	var psql, restoreSQLPath string
 	xrayStopped := true
 	defer func() {
 		if xrayStopped {
@@ -2466,6 +2509,47 @@ func (s *ServerService) restorePostgresDump(file multipart.File, keepHostSetting
 			logger.Warning("release database restore lock:", releaseErr)
 		}
 	}()
+	moveHistory, err := database.ReadInboundMoveRestoreHistory(database.GetDB())
+	if err != nil {
+		return err
+	}
+	clearHistory, verifyHistory, err := moveHistory.PostgresCommands()
+	if err != nil {
+		return err
+	}
+	if clearHistory != "" || verifyHistory != "" {
+		psql, err = exec.LookPath("psql")
+		if err != nil {
+			return common.NewError("psql not found on the server; it is required to verify inbound move history during restore")
+		}
+		for _, tool := range []string{bin, psql} {
+			if version := pgRestoreVersion(tool); !supportsRestrictedPgRestore(version) {
+				return common.NewErrorf("%s %s does not support safe restricted archive restore; update postgresql-client", filepath.Base(tool), version)
+			}
+		}
+		sqlFile, err := os.CreateTemp("", "xs-ui-pg-restore-*.sql")
+		if err != nil {
+			return common.NewErrorf("stage PostgreSQL restore: %v", err)
+		}
+		restoreSQLPath = sqlFile.Name()
+		if err := sqlFile.Close(); err != nil {
+			return err
+		}
+		defer os.Remove(restoreSQLPath)
+		render := exec.CommandContext(context.Background(), bin,
+			"--clean", "--if-exists", "--no-owner", "--no-privileges",
+			"--exclude-schema="+database.PostgresMaintenanceSchema,
+			"--file", restoreSQLPath, tempPath,
+		)
+		var renderStderr bytes.Buffer
+		render.Stderr = &renderStderr
+		if err := render.Run(); err != nil {
+			return common.NewErrorf("render PostgreSQL restore: %v: %s", err, strings.TrimSpace(renderStderr.String()))
+		}
+		if err := checkRestrictedRestoreSQL(restoreSQLPath); err != nil {
+			return common.NewErrorf("validate PostgreSQL restore script: %v", err)
+		}
+	}
 	if errStop := s.StopXrayService(); errStop != nil {
 		logger.Warningf("Failed to stop Xray before DB restore: %v", errStop)
 	}
@@ -2482,18 +2566,45 @@ func (s *ServerService) restorePostgresDump(file multipart.File, keepHostSetting
 	if err := lease.WithPostgresWork(database.GetDB(), database.MarkPostgresRestorePending); err != nil {
 		return common.NewErrorf("persist PostgreSQL restore marker: %v", err)
 	}
+	var fence database.PostgresMaintenanceFence
+	if restoreSQLPath != "" {
+		fence, err = lease.PostgresFence()
+		if err != nil {
+			return err
+		}
+	}
 	if errClose := database.CloseDB(); errClose != nil {
 		logger.Warningf("Failed to close existing DB before restore: %v", errClose)
 	}
 
-	cmd := exec.CommandContext(context.Background(), bin,
-		"--clean", "--if-exists", "--no-owner", "--no-privileges",
-		"--single-transaction", "--dbname", dbname, tempPath,
-	)
-	cmd.Env = env
 	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
-	runErr := cmd.Run()
+	var runErr error
+	if restoreSQLPath != "" {
+		args := []string{
+			"--no-psqlrc", "--quiet",
+			"--single-transaction", "--set=ON_ERROR_STOP=1", "--dbname", dbname,
+			"--command", fence.TransactionFenceSQL(),
+		}
+		if clearHistory != "" {
+			args = append(args, "--command", clearHistory)
+		}
+		args = append(args, "--file", restoreSQLPath)
+		if verifyHistory != "" {
+			args = append(args, "--command", verifyHistory)
+		}
+		cmd := exec.CommandContext(fence.Context, psql, args...)
+		cmd.Env = env
+		cmd.Stderr = &stderr
+		runErr = cmd.Run()
+	} else {
+		cmd := exec.CommandContext(context.Background(), bin,
+			"--clean", "--if-exists", "--no-owner", "--no-privileges",
+			"--single-transaction", "--dbname", dbname, tempPath,
+		)
+		cmd.Env = env
+		cmd.Stderr = &stderr
+		runErr = cmd.Run()
+	}
 
 	if errInit := database.InitDB(config.GetDBPath()); errInit != nil {
 		return common.NewErrorf("Restore finished but reopening the database failed: %v", errInit)
@@ -2503,6 +2614,9 @@ func (s *ServerService) restorePostgresDump(file multipart.File, keepHostSetting
 	s.inboundService.MigrateDB()
 
 	if runErr != nil {
+		if restoreSQLPath != "" {
+			return common.NewErrorf("PostgreSQL restore failed (database left unchanged): %v: %s", runErr, strings.TrimSpace(stderr.String()))
+		}
 		return common.NewErrorf("pg_restore failed (database left unchanged): %v: %s", runErr, strings.TrimSpace(stderr.String()))
 	}
 	if err := database.ClearPostgresRestorePending(database.GetDB()); err != nil {
@@ -2565,6 +2679,13 @@ func (s *ServerService) migrateSQLiteIntoPostgres(file multipart.File, isSQLDump
 			logger.Warning("release database restore lock:", releaseErr)
 		}
 	}()
+	history, err := database.ReadInboundMoveRestoreHistory(database.GetDB())
+	if err != nil {
+		return err
+	}
+	if err := history.CheckSQLite(dbPath); err != nil {
+		return err
+	}
 	if errStop := s.StopXrayService(); errStop != nil {
 		logger.Warningf("Failed to stop Xray before DB restore: %v", errStop)
 	}

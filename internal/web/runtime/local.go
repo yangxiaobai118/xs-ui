@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -35,6 +36,8 @@ type LocalDeps struct {
 type Local struct {
 	deps LocalDeps
 	mu   sync.Mutex
+
+	credentialEpoch atomic.Uint64
 }
 
 func NewLocal(deps LocalDeps) *Local {
@@ -42,6 +45,55 @@ func NewLocal(deps LocalDeps) *Local {
 }
 
 func (l *Local) Name() string { return "local" }
+
+func (l *Local) bumpCredentialEpoch() { l.credentialEpoch.Add(1) }
+
+// ClientCredentialEpoch snapshots the core and sidecar mutation counters.
+func (l *Local) ClientCredentialEpoch() [5]uint64 {
+	return [5]uint64{
+		l.credentialEpoch.Load(),
+		tuic.GetManager().CredentialEpoch(),
+		mtproto.GetManager().CredentialEpoch(),
+		amneziawgnet.GetManager().CredentialEpoch(),
+		amneziawgkern.GetManager().CredentialEpoch(),
+	}
+}
+
+// RemoveBoundVLESSRemnants keeps the live identity check and removal in one core mutation turn.
+func (l *Local) RemoveBoundVLESSRemnants(ctx context.Context, email, id string, requireDetached func() error) error {
+	if email == "" || id == "" {
+		return nil
+	}
+	l.bumpCredentialEpoch()
+	return l.withAPI(func(api *xray.XrayAPI) error {
+		return api.RemoveBoundVLESSUsers(ctx, email, id, requireDetached)
+	})
+}
+
+// VerifyClientAbsent checks the target against runtime credential inventories.
+func (l *Local) VerifyClientAbsent(ctx context.Context, email string) (bool, error) {
+	if email == "" {
+		return false, errors.New("cannot verify an empty client email")
+	}
+	if tuic.GetManager().HasClient(email) || amneziawgnet.GetManager().HasClient(email) {
+		return false, nil
+	}
+	if present, known := mtproto.GetManager().ClientPresence(email); !known {
+		return false, errors.New("MTProto runtime inventory is still initializing")
+	} else if present {
+		return false, nil
+	}
+	if amneziawgkern.GetManager().HasClient(email) {
+		return false, nil
+	}
+	var present bool
+	err := l.withAPI(func(api *xray.XrayAPI) error {
+		var err error
+		present, err = api.HasInboundUser(ctx, email)
+		return err
+	})
+	return !present && err == nil, err
+}
 
 func (l *Local) withAPI(fn func(api *xray.XrayAPI) error) error {
 	l.mu.Lock()
@@ -70,6 +122,7 @@ func (l *Local) withAPI(fn func(api *xray.XrayAPI) error) error {
 }
 
 func (l *Local) AddInbound(_ context.Context, ib *model.Inbound) error {
+	l.bumpCredentialEpoch()
 	if ib.Protocol == model.MTProto {
 		inst, ok := mtproto.InstanceFromInbound(ib)
 		if !ok {
@@ -133,6 +186,7 @@ func (l *Local) CheckAddInbound(ib *model.Inbound) error {
 }
 
 func (l *Local) DelInbound(_ context.Context, ib *model.Inbound) error {
+	l.bumpCredentialEpoch()
 	if ib.Protocol == model.MTProto {
 		mtproto.GetManager().Remove(ib.Id)
 		return nil
@@ -302,6 +356,7 @@ func (l *Local) updateTuicInbound(ctx context.Context, oldIb, newIb *model.Inbou
 }
 
 func (l *Local) AddUser(_ context.Context, ib *model.Inbound, userMap map[string]any) error {
+	l.bumpCredentialEpoch()
 	if ib.Protocol == model.TUIC {
 		if l.deps.RequestReconcile != nil {
 			l.deps.RequestReconcile()
@@ -346,6 +401,7 @@ func (l *Local) AddUser(_ context.Context, ib *model.Inbound, userMap map[string
 }
 
 func (l *Local) RemoveUser(_ context.Context, ib *model.Inbound, email string) error {
+	l.bumpCredentialEpoch()
 	if ib.Protocol == model.TUIC {
 		if l.deps.RequestReconcile != nil {
 			l.deps.RequestReconcile()

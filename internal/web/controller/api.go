@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/wirecodec"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/web/mcp"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/web/middleware"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service"
@@ -114,6 +115,7 @@ var monitorScopeAllow = map[string]struct{}{
 var nodeSyncScopeAllow = map[string]map[string]struct{}{
 	"/server/status":                  {http.MethodGet: {}},
 	"/inbounds/list":                  {http.MethodGet: {}},
+	"/inbounds/trafficSnapshot":       {http.MethodGet: {}},
 	"/inbounds/add":                   {http.MethodPost: {}},
 	"/inbounds/del/:id":               {http.MethodPost: {}},
 	"/inbounds/update/:id":            {http.MethodPost: {}},
@@ -126,6 +128,7 @@ var nodeSyncScopeAllow = map[string]map[string]struct{}{
 	"/clients/update/:email":          {http.MethodPost: {}},
 	"/clients/update":                 {http.MethodPost: {}},
 	"/server/restartXrayService":      {http.MethodPost: {}},
+	"/server/dropDepletedSessions":    {http.MethodPost: {}},
 	"/server/getWebCertFiles":         {http.MethodGet: {}},
 	"/server/descendants":             {http.MethodGet: {}},
 	"/clients/resetTraffic/:email":    {http.MethodPost: {}},
@@ -186,6 +189,8 @@ func (a *APIController) enforceTokenScope(c *gin.Context) {
 		})
 	}
 	rel := relAPIPath(c.FullPath())
+	bindingProbe := rel == "/clients/get" && c.Request.Method == http.MethodGet &&
+		c.Request.URL.Query().Has("deleteBinding") && c.GetHeader(wirecodec.MasterPushHeader) == "1"
 	switch scope {
 	case model.ApiScopeMonitor:
 		if _, allowed := monitorScopeAllow[rel]; allowed && (c.Request.Method == http.MethodGet || c.Request.Method == http.MethodHead) {
@@ -193,12 +198,12 @@ func (a *APIController) enforceTokenScope(c *gin.Context) {
 			return
 		}
 	case model.ApiScopeNodeSync:
-		if scopeAllows(nodeSyncScopeAllow, rel, c.Request.Method) {
+		if bindingProbe || scopeAllows(nodeSyncScopeAllow, rel, c.Request.Method) {
 			c.Next()
 			return
 		}
 	case model.ApiScopeNodeAdmin:
-		if scopeAllows(nodeSyncScopeAllow, rel, c.Request.Method) || scopeAllows(nodeAdminScopeAllow, rel, c.Request.Method) {
+		if bindingProbe || scopeAllows(nodeSyncScopeAllow, rel, c.Request.Method) || scopeAllows(nodeAdminScopeAllow, rel, c.Request.Method) {
 			c.Next()
 			return
 		}

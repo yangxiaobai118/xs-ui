@@ -174,6 +174,9 @@ func migrateClientKeepAliveRangeColumn() error {
 }
 
 func initModels() error {
+	if err := dropSQLiteClientInboundOwnerGuard(); err != nil {
+		return err
+	}
 	if err := dropSnapshotRevisionTriggers(db); err != nil {
 		return err
 	}
@@ -289,6 +292,9 @@ func initModels() error {
 			log.Printf("Error resyncing postgres sequences: %v", err)
 			return err
 		}
+	}
+	if err := ensureClientInboundOwnerGuard(); err != nil {
+		return err
 	}
 	return migrateSnapshotRevisions(db)
 }
@@ -3710,6 +3716,9 @@ func InitDB(dbPath string) error {
 	sqlDB.SetConnMaxLifetime(time.Hour)
 	sqlDB.SetConnMaxIdleTime(30 * time.Minute)
 
+	if err := runInitHooks(db); err != nil {
+		return err
+	}
 	if err := initModels(); err != nil {
 		return err
 	}

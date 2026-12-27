@@ -1602,7 +1602,7 @@ func (s *InboundService) setRemoteTrafficObserved(ctx context.Context, nodeID in
 	}
 
 	if err := tx.Commit().Error; err != nil {
-		return false, err
+		return false, nodeAccountingCommitError(db.Name(), err)
 	}
 	committed = true
 	if adoptedSettingsChanged {

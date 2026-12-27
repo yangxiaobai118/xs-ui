@@ -36,6 +36,7 @@ func (s *ClientService) BulkAttach(inboundSvc *InboundService, emails []string, 
 	if len(emails) == 0 || len(inboundIds) == 0 {
 		return result, false, nil
 	}
+	generation := database.ConnectionGeneration()
 
 	records := make([]*model.ClientRecord, 0, len(emails))
 	seenEmail := make(map[string]struct{}, len(emails))
@@ -56,7 +57,7 @@ func (s *ClientService) BulkAttach(inboundSvc *InboundService, emails []string, 
 		records = append(records, rec)
 	}
 
-	return s.bulkAttachRecords(inboundSvc, records, inboundIds, result)
+	return s.bulkAttachRecords(inboundSvc, records, inboundIds, result, generation)
 }
 
 func logAttachError(result *BulkAttachResult, format string, args ...any) {
@@ -65,9 +66,10 @@ func logAttachError(result *BulkAttachResult, format string, args ...any) {
 	logger.Warningf("[BulkAttach] %s", msg)
 }
 
-func (s *ClientService) bulkAttachRecords(inboundSvc *InboundService, records []*model.ClientRecord, inboundIds []int, result *BulkAttachResult) (*BulkAttachResult, bool, error) {
+func (s *ClientService) bulkAttachRecords(inboundSvc *InboundService, records []*model.ClientRecord, inboundIds []int, result *BulkAttachResult, generation uint64) (*BulkAttachResult, bool, error) {
 	// Same rule as Attach (#4834): clients.flow is unreliable when a non-flow
 	// inbound synced last, so seed from EffectiveFlow before clientWithInboundFlow.
+	bindings := newClientAttachBindings(generation, records)
 	emailsForFlow := make([]string, 0, len(records))
 	for _, rec := range records {
 		emailsForFlow = append(emailsForFlow, rec.Email)
@@ -124,7 +126,8 @@ func (s *ClientService) bulkAttachRecords(inboundSvc *InboundService, records []
 				client.Flow = flow
 			}
 			client.UpdatedAt = time.Now().UnixMilli()
-			if err := s.fillProtocolDefaults(&client, inbound); err != nil {
+			bindings.prepare(&client)
+			if err := s.fillAttachProtocolDefaults(&client, inbound); err != nil {
 				logAttachError(result, "%s -> inbound %d: %v", rec.Email, ibId, err)
 				continue
 			}
@@ -146,7 +149,7 @@ func (s *ClientService) bulkAttachRecords(inboundSvc *InboundService, records []
 	}
 
 	attachResults, attachPanics := fanoutInboundResults(attachIds, addFanoutLimit(attachAnyTunnel), func(i int) inboundApplyOutcome {
-		nr, err := s.AddInboundClient(inboundSvc, &model.Inbound{Id: attachIds[i], Settings: attachPayloads[i]})
+		nr, err := s.addInboundClient(inboundSvc, &model.Inbound{Id: attachIds[i], Settings: attachPayloads[i]}, bindings)
 		return inboundApplyOutcome{needRestart: nr, err: err}
 	})
 	for i, out := range attachResults {
@@ -890,389 +893,9 @@ type BulkDeleteReport struct {
 	Reason string `json:"reason"`
 }
 
-// BulkDelete removes every client in the list in one optimized pass.
-// Instead of running the full single-delete pipeline N times (which would
-// re-read, re-parse, and re-write each inbound's settings JSON for every
-// email), it groups emails by inbound and performs a single
-// read-modify-write per inbound. Per-row DB cleanups are also batched with
-// IN-clause queries at the end. Errors on a particular email are recorded
-// in the Skipped list and processing continues for the rest.
-func (s *ClientService) BulkDelete(inboundSvc *InboundService, emails []string, keepTraffic bool) (BulkDeleteResult, bool, error) {
-	result := BulkDeleteResult{}
-
-	cleanEmails := trimmedUniqueEmails(emails)
-	if len(cleanEmails) == 0 {
-		return result, false, nil
-	}
-
-	db := database.GetDB()
-
-	recordsByEmail, err := clientRecordsByEmail(db, cleanEmails)
-	if err != nil {
-		return result, false, err
-	}
-	tombstoneEmails := make([]string, 0, len(recordsByEmail))
-	for _, email := range cleanEmails {
-		if recordsByEmail[email] != nil {
-			tombstoneEmails = append(tombstoneEmails, email)
-		}
-	}
-	tombstoneClientEmails(tombstoneEmails)
-
-	skippedReasons := map[string]string{}
-	for _, email := range cleanEmails {
-		if _, ok := recordsByEmail[email]; !ok {
-			skippedReasons[email] = "client not found"
-		}
-	}
-
-	clientIds := make([]int, 0, len(recordsByEmail))
-	recordIdToEmail := make(map[int]string, len(recordsByEmail))
-	for _, r := range recordsByEmail {
-		clientIds = append(clientIds, r.Id)
-		recordIdToEmail[r.Id] = r.Email
-	}
-
-	emailsByInbound := map[int][]string{}
-	if len(clientIds) > 0 {
-		var mappings []model.ClientInbound
-		for _, batch := range chunkInts(clientIds, sqlInChunk) {
-			var rows []model.ClientInbound
-			if err := db.Where("client_id IN ?", batch).Find(&rows).Error; err != nil {
-				return result, false, err
-			}
-			mappings = append(mappings, rows...)
-		}
-		for _, m := range mappings {
-			email, ok := recordIdToEmail[m.ClientId]
-			if !ok {
-				continue
-			}
-			emailsByInbound[m.InboundId] = append(emailsByInbound[m.InboundId], email)
-		}
-	}
-
-	needRestart := false
-	delIds := sortedInboundIds(emailsByInbound)
-	delResults, delPanics := fanoutInboundResults(delIds, inboundFanoutConcurrency, func(i int) bulkInboundDeleteResult {
-		return s.bulkDelInboundClients(inboundSvc, delIds[i], emailsByInbound[delIds[i]], recordsByEmail, keepTraffic)
-	})
-	for i, ibResult := range delResults {
-		if delPanics[i] != nil {
-			needRestart = true
-			for _, email := range emailsByInbound[delIds[i]] {
-				if _, already := skippedReasons[email]; !already {
-					skippedReasons[email] = delPanics[i].Error()
-				}
-			}
-			continue
-		}
-		if ibResult.needRestart {
-			needRestart = true
-		}
-		for email, reason := range ibResult.perEmailSkipped {
-			if _, already := skippedReasons[email]; !already {
-				skippedReasons[email] = reason
-			}
-		}
-	}
-
-	successEmails := make([]string, 0, len(recordsByEmail))
-	successIds := make([]int, 0, len(recordsByEmail))
-	failedEmails := make([]string, 0, len(recordsByEmail))
-	successSubIDs := make([]string, 0, len(recordsByEmail))
-	for email, rec := range recordsByEmail {
-		if _, skipped := skippedReasons[email]; skipped {
-			failedEmails = append(failedEmails, email)
-			continue
-		}
-		successEmails = append(successEmails, email)
-		successIds = append(successIds, rec.Id)
-		successSubIDs = append(successSubIDs, rec.SubID)
-	}
-	withdrawClientTombstones(failedEmails...)
-
-	if len(successIds) > 0 {
-		// Serialize the row cleanup against the traffic poll to avoid the
-		// cross-transaction lock-order deadlock on client_traffics/inbounds.
-		if err := runSerializedTx(func(tx *gorm.DB) error {
-			if e := adjustGroupBaselinesForRemovedTraffic(tx, successEmails); e != nil {
-				return e
-			}
-			for _, batch := range chunkInts(successIds, sqlInChunk) {
-				if e := tx.Where("client_id IN ?", batch).Delete(&model.ClientInbound{}).Error; e != nil {
-					return e
-				}
-				if e := tx.Where("client_id IN ?", batch).Delete(&model.ClientExternalLink{}).Error; e != nil {
-					return e
-				}
-			}
-			if _, e := promoteClientReplicaRetirementsTx(tx, successIds); e != nil {
-				return e
-			}
-			for _, batch := range chunkInts(successIds, sqlInChunk) {
-				if e := tx.Where("id IN ?", batch).Delete(&model.ClientRecord{}).Error; e != nil {
-					return e
-				}
-			}
-			if e := deleteUnownedOrphanHWIDs(tx, successSubIDs); e != nil {
-				return e
-			}
-			if !keepTraffic && len(successEmails) > 0 {
-				return deleteFinalOrphanTraffic(tx, successEmails)
-			}
-			return nil
-		}); err != nil {
-			withdrawClientTombstones(successEmails...)
-			return result, needRestart, err
-		}
-	}
-
-	result.Deleted = len(successEmails)
-	for email, reason := range skippedReasons {
-		result.Skipped = append(result.Skipped, BulkDeleteReport{Email: email, Reason: reason})
-	}
-	return result, needRestart, nil
-}
-
 type bulkInboundDeleteResult struct {
 	perEmailSkipped map[string]string
 	needRestart     bool
-}
-
-// bulkDelInboundClients removes multiple clients from a single inbound's
-// settings JSON in one read-modify-write cycle, runs the xray runtime
-// RemoveUser/DeleteUser calls, and persists the inbound. The returned map
-// holds per-email failure reasons; emails not present in the map are
-// considered successful for this inbound.
-func (s *ClientService) bulkDelInboundClients(
-	inboundSvc *InboundService,
-	inboundId int,
-	emails []string,
-	records map[string]*model.ClientRecord,
-	keepTraffic bool,
-) bulkInboundDeleteResult {
-	res := bulkInboundDeleteResult{perEmailSkipped: map[string]string{}}
-
-	defer InvalidateSubData()
-	defer lockInbound(inboundId).Unlock()
-
-	oldInbound, err := inboundSvc.GetInbound(inboundId)
-	if err != nil {
-		logger.Error("Load Old Data Error")
-		for _, e := range emails {
-			res.perEmailSkipped[e] = err.Error()
-		}
-		return res
-	}
-
-	var settings map[string]any
-	if err := json.Unmarshal([]byte(oldInbound.Settings), &settings); err != nil {
-		for _, e := range emails {
-			res.perEmailSkipped[e] = err.Error()
-		}
-		return res
-	}
-
-	// Match by email — the client's stable identity (see Delete). The link-derived
-	// set is deletion intent: an email already absent from settings is successful,
-	// while foundEmails tracks entries that still need settings-specific cleanup.
-	wantedEmails := make(map[string]struct{}, len(emails))
-	for _, email := range emails {
-		if records[email] == nil {
-			res.perEmailSkipped[email] = "client not found"
-			continue
-		}
-		wantedEmails[email] = struct{}{}
-	}
-
-	interfaceClients, _ := settings["clients"].([]any)
-	newClients := make([]any, 0, len(interfaceClients))
-	foundEmails := map[string]bool{}
-	enableByEmail := map[string]bool{}
-	for _, client := range interfaceClients {
-		c, ok := client.(map[string]any)
-		if !ok {
-			newClients = append(newClients, client)
-			continue
-		}
-		em, _ := c["email"].(string)
-		if _, found := wantedEmails[em]; found && em != "" {
-			foundEmails[em] = true
-			en, _ := c["enable"].(bool)
-			enableByEmail[em] = en
-			continue
-		}
-		newClients = append(newClients, client)
-	}
-
-	db := database.GetDB()
-	newClients = compactOrphans(db, newClients)
-	if newClients == nil {
-		newClients = []any{}
-	}
-	settings["clients"] = newClients
-	newSettings, err := json.MarshalIndent(settings, "", "  ")
-	if err != nil {
-		for email := range wantedEmails {
-			if _, skip := res.perEmailSkipped[email]; !skip {
-				res.perEmailSkipped[email] = err.Error()
-			}
-		}
-		return res
-	}
-	prevSettings := oldInbound.Settings
-	oldInbound.Settings = string(newSettings)
-
-	foundList := make([]string, 0, len(foundEmails))
-	for email := range foundEmails {
-		foundList = append(foundList, email)
-	}
-
-	notDepletedByEmail := map[string]bool{}
-	if len(foundList) > 0 {
-		type trafficRow struct {
-			Email  string
-			Enable bool
-		}
-		for _, batch := range chunkStrings(foundList, sqlInChunk) {
-			var rows []trafficRow
-			if err := db.Model(xray.ClientTraffic{}).
-				Where("email IN ?", batch).
-				Select("email, enable").
-				Scan(&rows).Error; err == nil {
-				for _, r := range rows {
-					notDepletedByEmail[r.Email] = r.Enable
-				}
-			}
-		}
-	}
-
-	var sharedSet map[string]bool
-	if !keepTraffic {
-		var sharedErr error
-		sharedSet, sharedErr = inboundSvc.emailsUsedByOtherInbounds(db, foundList, inboundId)
-		if sharedErr != nil {
-			for email := range wantedEmails {
-				res.perEmailSkipped[email] = sharedErr.Error()
-			}
-			return res
-		}
-	}
-	if !keepTraffic {
-		purge := make([]string, 0, len(foundEmails))
-		for email := range foundEmails {
-			if !sharedSet[strings.ToLower(strings.TrimSpace(email))] {
-				purge = append(purge, email)
-			}
-		}
-		if len(purge) > 0 {
-			// Serialize the IP/stat purge against the traffic poll to avoid the
-			// cross-transaction lock-order deadlock on client_traffics.
-			if delErr := runSerializedTx(func(tx *gorm.DB) error {
-				if e := inboundSvc.delClientIPsByEmails(tx, purge); e != nil {
-					logger.Error("Error in delete client IPs")
-					return e
-				}
-				if e := inboundSvc.delClientStatsByEmails(tx, purge); e != nil {
-					logger.Error("Delete stats Data Error")
-					return e
-				}
-				return nil
-			}); delErr != nil {
-				for _, email := range purge {
-					res.perEmailSkipped[email] = delErr.Error()
-					delete(foundEmails, email)
-				}
-			}
-		}
-	}
-
-	// Serialize against the traffic poll to avoid the cross-transaction
-	// lock-order deadlock on inbounds/client_records (runSerializedTx).
-	txErr := runSerializedTx(func(tx *gorm.DB) error {
-		if err := commitInboundClientSettings(tx, oldInbound, prevSettings); err != nil {
-			return err
-		}
-		finalClients, err := inboundSvc.GetClients(oldInbound)
-		if err != nil {
-			return err
-		}
-		if err := s.SyncInbound(tx, inboundId, finalClients); err != nil {
-			return err
-		}
-		if oldInbound.NodeID != nil {
-			queued := make([]string, 0, len(wantedEmails))
-			for email := range wantedEmails {
-				if _, skip := res.perEmailSkipped[email]; !skip {
-					queued = append(queued, email)
-				}
-			}
-			if _, err := queueNodeClientDeletes(tx, oldInbound.NodeID, queued); err != nil {
-				return err
-			}
-			return (&NodeService{}).MarkNodeDirtyTx(tx, *oldInbound.NodeID)
-		}
-		return nil
-	})
-	if txErr != nil {
-		for email := range wantedEmails {
-			if _, skip := res.perEmailSkipped[email]; !skip {
-				res.perEmailSkipped[email] = txErr.Error()
-			}
-		}
-	} else if oldInbound.NodeID == nil {
-		rt, rterr := inboundSvc.runtimeFor(oldInbound)
-		if rterr != nil {
-			res.needRestart = true
-		} else {
-			for email := range foundEmails {
-				if !enableByEmail[email] || !notDepletedByEmail[email] {
-					continue
-				}
-				err1 := rt.RemoveUser(context.Background(), oldInbound, email)
-				if err1 == nil {
-					logger.Debug("Client deleted on", rt.Name(), ":", email)
-				} else if strings.Contains(err1.Error(), fmt.Sprintf("User %s not found.", email)) {
-					logger.Debug("User is already deleted. Nothing to do more...")
-				} else {
-					logger.Debug("Error in deleting client on", rt.Name(), ":", err1)
-					res.needRestart = true
-				}
-			}
-		}
-		if res.needRestart {
-			noteLocalXrayRevocation(oldInbound)
-		}
-	} else {
-		dispatchEmails := make([]string, 0, len(wantedEmails))
-		for email := range wantedEmails {
-			if _, skip := res.perEmailSkipped[email]; !skip {
-				dispatchEmails = append(dispatchEmails, email)
-			}
-		}
-		if len(dispatchEmails) > nodeBulkPushThreshold {
-			return res
-		}
-		rt, push, _, perr := inboundSvc.nodePushPlan(oldInbound)
-		if perr != nil {
-			logger.Warning("BulkDelete: node runtime lookup after commit failed:", perr)
-		} else if push {
-			for _, email := range dispatchEmails {
-				ctx, cancel := nodePushContext()
-				err1 := rt.DeleteClient(ctx, email)
-				cancel()
-				if err1 != nil {
-					logger.Warning("Error in deleting client on", rt.Name(), ":", err1)
-					// The node is already dirty, so one reconcile converges the rest of
-					// the batch instead of paying another deadline per client.
-					break
-				}
-			}
-		}
-	}
-
-	return res
 }
 
 // BulkCreateResult mirrors BulkAdjustResult for the create flow.

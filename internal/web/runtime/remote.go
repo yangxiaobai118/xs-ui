@@ -817,6 +817,47 @@ func (r *Remote) DeleteClient(ctx context.Context, email string) error {
 	return err
 }
 
+// SupportsBoundClientDelete reports whether the node advertised the bound delete protocol.
+func (r *Remote) SupportsBoundClientDelete() bool {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return slices.Contains(r.nodeCaps, wirecodec.CapBoundClientDelete)
+}
+
+// BindClientDelete resolves the receiver row before any destructive delete reaches it.
+func (r *Remote) BindClientDelete(ctx context.Context, email, identity string) (int, string, bool, error) {
+	if email == "" {
+		return 0, "", false, errors.New("client email is required")
+	}
+	query := url.Values{"email": {email}, "deleteBinding": {identity}}
+	env, err := r.do(ctx, http.MethodGet, "panel/api/clients/get?"+query.Encode(), nil)
+	if err != nil {
+		return 0, "", false, err
+	}
+	var ack struct {
+		RecordID *int   `json:"deleteRecordId"`
+		Version  string `json:"deleteVersion"`
+	}
+	if len(env.Obj) == 0 || json.Unmarshal(env.Obj, &ack) != nil || ack.RecordID == nil || *ack.RecordID < 0 {
+		return 0, "", false, nil
+	}
+	if *ack.RecordID > 0 && ack.Version == "" {
+		return 0, "", false, nil
+	}
+	return *ack.RecordID, ack.Version, true, nil
+}
+
+// DeleteBoundClient deletes only the receiver row bound to the original identity.
+func (r *Remote) DeleteBoundClient(ctx context.Context, email, identity string, recordID int) error {
+	if email == "" {
+		return nil
+	}
+	query := url.Values{"email": {email}, "identity": {identity}, "recordId": {strconv.Itoa(recordID)}}
+	_, err := r.do(ctx, http.MethodPost,
+		"panel/api/clients/del/"+url.PathEscape(email)+"?"+query.Encode(), nil)
+	return err
+}
+
 func (r *Remote) UpdateUser(ctx context.Context, ib *model.Inbound, oldEmail string, payload model.Client) error {
 	if oldEmail == "" {
 		oldEmail = payload.Email

@@ -42,10 +42,12 @@ const (
 	CapScopedInboundRemark = "scoped-inbound-remark-v1"
 	// CapConditionalReplicaRetire marks a node that conditionally retires master-owned replicas.
 	CapConditionalReplicaRetire = "conditional-replica-retire-v1"
+	// CapBoundClientDelete marks a node that validates and verifies a bound client delete.
+	CapBoundClientDelete = "bound-client-delete-v1"
 	// CapMasterRouting: the node takes a master's routing rules at xray/masterRouting.
 	CapMasterRouting = "master-routing-v1"
 	// NodeCaps is the full CapsHeader value this build advertises.
-	NodeCaps = CapZstd + "," + CapAmneziaWGKernel + "," + CapPreserveClientTraffic + "," + CapWireguardDevices + "," + CapScopedInboundRemark + "," + CapConditionalReplicaRetire + "," + CapMasterRouting
+	NodeCaps = CapZstd + "," + CapAmneziaWGKernel + "," + CapPreserveClientTraffic + "," + CapWireguardDevices + "," + CapScopedInboundRemark + "," + CapConditionalReplicaRetire + "," + CapBoundClientDelete + "," + CapMasterRouting
 
 	// MaxDeleteFenceEmails bounds a scoped reconcile proof on both peers.
 	MaxDeleteFenceEmails = 64

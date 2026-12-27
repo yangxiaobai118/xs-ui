@@ -2,6 +2,7 @@
 export type BlockerCode = string;
 export type Category = string;
 export type Counts = InboundSummaryCounts;
+export type DeletePendingReason = string;
 export type GeoKind = string;
 export type MasterClientCertProvider = unknown;
 export type ProcessState = string;

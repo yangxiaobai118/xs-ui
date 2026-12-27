@@ -16,6 +16,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
@@ -142,6 +143,7 @@ type managed struct {
 	apiPort      int
 	apiToken     string
 	last         map[string]clientCounters
+	emails       map[string]struct{}
 }
 
 // Manager owns the set of running mtg processes keyed by inbound id.
@@ -151,7 +153,38 @@ type Manager struct {
 	// swept records that the one-time startup cleanup of orphaned mtg
 	// processes (survivors of a previous xs-ui run) has already run.
 	swept bool
+	epoch atomic.Uint64
 }
+
+func instanceEmails(inst Instance) map[string]struct{} {
+	emails := make(map[string]struct{}, len(inst.Secrets))
+	for _, secret := range inst.Secrets {
+		if secret.Name != "" {
+			emails[secret.Name] = struct{}{}
+		}
+	}
+	return emails
+}
+
+func (m *Manager) HasClient(email string) bool {
+	if email == "" {
+		return false
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, cur := range m.procs {
+		if _, ok := cur.emails[email]; ok {
+			return true
+		}
+	}
+	return false
+}
+
+func (m *Manager) ClientPresence(email string) (present bool, known bool) {
+	return m.HasClient(email), true
+}
+
+func (m *Manager) CredentialEpoch() uint64 { return m.epoch.Load() }
 
 var (
 	managerOnce sync.Once
@@ -316,6 +349,7 @@ func (m *Manager) ensureLocked(inst Instance) error {
 		switch ensureActionFor(cur.proc.IsRunning(), cur.structuralFP, cur.secretsFP, structFP, secFP) {
 		case ensureNoop:
 			cur.tag = inst.Tag
+			cur.emails = instanceEmails(inst)
 			return nil
 		case ensureReload:
 			if err := writeConfig(configPathForID(inst.Id), inst, cur.apiPort, cur.apiToken); err != nil {
@@ -324,6 +358,8 @@ func (m *Manager) ensureLocked(inst Instance) error {
 			if applySecrets(cur.apiPort, cur.apiToken, inst) {
 				cur.tag = inst.Tag
 				cur.secretsFP = secFP
+				cur.emails = instanceEmails(inst)
+				m.epoch.Add(1)
 				logger.Infof("mtproto: applied secret update to inbound %d in place", inst.Id)
 				return nil
 			}
@@ -331,6 +367,7 @@ func (m *Manager) ensureLocked(inst Instance) error {
 			fallthrough
 		case ensureRestart:
 			_ = cur.proc.Stop()
+			m.epoch.Add(1)
 			delete(m.procs, inst.Id)
 		}
 	}
@@ -358,7 +395,9 @@ func (m *Manager) ensureLocked(inst Instance) error {
 		apiPort:      apiPort,
 		apiToken:     apiToken,
 		last:         map[string]clientCounters{},
+		emails:       instanceEmails(inst),
 	}
+	m.epoch.Add(1)
 	logger.Infof("mtproto: started mtg for inbound %d on %s", inst.Id, inst.bindTo())
 	return nil
 }
@@ -369,6 +408,7 @@ func (m *Manager) Remove(id int) {
 	defer m.mu.Unlock()
 	if cur, ok := m.procs[id]; ok {
 		_ = cur.proc.Stop()
+		m.epoch.Add(1)
 		delete(m.procs, id)
 		_ = os.Remove(configPathForID(id))
 		logger.Infof("mtproto: stopped mtg for inbound %d", id)

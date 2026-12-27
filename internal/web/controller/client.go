@@ -281,6 +281,17 @@ func (a *ClientController) get(c *gin.Context) {
 	if !ok {
 		return
 	}
+	if c.Request.URL.Query().Has("deleteBinding") && c.GetHeader(wirecodec.MasterPushHeader) == "1" {
+		id, version, err := a.clientService.BindNodeClientDelete(c.Request.Context(), email, c.Query("deleteBinding"))
+		result := gin.H{"deleteRecordId": id, "deleteVersion": version}
+		if errors.Is(err, service.ErrNodeDeleteOriginalUnknown) {
+			result["deleteBindingState"] = "original_identity_unavailable"
+		} else if errors.Is(err, service.ErrNodeDeleteBindingMismatch) {
+			result["deleteBindingState"] = "receiver_identity_mismatch"
+		}
+		jsonObj(c, result, err)
+		return
+	}
 	rec, err := a.clientService.GetRecordByEmail(nil, email)
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "pages.inbounds.toasts.obtain"), err)
@@ -430,6 +441,42 @@ func (a *ClientController) update(c *gin.Context) {
 func (a *ClientController) delete(c *gin.Context) {
 	email, ok := clientEmailParam(c)
 	if !ok {
+		return
+	}
+	if c.GetHeader(wirecodec.MasterPushHeader) == "1" && c.Request.URL.Query().Has("identity") {
+		recordID, parseErr := strconv.Atoi(c.Query("recordId"))
+		if parseErr != nil || recordID < 0 {
+			jsonMsg(c, I18nWeb(c, "somethingWentWrong"), errors.New("invalid bound record"))
+			return
+		}
+		needRestart, err := a.clientService.DeleteBoundNodeClient(c.Request.Context(), &a.inboundService, email, c.Query("identity"), recordID)
+		if needRestart {
+			a.xrayService.SetToNeedRestart()
+		}
+		alreadyAbsent := service.IsClientAlreadyAbsent(err)
+		if err == nil || alreadyAbsent {
+			verified, verifyErr := a.xrayService.VerifyNodeClientDeletion(c.Request.Context(), email)
+			switch {
+			case verifyErr != nil:
+				err = verifyErr
+			case !verified:
+				err = runtime.DeleteRuntimeRemnant
+			default:
+				err = nil
+			}
+		}
+		if needRestart || err == nil {
+			notifyClientsChanged()
+		}
+		if err != nil {
+			jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+			return
+		}
+		outcome := "applied"
+		if alreadyAbsent {
+			outcome = "verified_absent"
+		}
+		jsonObj(c, gin.H{"deleteOutcome": outcome}, nil)
 		return
 	}
 	keepTraffic := c.Query("keepTraffic") == "1"

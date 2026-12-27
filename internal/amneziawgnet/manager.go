@@ -119,6 +119,7 @@ type Manager struct {
 	// v6Owned: IPv6 aliases this Manager put on the host, the only ones it
 	// may delete again (see applyV6Aliases).
 	v6Owned map[v6Alias]struct{}
+	epoch   atomic.Uint64
 }
 
 var (
@@ -209,6 +210,7 @@ func (m *Manager) ensureLocked(d Desired) error {
 		oldPeers := cur.peers.Swap(NewPeerIndex(inst.Peers))
 		cur.inst = inst
 		cur.uapiConfig = conf
+		m.epoch.Add(1)
 		m.applyV6Aliases(diffV6Aliases(oldInst, inst))
 		cur.portForwards.Reconcile(inst)
 		cur.dropReassignedFlows(oldPeers)
@@ -265,6 +267,7 @@ func (m *Manager) ensureLocked(d Desired) error {
 	conf, _ := buildUAPIConfig(inst, opts)
 	next.uapiConfig = conf
 	m.ifaces[inst.Id] = next
+	m.epoch.Add(1)
 	m.applyV6Aliases(diffV6Aliases(oldInst, inst))
 	portForwards.Reconcile(inst)
 	logger.Infof("amneziawgnet: started embedded interface %s for inbound %d", inst.InterfaceName, inst.Id)
@@ -330,6 +333,7 @@ func (m *Manager) Remove(id int) {
 	}
 	m.applyV6Aliases(diffV6Aliases(cur.inst, amneziawg.Instance{}))
 	cur.close()
+	m.epoch.Add(1)
 	delete(m.ifaces, id)
 	logger.Infof("amneziawgnet: stopped embedded interface for removed inbound %d", id)
 }
@@ -351,6 +355,24 @@ func (m *Manager) HasRunning() bool {
 	defer m.mu.Unlock()
 	return len(m.ifaces) > 0
 }
+
+func (m *Manager) HasClient(email string) bool {
+	if email == "" {
+		return false
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, cur := range m.ifaces {
+		for _, peer := range cur.inst.Peers {
+			if peer.Email == email {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func (m *Manager) CredentialEpoch() uint64 { return m.epoch.Load() }
 
 // Lookup returns the running device and current peer snapshot for diagnostics,
 // tests, and other callers outside the packet-delivery path.

@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/yangxiaobai118/xs-ui/v3/internal/amneziawg"
@@ -35,6 +36,7 @@ type managed struct {
 	spec                   spec
 	trafficGeneration      uint64
 	trafficBaselinePending bool
+	emails                 map[string]struct{}
 }
 
 // TrafficInterfaceState identifies one managed interface generation.
@@ -62,6 +64,29 @@ type Manager struct {
 	generation uint64
 	host       host
 	confDir    string
+	epoch      atomic.Uint64
+}
+
+func peerEmailSet(inst amneziawg.Instance) map[string]struct{} {
+	emails := make(map[string]struct{}, len(inst.Peers))
+	for _, peer := range inst.Peers {
+		if peer.Email != "" {
+			emails[peer.Email] = struct{}{}
+		}
+	}
+	return emails
+}
+
+func sameEmailSet(a, b map[string]struct{}) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for email := range a {
+		if _, ok := b[email]; !ok {
+			return false
+		}
+	}
+	return true
 }
 
 var (
@@ -94,6 +119,7 @@ func (m *Manager) ensureLocked(d Desired) error {
 		return err
 	}
 	id := d.Instance.Id
+	emails := peerEmailSet(d.Instance)
 	cur, isManaged := m.ifaces[id]
 	linkUp := m.host.linkExists(s.name)
 
@@ -116,6 +142,10 @@ func (m *Manager) ensureLocked(d Desired) error {
 			return err
 		}
 		cur.spec = s
+		if !sameEmailSet(cur.emails, emails) {
+			cur.emails = emails
+			m.epoch.Add(1)
+		}
 		if changed {
 			logger.Debug("amneziawgkern: synced ", s.name)
 		}
@@ -126,6 +156,8 @@ func (m *Manager) ensureLocked(d Desired) error {
 		err := m.adopt(s)
 		if err == nil {
 			m.ifaces[id] = m.newManaged(s, true)
+			m.ifaces[id].emails = emails
+			m.epoch.Add(1)
 			logger.Info("amneziawgkern: adopted running interface ", s.name, " for inbound ", id)
 			return nil
 		}
@@ -160,6 +192,8 @@ func (m *Manager) ensureLocked(d Desired) error {
 		return err
 	}
 	m.ifaces[id] = m.newManaged(s, false)
+	m.ifaces[id].emails = emails
+	m.epoch.Add(1)
 	logger.Info("amneziawgkern: started kernel interface ", s.name, " for inbound ", id)
 	return nil
 }
@@ -415,6 +449,22 @@ func (m *Manager) HasRunning() bool {
 	return len(m.ifaces) > 0
 }
 
+func (m *Manager) HasClient(email string) bool {
+	if email == "" {
+		return false
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, cur := range m.ifaces {
+		if _, ok := cur.emails[email]; ok {
+			return true
+		}
+	}
+	return false
+}
+
+func (m *Manager) CredentialEpoch() uint64 { return m.epoch.Load() }
+
 // Running reports whether this inbound has a live kernel interface.
 func (m *Manager) Running(id int) bool {
 	m.mu.Lock()
@@ -492,6 +542,7 @@ func (m *Manager) teardown(id int) error {
 		}
 	}
 	delete(m.ifaces, id)
+	m.epoch.Add(1)
 	GetCollector().Forget(name)
 	return nil
 }

@@ -9,6 +9,9 @@ export type Category = z.infer<typeof CategorySchema>;
 export const CountsSchema = z.lazy(() => InboundSummaryCountsSchema);
 export type Counts = z.infer<typeof CountsSchema>;
 
+export const DeletePendingReasonSchema = z.string();
+export type DeletePendingReason = z.infer<typeof DeletePendingReasonSchema>;
+
 export const GeoKindSchema = z.string();
 export type GeoKind = z.infer<typeof GeoKindSchema>;
 

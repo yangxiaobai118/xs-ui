@@ -17,26 +17,48 @@ func (s *InboundService) mergeNodeTrafficWithAuthority(ctx context.Context, node
 ) (bool, error) {
 	var changed bool
 	generation := database.ConnectionGeneration()
-	err := submitTrafficWriteContext(ctx, func() error {
-		if database.ConnectionGeneration() != generation {
-			return ErrDatabaseRestoring
-		}
-		if stamp != nil {
-			current, err := ReadNodeMovePollStamp(ctx, nodeID)
-			if err != nil {
-				return err
+	var err error
+	for attempt := 0; attempt < nodeAccountingAttempts; attempt++ {
+		attemptSnapshot := cloneNodeAccountingInput(snap)
+		changed = false
+		err = submitTrafficWriteContext(ctx, func() error {
+			if database.ConnectionGeneration() != generation {
+				return ErrDatabaseRestoring
 			}
-			if stamp.nodeID != nodeID || current.generation != stamp.generation || !slices.Equal(current.jobs, stamp.jobs) {
-				return ErrStaleInboundMovePoll
+			if stamp != nil {
+				current, err := ReadNodeMovePollStamp(ctx, nodeID)
+				if err != nil {
+					return err
+				}
+				if stamp.nodeID != nodeID || current.generation != stamp.generation || !slices.Equal(current.jobs, stamp.jobs) {
+					return ErrStaleInboundMovePoll
+				}
 			}
+			var mergeErr error
+			changed, mergeErr = s.mergeNodeTrafficLocked(ctx, nodeID, attemptSnapshot, dirty, justPushed, sampledNode, poll, observedAt, authority)
+			if mergeErr == nil && snap != nil {
+				publishNodeAccountingInput(snap, attemptSnapshot)
+			}
+			if mergeErr == nil && authority != nil && authority.metrics != nil && publish != nil && ctx.Err() == nil {
+				publish(authority.metrics)
+			}
+			return mergeErr
+		})
+		if !isNodeAccountingConflict(err) || attempt == nodeAccountingAttempts-1 {
+			break
 		}
-		var mergeErr error
-		changed, mergeErr = s.mergeNodeTrafficLocked(ctx, nodeID, snap, dirty, justPushed, sampledNode, poll, observedAt, authority)
-		if mergeErr == nil && authority != nil && authority.metrics != nil && publish != nil && ctx.Err() == nil {
-			publish(authority.metrics)
+		timer := time.NewTimer(time.Duration(attempt+1) * 15 * time.Millisecond)
+		select {
+		case <-ctx.Done():
+			err = ctx.Err()
+		case <-timer.C:
 		}
-		return mergeErr
-	})
+		timer.Stop()
+		if ctx.Err() != nil {
+			err = ctx.Err()
+			break
+		}
+	}
 	return changed, err
 }
 

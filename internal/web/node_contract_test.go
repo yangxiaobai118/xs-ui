@@ -196,6 +196,13 @@ func TestMasterNodeContract(t *testing.T) {
 				{"CheckWireguardDevices reads the node's device capability", []string{"CheckWireguardDevices"}, func() error {
 					return master.CheckWireguardDevices(ctx)
 				}, nil},
+				{"DropDepletedSessions accepts a verified depleted cutoff", []string{"DropDepletedSessions"}, func() error {
+					guid, err := (&service.SettingService{}).GetPanelGuid()
+					if err != nil {
+						return err
+					}
+					return master.DropDepletedSessions(ctx, guid, []string{"not-active-contract@test"})
+				}, nil},
 				{"AddInbound creates the inbound with its clients", []string{"AddInbound"}, func() error {
 					return master.AddInbound(ctx, masterInbound("added", true, "c0", "c1"))
 				}, func(t *testing.T) {
@@ -523,6 +530,25 @@ func TestMasterNodeContract(t *testing.T) {
 						t.Fatalf("node clients = %v, want c2 gone", got)
 					}
 				}},
+				{"Bound deletion resolves absence but does not mask an unavailable runtime", []string{"SupportsBoundClientDelete", "BindClientDelete", "DeleteBoundClient"}, func() error {
+					if !master.SupportsBoundClientDelete() {
+						return fmt.Errorf("receiver did not advertise bound deletion")
+					}
+					id, version, supported, err := master.BindClientDelete(ctx, "c2", "")
+					if err != nil {
+						return fmt.Errorf("check absent binding: %w", err)
+					}
+					if !supported {
+						return fmt.Errorf("receiver did not answer the bound binding protocol")
+					}
+					if id != 0 {
+						return fmt.Errorf("absent binding returned record ID %d", id)
+					}
+					if err := master.DeleteBoundClient(ctx, "c2", version, id); err == nil {
+						return fmt.Errorf("unavailable runtime was treated as a completed deletion")
+					}
+					return nil
+				}, nil},
 				{"DelInbound removes the inbound", []string{"DelInbound"}, func() error {
 					return master.DelInbound(ctx, masterInbound("updated", false))
 				}, func(t *testing.T) {

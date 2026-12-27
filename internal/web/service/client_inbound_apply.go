@@ -411,6 +411,10 @@ func (s *ClientService) checkEmailsExistForClients(inboundSvc *InboundService, c
 }
 
 func (s *ClientService) AddInboundClient(inboundSvc *InboundService, data *model.Inbound) (bool, error) {
+	return s.addInboundClient(inboundSvc, data, nil)
+}
+
+func (s *ClientService) addInboundClient(inboundSvc *InboundService, data *model.Inbound, bindings *clientAttachBindings) (bool, error) {
 	defer InvalidateSubData()
 	lock := lockInbound(data.Id)
 	defer lock.Unlock()
@@ -615,6 +619,19 @@ func (s *ClientService) AddInboundClient(inboundSvc *InboundService, data *model
 	if err != nil {
 		return false, err
 	}
+	bindingEmails := make([]string, 0, len(addedClients))
+	seenBindingEmails := make(map[string]struct{}, len(addedClients))
+	for i := range addedClients {
+		email := strings.TrimSpace(addedClients[i].Email)
+		if email == "" || email != addedClients[i].Email {
+			continue
+		}
+		if _, seen := seenBindingEmails[email]; seen {
+			continue
+		}
+		seenBindingEmails[email] = struct{}{}
+		bindingEmails = append(bindingEmails, email)
+	}
 
 	needRestart := false
 	nextOrphanOffset := lock.orphanOffset
@@ -627,9 +644,18 @@ func (s *ClientService) AddInboundClient(inboundSvc *InboundService, data *model
 
 	// Persist client stats + inbound atomically, serialized against the traffic
 	// poll to avoid the cross-transaction lock-order deadlock (runSerializedTx).
-	if txErr := runSerializedTx(func(tx *gorm.DB) error {
+	var nextBindings []clientRecordVersion
+	bindingsLocked := false
+	if txErr := runSerializedTxAdmitted(context.Background(), false, func(tx *gorm.DB) error {
 		if err := checkInboundMoveFence(tx, oldInbound.Id); err != nil {
 			return err
+		}
+		if bindings != nil {
+			bindings.mu.Lock()
+			bindingsLocked = true
+			if err := bindings.check(tx, bindingEmails); err != nil {
+				return err
+			}
 		}
 		// lockInbound is per-inbound, so the pre-tx cross-inbound checks race
 		// concurrent writers on other inbounds — re-run them in here (#6225).
@@ -688,12 +714,28 @@ func (s *ClientService) AddInboundClient(inboundSvc *InboundService, data *model
 		if err := s.ApplyInboundClientDelta(tx, oldInbound.Id, addedClients, nil); err != nil {
 			return err
 		}
+		if bindings != nil {
+			nextBindings, err = bindings.load(tx, bindingEmails)
+			if err != nil {
+				return err
+			}
+		}
 		if oldInbound.NodeID != nil {
 			return (&NodeService{}).MarkNodeDirtyTx(tx, *oldInbound.NodeID)
 		}
 		return nil
+	}, func() {
+		if bindings != nil {
+			bindings.apply(nextBindings)
+		}
 	}); txErr != nil {
+		if bindingsLocked {
+			bindings.mu.Unlock()
+		}
 		return false, txErr
+	}
+	if bindingsLocked {
+		bindings.mu.Unlock()
 	}
 	lock.orphanOffset = nextOrphanOffset
 
@@ -1245,13 +1287,24 @@ func (s *ClientService) UpdateInboundClient(inboundSvc *InboundService, data *mo
 }
 
 func (s *ClientService) DelInboundClientByEmail(inboundSvc *InboundService, inboundId int, email string, keepTraffic bool, fullDelete bool) (bool, error) {
+	return s.delInboundClientByEmail(context.Background(), inboundSvc, inboundId, email, keepTraffic, fullDelete, nil)
+}
+
+func (s *ClientService) delInboundClientByEmail(ctx context.Context, inboundSvc *InboundService, inboundId int, email string, keepTraffic, fullDelete bool, target *clientDeleteTarget) (bool, error) {
 	defer InvalidateSubData()
 	defer lockInbound(inboundId).Unlock()
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
 
 	oldInbound, err := inboundSvc.GetInbound(inboundId)
 	if err != nil {
 		logger.Error("Load Old Data Error")
 		return false, err
+	}
+	boundLegacy := target != nil && target.id == 0 && target.identity != ""
+	if boundLegacy && oldInbound.NodeID != nil {
+		return false, runtime.DeleteLegacyMembership
 	}
 
 	var settings map[string]any
@@ -1274,6 +1327,14 @@ func (s *ClientService) DelInboundClientByEmail(inboundSvc *InboundService, inbo
 			continue
 		}
 		if cEmail, ok := c["email"].(string); ok && cEmail == email {
+			if boundLegacy {
+				raw, mErr := json.Marshal(c)
+				var legacy model.Client
+				if mErr != nil || json.Unmarshal(raw, &legacy) != nil || legacy.CreatedAt <= 0 ||
+					legacy.ToRecord().ClientDeleteVersion() != target.identity {
+					return false, runtime.DeleteLegacyMembership
+				}
+			}
 			found = true
 			needApiDel, _ = c["enable"].(bool)
 		} else {
@@ -1331,7 +1392,15 @@ func (s *ClientService) DelInboundClientByEmail(inboundSvc *InboundService, inbo
 
 	// Persist the deletion atomically, serialized against the traffic poll to
 	// avoid the cross-transaction lock-order deadlock (runSerializedTx).
-	if txErr := runSerializedTx(func(tx *gorm.DB) error {
+	if txErr := runSerializedTxAdmitted(ctx, false, func(tx *gorm.DB) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if target != nil {
+			if err := target.check(tx, email); err != nil {
+				return err
+			}
+		}
 		if !emailShared && !keepTraffic {
 			if e := inboundSvc.DelClientIPs(tx, email); e != nil {
 				logger.Error("Error in delete client IPs")
@@ -1359,7 +1428,7 @@ func (s *ClientService) DelInboundClientByEmail(inboundSvc *InboundService, inbo
 			return (&NodeService{}).MarkNodeDirtyTx(tx, *oldInbound.NodeID)
 		}
 		return nil
-	}); txErr != nil {
+	}, nil); txErr != nil {
 		return false, txErr
 	}
 

@@ -3,6 +3,7 @@ package tuic
 import (
 	"fmt"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/yangxiaobai118/xs-ui/v3/internal/logger"
@@ -20,6 +21,7 @@ type Manager struct {
 	servers        map[int]*managed
 	lastStartErr   map[int]string
 	pendingTraffic map[string]ClientTrafficDelta
+	epoch          atomic.Uint64
 }
 
 var (
@@ -49,6 +51,22 @@ func (m *Manager) HasRunning() bool {
 	return false
 }
 
+func (m *Manager) HasClient(email string) bool {
+	if email == "" {
+		return false
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, mg := range m.servers {
+		if mg.server != nil && mg.server.users.HasEmail(email) {
+			return true
+		}
+	}
+	return false
+}
+
+func (m *Manager) CredentialEpoch() uint64 { return m.epoch.Load() }
+
 func (m *Manager) Ensure(inst Instance) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -74,6 +92,7 @@ func (m *Manager) ensureLocked(inst Instance) error {
 			if existing.usersFP != usersFP {
 				existing.usersFP = usersFP
 				existing.server.UpdateUsers(inst.Clients)
+				m.epoch.Add(1)
 			}
 			return nil
 		}
@@ -99,6 +118,7 @@ func (m *Manager) ensureLocked(inst Instance) error {
 		structuralFP: structuralFP,
 		usersFP:      usersFP,
 	}
+	m.epoch.Add(1)
 	return nil
 }
 
@@ -124,6 +144,7 @@ func (m *Manager) stopAndDrainLocked(mg *managed) {
 	}
 	_ = mg.server.Close()
 	m.appendPendingTrafficLocked(mg.server.CollectClientTraffic())
+	m.epoch.Add(1)
 }
 
 func (m *Manager) appendPendingTrafficLocked(deltas []ClientTrafficDelta) {

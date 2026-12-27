@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -22,6 +23,7 @@ import (
 	"github.com/yangxiaobai118/xs-ui/v3/internal/tuic"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/common"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/random"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/web/runtime"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/xray"
 
 	"gorm.io/gorm"
@@ -246,8 +248,10 @@ func (s *ClientService) Create(inboundSvc *InboundService, payload *ClientCreate
 		client.CreatedAt = now
 	}
 	client.UpdatedAt = now
+	generation := database.ConnectionGeneration()
 
 	existing := &model.ClientRecord{}
+	var bindings *clientAttachBindings
 	err := database.GetDB().Where("email = ?", client.Email).First(existing).Error
 	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 		return false, err
@@ -271,6 +275,8 @@ func (s *ClientService) Create(inboundSvc *InboundService, payload *ClientCreate
 		if client.Secret == "" {
 			client.Secret = existing.Secret
 		}
+		bindings = newClientAttachBindings(generation, []*model.ClientRecord{existing})
+		bindings.prepare(&client)
 	}
 
 	if client.SubID != "" {
@@ -317,7 +323,7 @@ func (s *ClientService) Create(inboundSvc *InboundService, payload *ClientCreate
 		}
 		adds = append(adds, &model.Inbound{Id: ibId, Settings: string(settingsPayload)})
 	}
-	needRestart, fanoutErr := s.fanoutInboundClientAdds(inboundSvc, adds)
+	needRestart, fanoutErr := s.fanoutInboundClientAdds(inboundSvc, adds, bindings)
 	if fanoutErr != nil {
 		// Never on a failed create: this retrims the devices of an email that
 		// already existed, and a create the panel reported as failed must not.
@@ -383,11 +389,11 @@ func fanoutInboundApplies(applies []inboundApply) (bool, error) {
 }
 
 // fanoutInboundClientAdds applies one payload per inbound.
-func (s *ClientService) fanoutInboundClientAdds(inboundSvc *InboundService, adds []*model.Inbound) (bool, error) {
+func (s *ClientService) fanoutInboundClientAdds(inboundSvc *InboundService, adds []*model.Inbound, bindings *clientAttachBindings) (bool, error) {
 	applies := make([]inboundApply, 0, len(adds))
 	for _, add := range adds {
 		applies = append(applies, inboundApply{id: add.Id, run: func() (bool, error) {
-			return s.AddInboundClient(inboundSvc, add)
+			return s.addInboundClient(inboundSvc, add, bindings)
 		}})
 	}
 	return fanoutInboundApplies(applies)
@@ -1051,11 +1057,24 @@ func (s *ClientService) update(inboundSvc *InboundService, id int, updated model
 	return needRestart, nil
 }
 
+var errClientDeleteIncarnationChanged = errors.New("client changed while deletion was in progress")
+
 func (s *ClientService) Delete(inboundSvc *InboundService, id int, keepTraffic bool) (bool, error) {
+	return s.deleteClient(context.Background(), inboundSvc, id, keepTraffic, "", "")
+}
+
+func (s *ClientService) deleteClient(ctx context.Context, inboundSvc *InboundService, id int, keepTraffic bool, email, identity string) (bool, error) {
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
 	existing, err := s.GetByID(id)
 	if err != nil {
 		return false, err
 	}
+	if identity != "" && (existing.Email != email || existing.ClientDeleteVersion() != identity) {
+		return false, errClientDeleteIncarnationChanged
+	}
+	target := clientDeleteTarget{id: id, identity: identity}
 	tombstoneClientEmail(existing.Email)
 
 	inboundIds, err := s.GetInboundIdsForRecord(id)
@@ -1083,7 +1102,7 @@ func (s *ClientService) Delete(inboundSvc *InboundService, id int, keepTraffic b
 			continue
 		}
 		applies = append(applies, inboundApply{id: ibId, run: func() (bool, error) {
-			nr, delErr := s.DelInboundClientByEmail(inboundSvc, ibId, existing.Email, keepTraffic, true)
+			nr, delErr := s.delInboundClientByEmail(ctx, inboundSvc, ibId, existing.Email, keepTraffic, true, &target)
 			// The client is already absent from this inbound (data drift or a
 			// retried delete). Skip it — deletion stays idempotent.
 			if errors.Is(delErr, ErrClientNotInInbound) {
@@ -1103,8 +1122,52 @@ func (s *ClientService) Delete(inboundSvc *InboundService, id int, keepTraffic b
 		withdrawClientTombstones(existing.Email)
 		return needRestart, errors.Join(delErrs...)
 	}
+	if identity != "" {
+		if needRestart {
+			withdrawClientTombstones(existing.Email)
+			return true, runtime.DeleteInventoryUnavailable
+		}
+		if err := s.removeBoundVLESSRemnants(ctx, existing, target); err != nil {
+			withdrawClientTombstones(existing.Email)
+			return false, err
+		}
+	}
 
-	if err := runSerializedTx(func(tx *gorm.DB) error {
+	if err := runSerializedTxAdmitted(ctx, false, func(tx *gorm.DB) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		var current struct {
+			ID    int
+			SubID string
+		}
+		if err := tx.Model(&model.ClientRecord{}).Select("id", "sub_id").Where("email = ?", existing.Email).Scan(&current).Error; err != nil {
+			return err
+		}
+		if current.ID == 0 {
+			return nil
+		}
+		if current.ID != id {
+			return errClientDeleteIncarnationChanged
+		}
+		if identity != "" {
+			if err := target.check(tx, existing.Email); err != nil {
+				return err
+			}
+		}
+		var attached []int
+		if err := tx.Table("client_inbounds").
+			Joins("JOIN clients ON clients.id = client_inbounds.client_id").
+			Where("clients.id = ? OR clients.email = ?", id, existing.Email).
+			Limit(1).Pluck("client_inbounds.client_id", &attached).Error; err != nil {
+			return err
+		}
+		if len(attached) != 0 {
+			return nil
+		}
+		if _, promoteErr := promoteClientReplicaRetirementsTx(tx, []int{id}); promoteErr != nil {
+			return promoteErr
+		}
 		if existing.Email != "" {
 			if err := adjustGroupBaselinesForRemovedTraffic(tx, []string{existing.Email}); err != nil {
 				return err
@@ -1116,20 +1179,21 @@ func (s *ClientService) Delete(inboundSvc *InboundService, id int, keepTraffic b
 		if err := tx.Where("client_id = ?", id).Delete(&model.ClientExternalLink{}).Error; err != nil {
 			return err
 		}
-		if _, err := promoteClientReplicaRetirementsTx(tx, []int{id}); err != nil {
-			return err
+		res := tx.Delete(&model.ClientRecord{}, id)
+		if res.Error != nil {
+			return res.Error
 		}
-		if err := tx.Delete(&model.ClientRecord{}, id).Error; err != nil {
-			return err
+		if res.RowsAffected != 1 {
+			return errors.New("client record missing during final deletion")
 		}
-		if err := deleteUnownedOrphanHWIDs(tx, []string{existing.SubID}); err != nil {
+		if err := deleteUnownedOrphanHWIDs(tx, []string{strings.TrimSpace(current.SubID)}); err != nil {
 			return err
 		}
 		if !keepTraffic && existing.Email != "" {
 			return deleteFinalOrphanTraffic(tx, []string{existing.Email})
 		}
 		return nil
-	}); err != nil {
+	}, nil); err != nil {
 		withdrawClientTombstones(existing.Email)
 		return needRestart, err
 	}
@@ -1213,6 +1277,7 @@ func addressesFitAmneziaWGInbound(addrs []string, ib *model.Inbound) bool {
 // longer aborts the others, so the error can name several and needRestart holds.
 func (s *ClientService) Attach(inboundSvc *InboundService, id int, inboundIds []int) (bool, error) {
 	inboundIds = uniqueInts(inboundIds)
+	generation := database.ConnectionGeneration()
 	existing, err := s.GetByID(id)
 	if err != nil {
 		return false, err
@@ -1233,6 +1298,8 @@ func (s *ClientService) Attach(inboundSvc *InboundService, id int, inboundIds []
 	}
 	clientWire.Flow = flow
 	clientWire.UpdatedAt = time.Now().UnixMilli()
+	bindings := newClientAttachBindings(generation, []*model.ClientRecord{existing})
+	bindings.prepare(clientWire)
 
 	// If this identity has no CURRENT WireGuard/AmneziaWG attachment,
 	// clientWire.AllowedIPs (from the ClientRecord) is a leftover from
@@ -1267,7 +1334,7 @@ func (s *ClientService) Attach(inboundSvc *InboundService, id int, inboundIds []
 		if !addressesFitAmneziaWGInbound(copyClient.AllowedIPs, inbound) {
 			copyClient.AllowedIPs = nil
 		}
-		if err := s.fillProtocolDefaults(&copyClient, inbound); err != nil {
+		if err := s.fillAttachProtocolDefaults(&copyClient, inbound); err != nil {
 			return false, fmt.Errorf("inbound %d: %w", ibId, err)
 		}
 		settingsPayload, mErr := json.Marshal(map[string][]model.Client{"clients": {clientWithInboundFlow(copyClient, inbound)}})
@@ -1276,7 +1343,7 @@ func (s *ClientService) Attach(inboundSvc *InboundService, id int, inboundIds []
 		}
 		adds = append(adds, &model.Inbound{Id: ibId, Settings: string(settingsPayload)})
 	}
-	return s.fanoutInboundClientAdds(inboundSvc, adds)
+	return s.fanoutInboundClientAdds(inboundSvc, adds, bindings)
 }
 
 func (s *ClientService) CreateOne(inboundSvc *InboundService, inboundId int, client model.Client) (bool, error) {
@@ -1320,27 +1387,40 @@ func (s *ClientService) DetachByEmailMany(inboundSvc *InboundService, email stri
 }
 
 func (s *ClientService) DeleteByEmail(inboundSvc *InboundService, email string, keepTraffic bool) (bool, error) {
+	return s.DeleteByEmailContext(context.Background(), inboundSvc, email, keepTraffic)
+}
+
+// DeleteByEmailContext checks request cancellation before committing each deletion.
+func (s *ClientService) DeleteByEmailContext(ctx context.Context, inboundSvc *InboundService, email string, keepTraffic bool) (bool, error) {
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
 	if email == "" {
 		return false, common.NewError("client email is required")
 	}
 	rec, err := s.GetRecordByEmail(nil, email)
 	if err == nil {
-		return s.Delete(inboundSvc, rec.Id, keepTraffic)
+		return s.deleteClient(ctx, inboundSvc, rec.Id, keepTraffic, "", "")
 	}
 	if !errors.Is(err, gorm.ErrRecordNotFound) {
 		return false, err
 	}
+	return s.deleteLegacyClientByEmail(ctx, inboundSvc, email, keepTraffic, clientDeleteTarget{})
+}
+
+// deleteLegacyClientByEmail handles settings-only memberships after the canonical row is gone.
+func (s *ClientService) deleteLegacyClientByEmail(ctx context.Context, inboundSvc *InboundService, email string, keepTraffic bool, noClientRecord clientDeleteTarget) (bool, error) {
 	inboundIds, idsErr := s.findInboundIdsByClientEmail(email)
 	if idsErr != nil {
 		return false, idsErr
 	}
 	if len(inboundIds) == 0 {
-		return false, common.NewError(fmt.Sprintf("client %q not found in any inbound or client record", email))
+		return false, &clientAlreadyAbsentError{common.NewError(fmt.Sprintf("client %q not found in any inbound or client record", email))}
 	}
 	applies := make([]inboundApply, 0, len(inboundIds))
 	for _, ibId := range inboundIds {
 		applies = append(applies, inboundApply{id: ibId, run: func() (bool, error) {
-			nr, delErr := s.DelInboundClientByEmail(inboundSvc, ibId, email, keepTraffic, true)
+			nr, delErr := s.delInboundClientByEmail(ctx, inboundSvc, ibId, email, keepTraffic, true, &noClientRecord)
 			if errors.Is(delErr, ErrClientNotInInbound) {
 				return nr, nil
 			}
@@ -1351,22 +1431,22 @@ func (s *ClientService) DeleteByEmail(inboundSvc *InboundService, email string, 
 	if delErr != nil {
 		return needRestart, delErr
 	}
-	if !keepTraffic {
-		db := database.GetDB()
-		if err := db.Where("email = ?", email).Delete(&xray.ClientTraffic{}).Error; err != nil {
-			return needRestart, err
-		}
-		if err := clearGlobalTraffic(db, email); err != nil {
-			return needRestart, err
-		}
-		if err := db.Where("client_email = ?", email).Delete(&model.InboundClientIps{}).Error; err != nil {
-			return needRestart, err
-		}
-		if err := db.Where("email = ?", email).Delete(&model.NodeClientTraffic{}).Error; err != nil {
-			return needRestart, err
-		}
+	if keepTraffic {
+		return needRestart, nil
 	}
-	return needRestart, nil
+	return needRestart, runSerializedTxAdmitted(ctx, false, func(tx *gorm.DB) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		var currentID int
+		if err := tx.Model(&model.ClientRecord{}).Select("id").Where("email = ?", email).Scan(&currentID).Error; err != nil {
+			return err
+		}
+		if currentID != 0 {
+			return errClientDeleteIncarnationChanged
+		}
+		return deleteFinalOrphanTraffic(tx, []string{email})
+	}, nil)
 }
 
 func (s *ClientService) UpdateByEmail(inboundSvc *InboundService, email string, updated model.Client, limitHwid int, inboundFilter ...int) (bool, error) {

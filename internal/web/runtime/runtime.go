@@ -2,8 +2,49 @@ package runtime
 
 import (
 	"context"
+	"errors"
 
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
+)
+
+// ClientApplyResult describes an acknowledged mutation. The direct peer retries its own downstream nodes.
+type ClientApplyResult struct {
+	DownstreamPending   bool
+	DeletePendingReason DeletePendingReason
+}
+
+type DeletePendingReason string
+
+const (
+	DeleteDesiredRecordPresent DeletePendingReason = "desired_record_present"
+	DeleteChildPending         DeletePendingReason = "child_delete_pending"
+	DeleteLegacyMembership     DeletePendingReason = "legacy_membership"
+	DeleteRuntimeRemnant       DeletePendingReason = "runtime_remnant"
+	DeleteInventoryUnavailable DeletePendingReason = "verification_unavailable"
+)
+
+func (reason DeletePendingReason) Error() string {
+	switch reason {
+	case DeleteDesiredRecordPresent:
+		return "receiver still has a desired client record"
+	case DeleteChildPending:
+		return "receiver is waiting for a child node delete"
+	case DeleteLegacyMembership:
+		return "receiver retains legacy inbound membership; verify the original identity before repair"
+	case DeleteRuntimeRemnant:
+		return "receiver still sees runtime credentials and is waiting for reconciliation"
+	case DeleteInventoryUnavailable:
+		return "receiver could not verify the runtime inventory"
+	default:
+		return "client delete not yet confirmed by the receiver"
+	}
+}
+
+var (
+	// ErrNodeDeleteOriginalUnknown identifies a present record that cannot be bound without original evidence.
+	ErrNodeDeleteOriginalUnknown = errors.New("original client identity unavailable; verify the original record before any manual cleanup")
+	// ErrNodeDeleteBindingMismatch identifies a receiver record that differs from the original.
+	ErrNodeDeleteBindingMismatch = errors.New("receiver identity differs from the queued deletion; verify desired state before repair")
 )
 
 type Runtime interface {

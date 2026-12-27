@@ -89,6 +89,20 @@ func (ur *UserRegistry) SetUsers(clients []TuicClientSettings) (revoked []*User)
 	return revoked
 }
 
+func (ur *UserRegistry) HasEmail(email string) bool {
+	if email == "" {
+		return false
+	}
+	ur.mu.RLock()
+	defer ur.mu.RUnlock()
+	for _, u := range ur.users {
+		if u.Email == email {
+			return true
+		}
+	}
+	return false
+}
+
 func newUser(id [16]byte, c TuicClientSettings) *User {
 	return &User{
 		TrafficID: c.TrafficID, UUID: id, UUIDStr: uuid.UUID(id).String(), Password: c.Password, Email: c.Email,
