@@ -12,7 +12,7 @@ import (
 )
 
 func TestInboundInfoPagesTunnelPeersInStoredOrder(t *testing.T) {
-	db := initNodeSnapshotDB(t, filepath.Join(t.TempDir(), "info.db"))
+	db := initNodeSnapshotDB(t, filepath.Join(testTempDir(t), "info.db"))
 	clients := make([]map[string]any, 0, 51)
 	for i := 0; i < 51; i++ {
 		clients = append(clients, map[string]any{"email": fmt.Sprintf("peer-%02d@example.test", i), "privateKey": fmt.Sprintf("private-%02d", i)})

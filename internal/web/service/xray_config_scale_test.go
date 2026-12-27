@@ -14,7 +14,7 @@ import (
 )
 
 func BenchmarkGetXrayConfigDisabledClients(b *testing.B) {
-	b.Setenv("XSUI_LOG_FOLDER", b.TempDir())
+	b.Setenv("XSUI_LOG_FOLDER", testTempDir(b))
 	setupScaleDB(b)
 	b.Cleanup(logger.CloseLogger)
 	seedScaleDataset(b, 2000, 5)

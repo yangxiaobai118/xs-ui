@@ -7,7 +7,7 @@ import (
 )
 
 func TestManagedBinaryDetailUsesBinaryPath(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "xray-linux-amd64")
+	path := filepath.Join(testTempDir(t), "xray-linux-amd64")
 	if got := managedBinaryDetail(path, false); got != "not installed" {
 		t.Fatalf("missing binary detail = %q, want not installed", got)
 	}

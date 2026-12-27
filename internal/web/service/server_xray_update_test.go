@@ -154,12 +154,12 @@ func TestUpdateXray(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			dbDir := t.TempDir()
+			dbDir := testTempDir(t)
 			t.Setenv("XSUI_DB_FOLDER", dbDir)
 			dbtest.InitDB(t, filepath.Join(dbDir, "xs-ui.db"))
-			binFolder := t.TempDir()
+			binFolder := testTempDir(t)
 			t.Setenv("XSUI_BIN_FOLDER", binFolder)
-			t.Setenv("XSUI_LOG_FOLDER", t.TempDir())
+			t.Setenv("XSUI_LOG_FOLDER", testTempDir(t))
 
 			binary := filepath.Join(binFolder, xray.GetBinaryName())
 			if err := os.WriteFile(binary, []byte(installed), 0o755); err != nil {

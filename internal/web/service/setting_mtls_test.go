@@ -15,7 +15,7 @@ import (
 
 func setupSettingMtlsDB(t *testing.T) *SettingService {
 	t.Helper()
-	dbDir := t.TempDir()
+	dbDir := testTempDir(t)
 	t.Setenv("XSUI_DB_FOLDER", dbDir)
 	dbtest.InitDB(t, filepath.Join(dbDir, "xs-ui.db"))
 	return &SettingService{}

@@ -13,7 +13,7 @@ import (
 )
 
 func TestInboundMoveSnapshotPreservesSharedClientIdentityAndAccounting(t *testing.T) {
-	db := initNodeSnapshotDB(t, t.TempDir()+"/move-snapshot-state.db")
+	db := initNodeSnapshotDB(t, testTempDir(t)+"/move-snapshot-state.db")
 	source := model.Node{Name: "source", Address: "192.0.2.1", Port: 2053, Enable: true, Guid: uuid.NewString()}
 	dest := model.Node{Name: "dest", Address: "192.0.2.2", Port: 2053, Enable: true, Guid: uuid.NewString()}
 	client := model.ClientRecord{Email: "shared@example.test", SubID: "stable-subscription", UUID: uuid.NewString(), Reset: 3, ResetWeekday: 4}

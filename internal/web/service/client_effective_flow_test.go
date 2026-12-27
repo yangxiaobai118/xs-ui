@@ -13,7 +13,7 @@ import (
 // query, taking the flow_override of the lowest inbound_id and skipping emails
 // with no non-empty flow anywhere.
 func TestEffectiveFlowsByEmails(t *testing.T) {
-	dbDir := t.TempDir()
+	dbDir := testTempDir(t)
 	t.Setenv("XSUI_DB_FOLDER", dbDir)
 	dbtest.InitDB(t, filepath.Join(dbDir, "xs-ui.db"))
 	db := database.GetDB()

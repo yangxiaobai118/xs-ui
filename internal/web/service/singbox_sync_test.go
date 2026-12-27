@@ -11,7 +11,7 @@ import (
 )
 
 func TestSyncClientInboundsMirrorsThePanelClient(t *testing.T) {
-	dbtest.InitDB(t, filepath.Join(t.TempDir(), "xs-ui.db"))
+	dbtest.InitDB(t, filepath.Join(testTempDir(t), "xs-ui.db"))
 	db := database.GetDB()
 
 	record := model.ClientRecord{Email: "alice@example.com", UUID: "uuid-1", Password: "pw-1", SubID: "sub-1", Flow: "xtls-rprx-vision", Enable: true}
@@ -76,7 +76,7 @@ func TestSyncClientInboundsMirrorsThePanelClient(t *testing.T) {
 }
 
 func TestSyncClientInboundsRejectsUnknownClient(t *testing.T) {
-	dbtest.InitDB(t, filepath.Join(t.TempDir(), "xs-ui.db"))
+	dbtest.InitDB(t, filepath.Join(testTempDir(t), "xs-ui.db"))
 
 	_, err := (&SingboxService{}).SyncClientInbounds("missing@example.com", []int{1}, "")
 	if err == nil || !strings.Contains(err.Error(), `client "missing@example.com" not found`) {

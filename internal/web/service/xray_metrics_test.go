@@ -61,7 +61,7 @@ func runObservatory(t *testing.T, threshold int, seq []probe) []eventbus.EventTy
 }
 
 func TestApplyObservatoryDebounce(t *testing.T) {
-	dbtest.InitDB(t, filepath.Join(t.TempDir(), "xs-ui.db"))
+	dbtest.InitDB(t, filepath.Join(testTempDir(t), "xs-ui.db"))
 
 	tests := []struct {
 		name      string
@@ -146,7 +146,7 @@ func TestValidObsTag(t *testing.T) {
 }
 
 func TestApplyObservatoryKeepsUnicodeTags(t *testing.T) {
-	dbDir := t.TempDir()
+	dbDir := testTempDir(t)
 	dbtest.InitDB(t, filepath.Join(dbDir, "xs-ui.db"))
 
 	s := &XrayMetricsService{settingService: SettingService{}}

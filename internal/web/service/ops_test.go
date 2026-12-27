@@ -10,7 +10,7 @@ import (
 )
 
 func TestOpsPortsFlagConflictingListener(t *testing.T) {
-	dbtest.InitDB(t, filepath.Join(t.TempDir(), "xs-ui.db"))
+	dbtest.InitDB(t, filepath.Join(testTempDir(t), "xs-ui.db"))
 	db := database.GetDB()
 	for _, inbound := range []model.Inbound{
 		{Tag: "any", Remark: "any", Port: 24443, Listen: "0.0.0.0", Enable: true},

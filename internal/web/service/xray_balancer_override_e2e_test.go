@@ -93,7 +93,7 @@ func startBalancerTestXrayOnPort(t *testing.T, spec balancerTestConfig, apiPort 
 	if bin == "" {
 		t.Skip("set XRAY_E2E_BINARY to an xray built from go.mod's xray-core (go build github.com/xtls/xray-core/main)")
 	}
-	binDir := t.TempDir()
+	binDir := testTempDir(t)
 	if err := os.Symlink(bin, filepath.Join(binDir, xray.GetBinaryName())); err != nil {
 		t.Fatal(err)
 	}

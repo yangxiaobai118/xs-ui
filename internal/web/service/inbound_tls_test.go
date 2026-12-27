@@ -198,7 +198,7 @@ func TestAddInboundRefusesACertificatePathThatIsNoRegularFile(t *testing.T) {
 	fake := &fakeNodeRuntime{}
 	mgr.SetLocalRuntimeOverride(fake)
 
-	dir := filepath.ToSlash(t.TempDir())
+	dir := filepath.ToSlash(testTempDir(t))
 	inbound := &model.Inbound{
 		Tag:            "tls-device-44311",
 		Enable:         true,

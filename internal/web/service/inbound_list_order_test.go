@@ -13,7 +13,7 @@ import (
 
 func initInboundOrderTestDB(t *testing.T) {
 	t.Helper()
-	dbtest.InitDB(t, filepath.Join(t.TempDir(), "x-ui.db"))
+	dbtest.InitDB(t, filepath.Join(testTempDir(t), "x-ui.db"))
 }
 
 func orderFeatureInbound(t *testing.T, user, port int, remark string, subSortIndex int, protocol model.Protocol) *model.Inbound {

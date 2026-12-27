@@ -18,7 +18,7 @@ var subBalancerLoggerOnce sync.Once
 func setupSubBalancerDB(t *testing.T) {
 	t.Helper()
 	subBalancerLoggerOnce.Do(func() { xsuilogger.InitLogger(logging.ERROR) })
-	dbDir := t.TempDir()
+	dbDir := testTempDir(t)
 	t.Setenv("XSUI_DB_FOLDER", dbDir)
 	dbtest.InitDB(t, filepath.Join(dbDir, "xs-ui.db"))
 }

@@ -12,7 +12,7 @@ import (
 )
 
 func TestInboundSummaryCountsClientsAndDepletion(t *testing.T) {
-	dbtest.InitDB(t, filepath.Join(t.TempDir(), "xs-ui.db"))
+	dbtest.InitDB(t, filepath.Join(testTempDir(t), "xs-ui.db"))
 	db := database.GetDB()
 	inbound := model.Inbound{
 		UserId: 1, Enable: true, Tag: "summary", Protocol: model.VLESS, Port: 443,

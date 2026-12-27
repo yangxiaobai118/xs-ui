@@ -15,7 +15,7 @@ import (
 // attached to several inbounds had its expiry patched only on the first
 // inbound's JSON, so the stale siblings reverted the change on the next sync.
 func TestResetClientExpiryTimeByEmail_MultiInbound(t *testing.T) {
-	dbDir := t.TempDir()
+	dbDir := testTempDir(t)
 	t.Setenv("XSUI_DB_FOLDER", dbDir)
 	dbtest.InitDB(t, filepath.Join(dbDir, "xs-ui.db"))
 
@@ -87,7 +87,7 @@ func TestResetClientExpiryTimeByEmail_MultiInbound(t *testing.T) {
 }
 
 func TestSetClientEnableByEmail_MultiInbound(t *testing.T) {
-	dbDir := t.TempDir()
+	dbDir := testTempDir(t)
 	t.Setenv("XSUI_DB_FOLDER", dbDir)
 	dbtest.InitDB(t, filepath.Join(dbDir, "xs-ui.db"))
 
@@ -148,7 +148,7 @@ func TestSetClientEnableByEmail_MultiInbound(t *testing.T) {
 // Regression test: removing a client's Telegram user cleared tgId on one inbound
 // only, so the next sync of the sibling bound the removed account again.
 func TestSetClientTelegramUserID_MultiInbound(t *testing.T) {
-	dbDir := t.TempDir()
+	dbDir := testTempDir(t)
 	t.Setenv("XSUI_DB_FOLDER", dbDir)
 	dbtest.InitDB(t, filepath.Join(dbDir, "xs-ui.db"))
 

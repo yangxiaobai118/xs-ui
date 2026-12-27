@@ -10,7 +10,7 @@ import (
 )
 
 func TestAttachSingboxInboundsFillsPage(t *testing.T) {
-	dir := t.TempDir()
+	dir := testTempDir(t)
 	t.Setenv("XSUI_DB_FOLDER", dir)
 	dbtest.InitDB(t, filepath.Join(dir, "xs-ui.db"))
 	db := database.GetDB()

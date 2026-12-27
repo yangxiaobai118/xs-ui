@@ -38,7 +38,7 @@ func setupScaleDB(t testing.TB) {
 	case "1", "true", "yes":
 		dbPath := strings.TrimSpace(os.Getenv("XSUI_SCALE_DB_PATH"))
 		if dbPath == "" {
-			dbPath = filepath.Join(t.TempDir(), "scale.db")
+			dbPath = filepath.Join(testTempDir(t), "scale.db")
 		}
 		dbtest.InitDB(t, dbPath)
 		return

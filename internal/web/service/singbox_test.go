@@ -13,7 +13,7 @@ import (
 
 func initSingboxServiceTest(t *testing.T) {
 	t.Helper()
-	dir := t.TempDir()
+	dir := testTempDir(t)
 	dbtest.InitDB(t, filepath.Join(dir, "xs-ui.db"))
 	t.Setenv("XSUI_SINGBOX_CONFIG_PATH", filepath.Join(dir, "singbox-config.json"))
 	previousApply := singboxApply

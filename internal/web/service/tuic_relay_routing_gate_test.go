@@ -80,7 +80,7 @@ func TestTuicNewAccountWaitsForItsRoutingPolicy(t *testing.T) {
 	}
 	router["rules"] = append(router["rules"].([]any), map[string]any{"type": "field", "user": []string{"new@test"}, "outboundTag": "blocked"})
 	after.RouterConfig = mustJSON(t, router)
-	process := xray.NewTestProcess(&snapshot, filepath.Join(t.TempDir(), "config.json"))
+	process := xray.NewTestProcess(&snapshot, filepath.Join(testTempDir(t), "config.json"))
 	done := make(chan error, 1)
 	completed := make(chan struct{})
 	go func() { defer close(completed); _, err := (&XrayService{}).tryHotApply(process, &after); done <- err }()

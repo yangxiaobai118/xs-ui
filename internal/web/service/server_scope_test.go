@@ -16,7 +16,7 @@ import (
 )
 
 func TestContainerStatusOnlyOverridesCPUSwapAndUptime(t *testing.T) {
-	root := t.TempDir()
+	root := testTempDir(t)
 	t.Setenv("XSUI_DB_FOLDER", root)
 	dbtest.InitDB(t, filepath.Join(root, "test.db"))
 	sys.SelfRSS()

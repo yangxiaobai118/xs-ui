@@ -18,7 +18,7 @@ func TestSaveFrontRejectsMainContextExtraSites(t *testing.T) {
 }
 
 func TestSaveFrontBackfillsTheFallbackFromCustomSites(t *testing.T) {
-	dbtest.InitDB(t, filepath.Join(t.TempDir(), "xs-ui.db"))
+	dbtest.InitDB(t, filepath.Join(testTempDir(t), "xs-ui.db"))
 	front := &model.NginxFront{
 		Mode:       "http",
 		ExtraSites: "server {\n    listen 80;\n    location / { proxy_pass https://blog.example.com; }\n}",

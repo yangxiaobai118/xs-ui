@@ -25,7 +25,7 @@ import (
 
 func initHappTestDB(t *testing.T) {
 	t.Helper()
-	dbDir := t.TempDir()
+	dbDir := testTempDir(t)
 	t.Setenv("XSUI_DB_FOLDER", dbDir)
 	t.Setenv("XSUI_BIN_FOLDER", dbDir)
 	if err := os.WriteFile(filepath.Join(dbDir, "config.json"), []byte(`{"log":{}}`), 0o600); err != nil {

@@ -25,7 +25,7 @@ func TestInboundMoveParticipantStagesOneInactiveCopyAndFencesManualEnable(t *tes
 
 func testInboundMoveParticipantStagesDisabled(t *testing.T, stream string) {
 	t.Helper()
-	db := initNodeSnapshotDB(t, filepath.Join(t.TempDir(), "move-participant.db"))
+	db := initNodeSnapshotDB(t, filepath.Join(testTempDir(t), "move-participant.db"))
 	ctx := t.Context()
 	p := inboundmove.ParticipantRequest{
 		OperationID: uuid.NewString(), CoordinatorGUID: uuid.NewString(), InboundID: 22, Epoch: 4,
@@ -85,8 +85,8 @@ func testInboundMoveParticipantStagesDisabled(t *testing.T, stream string) {
 }
 
 func TestInboundMoveLocalDestinationAcceptsDisabledTLSDraft(t *testing.T) {
-	db := initNodeSnapshotDB(t, filepath.Join(t.TempDir(), "move-local.db"))
-	t.Setenv("XUI_LOG_FOLDER", t.TempDir())
+	db := initNodeSnapshotDB(t, filepath.Join(testTempDir(t), "move-local.db"))
+	t.Setenv("XUI_LOG_FOLDER", testTempDir(t))
 	startBalancerTestXray(t, balancerTestConfig{outbounds: allBalancerTestOutbounds})
 
 	source := model.Node{Name: "source-node", Guid: uuid.NewString()}

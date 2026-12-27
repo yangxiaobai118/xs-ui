@@ -78,7 +78,7 @@ func TestNodeMetricKeysIncludesNet(t *testing.T) {
 
 func availabilityNodeFixture(t *testing.T, body string) (*NodeService, *model.Node, func(string)) {
 	t.Helper()
-	dbtest.InitDB(t, filepath.Join(t.TempDir(), "node.db"))
+	dbtest.InitDB(t, filepath.Join(testTempDir(t), "node.db"))
 	var response atomic.Value
 	response.Store(body)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -206,7 +206,7 @@ func TestUpdateHeartbeatKeepsUnavailableCPUOutOfHistory(t *testing.T) {
 }
 
 func TestNodeAvailabilityColumnKeepsLegacyRows(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "legacy.db")
+	path := filepath.Join(testTempDir(t), "legacy.db")
 	dbtest.InitDB(t, path)
 	n := &model.Node{Name: "legacy", CpuPct: 0, UptimeSecs: 0}
 	if err := database.GetDB().Create(n).Error; err != nil {

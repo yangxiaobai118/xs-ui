@@ -50,7 +50,7 @@ func (d *inboundMoveDriverProbe) LookupMoveStep(_ context.Context, _ model.Inbou
 }
 
 func TestInboundMoveExecutorResolvesLostActivationWithoutRepeatingIt(t *testing.T) {
-	db := initNodeSnapshotDB(t, t.TempDir()+"/move-executor.db")
+	db := initNodeSnapshotDB(t, testTempDir(t)+"/move-executor.db")
 	inbound := model.Inbound{Tag: "moving", Port: 443, Protocol: model.VLESS}
 	node := model.Node{Name: "dest", Address: "192.0.2.1", Port: 2053, Enable: true, Guid: uuid.NewString()}
 	for _, row := range []any{&inbound, &node} {
@@ -124,7 +124,7 @@ func TestInboundMoveExecutorResolvesLostActivationWithoutRepeatingIt(t *testing.
 }
 
 func TestInboundMoveLeavesDestinationDisabledForManualActivation(t *testing.T) {
-	db := initNodeSnapshotDB(t, t.TempDir()+"/move-disabled.db")
+	db := initNodeSnapshotDB(t, testTempDir(t)+"/move-disabled.db")
 	source := model.Node{Name: "source", Address: "192.0.2.2", Port: 2053, Enable: true, Guid: uuid.NewString()}
 	if err := db.Create(&source).Error; err != nil {
 		t.Fatal(err)

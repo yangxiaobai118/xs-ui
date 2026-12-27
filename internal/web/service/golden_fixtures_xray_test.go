@@ -102,7 +102,7 @@ func writeTestCertificate(t *testing.T) (certPath, keyPath string) {
 		t.Fatalf("marshal key: %v", err)
 	}
 
-	dir := t.TempDir()
+	dir := testTempDir(t)
 	certPath = filepath.Join(dir, "fixture.crt")
 	keyPath = filepath.Join(dir, "fixture.key")
 	certPEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})

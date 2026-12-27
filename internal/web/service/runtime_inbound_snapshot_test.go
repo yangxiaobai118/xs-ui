@@ -19,7 +19,7 @@ import (
 func localRuntimeOnCore(t *testing.T, cfg *xray.Config) (*core.Instance, *xray.Process, *runtime.Local) {
 	t.Helper()
 	instance, _ := startIsolationInstance(t, cfg)
-	process := xray.NewTestProcess(cfg, filepath.Join(t.TempDir(), "config.json"))
+	process := xray.NewTestProcess(cfg, filepath.Join(testTempDir(t), "config.json"))
 	previousProcess, previousResult := xrayState.snapshot()
 	xrayState.replace(process)
 	t.Cleanup(func() {

@@ -25,7 +25,7 @@ import (
 //
 // Both must have their local traffic counted.
 func TestAddClientTraffic_MatchesByEmail(t *testing.T) {
-	dbDir := t.TempDir()
+	dbDir := testTempDir(t)
 	t.Setenv("XSUI_DB_FOLDER", dbDir)
 	dbtest.InitDB(t, filepath.Join(dbDir, "xs-ui.db"))
 
@@ -93,7 +93,7 @@ func TestAddClientTraffic_MatchesByEmail(t *testing.T) {
 // silently skip, leaving the client perpetually "not started". The fix resolves the
 // owning inbound via the client_inbounds link instead.
 func TestAdjustTraffics_DelayedStartConvertsDespiteStaleInboundId(t *testing.T) {
-	dbDir := t.TempDir()
+	dbDir := testTempDir(t)
 	t.Setenv("XSUI_DB_FOLDER", dbDir)
 	dbtest.InitDB(t, filepath.Join(dbDir, "xs-ui.db"))
 
@@ -159,7 +159,7 @@ func TestAdjustTraffics_DelayedStartConvertsDespiteStaleInboundId(t *testing.T) 
 // deadline while an already-absolute expiry passes through byte-identical.
 // Before the fix every polled row got its own no-op expiry UPDATE.
 func TestAddClientTraffic_ExpiryWriteOnlyForConvertedClients(t *testing.T) {
-	dbDir := t.TempDir()
+	dbDir := testTempDir(t)
 	t.Setenv("XSUI_DB_FOLDER", dbDir)
 	dbtest.InitDB(t, filepath.Join(dbDir, "xs-ui.db"))
 
@@ -225,7 +225,7 @@ func TestAddClientTraffic_ExpiryWriteOnlyForConvertedClients(t *testing.T) {
 }
 
 func TestAddTrafficClientUpdateFailureRollsBackWholeBatch(t *testing.T) {
-	dbDir := t.TempDir()
+	dbDir := testTempDir(t)
 	t.Setenv("XSUI_DB_FOLDER", dbDir)
 	dbtest.InitDB(t, filepath.Join(dbDir, "xs-ui.db"))
 	db := database.GetDB()
@@ -277,7 +277,7 @@ func TestAddTrafficClientUpdateFailureRollsBackWholeBatch(t *testing.T) {
 }
 
 func TestAddClientTrafficResolvesRenamedTuicClientByStableIdentity(t *testing.T) {
-	dbDir := t.TempDir()
+	dbDir := testTempDir(t)
 	t.Setenv("XSUI_DB_FOLDER", dbDir)
 	dbtest.InitDB(t, filepath.Join(dbDir, "xs-ui.db"))
 	db := database.GetDB()

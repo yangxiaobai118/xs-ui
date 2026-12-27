@@ -129,7 +129,7 @@ func waitFakeMtgLog(t *testing.T, logPath, want string) {
 // the pid file whose line count equals the number of processes spawned so far.
 func installFakeMtg(t *testing.T) string {
 	t.Helper()
-	binDir := t.TempDir()
+	binDir := testTempDir(t)
 	self, err := os.Executable()
 	if err != nil {
 		t.Fatalf("locate test binary: %v", err)

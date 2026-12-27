@@ -1,6 +1,7 @@
 package dbtest
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -33,4 +34,14 @@ func TestInitDBGivesEachTestItsOwnDatabase(t *testing.T) {
 			t.Fatalf("users = %d, want the 1 admin a started panel has", admins)
 		}
 	})
+}
+
+func TestInitDBRemovesDatabaseFilesAfterClose(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "xs-ui.db")
+	t.Cleanup(func() {
+		if _, err := os.Stat(path); !os.IsNotExist(err) {
+			t.Fatalf("test database remains after dbtest cleanup: %v", err)
+		}
+	})
+	InitDB(t, path)
 }

@@ -46,7 +46,7 @@ func TestGetRemoteCertHashGuardsPrivateTargets(t *testing.T) {
 // master must not read its own file of that name when the admin asks for a pin.
 func TestGetCertHashIgnoresPathsANodeReports(t *testing.T) {
 	setupSettingTestDB(t)
-	certFile := filepath.Join(t.TempDir(), "cert.pem")
+	certFile := filepath.Join(testTempDir(t), "cert.pem")
 	if err := os.WriteFile(certFile, []byte("not a certificate"), 0o600); err != nil {
 		t.Fatalf("write cert: %v", err)
 	}

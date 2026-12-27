@@ -15,7 +15,7 @@ func TestExportPostgresDBGivesUpOnAStalledServer(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("the fake pg_dump is a POSIX shell script")
 	}
-	bin := t.TempDir()
+	bin := testTempDir(t)
 	if err := os.WriteFile(filepath.Join(bin, "pg_dump"), []byte("#!/bin/sh\nexec sleep 30\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}

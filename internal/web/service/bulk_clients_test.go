@@ -13,7 +13,7 @@ import (
 
 func setupBulkDB(t testing.TB) {
 	t.Helper()
-	dbDir := t.TempDir()
+	dbDir := testTempDir(t)
 	t.Setenv("XSUI_DB_FOLDER", dbDir)
 	dbtest.InitDB(t, filepath.Join(dbDir, "xs-ui.db"))
 }
@@ -52,7 +52,7 @@ func sortedEmails(list []model.Client) []string {
 func mkInbound(t *testing.T, port int, proto model.Protocol, settings string) *model.Inbound {
 	t.Helper()
 	ib := &model.Inbound{
-		Tag:      string(proto) + "-" + filepath.Base(t.TempDir()),
+		Tag:      string(proto) + "-" + filepath.Base(testTempDir(t)),
 		Enable:   true,
 		Port:     port,
 		Protocol: proto,

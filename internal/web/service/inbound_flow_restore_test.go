@@ -15,7 +15,7 @@ import (
 // when the client's intended flow (its flow_override on a sibling) is Vision,
 // only on now-eligible inbounds, and never overwriting an explicit flow.
 func TestRestoreVisionFlowForEligibleInbound(t *testing.T) {
-	dbDir := t.TempDir()
+	dbDir := testTempDir(t)
 	t.Setenv("XSUI_DB_FOLDER", dbDir)
 	dbtest.InitDB(t, filepath.Join(dbDir, "xs-ui.db"))
 	db := database.GetDB()

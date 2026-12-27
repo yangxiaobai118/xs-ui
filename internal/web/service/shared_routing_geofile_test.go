@@ -8,7 +8,7 @@ import (
 )
 
 func TestMissingSharedRoutingGeofiles(t *testing.T) {
-	dir := t.TempDir()
+	dir := testTempDir(t)
 	t.Setenv("XRAY_LOCATION_ASSET", dir)
 	rules := []map[string]any{
 		{"domain": []any{"geosite:category-ads-all"}},

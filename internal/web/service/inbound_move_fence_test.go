@@ -17,7 +17,7 @@ import (
 )
 
 func TestReconcileNodeKeepsStagedMoveDestination(t *testing.T) {
-	db := initNodeSnapshotDB(t, t.TempDir()+"/move-reconcile.db")
+	db := initNodeSnapshotDB(t, testTempDir(t)+"/move-reconcile.db")
 	ts, deleted := fakeNodePanel(t, map[string]int{"move-target": 101, "orphan": 102})
 	node := reconcileTestNode(t, ts, "destination", "all", nil)
 	seedInboundConflictNode(t, "move-target", "", 4443, model.VLESS, `{"network":"tcp"}`, `{"clients":[]}`, nil)
@@ -63,7 +63,7 @@ func TestReconcileNodeKeepsStagedMoveDestination(t *testing.T) {
 }
 
 func TestNodeSnapshotPreservesReservedSourceAndSkipsStagedCopy(t *testing.T) {
-	db := initNodeSnapshotDB(t, t.TempDir()+"/move-snapshot.db")
+	db := initNodeSnapshotDB(t, testTempDir(t)+"/move-snapshot.db")
 	source := &model.Node{Name: "source", Address: "192.0.2.1", Port: 2053, Enable: true}
 	destination := &model.Node{Name: "destination", Address: "192.0.2.2", Port: 2053, Enable: true}
 	seedNodeRow(t, db, source)
@@ -106,7 +106,7 @@ func TestNodeSnapshotPreservesReservedSourceAndSkipsStagedCopy(t *testing.T) {
 }
 
 func TestInboundMoveFenceProtectsOrdinaryEditsAndBulkDelete(t *testing.T) {
-	db := initNodeSnapshotDB(t, t.TempDir()+"/move-fence.db")
+	db := initNodeSnapshotDB(t, testTempDir(t)+"/move-fence.db")
 	source := model.Inbound{
 		Tag: "reserved-inbound", Remark: "original", Protocol: model.VLESS, Port: 4443,
 		Settings: `{"clients":[]}`, StreamSettings: "{}", Sniffing: "{}",
@@ -166,7 +166,7 @@ func TestInboundMoveFenceProtectsOrdinaryEditsAndBulkDelete(t *testing.T) {
 }
 
 func TestInboundMoveFenceProtectsNodeAdministration(t *testing.T) {
-	db := initNodeSnapshotDB(t, t.TempDir()+"/move-node-fence.db")
+	db := initNodeSnapshotDB(t, testTempDir(t)+"/move-node-fence.db")
 	source := model.Node{Name: "source", Scheme: "https", Address: "192.0.2.1", Port: 2053, Enable: true}
 	destination := model.Node{Name: "destination", Scheme: "https", Address: "192.0.2.2", Port: 2053, Enable: true}
 	unrelated := model.Node{Name: "unrelated", Address: "192.0.2.3", Port: 2053, Enable: true}
@@ -210,7 +210,7 @@ func TestInboundMoveFenceProtectsNodeAdministration(t *testing.T) {
 }
 
 func TestInboundMoveSnapshotVersionRejectsPollSpanningCancellation(t *testing.T) {
-	db := initNodeSnapshotDB(t, t.TempDir()+"-stale.db")
+	db := initNodeSnapshotDB(t, testTempDir(t)+"-stale.db")
 	node := &model.Node{Name: "destination", Address: "192.0.2.1", Port: 2053, Enable: true, Status: "online"}
 	seedNodeRow(t, db, node)
 	inbound := model.Inbound{Tag: "copy-awaiting-cleanup", Port: 24443, Protocol: model.VLESS, Settings: `{"clients":[]}`}

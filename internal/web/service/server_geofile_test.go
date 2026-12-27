@@ -139,11 +139,11 @@ func geofileServer(t *testing.T, ups []fakeUpstream) (*httptest.Server, *sync.Ma
 func geofileTestEnv(t *testing.T, entries map[string]geofileEntry) string {
 	t.Helper()
 
-	dbDir := t.TempDir()
+	dbDir := testTempDir(t)
 	t.Setenv("XSUI_DB_FOLDER", dbDir)
 	dbtest.InitDB(t, filepath.Join(dbDir, "xs-ui.db"))
 
-	binFolder := t.TempDir()
+	binFolder := testTempDir(t)
 	t.Setenv("XSUI_BIN_FOLDER", binFolder)
 
 	originalAllowlist := geofileAllowlist

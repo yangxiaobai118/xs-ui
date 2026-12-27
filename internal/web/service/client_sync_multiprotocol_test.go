@@ -10,7 +10,7 @@ import (
 )
 
 func TestSyncInbound_PreservesCredentialsAcrossProtocols(t *testing.T) {
-	dbDir := t.TempDir()
+	dbDir := testTempDir(t)
 	t.Setenv("XSUI_DB_FOLDER", dbDir)
 	dbtest.InitDB(t, filepath.Join(dbDir, "xs-ui.db"))
 
@@ -70,7 +70,7 @@ func TestSyncInbound_PreservesCredentialsAcrossProtocols(t *testing.T) {
 }
 
 func TestSyncInbound_AllowsClearingFlow(t *testing.T) {
-	dbDir := t.TempDir()
+	dbDir := testTempDir(t)
 	t.Setenv("XSUI_DB_FOLDER", dbDir)
 	dbtest.InitDB(t, filepath.Join(dbDir, "xs-ui.db"))
 

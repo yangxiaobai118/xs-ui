@@ -12,7 +12,7 @@ import (
 
 // A journalctl that never answers must not hang the Syslog request (#6629).
 func TestGetLogsSyslogGivesUpOnAStalledJournalctl(t *testing.T) {
-	dir := t.TempDir()
+	dir := testTempDir(t)
 	if err := os.WriteFile(filepath.Join(dir, "journalctl"), []byte("#!/bin/sh\nexec sleep 5\n"), 0o755); err != nil {
 		t.Fatalf("write fake journalctl: %v", err)
 	}

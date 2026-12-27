@@ -225,7 +225,7 @@ func TestTuicFailedSwapDoesNotBlockOtherRelayOrRouting(t *testing.T) {
 	}
 	router["rules"] = append(router["rules"].([]any), map[string]any{"type": "field", "port": "9999", "outboundTag": "blocked"})
 	after.RouterConfig = mustJSON(t, router)
-	process := xray.NewTestProcess(before, filepath.Join(t.TempDir(), "config.json"))
+	process := xray.NewTestProcess(before, filepath.Join(testTempDir(t), "config.json"))
 	applied, err := (&XrayService{}).tryHotApply(process, &after)
 	if applied || err == nil || !strings.Contains(err.Error(), "1 to 255 UTF-8 bytes") {
 		t.Fatalf("partial apply did not report its deferred relay: applied=%t err=%v", applied, err)
@@ -294,7 +294,7 @@ func TestTuicFailedRenameDefersDependentRoutingButAddsOtherInbound(t *testing.T)
 		map[string]any{"type": "field", "inboundTag": []string{second.Tag}, "outboundTag": "blocked"},
 	)
 	after.RouterConfig = mustJSON(t, policy)
-	process := xray.NewTestProcess(before, filepath.Join(t.TempDir(), "config.json"))
+	process := xray.NewTestProcess(before, filepath.Join(testTempDir(t), "config.json"))
 	if applied, err := (&XrayService{}).tryHotApply(process, &after); applied || err == nil || !strings.Contains(err.Error(), "1 to 255 UTF-8 bytes") {
 		t.Fatalf("failed rename result = %t, %v", applied, err)
 	}
@@ -361,7 +361,7 @@ func TestTuicFailedRenameStillAppliesUnrelatedRouting(t *testing.T) {
 	}
 	router["rules"] = append(router["rules"].([]any), map[string]any{"type": "field", "port": "9999", "outboundTag": "blocked"})
 	after.RouterConfig = mustJSON(t, router)
-	process := xray.NewTestProcess(before, filepath.Join(t.TempDir(), "config.json"))
+	process := xray.NewTestProcess(before, filepath.Join(testTempDir(t), "config.json"))
 	if _, err := (&XrayService{}).tryHotApply(process, &after); err == nil || !strings.Contains(err.Error(), "1 to 255 UTF-8 bytes") {
 		t.Fatalf("failed rename was not reported: %v", err)
 	}

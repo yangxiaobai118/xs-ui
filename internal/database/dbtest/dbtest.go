@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/yangxiaobai118/xs-ui/v3/internal/config"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database"
@@ -40,11 +41,68 @@ func InitDB(t testing.TB, path string) {
 	if err := database.InitDB(path); err != nil {
 		t.Fatalf("InitDB: %v", err)
 	}
+	t.Cleanup(func() { removeTestDBFiles(t, path) })
 	t.Cleanup(func() { _ = database.CloseDB() })
 	// A serving panel always has its first user; a copied template already does.
 	if _, _, err := database.EnsureFirstUser(); err != nil {
 		t.Fatalf("EnsureFirstUser: %v", err)
 	}
+}
+
+// Windows can keep delete-pending SQLite files in a temp directory after CloseDB.
+func removeTestDBFiles(t testing.TB, path string) {
+	t.Helper()
+	if config.GetDBKind() == "postgres" {
+		return
+	}
+	files := []string{path, path + "-wal", path + "-shm"}
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		var firstErr error
+		for _, file := range files {
+			if err := os.Remove(file); err != nil && !os.IsNotExist(err) && firstErr == nil {
+				firstErr = err
+			}
+		}
+		if firstErr == nil {
+			if err := removeEmptyTestDBDir(filepath.Dir(path)); err == nil {
+				return
+			} else {
+				firstErr = err
+			}
+		}
+		if time.Now().After(deadline) {
+			t.Errorf("remove test database files: %v", firstErr)
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+}
+
+func removeEmptyTestDBDir(dir string) error {
+	entries, err := os.ReadDir(dir)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if len(entries) != 0 {
+		return nil
+	}
+	cwd, err := os.Getwd()
+	if err != nil {
+		return err
+	}
+	cwdInfo, cwdErr := os.Stat(cwd)
+	dirInfo, dirErr := os.Stat(dir)
+	if cwdErr == nil && dirErr == nil && os.SameFile(cwdInfo, dirInfo) {
+		return nil
+	}
+	if err := os.Remove(dir); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	return nil
 }
 
 func migratedTemplate() ([]byte, error) {

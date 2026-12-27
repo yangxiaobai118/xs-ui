@@ -9,7 +9,7 @@ import (
 )
 
 func TestAddRouteKeepsHTTPKind(t *testing.T) {
-	dbtest.InitDB(t, filepath.Join(t.TempDir(), "xs-ui.db"))
+	dbtest.InitDB(t, filepath.Join(testTempDir(t), "xs-ui.db"))
 	created, err := (&NginxService{}).AddRoute(&model.NginxRoute{
 		Domain:    "site.example.com",
 		Kind:      "http",

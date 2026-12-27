@@ -13,7 +13,7 @@ import (
 // The empty-diff branch of tryHotApply makes no gRPC call, so it can prove the
 // hot-apply path refreshes config.json without a running core.
 func TestTryHotApplyWritesConfigFile(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "config.json")
+	path := filepath.Join(testTempDir(t), "config.json")
 	routing := json_util.RawMessage(`{"rules":[]}`)
 	process := xray.NewTestProcess(&xray.Config{RouterConfig: routing}, path)
 
@@ -30,7 +30,7 @@ func TestTryHotApplyRejectsUnbuildableRoutingBeforeAnyCoreWrite(t *testing.T) {
 	next := &xray.Config{
 		RouterConfig: json_util.RawMessage(`{"balancers":[{"tag":"b","selector":["direct"],"strategy":{"type":"no-such"}}]}`),
 	}
-	process := xray.NewTestProcess(previous, filepath.Join(t.TempDir(), "config.json"))
+	process := xray.NewTestProcess(previous, filepath.Join(testTempDir(t), "config.json"))
 
 	applied, err := (&XrayService{}).tryHotApply(process, next)
 	if applied || err == nil || !strings.Contains(err.Error(), "unknown balancing strategy") {
@@ -51,7 +51,7 @@ func TestTuicChangeWithoutAPIDoesNotFallBackToCoreRestart(t *testing.T) {
 	}}}
 	next := &xray.Config{InboundConfigs: append([]xray.InboundConfig(nil), previous.InboundConfigs...)}
 	next.InboundConfigs[0].Settings = json_util.RawMessage(`{"auth":"password","udp":true,"accounts":[{"user":"new@test","pass":"secret"}]}`)
-	process := xray.NewTestProcess(previous, filepath.Join(t.TempDir(), "config.json"))
+	process := xray.NewTestProcess(previous, filepath.Join(testTempDir(t), "config.json"))
 	applied, err := (&XrayService{}).tryHotApply(process, next)
 	if applied || err == nil || err.Error() != "TUIC relay update requires the Xray HandlerService API" {
 		t.Fatalf("missing API must defer TUIC changes, not fall back to restarting the core: applied=%t err=%v", applied, err)

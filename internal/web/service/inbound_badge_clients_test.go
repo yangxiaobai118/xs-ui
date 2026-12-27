@@ -11,7 +11,7 @@ import (
 )
 
 func TestInboundBadgeClientsPageFiltersAndRejectsStaleRevision(t *testing.T) {
-	db := initNodeSnapshotDB(t, filepath.Join(t.TempDir(), "badge.db"))
+	db := initNodeSnapshotDB(t, filepath.Join(testTempDir(t), "badge.db"))
 	inbound := model.Inbound{
 		UserId: 1, Tag: "badge-inbound", Port: 24443, Protocol: model.VLESS, Enable: true,
 		Settings: `{"clients":[{"email":"a@example.test","enable":true,"comment":"A"},{"email":"b@example.test","enable":false,"comment":"B"},{"email":"c@example.test","enable":true}]}`,
@@ -78,7 +78,7 @@ func TestInboundBadgeClientsPageFiltersAndRejectsStaleRevision(t *testing.T) {
 }
 
 func TestInboundBadgeClientsUnavailableForMixed(t *testing.T) {
-	db := initNodeSnapshotDB(t, filepath.Join(t.TempDir(), "badge-mixed.db"))
+	db := initNodeSnapshotDB(t, filepath.Join(testTempDir(t), "badge-mixed.db"))
 	inbound := model.Inbound{UserId: 1, Tag: "badge-mixed", Port: 24444, Protocol: model.Mixed, Enable: true, Settings: `{"clients":[]}`}
 	if err := db.Create(&inbound).Error; err != nil {
 		t.Fatal(err)

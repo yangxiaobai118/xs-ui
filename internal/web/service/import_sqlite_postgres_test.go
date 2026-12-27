@@ -103,9 +103,9 @@ func sqliteImportPostgresDestination(t *testing.T, dsn string) {
 // No real Xray binary, network listener, or production configuration is used.
 func sqliteImportTestCore(t *testing.T) {
 	t.Helper()
-	bin := t.TempDir()
+	bin := testTempDir(t)
 	t.Setenv("XSUI_BIN_FOLDER", bin)
-	t.Setenv("XSUI_LOG_FOLDER", t.TempDir())
+	t.Setenv("XSUI_LOG_FOLDER", testTempDir(t))
 	stub := "#!/bin/sh\nif [ \"$1\" = -version ]; then echo 'Xray 0.0.0 test'; exit 0; fi\nexec sleep 60\n"
 	if err := os.WriteFile(filepath.Join(bin, xray.GetBinaryName()), []byte(stub), 0o700); err != nil {
 		t.Fatal(err)
@@ -135,7 +135,7 @@ func TestImportSQLiteIntoPostgresHostSettings(t *testing.T) {
 	}
 	t.Setenv("XSUI_DB_TYPE", "sqlite")
 	t.Setenv("XSUI_DB_DSN", "")
-	t.Setenv("XSUI_DB_FOLDER", t.TempDir())
+	t.Setenv("XSUI_DB_FOLDER", testTempDir(t))
 	sourcePath := config.GetDBPath()
 	dbtest.InitDB(t, sourcePath)
 	sourceValues := sqliteImportHostValues("source")
@@ -196,7 +196,7 @@ func TestImportSQLiteIntoPostgresHostSettings(t *testing.T) {
 							}
 						}
 					}
-					uploadPath := filepath.Join(t.TempDir(), "backup."+format)
+					uploadPath := filepath.Join(testTempDir(t), "backup."+format)
 					if err := os.WriteFile(uploadPath, uploadBytes, 0o600); err != nil {
 						t.Fatal(err)
 					}

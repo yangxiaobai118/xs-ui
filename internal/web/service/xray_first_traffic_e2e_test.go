@@ -28,7 +28,7 @@ func TestManagedXrayFirstTrafficAfterStartAndReplacement(t *testing.T) {
 		t.Skip("set XRAY_E2E_BINARY to run the real-core traffic lifecycle")
 	}
 	db := initTrafficTestDB(t)
-	dir := t.TempDir()
+	dir := testTempDir(t)
 	t.Setenv("XSUI_BIN_FOLDER", dir)
 	t.Setenv("XSUI_LOG_FOLDER", dir)
 	t.Cleanup(func() {

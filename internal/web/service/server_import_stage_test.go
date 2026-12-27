@@ -10,7 +10,7 @@ import (
 )
 
 func TestStageSQLiteUploadRebuildsFromDump(t *testing.T) {
-	dir := t.TempDir()
+	dir := testTempDir(t)
 	dbPath := filepath.Join(dir, "xs-ui.db")
 	dbtest.InitDB(t, dbPath)
 	dump, err := database.DumpSQLiteToBytes(dbPath)

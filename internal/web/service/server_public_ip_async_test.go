@@ -21,7 +21,7 @@ import (
 // A box with no IPv6 route spends 3s per lookup service, and a status sample
 // that waits for that is a panel reporting nothing for the first ~15s.
 func TestStatusSampleDoesNotWaitOnPublicIPLookup(t *testing.T) {
-	dbDir := t.TempDir()
+	dbDir := testTempDir(t)
 	t.Setenv("XSUI_DB_FOLDER", dbDir)
 	dbtest.InitDB(t, filepath.Join(dbDir, "xs-ui.db"))
 
@@ -293,7 +293,7 @@ func TestPublicIPRefreshIsSingleFlightAndKeepsCachedReadsAvailable(t *testing.T)
 func TestPublicIPStatusUsesRefreshedAddressWithoutBlocking(t *testing.T) {
 	// Windows starts a process-wide sampler; it must outlive the virtual clock.
 	_, _ = load.Avg()
-	dbDir := t.TempDir()
+	dbDir := testTempDir(t)
 	t.Setenv("XSUI_DB_FOLDER", dbDir)
 	dbtest.InitDB(t, filepath.Join(dbDir, "xs-ui.db"))
 	savedHistory := systemMetrics

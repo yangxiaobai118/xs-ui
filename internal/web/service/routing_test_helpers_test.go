@@ -13,7 +13,7 @@ import (
 // test left and without the cached default config template.
 func initRoutingDB(t *testing.T) {
 	t.Helper()
-	dbtest.InitDB(t, filepath.Join(t.TempDir(), "x-ui.db"))
+	dbtest.InitDB(t, filepath.Join(testTempDir(t), "x-ui.db"))
 	db := database.GetDB()
 	for _, rows := range []any{&model.MasterRouting{}, &model.Node{}} {
 		if err := db.Where("1 = 1").Delete(rows).Error; err != nil {

@@ -13,7 +13,7 @@ import (
 )
 
 func TestNodePresencePublishesScopedIdentity(t *testing.T) {
-	db := initNodeSnapshotDB(t, filepath.Join(t.TempDir(), "presence.db"))
+	db := initNodeSnapshotDB(t, filepath.Join(testTempDir(t), "presence.db"))
 	process := useOnlineTestProcess(t)
 	svc := &InboundService{}
 	node := &model.Node{Id: 1, Name: "n1", Address: "127.0.0.1", Port: 2096, ApiToken: "tok", Enable: true, Status: "online", Guid: "presence-parent"}
@@ -53,7 +53,7 @@ func TestNodePresencePublishesScopedIdentity(t *testing.T) {
 }
 
 func TestScheduledSnapshotAuthorityFencesAdoption(t *testing.T) {
-	db := initNodeSnapshotDB(t, filepath.Join(t.TempDir(), "authority.db"))
+	db := initNodeSnapshotDB(t, filepath.Join(testTempDir(t), "authority.db"))
 	useOnlineTestProcess(t)
 	svc := &InboundService{}
 	node := &model.Node{Name: "n1", Address: "127.0.0.1", Port: 2096, ApiToken: "tok", Enable: true, Status: "online", Guid: "scheduled-authority"}
@@ -117,7 +117,7 @@ func TestScheduledSnapshotAuthorityFencesAdoption(t *testing.T) {
 }
 
 func TestScheduledFencedUsageCreditsOnlyVerifiedClients(t *testing.T) {
-	db := initNodeSnapshotDB(t, filepath.Join(t.TempDir(), "fenced.db"))
+	db := initNodeSnapshotDB(t, filepath.Join(testTempDir(t), "fenced.db"))
 	useOnlineTestProcess(t)
 	svc := &InboundService{}
 	node := &model.Node{Name: "n1", Address: "127.0.0.1", Port: 2096, ApiToken: "tok", Enable: true, Status: "online", Guid: "fenced-usage"}

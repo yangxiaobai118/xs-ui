@@ -27,7 +27,7 @@ func setupClientIpTestDB(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(cleanup)
-	dbDir := t.TempDir()
+	dbDir := testTempDir(t)
 	t.Setenv("XSUI_DB_FOLDER", dbDir)
 	dbtest.InitDB(t, filepath.Join(dbDir, "xs-ui.db"))
 }

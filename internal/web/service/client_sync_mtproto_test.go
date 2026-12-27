@@ -10,7 +10,7 @@ import (
 )
 
 func TestSyncInbound_UpdatesMtprotoSecretAndAdTag(t *testing.T) {
-	dbDir := t.TempDir()
+	dbDir := testTempDir(t)
 	t.Setenv("XSUI_DB_FOLDER", dbDir)
 	dbtest.InitDB(t, filepath.Join(dbDir, "xs-ui.db"))
 

@@ -11,7 +11,7 @@ import (
 // A panel restarts with an empty snapshot until the @2s ticker fires, and a
 // master probing that window reads the empty answer as an offline node.
 func TestCurrentStatusSamplesBeforeFirstTick(t *testing.T) {
-	dbDir := t.TempDir()
+	dbDir := testTempDir(t)
 	t.Setenv("XSUI_DB_FOLDER", dbDir)
 	dbtest.InitDB(t, filepath.Join(dbDir, "xs-ui.db"))
 
