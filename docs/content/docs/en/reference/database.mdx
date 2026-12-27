@@ -58,6 +58,12 @@ systemctl restart xs-ui
   verified the new backend works.
 </Callout>
 
+## Restore safety gates
+
+- **Inbound move history:** before a SQLite import, SQLite-to-PostgreSQL migration, or PostgreSQL restore, the panel refuses the operation while an inbound move is active and refuses a backup that drops completed or cancelled move history. Keep the `inbound_move_*` tables in every dump.
+- **`client_inbounds` owner guard:** SQLite triggers and a PostgreSQL trigger reject inserts or client re-keys that reference a missing `clients.id`. Do not write directly to `client_inbounds` without an owner row. The guard remains in place after a binary rollback; restore the pre-upgrade backup for a clean rollback.
+- **PostgreSQL archive restore:** when move history exists, the restore path requires `psql` and restricted archive support in `pg_restore` and `psql`. Supported client versions are 14.24+, 15.19+, 16.15+, 17.11+, and 18.6+ (newer major versions are accepted).
+
 ## Backups
 
 Whichever backend you use, back it up regularly — see

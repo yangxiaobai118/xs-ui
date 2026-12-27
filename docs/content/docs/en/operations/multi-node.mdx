@@ -94,6 +94,20 @@ certificate instead of an API token.
 
 </Steps>
 
+### Node capability compatibility
+
+The master and nodes negotiate capabilities through the `X-3x-Node-Caps` response header. Mixed-version deployments within the 1.1.x line are supported:
+
+| Master | Node | Client delete behavior |
+| --- | --- | --- |
+| New | New | Bound delete: resolve `deleteBinding`, then delete with `identity` and `recordId`. |
+| New | Old | Legacy delete; the master logs one warning per node and keeps the pending row until delivery succeeds. |
+| Old | New | The new node accepts the legacy delete request. |
+
+The Nodes list shows the client-delete protocol reported by the last heartbeat: **Bound**, **Legacy fallback**, or `-` when the node has not reported capabilities yet.
+
+The legacy fallback is retained for the entire 1.1.x line. It is not removed until every enabled node reports `bound-client-delete-v1`; use the Nodes list to find nodes still on the legacy path before upgrading them.
+
 ## Managed hosts
 
 A **managed host** is an override endpoint attached to an inbound. At

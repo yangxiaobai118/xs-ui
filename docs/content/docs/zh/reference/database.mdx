@@ -56,6 +56,12 @@ systemctl restart xs-ui
   将其删除。
 </Callout>
 
+## 恢复安全门
+
+- **入站移动历史：** SQLite 导入、SQLite 转 PostgreSQL 或 PostgreSQL 恢复前，如果存在活动中的入站移动，面板会拒绝操作；如果备份丢失已完成或已取消的移动历史，也会拒绝恢复。所有 dump 都应保留 `inbound_move_*` 表。
+- **`client_inbounds` 所有者保护：** SQLite 触发器和 PostgreSQL 触发器会拒绝引用不存在 `clients.id` 的插入或客户端 re-key。不要在没有所有者行时直接写入 `client_inbounds`。回退二进制后该保护仍然存在；要干净回滚，请恢复升级前的备份。
+- **PostgreSQL 归档恢复：** 存在移动历史时，恢复路径要求 `psql`，且 `pg_restore` 与 `psql` 支持受限归档输出。支持的客户端版本为 14.24+、15.19+、16.15+、17.11+、18.6+（更高主版本也接受）。
+
 ## 备份
 
 无论使用哪种后端，都要定期备份——参见

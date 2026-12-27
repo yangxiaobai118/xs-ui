@@ -86,6 +86,20 @@ Updating preserves your database and settings. Take a
   `xs-ui` update commands.
 </Callout>
 
+## Upgrade and rollback
+
+Before upgrading:
+
+- Stop the panel and back up the database and certificates.
+- Keep the previous package or binary until the new panel starts and you verify node status, inbounds, and client counts.
+- Mixed 1.1.x masters and nodes are supported; see [node capability compatibility](/docs/operations/multi-node#node-capability-compatibility).
+
+For SQLite, stop the panel, copy `xs-ui.db` with no process writing to it, start the new binary (migrations run at startup), then verify the data. To roll back, stop the panel, restore the pre-upgrade copy, and start the previous binary.
+
+For PostgreSQL, take a dump or snapshot before upgrading. A binary rollback does not remove columns, functions, or triggers added by the newer version, and new triggers such as the `client_inbounds` owner guard may still reject orphan membership writes after the rollback. Restoring the pre-upgrade backup is the supported clean rollback path for both backends.
+
+The restore path also enforces the inbound move history gate described in [Database](/docs/reference/database#restore-safety-gates). Keep those tables in every backup.
+
 ## Uninstalling
 
 Menu option **6** or `xs-ui uninstall`. It stops and disables the service, removes
