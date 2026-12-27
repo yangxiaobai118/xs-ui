@@ -133,9 +133,11 @@ type process struct {
 	// GetAPIPort/Stop from other goroutines (status endpoint, check-xray-running
 	// and traffic jobs). Snapshot under the lock, then do any blocking syscall
 	// (Wait/Signal/Kill) on the local copy without holding it.
-	mu   sync.RWMutex
-	cmd  *exec.Cmd
-	done chan struct{}
+	mu           sync.RWMutex
+	cmd          *exec.Cmd
+	done         chan struct{}
+	pid          int
+	processState *os.ProcessState
 
 	version string
 	apiPort int
@@ -932,6 +934,11 @@ func CheckConfig(binaryPath string, cfg *Config) error {
 	return nil
 }
 
+// PreflightConfig runs the installed core's config test.
+func PreflightConfig(cfg *Config) error {
+	return CheckConfig(GetBinaryPath(), cfg)
+}
+
 // refreshVersion updates the version string by running the Xray binary with -version.
 func (p *process) refreshVersion() {
 	version := "Unknown"
@@ -949,7 +956,12 @@ func (p *process) refreshVersion() {
 }
 
 // Start launches the Xray process with the current configuration.
-func (p *process) Start() (err error) {
+func (p *process) Start() error {
+	return p.StartFenced(nil)
+}
+
+// StartFenced lets recovery authorize config publication and OS process launch together.
+func (p *process) StartFenced(fence func(launch func() error) error) (err error) {
 	if p.IsRunning() {
 		return errors.New("xray is already running")
 	}
@@ -981,16 +993,20 @@ func (p *process) Start() (err error) {
 	if p.configPath != "" {
 		configPath = p.configPath
 	}
-	err = writeFileAtomic(configPath, data, 0o600)
-	if err != nil {
-		return common.NewErrorf("Failed to write configuration file: %v", err)
+	launch := func() error {
+		if err := writeFileAtomic(configPath, data, 0o600); err != nil {
+			return common.NewErrorf("Failed to write configuration file: %v", err)
+		}
+		cmd := exec.CommandContext(context.Background(), GetBinaryPath(), "-c", configPath)
+		cmd.Stdout = p.logWriter
+		cmd.Stderr = p.logWriter
+		return p.startCommand(cmd)
 	}
-
-	cmd := exec.CommandContext(context.Background(), GetBinaryPath(), "-c", configPath)
-	cmd.Stdout = p.logWriter
-	cmd.Stderr = p.logWriter
-
-	err = p.startCommand(cmd)
+	if fence == nil {
+		err = launch()
+	} else {
+		err = fence(launch)
+	}
 	if err != nil {
 		return err
 	}
@@ -1053,6 +1069,8 @@ func (p *process) startCommand(cmd *exec.Cmd) error {
 	p.mu.Lock()
 	p.cmd = cmd
 	p.done = make(chan struct{})
+	p.pid = 0
+	p.processState = nil
 	p.exitErr = nil
 	done := p.done
 	p.mu.Unlock()
@@ -1065,6 +1083,9 @@ func (p *process) startCommand(cmd *exec.Cmd) error {
 		p.mu.Unlock()
 		return err
 	}
+	p.mu.Lock()
+	p.pid = cmd.Process.Pid
+	p.mu.Unlock()
 
 	attachChildLifetime(cmd)
 
@@ -1082,6 +1103,9 @@ func (p *process) waitForCommand(cmd *exec.Cmd, done chan struct{}) {
 	defer close(done)
 
 	err := cmd.Wait()
+	p.mu.Lock()
+	p.processState = cmd.ProcessState
+	p.mu.Unlock()
 	p.logWriter.Flush()
 	if err == nil || p.intentionalStop.Load() {
 		return

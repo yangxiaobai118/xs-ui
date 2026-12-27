@@ -29,6 +29,7 @@ import (
 func noteLocalXrayRevocation(inbound *model.Inbound) {
 	if inbound != nil && inbound.NodeID == nil && (inbound.Protocol != model.MTProto || mtprotoRoutesThroughXray(inbound)) {
 		isNeedXrayRestart.Store(true)
+		xrayState.noteLocalRevocation()
 	}
 }
 
