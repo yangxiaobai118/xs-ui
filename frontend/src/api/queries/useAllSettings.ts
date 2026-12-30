@@ -7,7 +7,7 @@ import { AllSetting } from '@/models/setting';
 import {
   AllSettingResponseSchema,
   AllSettingFieldsSchema,
-  type AllSettingInput,
+  type AllSettingResponseInput,
 } from '@/schemas/setting';
 import { keys } from '@/api/queryKeys';
 import { useServerDraft } from '@/hooks/useServerDraft';
@@ -18,7 +18,7 @@ type SettingSaveResult = {
   saved?: AllSetting;
 };
 
-async function fetchAllSetting(): Promise<AllSettingInput | null> {
+async function fetchAllSetting(): Promise<AllSettingResponseInput | null> {
   const msg = await HttpUtil.post('/panel/api/setting/all', undefined, { silent: true });
   if (!msg?.success) throw new Error(msg?.msg || 'Failed to fetch settings');
   const validated = parseMsg(msg, AllSettingResponseSchema, 'setting/all');

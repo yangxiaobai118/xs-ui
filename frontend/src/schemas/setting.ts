@@ -250,7 +250,11 @@ export type AllSettingInput = z.infer<typeof AllSettingSchema>;
 export const AllSettingResponseSchema = AllSettingFieldsSchema.extend({
   subJsonUserAgentRegex: z.string().optional(),
   subClashUserAgentRegex: z.string().optional(),
+  // The API sends null until the option is saved explicitly; it inherits the disable switch.
+  restartXrayOnClientDepleted: z.boolean().nullable().optional(),
 });
+
+export type AllSettingResponseInput = z.infer<typeof AllSettingResponseSchema>;
 
 export const FactoryDefaultsSchema = z.record(z.string(), z.string());
 

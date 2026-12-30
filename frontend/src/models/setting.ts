@@ -243,6 +243,14 @@ export class AllSetting {
     if (data != null) {
       ObjectUtil.cloneProps(this, data);
     }
+    // Unset in the API means inherit the disable switch, mirroring the backend getter.
+    if (
+      typeof data === 'object' &&
+      data !== null &&
+      (data as { restartXrayOnClientDepleted?: unknown }).restartXrayOnClientDepleted == null
+    ) {
+      this.restartXrayOnClientDepleted = this.restartXrayOnClientDisable;
+    }
     // Legacy settings with a custom URL retain it until an explicit mode is saved.
     if (
       typeof data === 'object' &&
