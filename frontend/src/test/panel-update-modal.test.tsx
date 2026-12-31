@@ -15,6 +15,27 @@ describe('panel update modal', () => {
     vi.mocked(HttpUtil.post).mockReset();
   });
 
+  it('offers a retry and cannot start the update when the check failed', () => {
+    const onRetry = vi.fn();
+    renderWithProviders(
+      <PanelUpdateModal
+        open
+        info={{ currentVersion: '1.1.50', latestVersion: '', updateAvailable: false }}
+        checkFailed
+        onRetry={onRetry}
+        onClose={vi.fn()}
+        onBusy={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByText('Panel is up to date')).toBeNull();
+    expect(
+      (screen.getByRole('button', { name: /Update Panel/ }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    expect(onRetry).toHaveBeenCalledOnce();
+  });
+
   it('lets the confirmation close before the update request finishes', () => {
     const confirm = vi.fn();
     const useModal = vi.spyOn(Modal, 'useModal').mockReturnValue([

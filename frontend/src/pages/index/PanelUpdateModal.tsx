@@ -27,6 +27,9 @@ interface BusyEvent {
 interface PanelUpdateModalProps {
   open: boolean;
   info: PanelUpdateInfo;
+  checking?: boolean;
+  checkFailed?: boolean;
+  onRetry?: () => void;
   devChannelEnable?: boolean;
   onChannelChange?: (dev: boolean) => void | Promise<void>;
   onClose: () => void;
@@ -36,6 +39,9 @@ interface PanelUpdateModalProps {
 export default function PanelUpdateModal({
   open,
   info,
+  checking,
+  checkFailed,
+  onRetry,
   devChannelEnable,
   onChannelChange,
   onClose,
@@ -141,6 +147,20 @@ export default function PanelUpdateModal({
           />
         )}
 
+        {checkFailed && (
+          <Alert
+            type="error"
+            className="mb-12"
+            title={t('somethingWentWrong')}
+            showIcon
+            action={
+              <Button size="small" loading={checking} onClick={onRetry}>
+                {t('refresh')}
+              </Button>
+            }
+          />
+        )}
+
         <div className="version-list">
           <div className="version-list-item">
             <span>{t('pages.index.devChannel')}</span>
@@ -175,7 +195,11 @@ export default function PanelUpdateModal({
               </Tag>
             )}
           </div>
-          {info.updateAvailable ? (
+          {checking ? (
+            <div className="version-list-item">
+              <span>{t('loading')}</span>
+            </div>
+          ) : info.updateAvailable ? (
             <div className="version-list-item">
               <span>
                 {isDev ? t('pages.index.latestCommit') : t('pages.index.latestPanelVersion')}
@@ -183,17 +207,19 @@ export default function PanelUpdateModal({
               <Tag color="purple">{(isDev ? info.latestCommit : info.latestVersion) || '-'}</Tag>
             </div>
           ) : (
-            <div className="version-list-item">
-              <span>{t('pages.index.panelUpToDate')}</span>
-              <Tag color="green">{t('pages.index.panelUpToDate')}</Tag>
-            </div>
+            !checkFailed && (
+              <div className="version-list-item">
+                <span>{t('pages.index.panelUpToDate')}</span>
+                <Tag color="green">{t('pages.index.panelUpToDate')}</Tag>
+              </div>
+            )
           )}
         </div>
 
         <div className="actions-row">
           <Button
             type="primary"
-            disabled={!info.updateAvailable}
+            disabled={!info.updateAvailable || checking || checkFailed}
             onClick={updatePanel}
             icon={<CloudDownloadOutlined aria-hidden />}
           >

@@ -78,6 +78,24 @@ export default function IndexPage() {
     latestVersion: '',
     updateAvailable: false,
   });
+  const [panelUpdateChecking, setPanelUpdateChecking] = useState(false);
+  const [panelUpdateCheckFailed, setPanelUpdateCheckFailed] = useState(false);
+
+  const refreshPanelUpdateInfo = useCallback(async () => {
+    setPanelUpdateChecking(true);
+    setPanelUpdateCheckFailed(false);
+    try {
+      const msg = await HttpUtil.get<PanelUpdateInfo>(
+        '/panel/api/server/getPanelUpdateInfo',
+        undefined,
+        { silent: true },
+      );
+      if (msg?.success && msg.obj) setPanelUpdateInfo(msg.obj);
+      else setPanelUpdateCheckFailed(true);
+    } finally {
+      setPanelUpdateChecking(false);
+    }
+  }, []);
 
   const basePath = window.XSUI_BASE_PATH || '';
 
@@ -118,6 +136,7 @@ export default function IndexPage() {
     });
     HttpUtil.get<PanelUpdateInfo>('/panel/api/server/getPanelUpdateInfo').then((msg) => {
       if (msg?.success && msg.obj) setPanelUpdateInfo(msg.obj);
+      else setPanelUpdateCheckFailed(true);
     });
   }, []);
 
@@ -242,7 +261,10 @@ export default function IndexPage() {
                     onOpenBackup={() => setBackupOpen(true)}
                     onOpenSystemHistory={() => setSysHistoryOpen(true)}
                     onOpenXrayMetrics={() => setXrayMetricsOpen(true)}
-                    onOpenPanelUpdate={() => setPanelUpdateOpen(true)}
+                    onOpenPanelUpdate={() => {
+                      setPanelUpdateOpen(true);
+                      void refreshPanelUpdateInfo();
+                    }}
                     onOpenVersionSwitch={() => setVersionOpen(true)}
                   />
 
@@ -368,6 +390,9 @@ export default function IndexPage() {
           <PanelUpdateModal
             open={panelUpdateOpen}
             info={panelUpdateInfo}
+            checking={panelUpdateChecking}
+            checkFailed={panelUpdateCheckFailed}
+            onRetry={refreshPanelUpdateInfo}
             devChannelEnable={devChannelEnable}
             onChannelChange={handleChannelChange}
             onClose={() => setPanelUpdateOpen(false)}
