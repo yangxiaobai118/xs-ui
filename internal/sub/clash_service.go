@@ -1422,7 +1422,7 @@ func (s *SubClashService) applySecurity(proxy map[string]any, security string, s
 }
 
 func (s *SubClashService) streamData(stream string) map[string]any {
-	streamSettings := unmarshalStreamSettings(stream)
+	streamSettings := activeStream(unmarshalStreamSettings(stream))
 	security, _ := streamSettings["security"].(string)
 	switch security {
 	case "tls":

@@ -257,6 +257,16 @@ func stageMoveParticipantInbound(tx *gorm.DB, receipt *model.InboundMoveParticip
 }
 
 func checkMoveStageDestination(tx *gorm.DB, row *model.Inbound, clients []model.Client) error {
+	if !moveSupportsProtocol(row.Protocol) {
+		return inboundmove.ErrInvalidPlan
+	}
+	// It was set up for another server: a path, socket or address of its own is another one here.
+	if err := validateInboundEnvRefs(row); err != nil {
+		return err
+	}
+	if err := validateHostReaches(tx, row, nil); err != nil {
+		return err
+	}
 	conflict, err := checkPortConflictTx(tx, row, row.Id)
 	if err != nil {
 		return err

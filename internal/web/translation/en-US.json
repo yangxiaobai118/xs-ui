@@ -1423,6 +1423,7 @@
       "apiTokenPlaceholder": "Token from the remote panel's Settings page",
       "apiTokenHint": "The remote panel exposes its API token under Authentication → API Token.",
       "apiTokenKeepHint": "Leave blank to keep the current token",
+      "apiTokenOtherServer": "The stored token belongs to the server it was entered for. Enter the token of this one, or create a new one there.",
       "allowPrivateAddress": "Allow private address",
       "allowPrivateAddressHint": "Enable only for nodes on a private network or VPN.",
       "outboundTag": "Connection outbound",

@@ -19,7 +19,13 @@ import { selectTagRender } from '@/components/form';
 import type { NodeRecord } from '@/api/queries/useNodesQuery';
 import type { RemoteInboundOption } from '@/api/queries/useNodeMutations';
 import type { Msg } from '@/utils';
-import { NodeFormSchema, type NodeFormValues, type ProbeResult } from '@/schemas/node';
+import {
+  NodeFormSchema,
+  provesSameServer,
+  type NodeFormValues,
+  type NodeServer,
+  type ProbeResult,
+} from '@/schemas/node';
 import { FormField, rhfZodValidate } from '@/components/form/rhf';
 import { useOutboundTagGroups } from '@/api/queries/useOutboundTags';
 import './NodeFormModal.css';
@@ -119,6 +125,10 @@ export default function NodeFormModal({
   const [replacingToken, setReplacingToken] = useState(false);
   const scheme = useWatch({ control: methods.control, name: 'scheme' }) ?? 'https';
   const tlsVerifyMode = useWatch({ control: methods.control, name: 'tlsVerifyMode' }) ?? 'verify';
+  const [address, port, pinnedCertSha256] = useWatch({
+    control: methods.control,
+    name: ['address', 'port', 'pinnedCertSha256'],
+  });
   const inboundSyncMode = useWatch({ control: methods.control, name: 'inboundSyncMode' }) ?? 'all';
   const { data: outboundGroups } = useOutboundTagGroups({ excludeBlackhole: true });
 
@@ -177,8 +187,27 @@ export default function NodeFormModal({
     [mode, t],
   );
 
-  const editingWithToken = mode === 'edit' && Boolean(node?.hasApiToken);
-  const canEnterToken = !editingWithToken || replacingToken;
+  const storedServer: NodeServer | null = node
+    ? {
+        scheme: (node.scheme as 'http' | 'https') || 'https',
+        address: node.address ?? '',
+        port: node.port ?? 0,
+        tlsVerifyMode: node.scheme === 'http' ? 'skip' : node.tlsVerifyMode || 'verify',
+        pinnedCertSha256: node.pinnedCertSha256 ?? '',
+      }
+    : null;
+  const hasStoredToken = Boolean(node?.hasApiToken);
+  const keepsStoredToken =
+    hasStoredToken &&
+    storedServer !== null &&
+    provesSameServer(storedServer, {
+      scheme,
+      address: address ?? '',
+      port: port ?? 0,
+      tlsVerifyMode,
+      pinnedCertSha256: pinnedCertSha256 ?? '',
+    });
+  const canEnterToken = !keepsStoredToken || replacingToken;
 
   function buildPayload(values: NodeFormValues): Partial<NodeRecord> {
     const token = values.apiToken.trim();
@@ -253,7 +282,7 @@ export default function NodeFormModal({
   }
 
   async function onFinish(values: NodeFormValues) {
-    const result = NodeFormSchema.safeParse(values);
+    const result = NodeFormSchema.safeParse({ ...values, hasStoredToken: keepsStoredToken });
     if (!result.success) {
       messageApi.error(t(result.error.issues[0]?.message ?? 'pages.nodes.toasts.fillRequired'));
       return;
@@ -424,7 +453,7 @@ export default function NodeFormModal({
               </FormField>
             )}
 
-            {editingWithToken && (
+            {keepsStoredToken && (
               <Form.Item extra={t('pages.nodes.apiTokenKeepHint')}>
                 <Checkbox
                   checked={replacingToken}
@@ -444,6 +473,11 @@ export default function NodeFormModal({
                 name="apiToken"
                 rules={{ validate: rhfZodValidate(NodeFormSchema.shape.apiToken) }}
                 tooltip={t('pages.nodes.apiTokenHint')}
+                extra={
+                  hasStoredToken && !keepsStoredToken
+                    ? t('pages.nodes.apiTokenOtherServer')
+                    : undefined
+                }
               >
                 <NodeTokenInput placeholder={t('pages.nodes.apiTokenPlaceholder')} />
               </FormField>

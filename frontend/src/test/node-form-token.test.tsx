@@ -198,3 +198,27 @@ it('requires an entered token for ordinary additions and allows mTLS additions w
   expect(save.mock.calls[1]?.[0]).toMatchObject({ id: 0, tlsVerifyMode: 'mtls' });
   expect(save.mock.calls[1]?.[0]).not.toHaveProperty('apiToken');
 });
+
+it('asks for the token again when the node moves to another server', async () => {
+  const { save } = setup();
+  const dialog = openForm('Edit primary');
+  expect(dialog.queryByLabelText('API Token', apiTokenLabel)).toBeNull();
+
+  fireEvent.change(dialog.getByLabelText('Address'), { target: { value: 'other.example.test' } });
+
+  const input = await dialog.findByLabelText<HTMLInputElement>('API Token', apiTokenLabel);
+  expect(input.value).toBe('');
+  await dialog.findByText(/belongs to the server/i);
+  fireEvent.click(dialog.getByRole('button', { name: 'Save' }));
+  await screen.findByText('Name, address, port and API token are required');
+  expect(save).not.toHaveBeenCalled();
+
+  fireEvent.input(input, { target: { value: 'other-server-token' }, inputType: 'insertFromPaste' });
+  fireEvent.click(dialog.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  expect(save.mock.calls[0]?.[0]).toMatchObject({
+    id: 11,
+    address: 'other.example.test',
+    apiToken: 'other-server-token',
+  });
+});

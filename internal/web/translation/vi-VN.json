@@ -1295,6 +1295,7 @@
       "apiTokenPlaceholder": "Token từ trang Cài đặt của panel từ xa",
       "apiTokenHint": "Panel từ xa hiển thị token API tại Bảo mật → Token API.",
       "apiTokenKeepHint": "Để trống để giữ token hiện tại",
+      "apiTokenOtherServer": "Token đã lưu thuộc về máy chủ mà nó được nhập cho. Hãy nhập token của máy chủ này hoặc tạo token mới tại đó.",
       "allowPrivateAddress": "Cho phép địa chỉ riêng",
       "allowPrivateAddressHint": "Chỉ bật cho các nút trên mạng riêng hoặc VPN.",
       "outboundTag": "Outbound kết nối",

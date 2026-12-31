@@ -17377,7 +17377,7 @@
         "tags": [
           "Nodes"
         ],
-        "summary": "Replace a node’s connection details. apiToken is write-only: omit it or send an empty string to keep the stored token; set clearApiToken=true to clear it.",
+        "summary": "Replace a node’s connection details. apiToken is write-only: omit it or send an empty string to keep the stored token; set clearApiToken=true to clear it. The stored token goes only to the server it was entered for: a request that names another address or port, or no longer checks the certificate as before, has to bring the token, unless the same certificate stays pinned. With mtls the token may stay away.",
         "operationId": "post_panel_api_nodes_update_id",
         "parameters": [
           {

@@ -1,6 +1,7 @@
 package service
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"crypto/tls"
@@ -615,12 +616,16 @@ func (s *NodeService) UpdateFromRequest(id int, req *NodeMutationRequest) error 
 	if err := db.Where("id = ?", id).First(existing).Error; err != nil {
 		return err
 	}
-	apiToken := existing.ApiToken
+	var apiToken string
 	switch {
 	case req.ClearApiToken:
-		apiToken = ""
 	case req.ApiToken != nil:
 		apiToken, err = nodetoken.Encrypt(id, *req.ApiToken)
+		if err != nil {
+			return err
+		}
+	default:
+		apiToken, err = keptNodeToken(existing, in)
 		if err != nil {
 			return err
 		}
@@ -669,31 +674,63 @@ func (s *NodeService) RuntimeNodeFromRequest(id int, req *NodeMutationRequest) (
 		return nil, err
 	}
 	var n *model.Node
+	var stored *model.Node
 	if id > 0 {
 		existing, err := s.GetById(id)
 		if err != nil {
 			return nil, err
 		}
+		copied := *existing
+		stored = &copied
 		n = existing
 	} else {
 		n = &model.Node{}
 	}
 	overlay := req.toNode()
 	overlay.Id = id
-	if req.ApiToken == nil {
-		overlay.ApiToken = n.ApiToken
-	}
-	if req.ClearApiToken {
-		overlay.ApiToken = ""
-	}
 	*n = *overlay
 	if err := s.normalize(n); err != nil {
 		return nil, err
+	}
+	if stored != nil && req.ApiToken == nil && !req.ClearApiToken {
+		var err error
+		if n.ApiToken, err = keptNodeToken(stored, n); err != nil {
+			return nil, err
+		}
 	}
 	if n.ApiToken == "" && n.Enable && n.TlsVerifyMode != "mtls" {
 		return nil, common.NewError("apiToken is required unless mtls is enabled")
 	}
 	return n, nil
+}
+
+// keptNodeToken is the token that stored, saved as next, keeps. It was entered for one server and goes to no
+// other; mtls works without one.
+func keptNodeToken(stored, next *model.Node) (string, error) {
+	switch {
+	case stored.ApiToken == "" || provesSameServer(stored, next):
+		return stored.ApiToken, nil
+	case next.TlsVerifyMode == "mtls":
+		return "", nil
+	default:
+		return "", common.NewError("the stored API token belongs to the server it was entered for: enter the API token of this one")
+	}
+}
+
+// provesSameServer reports that whoever answers next is as surely the server of stored as before the edit. A pin
+// names its server at any address, so a new one is taken only along with the token.
+func provesSameServer(stored, next *model.Node) bool {
+	isPinned := func(n *model.Node) bool { return n.Scheme == "https" && n.TlsVerifyMode == "pin" }
+	if isPinned(next) {
+		pinned, err := runtime.DecodeCertPin(stored.PinnedCertSha256)
+		given, givenErr := runtime.DecodeCertPin(next.PinnedCertSha256)
+		return isPinned(stored) && err == nil && givenErr == nil && bytes.Equal(pinned, given)
+	}
+	if !strings.EqualFold(stored.Address, next.Address) || stored.Port != next.Port {
+		return false
+	}
+	unchecked := stored.Scheme != "https" || stored.TlsVerifyMode == "skip"
+	return unchecked || next.Scheme == "https" && (next.TlsVerifyMode == "verify" || next.TlsVerifyMode == "mtls")
 }
 
 func (s *NodeService) NodeFromRequestForCertificate(req *NodeMutationRequest) (*model.Node, error) {

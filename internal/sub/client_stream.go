@@ -2,9 +2,94 @@ package sub
 
 import (
 	"maps"
+	"slices"
 	"strconv"
 	"strings"
 )
+
+// streamTransport is one xray-core transport in this package's spelling, with the
+// settings blocks the core reads for it in the order they win.
+type streamTransport struct {
+	network, block string
+	accepted       []string
+}
+
+var (
+	rawTransport   = streamTransport{"tcp", "tcpSettings", []string{"rawSettings", "tcpSettings"}}
+	xhttpTransport = streamTransport{"xhttp", "xhttpSettings", []string{"xhttpSettings", "splithttpSettings"}}
+	kcpTransport   = streamTransport{"kcp", "kcpSettings", []string{"kcpSettings"}}
+	wsTransport    = streamTransport{"ws", "wsSettings", []string{"wsSettings"}}
+
+	streamTransports = map[string]streamTransport{
+		"":            {"", rawTransport.block, rawTransport.accepted},
+		"tcp":         rawTransport,
+		"raw":         rawTransport,
+		"xhttp":       xhttpTransport,
+		"splithttp":   xhttpTransport,
+		"kcp":         kcpTransport,
+		"mkcp":        kcpTransport,
+		"ws":          wsTransport,
+		"websocket":   wsTransport,
+		"grpc":        {"grpc", "grpcSettings", []string{"grpcSettings"}},
+		"httpupgrade": {"httpupgrade", "httpupgradeSettings", []string{"httpupgradeSettings"}},
+		"hysteria":    {"hysteria", "hysteriaSettings", []string{"hysteriaSettings"}},
+		"masque":      {"masque", "masqueSettings", []string{"masqueSettings"}},
+		"xdrive":      {"xdrive", "xdriveSettings", []string{"xdriveSettings"}},
+	}
+)
+
+// activeStream copies what the inbound really runs with: its transport and security, each
+// with its one block. A leftover block of another one can hold keys no client may see.
+func activeStream(stream map[string]any) map[string]any {
+	active := map[string]any{}
+	network, ok := streamValue(stream, "method").(string)
+	if !ok {
+		network, _ = streamValue(stream, "network").(string)
+	}
+	network = strings.ToLower(network)
+	transport, known := streamTransports[network]
+	if !known {
+		transport.network = network
+	}
+	if transport.network != "" {
+		active["network"] = transport.network
+	}
+	for _, name := range transport.accepted {
+		if settings := streamValue(stream, name); settings != nil {
+			active[transport.block] = settings
+			break
+		}
+	}
+
+	if security, ok := streamValue(stream, "security").(string); ok {
+		security = strings.ToLower(security)
+		active["security"] = security
+		if security == "tls" || security == "reality" {
+			if settings := streamValue(stream, security+"Settings"); settings != nil {
+				active[security+"Settings"] = settings
+			}
+		}
+	}
+	for _, key := range []string{"finalmask", "externalProxy"} {
+		if value := streamValue(stream, key); value != nil {
+			active[key] = value
+		}
+	}
+	return active
+}
+
+// streamValue reads a stream key as xray-core's JSON decoder does, in any letter case.
+func streamValue(stream map[string]any, key string) any {
+	if value, ok := stream[key]; ok {
+		return value
+	}
+	for _, name := range slices.Sorted(maps.Keys(stream)) {
+		if strings.EqualFold(name, key) {
+			return stream[name]
+		}
+	}
+	return nil
+}
 
 // clientFinalMask is an inbound's own finalmask as its clients run it: without the masks only a
 // listener applies, and with the QUIC rates seen from the other end.

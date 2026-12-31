@@ -48,8 +48,11 @@ _openapi:
     - depth: 2
       title: 'Replace a node’s connection details. apiToken is write-only: omit it or
         send an empty string to keep the stored token; set clearApiToken=true to
-        clear it.'
-      url: '#replace-a-nodes-connection-details-apitoken-is-write-only-omit-it-or-send-an-empty-string-to-keep-the-stored-token-set-clearapitokentrue-to-clear-it'
+        clear it. The stored token goes only to the server it was entered for: a
+        request that names another address or port, or no longer checks the
+        certificate as before, has to bring the token, unless the same
+        certificate stays pinned. With mtls the token may stay away.'
+      url: '#replace-a-nodes-connection-details-apitoken-is-write-only-omit-it-or-send-an-empty-string-to-keep-the-stored-token-set-clearapitokentrue-to-clear-it-the-stored-token-goes-only-to-the-server-it-was-entered-for-a-request-that-names-another-address-or-port-or-no-longer-checks-the-certificate-as-before-has-to-bring-the-token-unless-the-same-certificate-stays-pinned-with-mtls-the-token-may-stay-away'
     - depth: 2
       title: Delete a node. Inbounds bound to it are not auto-migrated.
       url: '#delete-a-node-inbounds-bound-to-it-are-not-auto-migrated'
@@ -148,8 +151,12 @@ _openapi:
         id: register-a-new-remote-node-provide-its-url-write-only-apitoken-and-optional-remark--allowprivateaddress-flag-responses-expose-hasapitoken-only
       - content: 'Replace a node’s connection details. apiToken is write-only: omit it
           or send an empty string to keep the stored token; set
-          clearApiToken=true to clear it.'
-        id: replace-a-nodes-connection-details-apitoken-is-write-only-omit-it-or-send-an-empty-string-to-keep-the-stored-token-set-clearapitokentrue-to-clear-it
+          clearApiToken=true to clear it. The stored token goes only to the
+          server it was entered for: a request that names another address or
+          port, or no longer checks the certificate as before, has to bring the
+          token, unless the same certificate stays pinned. With mtls the token
+          may stay away.'
+        id: replace-a-nodes-connection-details-apitoken-is-write-only-omit-it-or-send-an-empty-string-to-keep-the-stored-token-set-clearapitokentrue-to-clear-it-the-stored-token-goes-only-to-the-server-it-was-entered-for-a-request-that-names-another-address-or-port-or-no-longer-checks-the-certificate-as-before-has-to-bring-the-token-unless-the-same-certificate-stays-pinned-with-mtls-the-token-may-stay-away
       - content: Delete a node. Inbounds bound to it are not auto-migrated.
         id: delete-a-node-inbounds-bound-to-it-are-not-auto-migrated
       - content: Pause or resume traffic sync with this node.

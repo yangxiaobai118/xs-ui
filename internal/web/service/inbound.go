@@ -2561,6 +2561,11 @@ func applyInboundUserOps(rt runtime.Runtime, running, next *model.Inbound) bool 
 // A node mirrors this payload into its own DB, so every client must survive:
 // filtering one out makes the node delete it, and the master then mirrors that.
 func (s *InboundService) buildInboundForNodePush(tx *gorm.DB, inbound *model.Inbound) (*model.Inbound, error) {
+	return s.buildInboundForNodePushWhere(tx, inbound, nil)
+}
+
+// buildInboundForNodePushWhere builds the push with only the fallback rules whose child leadsTo accepts.
+func (s *InboundService) buildInboundForNodePushWhere(tx *gorm.DB, inbound *model.Inbound, leadsTo func(child *model.Inbound) bool) (*model.Inbound, error) {
 	if inbound == nil {
 		return nil, fmt.Errorf("inbound is nil")
 	}
@@ -2575,7 +2580,13 @@ func (s *InboundService) buildInboundForNodePush(tx *gorm.DB, inbound *model.Inb
 	if !inboundCanHostFallbacks(&built) {
 		return &built, nil
 	}
-	fallbacks, err := s.fallbackService.BuildFallbacksJSON(tx, inbound.Id)
+	var fallbacks []map[string]any
+	var err error
+	if leadsTo == nil {
+		fallbacks, err = s.fallbackService.BuildFallbacksJSON(tx, inbound.Id)
+	} else {
+		fallbacks, err = s.fallbackService.buildFallbacks(tx, inbound.Id, leadsTo)
+	}
 	if err != nil {
 		return nil, err
 	}

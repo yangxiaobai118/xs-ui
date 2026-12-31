@@ -99,6 +99,18 @@ func deleteNodeClientBound(ctx context.Context, nodeID int, rt runtime.Runtime, 
 	return rt.DeleteClient(ctx, email)
 }
 
+// nodeClientDeleteQuarantineState names a deletion only an operator or a node upgrade can settle.
+// Retrying it changes nothing, so it must not hold the node's config sync.
+func nodeClientDeleteQuarantineState(err error) string {
+	switch {
+	case errors.Is(err, runtime.ErrNodeDeleteBindingMismatch):
+		return "identity_mismatch"
+	case errors.Is(err, runtime.ErrNodeDeleteOriginalUnknown):
+		return "original_identity_unavailable"
+	}
+	return ""
+}
+
 func applyNodeClientDelete(ctx context.Context, rt runtime.Runtime, row model.NodePendingClientDelete) error {
 	db := database.GetDB().WithContext(ctx)
 	var current model.NodePendingClientDelete
@@ -114,43 +126,65 @@ func applyNodeClientDelete(ctx context.Context, rt runtime.Runtime, row model.No
 		return err
 	}
 	if !desired {
-		if err := deleteNodeClientBound(ctx, row.NodeId, rt, row.Email, row.Identity); err != nil {
-			_ = db.Model(&model.NodePendingClientDelete{}).
-				Where("node_id = ? AND email = ? AND generation = ?", row.NodeId, row.Email, row.Generation).
-				Update("last_attempt_at", time.Now().UnixNano()).Error
-			return err
+		if delErr := deleteNodeClientBound(ctx, row.NodeId, rt, row.Email, row.Identity); delErr != nil {
+			same := db.Model(&model.NodePendingClientDelete{}).
+				Where("node_id = ? AND email = ? AND generation = ?", row.NodeId, row.Email, row.Generation)
+			if state := nodeClientDeleteQuarantineState(delErr); state != "" {
+				return same.Updates(map[string]any{"last_attempt_at": time.Now().UnixNano(), "recovery_state": state}).Error
+			}
+			_ = same.Update("last_attempt_at", time.Now().UnixNano()).Error
+			return delErr
 		}
 	}
 	return db.Where("node_id = ? AND email = ? AND generation = ?", row.NodeId, row.Email, row.Generation).
 		Delete(&model.NodePendingClientDelete{}).Error
 }
 
-// deliverNodeClientDeletes delivers a bounded page under the node turn. A
-// failure keeps the dirty state and blocks full rewrites that could readopt it.
+// deliverNodeClientDeletes sends one bounded page under the node turn. One
+// deletion that cannot settle is set aside instead of holding the rest back.
 func deliverNodeClientDeletes(ctx context.Context, nodeID int, rt runtime.Runtime, _ nodeMoveFences) error {
 	if rt == nil {
 		return errors.New("node runtime is unavailable")
 	}
 	db := database.GetDB().WithContext(ctx)
+	// A client that came back no longer needs its quarantined deletion; a later delete queues a new row.
+	if err := db.Exec(`DELETE FROM node_pending_client_deletes
+		WHERE node_id = ? AND recovery_state <> '' AND EXISTS (
+			SELECT 1 FROM client_inbounds
+			JOIN clients ON clients.id = client_inbounds.client_id
+			JOIN inbounds ON inbounds.id = client_inbounds.inbound_id
+			WHERE inbounds.node_id = ? AND clients.email = node_pending_client_deletes.email
+		)`, nodeID, nodeID).Error; err != nil {
+		return err
+	}
 	var rows []model.NodePendingClientDelete
-	if err := db.Where("node_id = ?", nodeID).
+	if err := db.Where("node_id = ? AND recovery_state = ?", nodeID, "").
 		Order("last_attempt_at, email").
 		Limit(nodeClientDeletePage).Find(&rows).Error; err != nil {
 		return err
 	}
+	var firstErr error
 	for _, row := range rows {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
 		if err := applyNodeClientDelete(ctx, rt, row); err != nil {
-			return err
+			if firstErr == nil {
+				firstErr = err
+			}
+			if ctx.Err() != nil {
+				break
+			}
 		}
 	}
 	var remaining int64
-	if err := db.Model(&model.NodePendingClientDelete{}).Where("node_id = ?", nodeID).Count(&remaining).Error; err != nil {
+	if err := db.Model(&model.NodePendingClientDelete{}).Where("node_id = ? AND recovery_state = ?", nodeID, "").Count(&remaining).Error; err != nil {
 		return err
 	}
 	if remaining > 0 {
+		if firstErr != nil {
+			return errors.Join(ErrNodeClientDeletePending, firstErr)
+		}
 		return ErrNodeClientDeletePending
 	}
 	return nil

@@ -748,18 +748,13 @@ func (s *SubJsonService) buildBalancerConfig(balancer *model.SubBalancer, entrie
 
 func (s *SubJsonService) getConfig(subReq *SubService, inbound *model.Inbound, client model.Client, host string) []json_util.RawMessage {
 	var newJsonArray []json_util.RawMessage
-	ssState := service.ShadowsocksRealityInvalid
 	if inbound.Protocol == model.Shadowsocks {
 		state, err := service.ClassifyShadowsocksReality(inbound)
 		if err != nil || (state != service.ShadowsocksRealityOrdinary && state != service.ShadowsocksRealityProtected) {
 			return nil
 		}
-		ssState = state
 	}
 	stream := s.streamData(inbound.StreamSettings, subKey(client))
-	if inbound.Protocol == model.Shadowsocks && ssState == service.ShadowsocksRealityOrdinary {
-		dropInactiveShadowsocksReality(stream)
-	}
 
 	// When externalProxy is empty the JSON config falls back to a
 	// synthetic one whose `dest` is the host the client connects to.
@@ -896,21 +891,8 @@ func (s *SubJsonService) getConfig(subReq *SubService, inbound *model.Inbound, c
 	return newJsonArray
 }
 
-// dropInactiveShadowsocksReality keeps server-only REALITY blocks out of an
-// ordinary Shadowsocks client stream.
-func dropInactiveShadowsocksReality(stream map[string]any) {
-	for key := range stream {
-		if strings.EqualFold(key, "realitySettings") {
-			delete(stream, key)
-		}
-	}
-}
-
 func (s *SubJsonService) streamData(stream string, clientKey string) map[string]any {
-	streamSettings := unmarshalStreamSettings(stream)
-	if streamSettings == nil {
-		streamSettings = map[string]any{}
-	}
+	streamSettings := activeStream(unmarshalStreamSettings(stream))
 	security, _ := streamSettings["security"].(string)
 	switch security {
 	case "tls":
@@ -926,7 +908,6 @@ func (s *SubJsonService) streamData(stream string, clientKey string) map[string]
 			delete(streamSettings, "realitySettings")
 		}
 	}
-	delete(streamSettings, "sockopt")
 	if finalmask, ok := streamSettings["finalmask"].(map[string]any); ok {
 		streamSettings["finalmask"] = clientFinalMask(finalmask)
 	}
@@ -946,6 +927,11 @@ func (s *SubJsonService) streamData(stream string, clientKey string) map[string]
 		streamSettings["wsSettings"] = s.removeAcceptProxy(streamSettings["wsSettings"])
 	case "httpupgrade":
 		streamSettings["httpupgradeSettings"] = s.removeAcceptProxy(streamSettings["httpupgradeSettings"])
+	case "hysteria":
+		if hysteria, ok := streamSettings["hysteriaSettings"].(map[string]any); ok {
+			delete(hysteria, "masquerade")
+			delete(hysteria, "udpIdleTimeout")
+		}
 	case "xhttp":
 		streamSettings["xhttpSettings"] = s.removeAcceptProxy(streamSettings["xhttpSettings"])
 		if xhttp, ok := streamSettings["xhttpSettings"].(map[string]any); ok {
@@ -1193,12 +1179,6 @@ func (s *SubJsonService) genHy(subReq *SubService, inbound *model.Inbound, newSt
 	outHyStream := map[string]any{
 		"version": int(version),
 		"auth":    client.Auth,
-	}
-	if udpIdleTimeout, ok := hyStream["udpIdleTimeout"].(float64); ok {
-		outHyStream["udpIdleTimeout"] = int(udpIdleTimeout)
-	}
-	if masquerade, ok := hyStream["masquerade"].(map[string]any); ok {
-		outHyStream["masquerade"] = masquerade
 	}
 	newStream["hysteriaSettings"] = outHyStream
 
