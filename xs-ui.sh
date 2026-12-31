@@ -2544,6 +2544,7 @@ iplimit_jail_configured() {
 
 setup_fail2ban_for_lifecycle() {
     local mode="$1" choice
+    migrate_iplimit_filter || return 1
     choice=$(read_fail2ban_preference) || return 1
     if [[ -z "$choice" ]] && iplimit_jail_configured; then
         # Preserve legacy jails, including later overrides to their enabled state.
@@ -2841,6 +2842,21 @@ show_banlog() {
     fail2ban-client status 3x-ipl || echo -e "${yellow}无法获取 jail 状态${plain}"
 }
 
+# An installed filter from before subnet bans only matches a single address.
+migrate_iplimit_filter() {
+    local filter=/etc/fail2ban/filter.d/3x-ipl.conf temp
+    [[ -f "$filter" ]] || return 0
+    grep -Fq 'Disconnecting OLD IP\s*=\s*<ADDR>' "$filter" 2>/dev/null || return 0
+    temp=$(mktemp "${filter}.XXXXXX") || return 1
+    if ! sed '/Disconnecting OLD IP/ s/<ADDR>/<SUBNET>/' "$filter" > "$temp" ||
+        ! mv -f -- "$temp" "$filter"; then
+        rm -f -- "$temp"
+        return 1
+    fi
+    fail2ban-client reload 3x-ipl > /dev/null 2>&1 || true
+    return 0
+}
+
 create_iplimit_jails() {
     # Use default bantime if not passed => 30 minutes
     local bantime="${1:-30}"
@@ -2860,7 +2876,7 @@ EOF
     cat << EOF > /etc/fail2ban/filter.d/3x-ipl.conf || return 1
 [Definition]
 datepattern = ^%%Y/%%m/%%d %%H:%%M:%%S
-failregex   = \[LIMIT_IP\]\s*Email\s*=\s*<F-USER>.+</F-USER>\s*\|\|\s*Disconnecting OLD IP\s*=\s*<ADDR>\s*\|\|\s*Timestamp\s*=\s*\d+
+failregex   = \[LIMIT_IP\]\s*Email\s*=\s*<F-USER>.+</F-USER>\s*\|\|\s*Disconnecting OLD IP\s*=\s*<SUBNET>\s*\|\|\s*Timestamp\s*=\s*\d+
 ignoreregex =
 EOF
 

@@ -31,6 +31,8 @@ IP 数量。由 **Fail2ban** 执行限制，xs-ui 会在你同意后安装并配
 - 封锁覆盖所有 TCP/UDP，**但不包括**你的 SSH 端口和面板端口，因此封锁不会把你
   锁在服务器或面板之外。
 
+- 对于 IPv6，可设置 `XSUI_IPLIMIT_IPV6_PREFIX`（1–128，默认 `128`）来封锁滥用者地址所在的前缀——例如设为 `64` 会在对方轮换地址时封掉其整个 `/64`。IPv4 始终按单个地址封锁。
+
 <Callout type="warn">
   在 Docker 上，Fail2ban 使用 `iptables` 进行封锁，这需要 `NET_ADMIN`（以及
   `NET_RAW`）权能——`docker-compose.yml` 已授予这些权能。若使用裸的

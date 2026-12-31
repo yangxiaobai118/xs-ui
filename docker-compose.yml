@@ -28,6 +28,8 @@ services:
     environment:
       XRAY_VMESS_AEAD_FORCED: "false"
       XSUI_ENABLE_FAIL2BAN: "true"
+      # Aggregate IPv6 IP-limit bans to this prefix (1-128, default 128 = single addresses)
+      # XSUI_IPLIMIT_IPV6_PREFIX: "64"
       # Memory tuning. The panel keeps RAM low via GOGC + periodic release; it no
       # longer sets a soft limit from total host RAM (no benefit, risks GC thrash).
       # XSUI_GOGC: "75"              # lower = less RAM, slightly more CPU; GOGC env overrides

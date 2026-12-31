@@ -137,7 +137,7 @@ setup_fail2ban_iplimit() {
 	}
 	for _, name := range []string{
 		"confirm", "read_fail2ban_preference", "persist_fail2ban_preference",
-		"iplimit_jail_configured", "setup_fail2ban_for_lifecycle", "apply_iplimit_preference",
+		"migrate_iplimit_filter", "iplimit_jail_configured", "setup_fail2ban_for_lifecycle", "apply_iplimit_preference",
 		"iplimit_remove_conflicts", "iplimit_can_uninstall", "remove_iplimit_jail",
 		"install_iplimit", "remove_iplimit",
 	} {
@@ -207,5 +207,77 @@ func TestNativeFail2banStockSSHBackend(t *testing.T) {
 				t.Fatal("stock config or independent jail was rewritten")
 			}
 		})
+	}
+}
+
+// The generated filter has to accept the CIDR lines an aggregated IPv6 ban writes,
+// and the jail generator is the only place both host and Docker get it from.
+func TestFail2banFilterAcceptsIPv6Subnets(t *testing.T) {
+	for _, name := range []string{"xs-ui.sh", "DockerEntrypoint.sh"} {
+		source, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		matched := false
+		for _, line := range strings.Split(string(source), "\n") {
+			if !strings.Contains(line, "failregex") || !strings.Contains(line, "Disconnecting OLD IP") {
+				continue
+			}
+			if strings.Contains(line, "<ADDR>") {
+				t.Errorf("%s: failregex still only matches one address: %s", name, line)
+			}
+			if strings.Contains(line, "<SUBNET>") {
+				matched = true
+			}
+		}
+		if !matched {
+			t.Errorf("%s: failregex does not match a ban subnet", name)
+		}
+	}
+	source, err := os.ReadFile("xs-ui.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(source), "migrate_iplimit_filter()") {
+		t.Error("xs-ui.sh: no migration for an installed filter that predates subnet bans")
+	}
+}
+
+// An installed filter predating subnet bans must be rewritten on update, while
+// the operator's ban duration and the other jail settings stay as they are.
+func TestNativeFail2banMigratesOldFilterToSubnets(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("requires a POSIX shell")
+	}
+	bash, err := exec.LookPath("bash")
+	if err != nil {
+		t.Skip("requires bash")
+	}
+	dir := t.TempDir()
+	driver := setupFail2banScriptFixture(t, dir)
+	writeFail2banFixture(t, dir, "env", "XSUI_ENABLE_FAIL2BAN=true\n")
+	writeFail2banFixture(t, dir, "installed", "")
+	writeFail2banFixture(t, dir, "managed-running", "")
+	writeFail2banFixture(t, dir, "fail2ban/jail.d/3x-ipl.conf", "[3x-ipl]\nenabled=true\nbantime = 47m\n")
+	writeFail2banFixture(t, dir, "fail2ban/filter.d/3x-ipl.conf", "[Definition]\n"+
+		`failregex   = \[LIMIT_IP\]\s*Email\s*=\s*<F-USER>.+</F-USER>\s*\|\|\s*Disconnecting OLD IP\s*=\s*<ADDR>\s*\|\|\s*Timestamp\s*=\s*\d+`+"\nignoreregex =\n")
+
+	cmd := exec.CommandContext(t.Context(), bash, "-c", driver+"\nsetup_update")
+	for _, e := range os.Environ() {
+		if !strings.HasPrefix(e, "XSUI_") && !strings.HasPrefix(e, "NONINTERACTIVE=") && !strings.HasPrefix(e, "TEST_DIR=") {
+			cmd.Env = append(cmd.Env, e)
+		}
+	}
+	cmd.Env = append(cmd.Env, "TEST_DIR="+dir)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("update flow: %v\n%s", err, out)
+	}
+
+	filter := readScriptState(t, dir, "fail2ban/filter.d/3x-ipl.conf")
+	if strings.Contains(filter, "<ADDR>") || !strings.Contains(filter, `<SUBNET>\s*\|\|`) {
+		t.Fatalf("filter was not migrated to subnet bans:\n%s", filter)
+	}
+	if jail := readScriptState(t, dir, "fail2ban/jail.d/3x-ipl.conf"); !strings.Contains(jail, "bantime = 47m") {
+		t.Fatalf("operator's ban duration was lost:\n%s", jail)
 	}
 }

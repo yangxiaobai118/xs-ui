@@ -31,6 +31,7 @@ The default SQLite database path is `/etc/xs-ui/xs-ui.db`. See
 | `XSUI_PORT`               | —       | Override the panel port (1–65535). Takes precedence over the stored setting. |
 | `XSUI_INIT_WEB_BASE_PATH` | `/`     | Initial web base path on **first** launch (e.g. `/panel`).               |
 | `XSUI_ENABLE_FAIL2BAN`    | `true`  | Enable Fail2ban-based IP-limit enforcement.                              |
+| `XSUI_IPLIMIT_IPV6_PREFIX` | `128` | Aggregate IPv6 IP-limit bans to this prefix length (1–128). `128` bans one address; e.g. `64` bans the abuser's whole `/64`. IPv4 is never aggregated. |
 | `XSUI_SKIP_HSTS`          | `false` | Skip the HSTS header — set `true` when TLS is terminated by a reverse proxy. |
 
 ## Node token encryption

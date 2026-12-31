@@ -100,3 +100,15 @@ func TestNormalizeHost_ValidShortHostAccepted(t *testing.T) {
 		t.Fatalf("NormalizeHost(%q) = %q, want %q", in, got, in)
 	}
 }
+
+// An IPv6 zone names a local interface and would make the same address mean a
+// different host on every machine; NormalizeHost must reject it by name.
+func TestNormalizeHostRejectsIPv6Zone(t *testing.T) {
+	for _, in := range []string{"fe80::1%eth0", "[fe80::1%eth0]", "2001:db8::1%25eth0"} {
+		t.Run(in, func(t *testing.T) {
+			if _, err := NormalizeHost(in); err == nil || !strings.Contains(err.Error(), "zone") {
+				t.Fatalf("NormalizeHost(%q) err = %v, want a zone-identifier error", in, err)
+			}
+		})
+	}
+}

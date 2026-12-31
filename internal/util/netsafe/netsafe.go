@@ -131,6 +131,9 @@ func NormalizeHost(addr string) (string, error) {
 	if strings.HasPrefix(addr, "[") && strings.HasSuffix(addr, "]") {
 		addr = addr[1 : len(addr)-1]
 	}
+	if a, err := netip.ParseAddr(addr); err == nil && a.Zone() != "" {
+		return "", fmt.Errorf("IPv6 zone identifiers are not allowed in a host address: %q", addr)
+	}
 	if ip := net.ParseIP(addr); ip != nil {
 		return ip.String(), nil
 	}

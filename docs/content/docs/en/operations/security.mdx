@@ -35,6 +35,8 @@ and check status. Under the hood:
 - Bans cover all TCP/UDP **except** your SSH and panel ports, so a ban can't lock
   you out of the server or panel.
 
+- For IPv6, set `XSUI_IPLIMIT_IPV6_PREFIX` (1–128, default `128`) to ban the prefix an abuser's address sits in — e.g. `64` bans its whole `/64` when an attacker rotates addresses. IPv4 bans stay per address.
+
 <Callout type="warn">
   On Docker, Fail2ban bans with `iptables`, which needs the `NET_ADMIN` (and
   `NET_RAW`) capability — `docker-compose.yml` grants them. With a bare

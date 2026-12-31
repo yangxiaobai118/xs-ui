@@ -6,11 +6,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/netip"
 	"os"
 	"os/exec"
 	"runtime"
 	"sort"
+	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/yangxiaobai118/xs-ui/v3/internal/amneziawgkern"
@@ -694,13 +697,58 @@ func acceptsUnverifiedSources(inbound *model.Inbound) bool {
 	return xnet.HasNetwork(settings.Network.Build(), xnet.Network_UDP)
 }
 
-// writeBanLines emits one line per address; the wording is load-bearing, since
+const defaultIPLimitIPv6Prefix = 128
+
+var ipLimitPrefixWarnOnce sync.Once
+
+// ipLimitIPv6Prefix reads XSUI_IPLIMIT_IPV6_PREFIX: 1-128, 128 keeps each address as it is. Bad values
+// keep the old single-address behaviour and are reported once.
+func ipLimitIPv6Prefix() int {
+	raw := strings.TrimSpace(os.Getenv("XSUI_IPLIMIT_IPV6_PREFIX"))
+	if raw == "" {
+		return defaultIPLimitIPv6Prefix
+	}
+	prefix, err := strconv.Atoi(raw)
+	if err != nil || prefix < 1 || prefix > 128 {
+		ipLimitPrefixWarnOnce.Do(func() {
+			logger.Warningf("[LIMIT_IP] Ignoring XSUI_IPLIMIT_IPV6_PREFIX=%q: want an integer from 1 to 128", raw)
+		})
+		return defaultIPLimitIPv6Prefix
+	}
+	return prefix
+}
+
+// ipLimitBanTarget is the address the jail can ban: the address itself, or the IPv6 prefix it
+// sits in when bans are aggregated. IPv4 and unparsable values stay as they are.
+func ipLimitBanTarget(ip string, prefix int) string {
+	addr, err := netip.ParseAddr(strings.TrimSpace(ip))
+	if err != nil {
+		return ip
+	}
+	addr = addr.WithZone("")
+	if addr.Is4In6() {
+		addr = addr.Unmap()
+	}
+	if !addr.Is6() || prefix >= 128 {
+		return addr.String()
+	}
+	return netip.PrefixFrom(addr, prefix).Masked().String()
+}
+
+// writeBanLines emits one line per ban target; the wording is load-bearing, since
 // xs-ui.sh create_iplimit_jails builds filter.d/3x-ipl.conf failregex from it.
 func writeBanLines(w io.Writer, clientEmail string, actionable []model.ClientIpEntry) error {
 	stamp := time.Now().Format("2006/01/02 15:04:05")
+	prefix := ipLimitIPv6Prefix()
+	seen := make(map[string]struct{}, len(actionable))
 	for _, ipTime := range actionable {
+		target := ipLimitBanTarget(ipTime.IP, prefix)
+		if _, ok := seen[target]; ok {
+			continue
+		}
+		seen[target] = struct{}{}
 		if _, err := fmt.Fprintf(w, "%s [LIMIT_IP] Email = %s || Disconnecting OLD IP = %s || Timestamp = %d\n",
-			stamp, clientEmail, ipTime.IP, ipTime.Timestamp); err != nil {
+			stamp, clientEmail, target, ipTime.Timestamp); err != nil {
 			return err
 		}
 	}
