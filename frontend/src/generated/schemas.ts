@@ -350,6 +350,9 @@ export const SCHEMAS: Record<string, unknown> = {
       "subHappProviderId": {
         "type": "string"
       },
+      "subHappProxyPingMode": {
+        "type": "string"
+      },
       "subHappSubExpire": {
         "type": "boolean"
       },
@@ -802,6 +805,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "subHappPerAppMode",
       "subHappPingType",
       "subHappProviderId",
+      "subHappProxyPingMode",
       "subHappSubExpire",
       "subHappSubExpireButtonLink",
       "subHappSubInfoButtonLink",
@@ -1293,6 +1297,9 @@ export const SCHEMAS: Record<string, unknown> = {
       "subHappProviderId": {
         "type": "string"
       },
+      "subHappProxyPingMode": {
+        "type": "string"
+      },
       "subHappSubExpire": {
         "type": "boolean"
       },
@@ -1755,6 +1762,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "subHappPerAppMode",
       "subHappPingType",
       "subHappProviderId",
+      "subHappProxyPingMode",
       "subHappSubExpire",
       "subHappSubExpireButtonLink",
       "subHappSubInfoButtonLink",

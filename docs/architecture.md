@@ -150,6 +150,7 @@ xs-ui/
 │   │                           #   trigger an Xray restart hook. Independent of panel settings.
 │   ├── xray/                   # Xray-core integration (the proxy engine wrapper)
 │   │   ├── process.go          # Spawn/supervise the Xray child process (~750 lines)
+│   │   ├── leftover_core.go    # Stop the core a killed panel left running before a new one starts
 │   │   ├── api.go              # gRPC client to a running Xray (add/remove user, stats) (~800 lines)
 │   │   ├── hot_diff.go         # ⭐ Compute minimal live changes to avoid full restart (~500 lines)
 │   │   ├── config.go           # Xray config object model

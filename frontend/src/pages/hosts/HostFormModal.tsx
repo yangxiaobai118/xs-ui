@@ -321,11 +321,11 @@ export default function HostFormModal({
       cancelText={t('cancel')}
       destroyOnHidden
       width={isMobile ? '95vw' : 760}
-      styles={{ body: { maxHeight: '70vh', overflowY: 'auto', overflowX: 'hidden' } }}
     >
       {messageContextHolder}
       <FormProvider {...methods}>
         <Form
+          className="compact-form"
           colon={false}
           labelCol={{ sm: { span: 8 } }}
           wrapperCol={{ sm: { span: 14 } }}

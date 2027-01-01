@@ -89,6 +89,15 @@ Clash 格式自动识别默认使用 `(?i)(clash|mihomo|rabbit-hole)` 匹配器�
 
 内置订阅页会公开订阅地址和节点配置，Happ 加密订阅也不例外；请在确定需要提供这些内容时开启。
 
+## 从面板下载订阅
+
+客户端详情弹窗通过面板源下载订阅，而不是由浏览器直接请求订阅 URL：
+`GET /panel/api/clients/subscription/download/:subId?format=standard|json|clash`。
+该接口需要管理员会话（或管理员 API 令牌），使用当前订阅服务器和已配置的订阅 URI/主机渲染，
+返回 `{"success":true,"obj":{"content":"..."}}` 并带 `Cache-Control: no-store`。
+`subEncrypt` 开启时 standard 格式为 base64。浏览器不再直接访问订阅 URL，因此面板运行在 HTTPS 下、
+或订阅地址存在跨域/混合内容限制时也能正常下载。
+
 ## 自定义页面模板
 
 将 `subThemeDir` 指向一个包含自定义信息页模板的文件夹，即可为 HTML 订阅页面定制品牌。每条链接上的客户端备注完全支持模板化 —— 参见[分享链接 → 备注变量](/docs/config/share-links#remark-template-variables)。

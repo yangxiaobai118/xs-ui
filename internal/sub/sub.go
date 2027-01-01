@@ -279,6 +279,7 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 	happCfg.ExcludeApns, _ = s.settingService.GetSubHappExcludeApns()
 	happCfg.ColorProfile, _ = s.settingService.GetSubHappColorProfile()
 	happCfg.PingType, _ = s.settingService.GetSubHappPingType()
+	happCfg.ProxyPingMode, _ = s.settingService.GetSubHappProxyPingMode()
 	happCfg.AutoConnect, _ = s.settingService.GetSubHappAutoConnect()
 	happCfg.AutoConnectType, _ = s.settingService.GetSubHappAutoConnectType()
 	happCfg.PerAppMode, _ = s.settingService.GetSubHappPerAppMode()

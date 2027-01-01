@@ -108,6 +108,43 @@ The Nodes list shows the client-delete protocol reported by the last heartbeat: 
 
 The legacy fallback is retained for the entire 1.1.x line. It is not removed until every enabled node reports `bound-client-delete-v1`; use the Nodes list to find nodes still on the legacy path before upgrading them.
 
+### Pending and quarantined node client deletes
+
+When a permanent client deletion cannot be confirmed on a node right away, the
+master keeps the queued generation in `node_pending_client_deletes` and retries
+it later. Use **Nodes → More → Pending Deletes**, or the read-only
+`POST /panel/api/nodes/pendingDeletes/:id` endpoint with a JSON body
+`{"afterEmail", "limit", "includeSummary"}` (admin session or admin API token),
+to inspect the queue of a directly enrolled node. The call never triggers node
+RPCs or changes the queue; responses are keyset-paginated by client email and
+carry `Cache-Control: no-store`. Each item reports its reason:
+
+- `ordinary`: normal retry waiting for delivery or verification.
+- `receiver_identity_mismatch`: the receiver holds a record with the same email
+  whose identity does not match the queued delete (stored as `identity_mismatch`).
+- `original_identity_unavailable`: the original record identity is gone while
+  the receiver still has a record.
+- `bound_peer_required`: the receiver has to be upgraded before it can verify the
+  delete.
+
+Do not delete and re-enroll the node, and do not edit
+`node_pending_client_deletes` by hand. Let scheduled retries confirm a client
+that is already absent; if the client on the receiver is still the intended
+one, remove it in the receiver's own panel and let the next retry confirm
+absence; if the client should belong on this master, create or attach it on the
+master so the new desired state supersedes the pending ticket.
+
+### Fallbacks on a node
+
+A node takes a fallback from the master only when its dest leads to an inbound
+served on that node or to a public address. A rule the node cannot take is
+refused with the list of refused dests, and the master retries the push without
+only those rules, so the inbound and its other rules keep syncing. A rule that
+points at an inbound that is switched off is kept on the master and sent again
+once that inbound is switched on. Update the master before its nodes: an older
+master holds back the whole inbound while it waits for a node to accept every
+rule.
+
 ## Managed hosts
 
 A **managed host** is an override endpoint attached to an inbound. At

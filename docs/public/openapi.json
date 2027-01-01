@@ -376,6 +376,9 @@
           "subHappProviderId": {
             "type": "string"
           },
+          "subHappProxyPingMode": {
+            "type": "string"
+          },
           "subHappSubExpire": {
             "type": "boolean"
           },
@@ -828,6 +831,7 @@
           "subHappPerAppMode",
           "subHappPingType",
           "subHappProviderId",
+          "subHappProxyPingMode",
           "subHappSubExpire",
           "subHappSubExpireButtonLink",
           "subHappSubInfoButtonLink",
@@ -1319,6 +1323,9 @@
           "subHappProviderId": {
             "type": "string"
           },
+          "subHappProxyPingMode": {
+            "type": "string"
+          },
           "subHappSubExpire": {
             "type": "boolean"
           },
@@ -1781,6 +1788,7 @@
           "subHappPerAppMode",
           "subHappPingType",
           "subHappProviderId",
+          "subHappProxyPingMode",
           "subHappSubExpire",
           "subHappSubExpireButtonLink",
           "subHappSubInfoButtonLink",

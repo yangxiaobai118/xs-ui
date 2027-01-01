@@ -1283,9 +1283,13 @@ func (s *ServerService) UpdateXray(version string) error {
 		if err := s.StopXrayService(); err != nil {
 			logger.Warning("failed to stop xray before update:", err)
 		}
-		_ = os.Remove(target)
 	}
-	if err := os.Rename(staged, target); err != nil {
+	if err := installedCore.replace(func() error {
+		if runtime.GOOS == "windows" {
+			_ = os.Remove(target)
+		}
+		return os.Rename(staged, target)
+	}); err != nil {
 		return err
 	}
 

@@ -115,7 +115,7 @@ const SHARE_ADDR_HOSTNAME_RE =
 
 function inboundPopupContainer(trigger?: HTMLElement): HTMLElement {
   return (
-    trigger?.closest<HTMLElement>('.ant-modal-body') ?? trigger?.parentElement ?? document.body
+    trigger?.closest<HTMLElement>('.ant-modal-container') ?? trigger?.parentElement ?? document.body
   );
 }
 
@@ -1330,6 +1330,7 @@ export default function InboundFormModal({
       >
         <FormProvider {...methods}>
           <Form
+            className="compact-form"
             colon={false}
             labelCol={{ sm: { span: 8 } }}
             wrapperCol={{ sm: { span: 14 } }}

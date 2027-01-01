@@ -443,6 +443,7 @@ export default function OutboundFormModal({
       >
         <FormProvider {...methods}>
           <Form
+            className="compact-form"
             colon={false}
             labelCol={{ md: { span: 8 } }}
             wrapperCol={{ md: { span: 14 } }}

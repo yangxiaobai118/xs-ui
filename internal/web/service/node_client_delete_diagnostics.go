@@ -96,7 +96,7 @@ func classifyNodePendingDeleteReason(recoveryState string) string {
 		return NodePendingDeleteReasonOrdinary
 	case NodePendingDeleteReasonOriginalIdentityUnavailable:
 		return recoveryState
-	case "identity_mismatch":
+	case "identity_mismatch", NodePendingDeleteReasonReceiverIdentityMismatch:
 		return NodePendingDeleteReasonReceiverIdentityMismatch
 	default:
 		return NodePendingDeleteReasonOther
@@ -216,9 +216,9 @@ func queryNodePendingDeletesSummary(tx *gorm.DB, nodeID int) (*NodePendingDelete
 				"COALESCE(SUM(CASE WHEN recovery_state <> '' THEN 1 ELSE 0 END), 0) AS quarantined, " +
 				"COALESCE(SUM(CASE WHEN recovery_state = '' THEN 1 ELSE 0 END), 0) AS ordinary, " +
 				"COALESCE(SUM(CASE WHEN recovery_state = 'original_identity_unavailable' THEN 1 ELSE 0 END), 0) AS original_identity_unavailable, " +
-				"COALESCE(SUM(CASE WHEN recovery_state = 'identity_mismatch' THEN 1 ELSE 0 END), 0) AS receiver_identity_mismatch, " +
+				"COALESCE(SUM(CASE WHEN recovery_state IN ('identity_mismatch', 'receiver_identity_mismatch') THEN 1 ELSE 0 END), 0) AS receiver_identity_mismatch, " +
 				"COALESCE(SUM(CASE WHEN recovery_state = 'bound_peer_required' THEN 1 ELSE 0 END), 0) AS bound_peer_required, " +
-				"COALESCE(SUM(CASE WHEN recovery_state NOT IN ('', 'original_identity_unavailable', 'identity_mismatch', 'bound_peer_required') THEN 1 ELSE 0 END), 0) AS other, " +
+				"COALESCE(SUM(CASE WHEN recovery_state NOT IN ('', 'original_identity_unavailable', 'identity_mismatch', 'receiver_identity_mismatch', 'bound_peer_required') THEN 1 ELSE 0 END), 0) AS other, " +
 				"COALESCE(MIN(CASE WHEN queued_at > 0 THEN queued_at END), 0) AS oldest_queued_at",
 		).
 		Find(&agg).Error

@@ -277,13 +277,13 @@ func (t *Tgbot) acceptBroadcastDraft(actor chatUser, ids []int) {
 	recipients := t.collectBroadcastRecipients()
 	token := t.randomLowerAndNum(12)
 	broadcastMu.Lock()
+	userStateMgr.clear(actor)
 	broadcastComposes[actor] = &broadcastCompose{
 		messageIDs:      ids,
 		inputMessageIDs: ids,
 		token:           token,
 	}
 	broadcastMu.Unlock()
-	userStateMgr.clear(actor)
 	keyboard := tu.InlineKeyboard(tu.InlineKeyboardRow(
 		tu.InlineKeyboardButton(t.I18nBot("tgbot.buttons.broadcastSend")).WithCallbackData("broadcast_confirm "+token),
 		tu.InlineKeyboardButton(t.I18nBot("tgbot.buttons.cancel")).WithCallbackData("broadcast_cancel"),

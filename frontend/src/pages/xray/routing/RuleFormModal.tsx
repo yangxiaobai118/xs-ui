@@ -236,7 +236,12 @@ export default function RuleFormModal({
       onCancel={onClose}
     >
       <FormProvider {...methods}>
-        <Form colon={false} labelCol={{ md: { span: 8 } }} wrapperCol={{ md: { span: 14 } }}>
+        <Form
+          className="compact-form"
+          colon={false}
+          labelCol={{ md: { span: 8 } }}
+          wrapperCol={{ md: { span: 14 } }}
+        >
           <FormField name="enabled" label={t('enable')} valueProp="checked">
             <Switch disabled={isApiRule(rule ?? {})} />
           </FormField>
@@ -289,45 +294,47 @@ export default function RuleFormModal({
               onClick={() => methods.setValue('attrs', [...attrs, ['', ''] as [string, string]])}
             />
           </Form.Item>
-          <Form.Item wrapperCol={{ span: 24 }}>
-            {attrs.map((attr, idx) => (
-              <Space.Compact key={idx} block className="mb-8">
-                <InputAddon>{`${idx + 1}`}</InputAddon>
-                <Input
-                  value={attr[0]}
-                  aria-label={t('pages.nodes.name')}
-                  placeholder={t('pages.nodes.name')}
-                  onChange={(e) => {
-                    const next = attrs.map((a, i) =>
-                      i === idx ? ([e.target.value, a[1]] as [string, string]) : a,
-                    );
-                    methods.setValue('attrs', next);
-                  }}
-                />
-                <Input
-                  value={attr[1]}
-                  aria-label={t('pages.xray.ruleForm.value')}
-                  placeholder={t('pages.xray.ruleForm.value')}
-                  onChange={(e) => {
-                    const next = attrs.map((a, i) =>
-                      i === idx ? ([a[0], e.target.value] as [string, string]) : a,
-                    );
-                    methods.setValue('attrs', next);
-                  }}
-                />
-                <Button
-                  aria-label={t('remove')}
-                  icon={<MinusOutlined aria-hidden />}
-                  onClick={() =>
-                    methods.setValue(
-                      'attrs',
-                      attrs.filter((_, i) => i !== idx),
-                    )
-                  }
-                />
-              </Space.Compact>
-            ))}
-          </Form.Item>
+          {attrs.length > 0 && (
+            <Form.Item wrapperCol={{ span: 24 }}>
+              {attrs.map((attr, idx) => (
+                <Space.Compact key={idx} block className="mb-8">
+                  <InputAddon>{`${idx + 1}`}</InputAddon>
+                  <Input
+                    value={attr[0]}
+                    aria-label={t('pages.nodes.name')}
+                    placeholder={t('pages.nodes.name')}
+                    onChange={(e) => {
+                      const next = attrs.map((a, i) =>
+                        i === idx ? ([e.target.value, a[1]] as [string, string]) : a,
+                      );
+                      methods.setValue('attrs', next);
+                    }}
+                  />
+                  <Input
+                    value={attr[1]}
+                    aria-label={t('pages.xray.ruleForm.value')}
+                    placeholder={t('pages.xray.ruleForm.value')}
+                    onChange={(e) => {
+                      const next = attrs.map((a, i) =>
+                        i === idx ? ([a[0], e.target.value] as [string, string]) : a,
+                      );
+                      methods.setValue('attrs', next);
+                    }}
+                  />
+                  <Button
+                    aria-label={t('remove')}
+                    icon={<MinusOutlined aria-hidden />}
+                    onClick={() =>
+                      methods.setValue(
+                        'attrs',
+                        attrs.filter((_, i) => i !== idx),
+                      )
+                    }
+                  />
+                </Space.Compact>
+              ))}
+            </Form.Item>
+          )}
 
           <FormField name="ip" label="IP" tooltip={t('pages.xray.rules.useComma')}>
             <GeoTokenInput kind="ip" placeholder="0.0.0.0/8, fc00::/7, geoip:ir" />

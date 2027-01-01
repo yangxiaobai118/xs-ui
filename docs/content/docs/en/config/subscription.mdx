@@ -197,6 +197,19 @@ consider the subscription expired one second early. Apps format it in their own
 timezone; matching the panel timezone is needed to display the same month-end
 date. Cached subscription information changes only after the app refreshes it.
 
+## Download from the panel
+
+The client details dialog downloads a subscription through the panel origin
+instead of fetching the subscription URL from the browser:
+`GET /panel/api/clients/subscription/download/:subId?format=standard|json|clash`.
+The endpoint requires an admin session (or an admin API token), renders with the
+active subscription server and the configured subscription URI/host, and returns
+`{"success":true,"obj":{"content":"..."}}` with `Cache-Control: no-store`. The
+standard format is base64 when `subEncrypt` is enabled. Because the browser no
+longer fetches the subscription URL directly, downloads still work when the panel
+is behind HTTPS or the subscription endpoint is cross-origin or mixed-content
+blocked.
+
 ## Custom page templates
 
 Point `subThemeDir` at a folder containing a custom info-page template to brand

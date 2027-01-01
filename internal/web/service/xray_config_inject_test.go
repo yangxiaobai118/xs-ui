@@ -35,8 +35,20 @@ func TestMain(m *testing.M) {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
+	// AutoSnapshot writes beside the configured DB folder; keep it out of the source tree.
+	dbDirCleanup := func() {}
+	if os.Getenv("XSUI_DB_FOLDER") == "" {
+		dir, err := os.MkdirTemp("", "xs-ui-service-test-*")
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		_ = os.Setenv("XSUI_DB_FOLDER", dir)
+		dbDirCleanup = func() { _ = os.RemoveAll(dir) }
+	}
 	code := m.Run()
 	cleanup()
+	dbDirCleanup()
 	os.Exit(code)
 }
 

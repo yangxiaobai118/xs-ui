@@ -112,6 +112,7 @@ type Process struct {
 // NewProcess creates a new Xray process and sets up cleanup on garbage collection.
 func NewProcess(xrayConfig *Config) *Process {
 	p := &Process{newProcess(xrayConfig)}
+	p.managed = true
 	runtime.SetFinalizer(p, stopProcess)
 	return p
 }
@@ -138,6 +139,7 @@ type process struct {
 	done         chan struct{}
 	pid          int
 	processState *os.ProcessState
+	managed      bool
 
 	version string
 	apiPort int
@@ -1035,6 +1037,9 @@ func (p *process) StartFenced(fence func(launch func() error) error) (err error)
 		cmd.Stdout = p.logWriter
 		cmd.Stderr = p.logWriter
 		return p.startCommand(cmd)
+	}
+	if p.managed {
+		stopLeftoverCores()
 	}
 	if fence == nil {
 		err = launch()
