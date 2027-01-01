@@ -702,3 +702,71 @@ func TestParseLinkRejectsDeeplyNestedJSON(t *testing.T) {
 		t.Fatalf("a real download stream with a finalmask was refused: %v", err)
 	}
 }
+
+// The URI scheme lets the port itself be a hop list, which url.Parse refuses as a port.
+func TestParseHysteria2_MultiPortAuthority(t *testing.T) {
+	cases := []struct {
+		name      string
+		link      string
+		wantHost  string
+		wantPort  int
+		wantPorts string
+	}{
+		{"port and range", "hysteria2://letmein@example.com:123,5000-6000/?insecure=1&sni=real.example.com#n", "example.com", 123, "123,5000-6000"},
+		{"range only, no slash", "hy2://letmein@example.com:5000-6000?sni=real.example.com#n", "example.com", 5000, "5000-6000"},
+		{"reversed range", "hy2://letmein@example.com:6000-5000/#n", "example.com", 5000, "5000-6000"},
+		{"IPv6 host", "hy2://letmein@[2001:db8::1]:5000-6000/#n", "2001:db8::1", 5000, "5000-6000"},
+		{"mport names the hop ports", "hy2://letmein@example.com:123,5000-6000/?mport=7000-8000#n", "example.com", 123, "7000-8000"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			res, err := ParseLink(c.link)
+			if err != nil {
+				t.Fatalf("parse hysteria2: %v", err)
+			}
+			settings, _ := res.Outbound["settings"].(map[string]any)
+			if settings["address"] != c.wantHost || settings["port"] != c.wantPort {
+				t.Errorf("server = %v:%v, want %s:%d", settings["address"], settings["port"], c.wantHost, c.wantPort)
+			}
+			if ports, _ := hopPorts(t, res); ports != c.wantPorts {
+				t.Errorf("hop ports = %q, want %q", ports, c.wantPorts)
+			}
+			stream, _ := res.Outbound["streamSettings"].(map[string]any)
+			hy, _ := stream["hysteriaSettings"].(map[string]any)
+			if hy["auth"] != "letmein" {
+				t.Errorf("auth = %v, want letmein", hy["auth"])
+			}
+		})
+	}
+}
+
+// A typo in the list must fail the import, not become a node that hops over other ports.
+func TestParseHysteria2_RefusesBadMultiPort(t *testing.T) {
+	for _, ports := range []string{"123,", "-6000", "5000-", "0-10", "10-0", "5000-70000", "123,abc", "1-2-3", "+1-5"} {
+		t.Run(ports, func(t *testing.T) {
+			if res, err := ParseLink("hy2://letmein@example.com:" + ports + "/?sni=example.com#n"); err == nil {
+				t.Fatalf("parsed as %v, want an error", res.Outbound)
+			}
+		})
+	}
+}
+
+// Lists spell xray-core's transport names its own way; the panel stores one name per transport.
+func TestParseLinkCanonicalTransportAliases(t *testing.T) {
+	cases := []struct{ link, want string }{
+		{"vless://uid@example.com:443?type=raw&security=none#n", "tcp"},
+		{"vless://uid@example.com:443?type=splithttp&security=none#n", "xhttp"},
+		{"trojan://pw@example.com:443?type=websocket#n", "ws"},
+		{"trojan://pw@example.com:443?type=mKCP#n", "kcp"},
+	}
+	for _, c := range cases {
+		res, err := ParseLink(c.link)
+		if err != nil {
+			t.Fatalf("%s: %v", c.link, err)
+		}
+		stream, _ := res.Outbound["streamSettings"].(map[string]any)
+		if stream["network"] != c.want {
+			t.Errorf("%s: network = %v, want %s", c.link, stream["network"], c.want)
+		}
+	}
+}

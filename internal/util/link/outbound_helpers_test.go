@@ -483,3 +483,38 @@ func TestParse_RemarkDecodedOnce(t *testing.T) {
 		}
 	}
 }
+
+// Many lists write the base64 keys unescaped; v2rayN and v2rayNG read "+" in a query as a plus.
+func TestParseWireguard_UnescapedKeys(t *testing.T) {
+	const secret = "aA+/bB/cC+dDeEfFgGhHiIjJkKlLmMnNoOpPqQrRsS0="
+	const public = "bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo="
+	const psk = "pP+/qQ/rR+sStTuUvVwWxXyYzZ0123456789abcdef0="
+	for name, link := range map[string]string{
+		"raw":            "wireguard://" + secret + "@203.0.113.7:51820?publickey=" + public + "&presharedkey=" + psk + "&address=172.16.0.2/32#a/b@c",
+		"escaped":        "wireguard://" + url.QueryEscape(secret) + "@203.0.113.7:51820?publickey=" + url.QueryEscape(public) + "&presharedkey=" + url.QueryEscape(psk) + "&address=172.16.0.2%2F32#a%2Fb%40c",
+		"slash and path": "wg://" + secret + "@203.0.113.7:51820/?public_key=" + public + "&psk=" + psk + "&address=172.16.0.2/32#a/b@c",
+	} {
+		t.Run(name, func(t *testing.T) {
+			res, err := ParseLink(link)
+			if err != nil {
+				t.Fatalf("ParseLink: %v", err)
+			}
+			settings := res.Outbound["settings"].(map[string]any)
+			peer := settings["peers"].([]any)[0].(map[string]any)
+			if settings["secretKey"] != secret || peer["publicKey"] != public || peer["preSharedKey"] != psk {
+				t.Errorf("keys = %v, %v, %v", settings["secretKey"], peer["publicKey"], peer["preSharedKey"])
+			}
+			if peer["endpoint"] != "203.0.113.7:51820" || res.Outbound["tag"] != "a/b@c" {
+				t.Errorf("endpoint, tag = %v, %v", peer["endpoint"], res.Outbound["tag"])
+			}
+		})
+	}
+}
+
+func TestBareIPs(t *testing.T) {
+	got := BareIPs("1.1.1.1, 2606:4700:4700::1111, example.com, fe80::1%eth0")
+	want := []string{"1.1.1.1", "2606:4700:4700::1111"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("BareIPs = %v, want %v", got, want)
+	}
+}

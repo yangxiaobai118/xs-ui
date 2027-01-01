@@ -902,20 +902,30 @@ func (p *process) refreshAPIPort() {
 const xrayCheckTimeout = 30 * time.Second
 
 // CheckConfig runs the core at binaryPath in test mode against cfg. Updates call it first,
-// so a core that rejects cfg never replaces the running one.
+// so a core that rejects cfg never replaces the running one. Its diagnostics stay local.
 func CheckConfig(binaryPath string, cfg *Config) error {
+	ctx, cancel := context.WithTimeout(context.Background(), xrayCheckTimeout)
+	defer cancel()
+	out, err := runConfigTest(ctx, binaryPath, cfg)
+	if err != nil {
+		return fmt.Errorf("%w: %s", err, bytes.TrimSpace(out))
+	}
+	return nil
+}
+
+func runConfigTest(ctx context.Context, binaryPath string, cfg *Config) ([]byte, error) {
 	// The test run builds every outbound. A kernel-TUN WireGuard one would add a second wg
 	// device and IPv6 policy rules to the host, and the run exits without removing the rules.
 	checked := *cfg
 	checked.OutboundConfigs, _ = ForceUserspaceWireGuardTun(cfg.OutboundConfigs)
 	data, err := json.Marshal(&checked)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	// CreateTemp creates the file as 0600; the config holds client credentials.
 	file, err := os.CreateTemp(filepath.Dir(binaryPath), ".config-check-*.json")
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer os.Remove(file.Name())
 	_, err = file.Write(data)
@@ -923,20 +933,44 @@ func CheckConfig(binaryPath string, cfg *Config) error {
 		err = closeErr
 	}
 	if err != nil {
-		return err
+		return nil, err
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), xrayCheckTimeout)
-	defer cancel()
 	out, err := exec.CommandContext(ctx, binaryPath, "run", "-test", "-c", file.Name()).CombinedOutput()
-	if err != nil {
-		return fmt.Errorf("%w: %s", err, bytes.TrimSpace(out))
+	return out, err
+}
+
+// PreflightConfig runs the installed core's config test without retaining
+// process diagnostics, which can include configuration or credential details.
+func PreflightConfig(cfg *Config) error {
+	return preflightConfig(GetBinaryPath(), cfg, xrayCheckTimeout)
+}
+
+// preflightConfig bounds the shared engine and classifies its failure: the status page
+// names how the test ended, and the cause stays reachable through Unwrap.
+func preflightConfig(binaryPath string, cfg *Config, timeout time.Duration) error {
+	if err := executableRegular(binaryPath); err != nil {
+		return &ConfigTestFailure{Category: ConfigTestExecutable, err: err}
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	if _, err := runConfigTest(ctx, binaryPath, cfg); err != nil {
+		return &ConfigTestFailure{Category: categorizeConfigTest(err), err: err}
 	}
 	return nil
 }
 
-// PreflightConfig runs the installed core's config test.
-func PreflightConfig(cfg *Config) error {
-	return CheckConfig(GetBinaryPath(), cfg)
+func executableRegular(binaryPath string) error {
+	if binaryPath == "" {
+		return os.ErrNotExist
+	}
+	info, err := os.Stat(binaryPath)
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() {
+		return fmt.Errorf("xray binary %q is not a regular file", binaryPath)
+	}
+	return nil
 }
 
 // refreshVersion updates the version string by running the Xray binary with -version.

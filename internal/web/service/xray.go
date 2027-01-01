@@ -1529,9 +1529,37 @@ func stripDisabledRules(routerCfg json_util.RawMessage) json_util.RawMessage {
 	return out
 }
 
+func (s *XrayService) lockTraffic(ctx context.Context) error {
+	if ctx == nil || ctx.Done() == nil {
+		s.trafficMu.Lock()
+		return nil
+	}
+	ticker := time.NewTicker(time.Millisecond)
+	defer ticker.Stop()
+	for !s.trafficMu.TryLock() {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-ticker.C:
+		}
+	}
+	return nil
+}
+
 // GetXrayTraffic fetches the current traffic statistics from the running Xray process.
 func (s *XrayService) GetXrayTraffic() ([]*xray.Traffic, []*xray.ClientTraffic, error) {
-	s.trafficMu.Lock()
+	return s.getXrayTraffic(context.Background())
+}
+
+// GetXrayTrafficContext is GetXrayTraffic with its wait for the collector bounded by ctx.
+func (s *XrayService) GetXrayTrafficContext(ctx context.Context) ([]*xray.Traffic, []*xray.ClientTraffic, error) {
+	return s.getXrayTraffic(ctx)
+}
+
+func (s *XrayService) getXrayTraffic(ctx context.Context) ([]*xray.Traffic, []*xray.ClientTraffic, error) {
+	if err := s.lockTraffic(ctx); err != nil {
+		return nil, nil, err
+	}
 	defer s.trafficMu.Unlock()
 
 	process := currentXrayProcess()
@@ -1767,14 +1795,14 @@ func (s *XrayService) RestartXray(isForce bool) error {
 		return ErrXrayCandidateDeferred
 	}
 	preflight := func() error {
-		if xray.PreflightConfig(xrayConfig) == nil {
-			return nil
+		if err := xray.PreflightConfig(xrayConfig); err != nil {
+			reason := "config refused: " + err.Error()
+			xrayState.setMismatchCause(reason)
+			xrayState.rejectCandidate(xrayConfig, generation, false, false, xrayNow())
+			event.Event, event.Reason = "config_rejected", "core_config_test"
+			return errors.New(reason)
 		}
-		const reason = "config refused: Xray rejected the candidate during its config test"
-		xrayState.setMismatchCause(reason)
-		xrayState.rejectCandidate(xrayConfig, generation, false, false, xrayNow())
-		event.Event, event.Reason = "config_rejected", "core_config_test"
-		return errors.New(reason)
+		return nil
 	}
 	if wasRunning {
 		configUnchanged := process.GetConfig().Equals(xrayConfig)
@@ -1822,6 +1850,7 @@ func (s *XrayService) RestartXray(isForce bool) error {
 		}
 		invalidateTuicRelayReadiness(process.GetConfig())
 		invalidateTuicRelayReadiness(xrayConfig)
+		collectOutgoingTraffic(process)
 		_ = process.Stop()
 		panelOpenVPN.Apply(nil)
 	} else {
@@ -2146,6 +2175,28 @@ func addOutboundReconciling(api *xray.XrayAPI, outbound []byte) error {
 	return api.AddOutbound(outbound)
 }
 
+// outgoingTrafficTimeout bounds how long a core that stopped answering can delay its own stop.
+const outgoingTrafficTimeout = 2 * time.Second
+
+var outgoingTrafficCollector func(context.Context) error
+
+// SetOutgoingTrafficCollector registers what reads a serving core's last counters before it stops.
+// It runs under the lifecycle lock, so it must not take that lock or write to the database.
+func SetOutgoingTrafficCollector(collect func(context.Context) error) {
+	outgoingTrafficCollector = collect
+}
+
+func collectOutgoingTraffic(process *xray.Process) {
+	if outgoingTrafficCollector == nil || process == nil || process != currentXrayProcess() || !process.IsRunning() {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), outgoingTrafficTimeout)
+	defer cancel()
+	if err := outgoingTrafficCollector(ctx); err != nil {
+		logger.Warning("read the final Xray traffic before stopping the core failed, usage since the last poll is lost:", err)
+	}
+}
+
 // StopXray stops the running Xray process.
 func (s *XrayService) StopXray() error {
 	lock.Lock()
@@ -2154,6 +2205,7 @@ func (s *XrayService) StopXray() error {
 	logger.Debug("Attempting to stop Xray...")
 	process := currentXrayProcess()
 	if process != nil && process.IsRunning() {
+		collectOutgoingTraffic(process)
 		err := process.Stop()
 		panelOpenVPN.Apply(nil)
 		return err

@@ -436,3 +436,8 @@ body.is-col-resizing * {
   cursor: col-resize !important;
   user-select: none !important;
 }
+
+/* The name columns are sized against the table's own width (cqw). */
+.clients-table {
+  container-type: inline-size;
+}

@@ -76,8 +76,8 @@ func (s *XrayService) restoreAdditiveXrayConfig(candidate *xrayRecoveryCandidate
 	if !retained {
 		return nil, nil
 	}
-	if xray.PreflightConfig(prior) != nil {
-		return nil, errors.New("Xray refused the recovery config")
+	if err := xray.PreflightConfig(prior); err != nil {
+		return nil, fmt.Errorf("Xray refused the recovery config: %w", err)
 	}
 
 	restored := xray.NewProcess(prior)

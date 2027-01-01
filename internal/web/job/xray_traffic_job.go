@@ -2,6 +2,7 @@ package job
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"time"
 
@@ -23,6 +24,8 @@ type XrayTrafficJob struct {
 	outboundService outbound.OutboundService
 	runMu           sync.Mutex
 	pending         *xrayTrafficSample
+	outgoingMu      sync.Mutex
+	outgoing        []*xrayTrafficSample
 	externalInform  externalTrafficInform
 }
 
@@ -88,12 +91,74 @@ func (j *XrayTrafficJob) pollTraffic(collect func() ([]*xray.Traffic, []*xray.Cl
 	return sample, needRestart, clientsDisabled
 }
 
+// CollectOutgoingCore queues the last counters of a core about to stop; the next poll commits them.
+// The caller holds the Xray lifecycle lock, which a poll takes while it holds runMu.
+func (j *XrayTrafficJob) CollectOutgoingCore(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	traffics, clients, err := j.xrayService.GetXrayTrafficContext(ctx)
+	if err != nil {
+		return err
+	}
+	j.outgoingMu.Lock()
+	defer j.outgoingMu.Unlock()
+	j.outgoing = append(j.outgoing, &xrayTrafficSample{id: uuid.NewString(), traffics: traffics, clients: clients})
+	return nil
+}
+
+func (j *XrayTrafficJob) hasOutgoing() bool {
+	j.outgoingMu.Lock()
+	defer j.outgoingMu.Unlock()
+	return len(j.outgoing) > 0
+}
+
+func (j *XrayTrafficJob) takeOutgoing() *xrayTrafficSample {
+	j.outgoingMu.Lock()
+	defer j.outgoingMu.Unlock()
+	if len(j.outgoing) == 0 {
+		return nil
+	}
+	sample := j.outgoing[0]
+	j.outgoing = j.outgoing[1:]
+	return sample
+}
+
+// FlushStoppedTraffic commits and reports what is left when no poll will follow.
+func (j *XrayTrafficJob) FlushStoppedTraffic() error {
+	j.runMu.Lock()
+	defer j.runMu.Unlock()
+	for {
+		if j.pending == nil {
+			j.pending = j.takeOutgoing()
+		}
+		if j.pending == nil {
+			return nil
+		}
+		sample, needRestart, clientsDisabled := j.pollTraffic(func() ([]*xray.Traffic, []*xray.ClientTraffic, error) {
+			return nil, nil, errors.New("xray is stopping")
+		})
+		if sample == nil {
+			return nil
+		}
+		if needRestart || clientsDisabled {
+			j.xrayService.SetToNeedRestart()
+		}
+		if batch, uri := j.externalInform.collect(time.Now(), sample.traffics, sample.clients); batch != nil {
+			j.externalInform.deliver(batch, uri)
+		}
+	}
+}
+
 // Run collects traffic statistics from Xray, updates the database, and pushes
 // real-time updates over WebSocket using compact delta payloads — no REST
 // fallback, scales to 10k–20k+ clients per inbound.
 func (j *XrayTrafficJob) Run() {
 	j.runMu.Lock()
 	defer j.runMu.Unlock()
+	if j.pending == nil {
+		j.pending = j.takeOutgoing()
+	}
 	if j.pending == nil && !j.xrayService.IsXrayRunning() {
 		common.GoRecover("deliver-remote-depletion", func() { service.DeliverRemoteDepletions(context.Background()) })
 		return

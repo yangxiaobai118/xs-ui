@@ -65,6 +65,10 @@ var startTime = time.Now()
 // A scheduler reload must retain the unacknowledged sample and its collector baselines.
 var xrayTrafficJob = job.NewXrayTrafficJob()
 
+func init() {
+	service.SetOutgoingTrafficCollector(xrayTrafficJob.CollectOutgoingCore)
+}
+
 // cronPanicLogger adapts the package logger to cron's Printf-style logger so a
 // panicking scheduled job is recovered and logged instead of crashing the panel.
 type cronPanicLogger struct{}
@@ -893,6 +897,10 @@ func (s *Server) stop(stopXray bool, stopTgBot bool) error {
 	}
 	if stopXray {
 		if err := s.xrayService.StopXray(); err != nil && !errors.Is(err, service.ErrXrayNotRunning) {
+			err2 = common.Combine(err2, err)
+		}
+		if err := xrayTrafficJob.FlushStoppedTraffic(); err != nil {
+			logger.Warning("persist final Xray traffic on shutdown failed:", err)
 			err2 = common.Combine(err2, err)
 		}
 	}

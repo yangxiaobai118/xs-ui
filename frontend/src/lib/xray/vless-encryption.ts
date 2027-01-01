@@ -27,3 +27,28 @@ export function vlessEncryptionAuthKind(encryption: string): VlessAuthKind | nul
   if (mode === 'xorpub' || mode === 'random') return `${keyType}_${mode}`;
   return keyType;
 }
+
+export type VlessRttMode = '0rtt' | '1rtt';
+
+export const VLESS_RTT_LABEL_KEYS: Record<VlessRttMode, string> = {
+  '0rtt': 'pages.inbounds.vlessRtt0',
+  '1rtt': 'pages.inbounds.vlessRtt1',
+};
+
+export function vlessEncryptionRttMode(encryption: string): VlessRttMode | null {
+  if (!encryption || encryption === 'none') return null;
+  const parts = encryption.split('.');
+  const rtt = parts[2];
+  if (rtt === '0rtt' || rtt === '1rtt') return rtt;
+  return null;
+}
+
+export function setVlessEncryptionRttMode(encryption: string, mode: VlessRttMode): string {
+  if (!encryption || encryption === 'none') return encryption;
+  const parts = encryption.split('.');
+  if (parts.length < 4) return encryption;
+  if (parts[2] !== '0rtt' && parts[2] !== '1rtt') return encryption;
+  if (parts[2] === mode) return encryption;
+  parts[2] = mode;
+  return parts.join('.');
+}

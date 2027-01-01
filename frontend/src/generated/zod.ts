@@ -1868,3 +1868,8 @@ export const WireguardDeviceSchema = z.object({
 });
 export type WireguardDevice = z.infer<typeof WireguardDeviceSchema>;
 
+export const subscriptionPayloadSchema = z.object({
+  content: z.string(),
+});
+export type subscriptionPayload = z.infer<typeof subscriptionPayloadSchema>;
+

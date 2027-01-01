@@ -67,6 +67,11 @@ func validateClientSubID(subID string) error {
 	return nil
 }
 
+// SubIDValid reports whether subID can name one subscription in a panel API path.
+func SubIDValid(subID string) bool {
+	return subID != "" && !hasForbiddenClientChar(subID)
+}
+
 // Rejected rather than coerced: an unknown cycle would leave the operator with
 // a field that reads as configured while no job ever selects the client.
 func validateClientTrafficReset(period string, day int) error {

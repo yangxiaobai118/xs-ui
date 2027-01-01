@@ -1,5 +1,6 @@
+import { useEffect } from 'react';
 import { act, fireEvent, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useNavigate } from 'react-router';
 import { afterEach, expect, test, vi } from 'vitest';
 
 import AppSidebar from '@/layouts/AppSidebar';
@@ -14,14 +15,27 @@ afterEach(() => {
 });
 
 // rc-menu registers its items in a microtask after render; settle it inside act().
-async function renderSidebar() {
+async function renderSidebar(initialEntries: string[] = ['/']) {
+  let navFn: ReturnType<typeof useNavigate> | undefined;
+  function NavProbe() {
+    const navigate = useNavigate();
+    useEffect(() => {
+      navFn = navigate;
+    }, [navigate]);
+    return null;
+  }
   const view = renderWithProviders(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={initialEntries}>
+      <NavProbe />
       <AppSidebar />
     </MemoryRouter>,
   );
   await act(async () => {});
-  return view;
+  return { ...view, navigateTo: (to: string) => navFn!(to) };
+}
+
+function submenuTitle(root: ParentNode, key: string) {
+  return root.querySelector(`.sider-nav .ant-menu-submenu-title[data-menu-id$="-${key}"]`);
 }
 
 test('keeps the sidebar expanded after pinning it from the header and restores the choice', async () => {
@@ -73,4 +87,34 @@ test('labels the palette shortcut with the modifier the platform actually uses',
   const view = await renderSidebar();
   const chip = view.container.querySelector('.sidebar-command-kbd');
   expect(chip?.textContent).toBe('CtrlK');
+});
+
+test('collapses the xray submenu when navigating to sibling XrayPage routes', async () => {
+  localStorage.setItem('sidebar-pinned', 'true');
+  const view = await renderSidebar(['/xray#basic']);
+  const xrayTitle = submenuTitle(view.container, '/xray')!;
+  expect(xrayTitle.getAttribute('aria-expanded')).toBe('true');
+
+  await act(async () => {
+    view.navigateTo('/outbound');
+  });
+  await act(async () => {});
+  expect(xrayTitle.getAttribute('aria-expanded')).toBe('false');
+});
+
+test('collapses a manually expanded submenu when navigating between non-submenu routes', async () => {
+  localStorage.setItem('sidebar-pinned', 'true');
+  const view = await renderSidebar(['/outbound']);
+  const xrayTitle = submenuTitle(view.container, '/xray')!;
+  expect(xrayTitle.getAttribute('aria-expanded')).toBe('false');
+
+  fireEvent.click(xrayTitle);
+  await act(async () => {});
+  expect(xrayTitle.getAttribute('aria-expanded')).toBe('true');
+
+  await act(async () => {
+    view.navigateTo('/routing');
+  });
+  await act(async () => {});
+  expect(xrayTitle.getAttribute('aria-expanded')).toBe('false');
 });

@@ -96,7 +96,11 @@ import { ClientInboundChips, ClientRowActions } from './RowCells';
 import ClientColumnPicker from './ClientColumnPicker';
 import { clientColumnOptions, hideClientColumns, useHiddenClientColumns } from './columnVisibility';
 import ResizableHeaderCell from './ResizableHeaderCell';
-import { CLIENT_COLUMN_SIZING, useClientColumnWidths } from './useColumnWidths';
+import {
+  CLIENT_COLUMN_SIZING,
+  layOutClientColumns,
+  useClientColumnWidths,
+} from './useColumnWidths';
 import type { ClientColumnKey } from './useColumnWidths';
 import { emptyFilters, activeFilterCount } from './filters';
 import type { ClientFilters } from './filters';
@@ -1094,11 +1098,10 @@ export default function ClientsPage() {
   };
 
   const {
+    customWidths,
     hasCustomWidths,
     widthFor,
-    previewColumnWidth,
     commitColumnWidth,
-    discardColumnPreview,
     resetColumnWidth,
     resetAllWidths,
   } = useClientColumnWidths();
@@ -1108,12 +1111,10 @@ export default function ClientsPage() {
         columnKey: key,
         resizeLabel: t('pages.clients.resizeColumn', { column: label }),
         minWidth: CLIENT_COLUMN_SIZING[key].minWidth,
-        onResize: (width: number) => previewColumnWidth(key, width),
         onResizeEnd: (width: number) => commitColumnWidth(key, width),
-        onResizeCancel: discardColumnPreview,
         onResetWidth: () => resetColumnWidth(key),
       }) as HTMLAttributes<HTMLElement>,
-    [t, previewColumnWidth, commitColumnWidth, discardColumnPreview, resetColumnWidth],
+    [t, commitColumnWidth, resetColumnWidth],
   );
   const tableComponents = useMemo(() => ({ header: { cell: ResizableHeaderCell } }), []);
 
@@ -1323,24 +1324,12 @@ export default function ClientsPage() {
   const [hiddenColumns, setHiddenColumns] = useHiddenClientColumns();
 
   const columnOptions = useMemo(() => clientColumnOptions(baseColumns), [baseColumns]);
-  const columns = useMemo(
-    () => hideClientColumns(baseColumns, hiddenColumns),
-    [baseColumns, hiddenColumns],
+  // An explicit scroll.x keeps AntD from emitting width:auto, which disables
+  // CSS table-layout:fixed and inflates every column proportionally.
+  const { columns, tableWidth } = useMemo(
+    () => layOutClientColumns(hideClientColumns(baseColumns, hiddenColumns), customWidths),
+    [baseColumns, hiddenColumns, customWidths],
   );
-  // Explicit numeric scroll.x prevents AntD from emitting width:auto (which
-  // disables CSS table-layout:fixed and inflates every column proportionally).
-  const tableScrollX = useMemo(() => {
-    let totalWidth = 32;
-    for (const col of columns) {
-      if (col.hidden) continue;
-      if (typeof col.width === 'number') {
-        totalWidth += col.width;
-      } else if (col.key === 'email') {
-        totalWidth += CLIENT_COLUMN_SIZING.email.minWidth;
-      }
-    }
-    return totalWidth;
-  }, [columns]);
 
   const rowClassName = useCallback(
     (record: ClientRecord) => {
@@ -1823,6 +1812,7 @@ export default function ClientsPage() {
                       {!isMobile ? (
                         <Table<ClientRecord>
                           columns={columns}
+                          className="clients-table"
                           components={tableComponents}
                           dataSource={sortedClients}
                           loading={transitioning}
@@ -1833,7 +1823,7 @@ export default function ClientsPage() {
                           pagination={tablePagination}
                           size="small"
                           tableLayout="fixed"
-                          scroll={{ x: tableScrollX }}
+                          scroll={{ x: tableWidth }}
                           onChange={onTableChange}
                           locale={{
                             emptyText: (

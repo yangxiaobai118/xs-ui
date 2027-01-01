@@ -1730,3 +1730,7 @@ export interface WireguardDevice {
   publicKey: string;
 }
 
+export interface subscriptionPayload {
+  content: string;
+}
+
