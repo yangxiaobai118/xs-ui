@@ -65,6 +65,22 @@ func (a *InboundController) broadcastInboundsUpdate(userId int) {
 	websocket.BroadcastInbounds(inbounds)
 }
 
+// writeInboundConfigFailure tells a node master why its push failed: the
+// allowlisted reason, plus the fallback dests the node did not take.
+func writeInboundConfigFailure(c *gin.Context, fromNode bool, err error) {
+	if !fromNode {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	reason := wirecodec.InboundConfigReason(err)
+	refused, named := errors.AsType[wirecodec.RefusedFallbacks](err)
+	var obj any
+	if named {
+		obj = []string(refused)
+	}
+	c.JSON(http.StatusOK, gin.H{"success": false, "msg": reason.Error(), "obj": obj, "code": reason})
+}
+
 // inboundServiceFor tells the service whether this request is a master's
 // node-sync push, so the node stores the row instead of re-judging it.
 func (a *InboundController) inboundServiceFor(c *gin.Context) *service.InboundService {
@@ -340,9 +356,10 @@ func (a *InboundController) addInbound(c *gin.Context) {
 		inbound.NodeID = nil
 	}
 
-	inbound, needRestart, err := a.inboundServiceFor(c).AddInboundContext(c.Request.Context(), inbound)
+	svc := a.inboundServiceFor(c)
+	inbound, needRestart, err := svc.AddInboundContext(c.Request.Context(), inbound)
 	if err != nil {
-		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		writeInboundConfigFailure(c, svc.FromNodeSync, err)
 		return
 	}
 	jsonMsgObj(c, I18nWeb(c, "pages.inbounds.toasts.inboundCreateSuccess"), inbound, nil)
@@ -420,9 +437,10 @@ func (a *InboundController) updateInbound(c *gin.Context) {
 	if inbound.NodeID != nil && *inbound.NodeID == 0 {
 		inbound.NodeID = nil
 	}
-	inbound, needRestart, err := a.inboundServiceFor(c).UpdateInboundContext(c.Request.Context(), inbound)
+	svc := a.inboundServiceFor(c)
+	inbound, needRestart, err := svc.UpdateInboundContext(c.Request.Context(), inbound)
 	if err != nil {
-		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		writeInboundConfigFailure(c, svc.FromNodeSync, err)
 		return
 	}
 	jsonMsgObj(c, I18nWeb(c, "pages.inbounds.toasts.inboundUpdateSuccess"), inbound, nil)

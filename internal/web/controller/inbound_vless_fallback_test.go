@@ -78,6 +78,7 @@ func TestVlessFallbackHTTPAndImportValidation(t *testing.T) {
 					var result struct {
 						Success bool   `json:"success"`
 						Msg     string `json:"msg"`
+						Code    string `json:"code"`
 					}
 					if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
 						t.Fatal(err)
@@ -90,7 +91,12 @@ func TestVlessFallbackHTTPAndImportValidation(t *testing.T) {
 						t.Fatal(err)
 					}
 					if invalid {
-						if !strings.Contains(strings.ToLower(result.Msg), "fallback") {
+						if scope == model.ApiScopeNodeSync {
+							// A node master receives an allowlisted reason code, not the node's detail.
+							if result.Code == "" {
+								t.Fatalf("missing error code: %s", response.Body)
+							}
+						} else if !strings.Contains(strings.ToLower(result.Msg), "fallback") {
 							t.Fatalf("missing error: %s", response.Body)
 						}
 						if route == "update" {

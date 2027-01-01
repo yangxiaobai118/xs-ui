@@ -130,15 +130,19 @@ func validateHostReaches(db *gorm.DB, inbound, stored *model.Inbound) error {
 			return err
 		}
 	}
+	// A master leaves out the rules it is told of, and sends the rest.
+	var fallbacks []string
 	for _, r := range reaches {
-		if slices.Contains(allowed, r) {
-			continue
+		switch {
+		case slices.Contains(allowed, r):
+		case r.field == fallbackReach:
+			fallbacks = append(fallbacks, r.value)
+		default:
+			return wirecodec.WithInboundConfigRejection(common.NewErrorf("a pushed inbound may not set %s to %q on this node", r.field, r.value), wirecodec.InboundValidationFailed)
 		}
-		reason := wirecodec.InboundValidationFailed
-		if r.field == fallbackReach {
-			reason = wirecodec.InboundFallbackInvalid
-		}
-		return wirecodec.WithInboundConfigRejection(common.NewErrorf("a pushed inbound may not set %s to %q on this node", r.field, r.value), reason)
+	}
+	if len(fallbacks) > 0 {
+		return fmt.Errorf("a pushed inbound may not set %s to %q on this node: %w", fallbackReach, fallbacks, wirecodec.RefusedFallbacks(fallbacks))
 	}
 	return nil
 }

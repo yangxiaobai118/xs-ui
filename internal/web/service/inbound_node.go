@@ -254,7 +254,19 @@ func (s *InboundService) reconcileNode(ctx context.Context, rt *runtime.Remote, 
 		}
 		if _, err := rt.ReconcileInbound(ctx, runtimeIb, existsOnNode); err != nil {
 			if errors.Is(err, wirecodec.InboundFallbackInvalid) {
-				if reduced, rErr := s.buildInboundForNodePushWhere(db, ib, func(child *model.Inbound) bool { return child.Enable }); rErr == nil && reduced != nil && reduced.Settings != runtimeIb.Settings {
+				var refused wirecodec.RefusedFallbacks
+				var reduced *model.Inbound
+				var rErr error
+				if errors.As(err, &refused) && len(refused) > 0 {
+					drop := make(map[string]struct{}, len(refused))
+					for _, dest := range refused {
+						drop[strings.TrimSpace(dest)] = struct{}{}
+					}
+					reduced, rErr = s.buildInboundForNodePushDropping(db, ib, drop)
+				} else {
+					reduced, rErr = s.buildInboundForNodePushWhere(db, ib, func(child *model.Inbound) bool { return child.Enable })
+				}
+				if rErr == nil && reduced != nil && reduced.Settings != runtimeIb.Settings {
 					if _, retryErr := rt.ReconcileInbound(ctx, reduced, existsOnNode); retryErr == nil {
 						err = nil
 					} else {

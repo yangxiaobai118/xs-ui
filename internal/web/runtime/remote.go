@@ -73,6 +73,23 @@ type envelope struct {
 	Success bool            `json:"success"`
 	Msg     string          `json:"msg"`
 	Obj     json.RawMessage `json:"obj"`
+	Code    string          `json:"code"`
+}
+
+// inboundConfigRejection recognizes the reason a node refused an inbound push,
+// keeping the refused fallback dests when the node names them.
+func inboundConfigRejection(method, path string, env *envelope) error {
+	reason, ok := wirecodec.ParseInboundConfigRejection(env.Code)
+	if !ok {
+		return nil
+	}
+	if reason == wirecodec.InboundFallbackInvalid {
+		var refused wirecodec.RefusedFallbacks
+		if json.Unmarshal(env.Obj, &refused) == nil && len(refused) > 0 {
+			return fmt.Errorf("%s %s: %s: %w", method, path, string(reason), refused)
+		}
+	}
+	return fmt.Errorf("%s %s: %s: %w", method, path, string(reason), reason)
 }
 
 // remoteAPIError is a node-panel envelope failure (HTTP 200, success=false),
@@ -437,6 +454,9 @@ func (r *Remote) doWithTimeout(ctx context.Context, method, path string, body an
 	}
 	if !env.Success {
 		env.Msg = truncateNodeMessage(env.Msg)
+		if rejected := inboundConfigRejection(method, path, &env); rejected != nil {
+			return &env, rejected
+		}
 		return &env, &remoteAPIError{msg: env.Msg}
 	}
 	return &env, nil

@@ -2611,6 +2611,41 @@ func (s *InboundService) buildInboundForNodePushWhere(tx *gorm.DB, inbound *mode
 	return &built, nil
 }
 
+// buildInboundForNodePushDropping builds the push without the fallback rules whose dest the node refused.
+func (s *InboundService) buildInboundForNodePushDropping(tx *gorm.DB, inbound *model.Inbound, drop map[string]struct{}) (*model.Inbound, error) {
+	built, err := s.buildInboundForNodePush(tx, inbound)
+	if err != nil || built == nil || len(drop) == 0 {
+		return built, err
+	}
+	settings := map[string]any{}
+	if err := json.Unmarshal([]byte(built.Settings), &settings); err != nil {
+		return nil, err
+	}
+	fallbacks, _ := settings["fallbacks"].([]any)
+	if len(fallbacks) == 0 {
+		return built, nil
+	}
+	kept := make([]any, 0, len(fallbacks))
+	for _, item := range fallbacks {
+		rule, _ := item.(map[string]any)
+		if rule == nil {
+			continue
+		}
+		dest, _ := rule["dest"].(string)
+		if _, refused := drop[strings.TrimSpace(dest)]; refused {
+			continue
+		}
+		kept = append(kept, rule)
+	}
+	settings["fallbacks"] = kept
+	b, err := json.MarshalIndent(settings, "", "  ")
+	if err != nil {
+		return nil, err
+	}
+	built.Settings = string(b)
+	return built, nil
+}
+
 // Strips disabled clients on top of the node payload. Safe only because the
 // target here is an in-memory Xray/mtg config, not another panel's database.
 func (s *InboundService) buildInboundForLocalRuntime(tx *gorm.DB, inbound *model.Inbound) (*model.Inbound, error) {
