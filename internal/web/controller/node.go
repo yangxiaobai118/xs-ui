@@ -49,6 +49,7 @@ func (a *NodeController) initRouter(g *gin.RouterGroup) {
 	g.POST("/restartXray/:id", a.restartXray)
 	g.POST("/restartPanel/:id", a.restartPanel)
 	g.GET("/history/:id/:metric/:bucket", a.history)
+	g.POST("/pendingDeletes/:id", a.pendingDeletes)
 	g.POST("/mtls/ca", a.mtlsCa)
 	g.POST("/mtls/trustCA", a.setMtlsTrustCA)
 	g.POST("/mtls/reloadClient", a.reloadMtlsClient)

@@ -39,6 +39,7 @@ import {
 
 import NodeHistoryPanel from './NodeHistoryPanel';
 import NodeHistoryModal from './NodeHistoryModal';
+import NodePendingDeletesModal from './NodePendingDeletesModal';
 import { NetworkSpeedValues } from './NodeNetworkSpeed';
 import { liveTelemetry, useTelemetryClock } from './fleetTelemetry';
 import { routingRefusalText } from './sharedRouting';
@@ -456,17 +457,30 @@ export default function NodeList({
   const [showAddress, setShowAddress] = useState(false);
   const [statsNode, setStatsNode] = useState<NodeRow | null>(null);
   const [historyId, setHistoryId] = useState<number>();
+  const [pendingDeletesId, setPendingDeletesId] = useState<number>();
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());
 
   const restartItems = useCallback(
-    (node: NodeRecord) =>
-      (['xray', 'panel'] as const).map((target) => ({
+    (node: NodeRecord) => [
+      ...(['xray', 'panel'] as const).map((target) => ({
         key: `restart-${target}`,
         icon: <ReloadOutlined aria-hidden />,
         label: t(`pages.nodes.${target === 'xray' ? 'restartXray' : 'restartPanel'}`),
         disabled: !node.enable || !!node.transitive || restartingIds.has(node.id),
         onClick: () => onRestart(node, target),
       })),
+      ...(node.transitive
+        ? []
+        : [
+            { type: 'divider' as const },
+            {
+              key: 'pendingDeletes',
+              icon: <ExclamationCircleOutlined aria-hidden />,
+              label: t('pages.nodes.pendingDeletes.menuItem'),
+              onClick: () => setPendingDeletesId(node.id),
+            },
+          ]),
+    ],
     [t, onRestart, restartingIds],
   );
 
@@ -902,6 +916,7 @@ export default function NodeList({
   );
 
   const historyNode = nodes.find((node) => node.id === historyId && !node.transitive);
+  const pendingDeletesNode = nodes.find((node) => node.id === pendingDeletesId && !node.transitive);
 
   return (
     <Card size="small" hoverable>
@@ -1209,6 +1224,10 @@ export default function NodeList({
       ) : (
         nodeTable
       )}
+      <NodePendingDeletesModal
+        node={pendingDeletesNode}
+        onClose={() => setPendingDeletesId(undefined)}
+      />
       <NodeHistoryModal
         node={historyNode}
         onClose={() => setHistoryId(undefined)}

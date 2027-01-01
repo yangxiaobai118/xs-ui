@@ -1548,6 +1548,55 @@ export const EXAMPLES: Record<string, unknown> = {
       null
     ]
   },
+  "NodePendingDeleteItem": {
+    "bindingStage": "unbound",
+    "email": "alice@example.test",
+    "lastAttemptAt": 1700000060000,
+    "nextRetryAfterAt": 1700000360000,
+    "queuedAt": 1700000000000,
+    "reason": "receiver_identity_mismatch"
+  },
+  "NodePendingDeleteReasonCounts": {
+    "boundPeerRequired": 0,
+    "ordinary": 0,
+    "originalIdentityUnavailable": 1,
+    "other": 0,
+    "receiverIdentityMismatch": 2
+  },
+  "NodePendingDeletesPage": {
+    "hasMore": false,
+    "items": [
+      {
+        "bindingStage": "unbound",
+        "email": "alice@example.test",
+        "lastAttemptAt": 1700000060000,
+        "nextRetryAfterAt": 1700000360000,
+        "queuedAt": 1700000000000,
+        "reason": "receiver_identity_mismatch"
+      }
+    ],
+    "nextCursor": "alice@example.test",
+    "nodeId": 2,
+    "summary": null
+  },
+  "NodePendingDeletesRequest": {
+    "afterEmail": "alice@example.test",
+    "includeSummary": true,
+    "limit": 50
+  },
+  "NodePendingDeletesSummary": {
+    "countsByReason": {
+      "boundPeerRequired": 0,
+      "ordinary": 0,
+      "originalIdentityUnavailable": 1,
+      "other": 0,
+      "receiverIdentityMismatch": 2
+    },
+    "nextRetryAfterAt": 1700000300000,
+    "oldestQueuedAt": 1700000000000,
+    "quarantined": 3,
+    "totalPending": 3
+  },
   "NodeTelemetry": {
     "cpuPct": 12.5,
     "load1": 0.25,
