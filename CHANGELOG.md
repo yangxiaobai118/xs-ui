@@ -2,6 +2,23 @@
 
 Notable changes by release. Older releases are on the [GitHub Releases](https://github.com/yangxiaobai118/xs-ui/releases) page.
 
+## v1.1.56
+
+### 发布自动化
+- tag 发布流程：新建 release 时用 git log 自动生成 release notes；所有上传任务完成后自动校验资产数量（36）与 SHA-256 checksum
+- 新增 Release notify 工作流：Docker 镜像构建完成后汇总 Release / Docker 状态，并可通过 `RELEASE_NOTIFY_WEBHOOK` 发送通知
+- 新增 `make release-notes`、`make release-verify`、`make release-watch` 目标
+
+### 修复与清理
+- `restartXrayOnClientDepleted` 默认值契约对齐：`GetFactoryDefaults` 继承 `restartXrayOnClientDisable` 的默认值，修复前端默认值契约测试
+- 保留期清理（每 6 小时）现在会删除过期的已吊销会话记录
+- 移除不再被调用的远端备注修复函数 `reconcilePendingInboundRemarks`
+- `node-restart` 测试 mock 同步 `useNodeOverviewQuery` / `summarizeNodes`
+- 新增 `NodeHistoryModal` 网速单位（B/s / bit/s）回归测试
+- 新增 `CHANGELOG.md`，移除遗留的空 snapshot 目录
+
+**Full Changelog**: https://github.com/yangxiaobai118/xs-ui/compare/v1.1.55...v1.1.56
+
 ## v1.1.55
 
 ### 安全
