@@ -114,6 +114,7 @@ func allModels() []any {
 		&model.InboundMoveParticipant{},
 		&model.InboundMovePeer{},
 		&model.InboundMoveParticipantAction{},
+		&model.RevokedSession{},
 	}
 }
 

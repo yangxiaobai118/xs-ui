@@ -81,6 +81,7 @@ func migrationModels() []any {
 		&model.InboundMoveParticipantAction{},
 		&model.InboundMovePeer{},
 		&model.MasterRouting{},
+		&model.RevokedSession{},
 	}
 }
 
@@ -241,6 +242,9 @@ func copyTable(src, dst *gorm.DB, mdl any) (int, error) {
 	}
 	order := strings.Join(stmt.Schema.PrimaryFieldDBNames, ", ")
 	table := stmt.Schema.Table
+	if !src.Migrator().HasTable(mdl) {
+		return 0, nil
+	}
 	columns := stmt.Schema.DBNames
 
 	ctx := context.Background()

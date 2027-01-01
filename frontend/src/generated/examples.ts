@@ -627,6 +627,7 @@ export const EXAMPLES: Record<string, unknown> = {
         "enable": true,
         "expiryTime": 1735689600000,
         "group": "staff",
+        "id": 1,
         "inboundIds": [
           3,
           5
@@ -757,6 +758,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "enable": true,
     "expiryTime": 1735689600000,
     "group": "staff",
+    "id": 1,
     "inboundIds": [
       3,
       5
@@ -946,6 +948,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "total": 1284
   },
   "GeoFile": {
+    "caseInsensitive": false,
     "categories": 1043,
     "error": "",
     "kind": "site",

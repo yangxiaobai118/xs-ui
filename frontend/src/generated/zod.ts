@@ -719,6 +719,7 @@ export const ClientSlimSchema = z.object({
   enable: z.boolean(),
   expiryTime: z.number().int(),
   group: z.string().optional(),
+  id: z.number().int(),
   inboundIds: z.array(z.number().int()),
   limitHwid: z.number().int(),
   limitIp: z.number().int(),
@@ -879,6 +880,7 @@ export const GeoEntryPageSchema = z.object({
 export type GeoEntryPage = z.infer<typeof GeoEntryPageSchema>;
 
 export const GeoFileSchema = z.object({
+  caseInsensitive: z.boolean().optional(),
   categories: z.number().int(),
   error: z.string().optional(),
   kind: z.lazy(() => GeoKindSchema),
