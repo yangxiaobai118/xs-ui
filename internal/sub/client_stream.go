@@ -140,7 +140,6 @@ func isBrutalRate(value any) bool {
 	}
 	number, err := strconv.ParseFloat(rate, 64)
 	return err == nil && number > 0
-
 }
 
 // peerMasks are the finalmask types whose other end has to undo them. The rest work against a

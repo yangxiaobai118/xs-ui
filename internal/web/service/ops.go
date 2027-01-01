@@ -89,8 +89,11 @@ func (s *OpsService) SetRetention(auditDays, snapshotKeep int) error {
 	return s.settingService.setInt("snapshotRetentionCount", snapshotKeep)
 }
 
-// CleanupRetention trims audit rows and snapshot files past the policy.
+// CleanupRetention trims audit rows, snapshot files and expired revoked sessions past their lifetime.
 func (s *OpsService) CleanupRetention() error {
+	if err := database.GetDB().Where("expires_at < ?", time.Now().UnixMilli()).Delete(&model.RevokedSession{}).Error; err != nil {
+		return err
+	}
 	policy := s.Retention()
 	if policy.AuditDays > 0 {
 		cutoff := time.Now().AddDate(0, 0, -policy.AuditDays).UnixMilli()

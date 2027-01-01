@@ -23,7 +23,7 @@ import (
 
 type fakeSubDownloadServer struct {
 	gotSubID, gotFormat, gotURI, gotHost string
-	content, wantErr                     string
+	content                              string
 }
 
 func (f *fakeSubDownloadServer) GetCtx() context.Context { return context.Background() }

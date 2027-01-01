@@ -27,3 +27,10 @@ Wait for the workflows triggered by the tag (`Release XS-UI`, `Release XS-UI for
 ```sh
 GH_TOKEN=... node scripts/release-watch.mjs --tag v1.1.54 --webhook https://example.invalid/hook
 ```
+
+## GitHub Actions
+
+`Release XS-UI` creates missing tag releases with `release-notes.mjs` output and runs
+`verify-release.mjs` (36 assets) after all upload jobs. `release-notify.yml` runs
+`release-watch.mjs` when the Docker workflow completes; set a repository secret
+`RELEASE_NOTIFY_WEBHOOK` for Slack-compatible `{"text": ...}` notifications.

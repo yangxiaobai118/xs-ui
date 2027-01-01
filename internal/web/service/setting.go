@@ -239,7 +239,7 @@ var defaultValueMap = map[string]string{
 	"externalTrafficInformURI":      "",
 	"externalTrafficInformInterval": "5",
 	"restartXrayOnClientDisable":    "true",
-	"restartXrayOnClientDepleted":   "",
+	restartOnDepletedKey:            "",
 	"nodeTrafficFetchTimeout":       "4",
 	"xrayOutboundTestUrl":           "https://www.google.com/generate_204",
 	"panelOutbound":                 "",
@@ -2484,6 +2484,10 @@ func (s *SettingService) GetFactoryDefaults() map[string]string {
 	for _, field := range reflect_util.GetFields(reflect.TypeFor[entity.AllSetting]()) {
 		key := field.Tag.Get("json")
 		if key == "" || factoryDefaultSecretKeys[key] {
+			continue
+		}
+		if key == restartOnDepletedKey {
+			result[key] = defaultValueMap["restartXrayOnClientDisable"]
 			continue
 		}
 		if value, ok := defaultValueMap[key]; ok {

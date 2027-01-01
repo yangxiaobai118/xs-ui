@@ -1,0 +1,30 @@
+name: Release notify
+
+on:
+  workflow_run:
+    workflows: ["Release XS-UI for Docker"]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  notify:
+    if: startsWith(github.event.workflow_run.head_branch, 'v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Report release workflow status
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_NOTIFY_WEBHOOK: ${{ secrets.RELEASE_NOTIFY_WEBHOOK }}
+          TAG: ${{ github.event.workflow_run.head_branch }}
+        run: node scripts/release-watch.mjs --tag "$TAG" --require "Release XS-UI,Release XS-UI for Docker" --timeout-seconds 300 --interval-seconds 10

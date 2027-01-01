@@ -76,3 +76,29 @@ func TestCleanupRetentionPrunesAuditAndSnapshots(t *testing.T) {
 		}
 	}
 }
+
+func TestCleanupRetentionPrunesExpiredRevokedSessions(t *testing.T) {
+	dir := testTempDir(t)
+	t.Setenv("XSUI_DB_FOLDER", dir)
+	dbtest.InitDB(t, filepath.Join(dir, "xs-ui.db"))
+	db := database.GetDB()
+	now := time.Now().UnixMilli()
+	for _, row := range []model.RevokedSession{
+		{Id: "expired", ExpiresAt: now - 3600_000},
+		{Id: "live", ExpiresAt: now + 3600_000},
+	} {
+		if err := db.Create(&row).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := (&OpsService{}).CleanupRetention(); err != nil {
+		t.Fatalf("cleanup: %v", err)
+	}
+	var ids []string
+	if err := db.Model(&model.RevokedSession{}).Order("id").Pluck("id", &ids).Error; err != nil {
+		t.Fatal(err)
+	}
+	if len(ids) != 1 || ids[0] != "live" {
+		t.Fatalf("revoked sessions = %v, want only the live one", ids)
+	}
+}

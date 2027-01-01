@@ -100,6 +100,24 @@ build: build-fe ## Build the frontend then the Go binary
 build-storybook: ## Build the static Storybook (compile-checks all stories)
 	cd $(FRONTEND) && npm run build-storybook
 
+
+TAG ?=
+FROM ?=
+.PHONY: release-notes
+release-notes: ## Generate release notes for TAG (optional FROM)
+	@test -n "$(TAG)" || (echo "usage: make release-notes TAG=vX.Y.Z [FROM=vA.B.C]"; exit 1)
+	@if [ -n "$(FROM)" ]; then node scripts/release-notes.mjs --from "$(FROM)" --to "$(TAG)"; else node scripts/release-notes.mjs --to "$(TAG)"; fi
+
+.PHONY: release-verify
+release-verify: ## Verify the published release assets for TAG
+	@test -n "$(TAG)" || (echo "usage: make release-verify TAG=vX.Y.Z"; exit 1)
+	node scripts/verify-release.mjs --tag "$(TAG)"
+
+.PHONY: release-watch
+release-watch: ## Wait for TAG release workflows and post the webhook summary
+	@test -n "$(TAG)" || (echo "usage: make release-watch TAG=vX.Y.Z"; exit 1)
+	node scripts/release-watch.mjs --tag "$(TAG)"
+
 # The PR gate. Matches ci.yml: codegen freshness, both linters, the formatter,
 # typecheck, both test suites, a full build, the Storybook compile-check and the
 # docs spec check. The dependency audit is a separate target: it needs the

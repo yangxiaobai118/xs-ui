@@ -1,13 +1,21 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { setSpeedUnit } from '@/hooks/useSpeedUnit';
 import NodeHistoryModal from '@/pages/nodes/NodeHistoryModal';
 import NodeList from '@/pages/nodes/NodeList';
 import { HttpUtil, Msg } from '@/utils';
 import { renderWithProviders } from './test-utils';
 
-const plots = vi.hoisted(() => [] as { scales: { y: { range: () => [number, number] } } }[]);
+const plots = vi.hoisted(
+  () =>
+    [] as {
+      scales: { y: { range: () => [number, number] } };
+      axes?: { values?: (u: unknown, splits: number[]) => string[] }[];
+      hooks?: Record<'init' | 'setCursor', ((u: unknown) => void)[]>;
+    }[],
+);
 
 vi.mock('uplot', () => ({
   default: class {
@@ -40,6 +48,7 @@ function mockHistory() {
 
 describe('NodeHistoryModal', () => {
   afterEach(() => {
+    act(() => setSpeedUnit('bytes'));
     vi.restoreAllMocks();
     plots.length = 0;
   });
@@ -93,5 +102,32 @@ describe('NodeHistoryModal', () => {
     expect(dialog.textContent).toContain('42 ms');
     const table = within(document.querySelector('.nodes-table') as HTMLElement);
     expect(table.getAllByRole('row')).toHaveLength(2);
+  });
+
+  it('honors the selected network speed unit in axes and tooltips', async () => {
+    vi.spyOn(HttpUtil, 'get').mockResolvedValue(
+      new Msg(true, '', [{ t: 1_700_000_000, v: 79_001 }]),
+    );
+    renderWithProviders(<NodeHistoryModal node={{ id: 7, name: 'edge' }} onClose={noop} />);
+    await userEvent.click(screen.getByRole('tab', { name: 'Bandwidth' }));
+    const axisLabel = (value: number) => plots.at(-1)?.axes?.[1]?.values?.(null, [value])?.[0];
+
+    await waitFor(() => expect(axisLabel(125_000)).toBe('122 KB/s'));
+    act(() => setSpeedUnit('bits'));
+    await waitFor(() => expect(axisLabel(125_000)).toBe('1 Mbit/s'));
+    expect(axisLabel(79_001)).toBe('632 Kbit/s');
+
+    const over = document.createElement('div');
+    const u = { over, cursor: { idx: 0, left: 1, top: 1 } };
+    const opts = plots.at(-1)!;
+    await waitFor(() => {
+      over.textContent = '';
+      opts.hooks?.init?.[0]?.(u);
+      opts.hooks?.setCursor?.[0]?.(u);
+      expect(over.textContent).toContain('632.01 Kbit/s');
+    });
+
+    await userEvent.click(screen.getByRole('tab', { name: 'CPU' }));
+    await waitFor(() => expect(axisLabel(50)).toBe('50.0%'));
   });
 });

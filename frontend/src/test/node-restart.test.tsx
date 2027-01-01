@@ -15,22 +15,25 @@ const state = vi.hoisted(() => ({
 
 vi.mock('@/hooks/useMediaQuery', () => ({ useMediaQuery: () => ({ isMobile: state.isMobile }) }));
 vi.mock('@/api/queries/useNodesQuery', () => ({
-  useNodesQuery: () => ({
+  useNodeOverviewQuery: () => ({
     nodes: state.nodes,
+    fleet: { total: state.nodes.length, online: 0, offline: 1 },
+    nodesUpdatedAt: 0,
     loading: false,
     fetched: true,
     fetchError: '',
+    refreshError: '',
     refetch: state.refetch,
-    totals: {
-      total: state.nodes.length,
-      online: 0,
-      offline: 1,
-      avgLatency: 0,
-      inbounds: 0,
-      clients: 0,
-      onlineClients: 0,
-      depleted: 0,
-    },
+  }),
+  summarizeNodes: (nodes: NodeRecord[]) => ({
+    total: nodes.length,
+    online: 0,
+    offline: 1,
+    avgLatency: 0,
+    inbounds: 0,
+    clients: 0,
+    onlineClients: 0,
+    depleted: 0,
   }),
 }));
 vi.mock('@/pages/nodes/NodeFormModal', () => ({ default: () => null }));
