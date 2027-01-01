@@ -54,6 +54,10 @@ Shadowsocks 节点，并排除 VLESS、Hysteria2、Reality、XHTTP、HTTPUpgrade
 为避免 Mihomo 专用语法进入旧版配置，此端点始终使用最小的 `PROXY` 策略组与
 `MATCH,PROXY` 规则，并忽略自定义 Clash 路由设置。
 
+Clash / Mihomo 配置只列出 Mihomo 能够连接的节点。基于 XHTTP 的 VMess、Trojan 和 Shadowsocks，
+基于 gRPC 或普通 TLS 的 Shadowsocks，以及需要客户端还原 `finalmask`（例如 `sudoku`、`header-custom`
+或 `xmc`）的入站都不会列出。这些节点请使用原始链接或 JSON 格式。
+
 如果管理员已经把 `/mihomo/` 或 `/clash-legacy/` 分配给其他可配置订阅路径，
 系统会保留原有路径，并在启动时记录警告、跳过发生冲突的别名。
 

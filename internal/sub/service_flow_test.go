@@ -1,6 +1,7 @@
 package sub
 
 import (
+	"net/url"
 	"strings"
 	"testing"
 
@@ -112,4 +113,22 @@ func TestGenVlessLink_FlowTcpRealityStillWorks(t *testing.T) {
 	if !strings.Contains(link, "flow=xtls-rprx-vision") {
 		t.Fatalf("tcp+reality link must keep the vision flow, got %q", link)
 	}
+}
+
+func decodedLinkQuery(t *testing.T, link, wantScheme string) url.Values {
+	t.Helper()
+	if strings.TrimSpace(link) == "" {
+		t.Fatalf("empty link, want a %s link", wantScheme)
+	}
+	u, err := url.Parse(link)
+	if err != nil {
+		t.Fatalf("parse link %q: %v", link, err)
+	}
+	if u.Scheme != wantScheme {
+		t.Fatalf("link scheme = %q, want %q (link %q)", u.Scheme, wantScheme, link)
+	}
+	if u.Hostname() == "" {
+		t.Fatalf("link %q has an empty hostname", link)
+	}
+	return u.Query()
 }

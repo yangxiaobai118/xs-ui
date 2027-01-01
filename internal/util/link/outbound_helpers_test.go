@@ -518,3 +518,21 @@ func TestBareIPs(t *testing.T) {
 		t.Fatalf("BareIPs = %v, want %v", got, want)
 	}
 }
+
+// The core refuses a wireguard outbound whose remoteDNS holds anything but a bare IP.
+func TestParseWireguardKeepsTunnelDNS(t *testing.T) {
+	for query, want := range map[string]any{
+		"&dns=9.9.9.9%2C%202620%3Afe%3A%3Afe%2C+dns.example": []string{"9.9.9.9", "2620:fe::fe"},
+		"&dns=dns.example": nil,
+		"":                 nil,
+	} {
+		res, err := ParseLink("wireguard://key@a.example:51820?publickey=pub" + query + "#x")
+		if err != nil {
+			t.Fatalf("%q: %v", query, err)
+		}
+		settings, _ := res.Outbound["settings"].(map[string]any)
+		if got := settings["remoteDNS"]; !reflect.DeepEqual(got, want) {
+			t.Errorf("%q: remoteDNS = %#v, want %#v", query, got, want)
+		}
+	}
+}

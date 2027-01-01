@@ -16,7 +16,9 @@ import (
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/logger"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/json_util"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/link"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/maskcompat"
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/outboundcompat"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/util/random"
 	wgutil "github.com/yangxiaobai118/xs-ui/v3/internal/util/wireguard"
 	"github.com/yangxiaobai118/xs-ui/v3/internal/web/service"
@@ -859,7 +861,11 @@ func (s *SubJsonService) getConfig(subReq *SubService, inbound *model.Inbound, c
 			if vc.Flow != "" && !vlessFlowAllowed(newNetwork, security, subReq.linkSettings(inbound)) {
 				vc.Flow = ""
 			}
-			newOutbounds = append(newOutbounds, s.genVless(subReq, inbound, streamSettings, vc, jsonMux(mux, hostMux)))
+			vlessMux := jsonMux(mux, hostMux)
+			if newNetwork == "xdrive" {
+				vlessMux = muxWithoutQUICBypass(vlessMux)
+			}
+			newOutbounds = append(newOutbounds, s.genVless(subReq, inbound, streamSettings, vc, vlessMux))
 		case "trojan", "shadowsocks":
 			newOutbounds = append(newOutbounds, s.genServer(subReq, inbound, streamSettings, client, jsonMux(mux, hostMux)))
 		case "hysteria":
@@ -893,6 +899,7 @@ func (s *SubJsonService) getConfig(subReq *SubService, inbound *model.Inbound, c
 
 func (s *SubJsonService) streamData(stream string, clientKey string) map[string]any {
 	streamSettings := activeStream(unmarshalStreamSettings(stream))
+	model.NormalizeXhttpExtra(streamSettings)
 	security, _ := streamSettings["security"].(string)
 	switch security {
 	case "tls":
@@ -943,10 +950,10 @@ func (s *SubJsonService) streamData(stream string, clientKey string) map[string]
 			// Values matching xray-core's own defaults stay off the wire:
 			// old panels seeded them into every stored config and the
 			// literal scMinPostsIntervalMs=30 is a DPI fingerprint (#5141).
-			if v, _ := xhttp["scMaxEachPostBytes"].(string); v == "" || v == "1000000" {
+			if v := xhttpRange(xhttp["scMaxEachPostBytes"]); v == "" || v == "1000000" {
 				delete(xhttp, "scMaxEachPostBytes")
 			}
-			if v, _ := xhttp["scMinPostsIntervalMs"].(string); v == "" || v == "30" {
+			if v := xhttpRange(xhttp["scMinPostsIntervalMs"]); v == "" || v == "30" {
 				delete(xhttp, "scMinPostsIntervalMs")
 			}
 		}
@@ -1072,6 +1079,7 @@ func (s *SubJsonService) genVnext(inbound *model.Inbound, streamSettings json_ut
 		"security": security,
 		"level":    8,
 	}
+	addMultiplex(outbound.Settings, outbound.Mux)
 
 	result, _ := json.MarshalIndent(outbound, "", "  ")
 	return result
@@ -1098,9 +1106,22 @@ func (s *SubJsonService) genVless(subReq *SubService, inbound *model.Inbound, st
 		settings["flow"] = client.Flow
 		outbound.Mux = muxWithoutTCP(mux)
 	}
+	addMultiplex(settings, outbound.Mux)
 	outbound.Settings = settings
 	result, _ := json.MarshalIndent(outbound, "", "  ")
 	return result
+}
+
+// addMultiplex repeats mux as the settings.multiplex clients on xray-core 26.12.22 (#7364) read;
+// they ignore the outbound-level mux, which older clients still need.
+func addMultiplex(settings map[string]any, mux json_util.RawMessage) {
+	var legacy map[string]any
+	if json.Unmarshal(mux, &legacy) != nil {
+		return
+	}
+	if multiplex := outboundcompat.Multiplex(legacy); multiplex != nil {
+		settings["multiplex"] = multiplex
+	}
 }
 
 // XTLS flows reject TCP mux.cool ("unexpected network TCP"); concurrency -1
@@ -1119,6 +1140,21 @@ func muxWithoutTCP(mux string) json_util.RawMessage {
 		return nil
 	}
 	return json_util.RawMessage(out)
+}
+
+// muxWithoutQUICBypass drops xudpProxyUDP443 "skip", which sends QUIC around the multiplexed
+// connection: XDRIVE has no other one, and the core refuses the outbound.
+func muxWithoutQUICBypass(mux string) string {
+	var m map[string]any
+	if json.Unmarshal([]byte(mux), &m) != nil || m["xudpProxyUDP443"] != "skip" {
+		return mux
+	}
+	delete(m, "xudpProxyUDP443")
+	out, err := json.Marshal(m)
+	if err != nil {
+		return mux
+	}
+	return string(out)
 }
 
 func (s *SubJsonService) genServer(subReq *SubService, inbound *model.Inbound, streamSettings json_util.RawMessage, client model.Client, mux string) json_util.RawMessage {
@@ -1197,8 +1233,8 @@ func (s *SubJsonService) genHy(subReq *SubService, inbound *model.Inbound, newSt
 	return result
 }
 
-// genMasque builds the client side of a MASQUE inbound: the server reads only the
-// path, and authenticates the CONNECT-IP request by the client's email and password.
+// genMasque builds the client side of a MASQUE inbound: the server reads only the path and checks the
+// client's email and password. Its xmux is for the clients, the listener has no use for it.
 func (s *SubJsonService) genMasque(inbound *model.Inbound, newStream map[string]any, client model.Client) json_util.RawMessage {
 	outbound := Outbound{
 		Protocol: string(inbound.Protocol),
@@ -1212,6 +1248,9 @@ func (s *SubJsonService) genMasque(inbound *model.Inbound, newStream map[string]
 	if server, ok := newStream["masqueSettings"].(map[string]any); ok {
 		if path, ok := server["path"].(string); ok && path != "" {
 			masqueSettings["path"] = path
+		}
+		if xmux, ok := nonEmptyShareObject(server["xmux"]); ok {
+			masqueSettings["xmux"] = xmux
 		}
 	}
 	newStream["masqueSettings"] = masqueSettings
@@ -1260,6 +1299,10 @@ func (s *SubJsonService) genWireguard(subReq *SubService, inbound *model.Inbound
 	}
 	if mtu, ok := inboundSettings["mtu"].(float64); ok && mtu > 0 {
 		settings["mtu"] = int(mtu)
+	}
+	dns, _ := inboundSettings["dns"].(string)
+	if servers := link.BareIPs(dns); len(servers) > 0 {
+		settings["remoteDNS"] = servers
 	}
 
 	outbound := map[string]any{

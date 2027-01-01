@@ -2,15 +2,18 @@ package sub
 
 import (
 	"encoding/json"
+	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/yangxiaobai118/xs-ui/v3/internal/database/model"
 )
 
+// jsonSubStream returns the streamSettings the JSON subscription hands out for the
+// inbound's first endpoint, plus the whole rendered config.
 func jsonSubStream(t *testing.T, inbound *model.Inbound, client model.Client) (map[string]any, string) {
 	t.Helper()
-	configs := NewSubJsonService("", "", "", "", nil).getConfig(&SubService{address: "sub.example.com"}, inbound, client, "sub.example.com")
+	configs := NewSubJsonService("", "", "", "", nil).getConfig(&SubService{}, inbound, client, "203.0.113.1")
 	if len(configs) == 0 {
 		t.Fatal("no JSON config for the inbound")
 	}
@@ -28,93 +31,131 @@ func jsonSubStream(t *testing.T, inbound *model.Inbound, client model.Client) (m
 // An inbound saved through the API keeps the blocks of a security or transport it no longer
 // uses, and xray-core reads names in any case; neither may carry server keys to a client.
 func TestJSONClientStreamHoldsOnlyTheActiveBlocks(t *testing.T) {
+	const (
+		serverTLS = `{"serverName":"tls.example.test","alpn":["h2"],"echServerKeys":"SERVER-ONLY",
+			"certificates":[{"certificate":["SERVER-ONLY"],"key":["SERVER-ONLY"]}],"settings":{"fingerprint":"chrome"}}`
+		serverReality = `{"privateKey":"SERVER-ONLY","mldsa65Seed":"SERVER-ONLY","target":"SERVER-ONLY:443",
+			"serverNames":["r.example.test"],"shortIds":["ab12"],"settings":{"publicKey":"pub","fingerprint":"chrome","spiderX":"/x"}}`
+		serverXdrive   = `{"service":"s3","remoteFolder":"SERVER-ONLY","secrets":["SERVER-ONLY"]}`
+		serverHysteria = `{"version":2,"auth":"SERVER-ONLY","masquerade":{"type":"file","dir":"SERVER-ONLY"}}`
+	)
+	clientTLS := map[string]any{"serverName": "tls.example.test", "alpn": []any{"h2"}, "fingerprint": "chrome"}
+	client := model.Client{
+		Email: "user", ID: "11111111-2222-4333-8444-555555555555", Password: "pw", Auth: "client-auth",
+	}
+
+	cases := []struct {
+		name     string
+		protocol model.Protocol
+		settings string
+		stream   string
+		want     map[string]any
+	}{
+		{
+			name:     "blocks of an unused security and transport",
+			protocol: model.VLESS,
+			stream: `{"network":"xhttp","security":"none","tlsSettings":` + serverTLS + `,"realitySettings":` + serverReality + `,
+				"xdriveSettings":` + serverXdrive + `,"hysteriaSettings":` + serverHysteria + `,"sockopt":{"mark":255},
+				"xhttpSettings":{"path":"/x","downloadSettings":{"address":"dl.example.test","port":443}},
+				"finalmask":{"tcp":[{"type":"sudoku","settings":{"password":"shared"}}]}}`,
+			want: map[string]any{
+				"network": "xhttp", "security": "none",
+				"xhttpSettings": map[string]any{
+					"path": "/x", "downloadSettings": map[string]any{"address": "dl.example.test", "port": float64(443)},
+				},
+				"finalmask": map[string]any{"tcp": []any{map[string]any{"type": "sudoku", "settings": map[string]any{"password": "shared"}}}},
+			},
+		},
+		{
+			name:     "shadowsocks with a leftover certificate",
+			protocol: model.Shadowsocks,
+			settings: `{"method":"aes-256-gcm","password":"server"}`,
+			stream:   `{"network":"tcp","security":"none","tlsSettings":` + serverTLS + `,"tcpSettings":{"header":{"type":"none"}}}`,
+			want: map[string]any{
+				"network": "tcp", "security": "none", "tcpSettings": map[string]any{"header": map[string]any{"type": "none"}},
+			},
+		},
+		{
+			name:     "security value in upper case",
+			protocol: model.Trojan,
+			stream:   `{"network":"tcp","security":"TLS","tlsSettings":` + serverTLS + `,"realitySettings":` + serverReality + `,"tcpSettings":{}}`,
+			want: map[string]any{
+				"network": "tcp", "security": "tls", "tlsSettings": clientTLS, "tcpSettings": map[string]any{},
+			},
+		},
+		{
+			name:     "block and network names in another case",
+			protocol: model.VMESS,
+			stream: `{"Network":"WebSocket","Security":"tls","TLSSettings":` + serverTLS + `,
+				"WsSettings":{"path":"/ws","acceptProxyProtocol":true}}`,
+			want: map[string]any{
+				"network": "ws", "security": "tls", "tlsSettings": clientTLS, "wsSettings": map[string]any{"path": "/ws"},
+			},
+		},
+		{
+			name:     "method and the newer block names win",
+			protocol: model.VLESS,
+			stream: `{"method":"raw","network":"xdrive","xdriveSettings":` + serverXdrive + `,
+				"tcpSettings":{"header":{"type":"http"}},"rawSettings":{"header":{"type":"none"}}}`,
+			want: map[string]any{"network": "tcp", "tcpSettings": map[string]any{"header": map[string]any{"type": "none"}}},
+		},
+		{
+			name:     "another protocol over the hysteria transport",
+			protocol: model.VLESS,
+			stream: `{"network":"hysteria","security":"none",
+				"hysteriaSettings":{"version":2,"auth":"shared","udpIdleTimeout":60,"masquerade":{"type":"file","dir":"SERVER-ONLY"}}}`,
+			want: map[string]any{
+				"network": "hysteria", "security": "none",
+				"hysteriaSettings": map[string]any{"version": float64(2), "auth": "shared"},
+			},
+		},
+		{
+			name:     "hysteria listener settings",
+			protocol: model.Hysteria,
+			settings: `{"version":2}`,
+			stream: `{"network":"hysteria","security":"tls","tlsSettings":` + serverTLS + `,"realitySettings":` + serverReality + `,
+				"hysteriaSettings":{"version":2,"auth":"SERVER-ONLY","udpIdleTimeout":60,
+					"masquerade":{"type":"proxy","url":"http://SERVER-ONLY"}}}`,
+			want: map[string]any{
+				"network": "hysteria", "security": "tls", "tlsSettings": clientTLS,
+				"hysteriaSettings": map[string]any{"version": float64(2), "auth": "client-auth"},
+			},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			settings := tc.settings
+			if settings == "" {
+				settings = `{"encryption":"none","decryption":"none"}`
+			}
+			inbound := &model.Inbound{
+				Listen: "203.0.113.1", Port: 443, Protocol: tc.protocol, Remark: "r", Settings: settings, StreamSettings: tc.stream,
+			}
+			got, config := jsonSubStream(t, inbound, client)
+			if strings.Contains(config, "SERVER-ONLY") {
+				t.Error("the client config carries server-only values")
+			}
+			if !reflect.DeepEqual(got, tc.want) {
+				t.Errorf("streamSettings = %v\nwant %v", got, tc.want)
+			}
+		})
+	}
+}
+
+// An XDRIVE client opens the shared storage itself, so it needs the whole active block.
+func TestJSONClientStreamKeepsActiveXdriveStorage(t *testing.T) {
 	inbound := &model.Inbound{
-		Listen: "203.0.113.1", Port: 443, Protocol: model.VLESS,
-		Settings: `{"clients":[{"id":"11111111-2222-4333-8444-555555555555","email":"user@example.test"}]}`,
-		StreamSettings: `{"network":"xhttp","security":"none",
-			"tlsSettings":{"serverName":"tls.example.test","certificates":[{"certificate":["SERVER-TLS"],"key":["SERVER-TLS"]}]},
-			"realitySettings":{"privateKey":"SERVER-REALITY","mldsa65Seed":"SERVER-REALITY","target":"x:443","serverNames":["r.example.test"],"shortIds":["ab12"],"settings":{"publicKey":"pub","fingerprint":"chrome"}},
-			"xdriveSettings":{"service":"s3","remoteFolder":"SERVER-XDRIVE","secrets":["SERVER-XDRIVE"]},
-			"hysteriaSettings":{"version":2,"auth":"SERVER-HYSTERIA"},
-			"xhttpSettings":{"path":"/x"},
-			"finalmask":{"tcp":[{"type":"sudoku","settings":{"password":"shared"}}]}}`,
+		Listen: "203.0.113.1", Port: 443, Protocol: model.VLESS, Remark: "r",
+		Settings: `{"encryption":"` + testMlkemEncryption + `","decryption":"x"}`,
+		StreamSettings: `{"network":"XDRIVE","security":"none",
+			"xdriveSettings":{"service":"s3","remoteFolder":"bucket","secrets":["id","secret"]}}`,
 	}
-	client := model.Client{Email: "user@example.test", ID: "11111111-2222-4333-8444-555555555555"}
-
-	stream, raw := jsonSubStream(t, inbound, client)
-	for _, secret := range []string{"SERVER-TLS", "SERVER-REALITY", "SERVER-XDRIVE", "SERVER-HYSTERIA"} {
-		if strings.Contains(raw, secret) {
-			t.Fatalf("JSON subscription carries the server-only value %q:\n%s", secret, raw)
-		}
+	got, _ := jsonSubStream(t, inbound, model.Client{Email: "user", ID: "11111111-2222-4333-8444-555555555555"})
+	want := map[string]any{
+		"network": "xdrive", "security": "none",
+		"xdriveSettings": map[string]any{"service": "s3", "remoteFolder": "bucket", "secrets": []any{"id", "secret"}},
 	}
-	if stream["network"] != "xhttp" || stream["security"] != "none" {
-		t.Fatalf("active transport/security changed: %#v", stream)
-	}
-	xhttp, _ := stream["xhttpSettings"].(map[string]any)
-	if xhttp == nil || xhttp["path"] != "/x" {
-		t.Fatalf("active xhttpSettings missing: %#v", stream["xhttpSettings"])
-	}
-	for _, key := range []string{"tlsSettings", "realitySettings", "xdriveSettings", "hysteriaSettings"} {
-		if _, ok := stream[key]; ok {
-			t.Fatalf("inactive %s block leaked to the client: %#v", key, stream[key])
-		}
-	}
-	if stream["finalmask"] == nil {
-		t.Fatal("the active finalmask is missing")
-	}
-}
-
-func TestJSONClientStreamKeepsActiveSecurityBlock(t *testing.T) {
-	inbound := &model.Inbound{
-		Listen: "203.0.113.1", Port: 443, Protocol: model.VLESS,
-		Settings: `{"clients":[{"id":"11111111-2222-4333-8444-555555555555","email":"user@example.test"}]}`,
-		StreamSettings: `{"network":"tcp","security":"tls","tlsSettings":{"serverName":"tls.example.test","certificates":[{"certificate":["SERVER-TLS"],"key":["SERVER-TLS"]}],"settings":{"fingerprint":"chrome"}},
-			"realitySettings":{"privateKey":"SERVER-REALITY","settings":{"publicKey":"pub"}}}`,
-	}
-	client := model.Client{Email: "user@example.test", ID: "11111111-2222-4333-8444-555555555555"}
-
-	stream, raw := jsonSubStream(t, inbound, client)
-	tls, _ := stream["tlsSettings"].(map[string]any)
-	if tls == nil || tls["serverName"] != "tls.example.test" {
-		t.Fatalf("active tlsSettings missing: %#v", stream["tlsSettings"])
-	}
-	if _, ok := stream["realitySettings"]; ok {
-		t.Fatalf("inactive realitySettings leaked: %#v", stream["realitySettings"])
-	}
-	if strings.Contains(raw, "SERVER-REALITY") {
-		t.Fatalf("JSON subscription carries the REALITY private key:\n%s", raw)
-	}
-}
-
-func TestJSONHysteriaStreamStripsServerOnlySettings(t *testing.T) {
-	svc := NewSubJsonService("", "", "", "", nil)
-	stream := svc.streamData(`{"network":"hysteria","security":"tls","hysteriaSettings":{"version":2,"auth":"a","masquerade":{"type":"file","dir":"/etc"},"udpIdleTimeout":60},"tlsSettings":{"serverName":"hy.example.test"}}`, "")
-	hy, _ := stream["hysteriaSettings"].(map[string]any)
-	if hy == nil || hy["auth"] != "a" {
-		t.Fatalf("hysteriaSettings = %#v, want client fields kept", stream["hysteriaSettings"])
-	}
-	for _, key := range []string{"masquerade", "udpIdleTimeout"} {
-		if _, ok := hy[key]; ok {
-			t.Fatalf("hysteriaSettings.%s = %#v, want the server-only key dropped", key, hy[key])
-		}
-	}
-}
-
-func TestClashStreamHoldsOnlyTheActiveBlocks(t *testing.T) {
-	stream := (&SubClashService{}).streamData(`{"network":"ws","security":"none",
-		"wsSettings":{"path":"/ws"},
-		"realitySettings":{"privateKey":"SERVER-REALITY","settings":{"publicKey":"pub"}},
-		"tlsSettings":{"serverName":"tls.example.test"}}`)
-	if stream["network"] != "ws" || stream["security"] != "none" {
-		t.Fatalf("active transport/security changed: %#v", stream)
-	}
-	ws, _ := stream["wsSettings"].(map[string]any)
-	if ws == nil || ws["path"] != "/ws" {
-		t.Fatalf("active wsSettings missing: %#v", stream["wsSettings"])
-	}
-	for _, key := range []string{"realitySettings", "tlsSettings"} {
-		if _, ok := stream[key]; ok {
-			t.Fatalf("inactive %s block leaked to Clash: %#v", key, stream[key])
-		}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("streamSettings = %v, want %v", got, want)
 	}
 }

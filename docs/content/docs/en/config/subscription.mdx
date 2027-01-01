@@ -83,6 +83,11 @@ To avoid Mihomo-only syntax entering the legacy profile, this endpoint always
 uses its minimal `PROXY` group and `MATCH,PROXY` rule and ignores custom Clash
 routing settings.
 
+The Clash / Mihomo profile lists only nodes Mihomo can connect to. It leaves out
+VMess, Trojan, and Shadowsocks over XHTTP, Shadowsocks over gRPC or plain TLS, and
+inbounds with a `finalmask` the client has to undo, such as `sudoku`,
+`header-custom`, or `xmc`. Those clients need the raw links or the JSON format.
+
 If an administrator has already assigned `/mihomo/` or `/clash-legacy/` to a
 different configurable subscription path, that existing path is preserved and
 the conflicting alias is skipped with a warning at startup.

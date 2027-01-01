@@ -33,9 +33,23 @@ func TestClashExternalShadowsocksMatchesInboundPath(t *testing.T) {
 			wantDropped: false,
 		},
 		{
-			name:   "tls",
-			stream: `{"network":"tcp","security":"tls","tlsSettings":{"serverName":"ss.sni"}}`,
-			link:   "ss://" + userinfo + "@203.0.113.1:8443?type=tcp&security=tls&sni=ss.sni#ss",
+			// simple-obfs always sends GET /, which a header without "/" refuses.
+			name:        "tcp http header on another path",
+			stream:      `{"network":"tcp","security":"none","tcpSettings":{"header":{"type":"http","request":{"path":["/foo"],"headers":{"Host":["test"]}}}}}`,
+			link:        "ss://" + userinfo + "@203.0.113.1:8443?type=tcp&headerType=http&host=test&path=%2Ffoo#ss",
+			wantDropped: true,
+		},
+		{
+			// mihomo's ss proxy knows TLS only inside a plugin and would dial in the clear.
+			name:        "tls",
+			stream:      `{"network":"tcp","security":"tls","tlsSettings":{"serverName":"ss.sni"}}`,
+			link:        "ss://" + userinfo + "@203.0.113.1:8443?type=tcp&security=tls&sni=ss.sni#ss",
+			wantDropped: true,
+		},
+		{
+			name:   "websocket",
+			stream: `{"network":"ws","security":"tls","tlsSettings":{"serverName":"ss.sni"},"wsSettings":{"path":"/ws","host":"ss.sni"}}`,
+			link:   "ss://" + userinfo + "@203.0.113.1:8443?type=ws&path=%2Fws&host=ss.sni&security=tls&sni=ss.sni#ss",
 		},
 	}
 

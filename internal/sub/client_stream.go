@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/yangxiaobai118/xs-ui/v3/internal/util/maskcompat"
 )
 
 // streamTransport is one xray-core transport in this package's spelling, with the
@@ -138,4 +140,57 @@ func isBrutalRate(value any) bool {
 	}
 	number, err := strconv.ParseFloat(rate, 64)
 	return err == nil && number > 0
+
+}
+
+// peerMasks are the finalmask types whose other end has to undo them. The rest work against a
+// plain client: fragment, noise, udphop, turn and realm act on one side or pass plain packets.
+var peerMasks = map[string][]string{
+	"tcp": {"header-custom", "sudoku", "xmc"},
+	"udp": {"header-custom", "mkcp-legacy", "salamander", "sudoku", "xdns", "xicmp"},
+}
+
+// needsPeerMask reports whether a client without finalmask support cannot talk to a stream
+// that runs over layer ("tcp" or "udp"). understood names masks the client does have.
+func needsPeerMask(finalmask any, layer string, understood ...string) bool {
+	fm, _ := finalmask.(map[string]any)
+	masks, _ := fm[layer].([]any)
+	return slices.ContainsFunc(masks, func(entry any) bool {
+		mask, _ := entry.(map[string]any)
+		maskType, _ := mask["type"].(string)
+		maskType = strings.ToLower(maskType)
+		return slices.Contains(peerMasks[layer], maskType) && !slices.Contains(understood, maskType)
+	})
+}
+
+// hysteriaEndpointStream lays one endpoint's certificate fields and finalMask over the inbound's
+// stream, in the panel's shape. A hop range of the endpoint replaces the inbound's own.
+func hysteriaEndpointStream(stream, ep map[string]any) map[string]any {
+	out := cloneStreamForExternalProxy(stream)
+	if out == nil {
+		out = map[string]any{}
+	}
+	applyExternalProxyTLSToStream(ep, out, "tls")
+	if fp, _ := ep["fingerprint"].(string); fp != "" {
+		tls := out["tlsSettings"].(map[string]any)
+		settings, _ := tls["settings"].(map[string]any)
+		if settings == nil {
+			settings = map[string]any{}
+			tls["settings"] = settings
+		}
+		settings["fingerprint"] = fp
+	}
+
+	masks := hostFinalMask(ep)
+	if masks == nil {
+		return out
+	}
+	base, _ := out["finalmask"].(map[string]any)
+	maskcompat.UpgradeLegacyUDPHop(base)
+	maskcompat.UpgradeLegacyUDPHop(masks)
+	if maskcompat.HasUDPHopMask(masks) {
+		base = maskcompat.WithoutUDPHop(base)
+	}
+	out["finalmask"] = mergeFinalMask(base, masks)
+	return out
 }
